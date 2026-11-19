@@ -1,0 +1,377 @@
+#:schema https://codeberg.org/lektra/lektra/raw/branch/main/schema/lektra-config.schema.json
+#
+# lektra — document/image viewer config
+# Keymap index: ~/dotfiles/lektra/KEYMAPS.md
+# Deployed to ~/.config/lektra/config.toml by ~/dotfiles/install.sh
+# Palette: Flexoki (waybar/flexoki.css, nvim flexoki colorscheme)
+# Reference: https://lektra.readthedocs.io/en/latest/reference/toml_configuration/
+#
+# Design rules (see specs/keymaps.md):
+#   - keyboard-only: no menubar, mouse never moves focus
+#   - keymap mimics sioyek (vim-style mnemonics, no Alt namespace)
+#   - lektra-only features live on mnemonic prefixes: g / d / c / L / z / a
+#   - dark reading surface, warm text, images keep their colours
+
+[menubar]
+show  = false      # keyboard-first: no menubar; use ':' and the keys below
+icons = false
+
+[window]
+title_format = "%1 - lektra"
+initial_size = { width = 1400, height = 900 }
+bg           = "#100F0F"
+accent       = "#4385BE"
+startup_tab  = false
+fullscreen   = false
+
+[page]
+bg = "#100F0F"     # page paper colour
+fg = "#CECDC3"     # text colour used in invert mode
+
+[layout]
+mode         = "vertical"
+initial_fit  = "width"
+auto_resize  = true
+spacing      = 8
+grid_columns = 3
+
+[zoom]
+level           = 1.0
+factor          = 1.25
+anchor_to_mouse = true
+
+[tabs]
+show              = true
+auto_hide         = true          # no tab bar with a single tab
+close_button_mode = "current"
+movable           = true
+elide_mode        = "middle"
+location          = "top"
+open_position     = "after_current"
+full_path         = false
+
+[split]
+focus_follows_mouse      = false  # mouseless: focus only via Ctrl+W,h/j/k/l
+mouse_follows_focus      = false
+dim_inactive             = true
+dim_inactive_opacity     = 0.6
+focus_border             = true
+focus_border_color       = "#4385BE"
+focus_border_width       = 2
+maximize_indicator       = true
+maximize_indicator_color = "#4385BE"
+gap                      = 4
+
+[statusbar]
+show    = true
+padding = [4, 2, 4, 2]
+layout  = { left = ["filename"], center = ["page", "zoom"], right = ["progress", "mode"] }
+
+[statusbar.components.filename]
+show      = true
+full_path = false
+
+[statusbar.components.mode]
+show = true
+text = true
+icon = false
+
+[scrollbars]
+vertical     = true
+horizontal   = true
+search_hits  = true
+auto_hide    = true
+size         = 8
+hide_timeout = 1.2
+
+[minimap]
+enabled      = true
+only_focused = true
+position     = "bottom_right"
+size         = 180
+margin       = 10
+opacity      = 0.9
+render_page  = true
+animated     = true
+border_color = "#343332"
+border_width = 1
+
+[minimap.viewport]
+color     = "#4385BE"
+width     = 1.5
+fill      = "#4385BE28"
+dim_color = "#100F0F80"
+
+[search]
+highlight_matches = true
+progressive       = true
+absolute_jump     = false         # vim-like n/N relative to the viewport
+match_color       = "#D0A21555"
+index_color       = "#DA702C88"
+
+[selection]
+drag_threshold = 50
+copy_on_select = false
+color          = "#4385BE55"
+
+[links]
+enabled              = true
+detect_urls          = true
+boundary             = false
+hover_preview        = true
+hover_preview_delay  = 300
+hover_preview_width  = 480
+hover_preview_height = 240
+
+[link_hints]
+size    = 0.55
+bg      = "#252524"
+fg      = "#D0A215"
+charset = "asdfghjkl"             # home-row hints instead of digits
+
+[annotations.highlight]
+color             = "#D0A21566"
+hover_glow        = true
+glow_color        = "#DA702CAA"
+glow_width        = 5
+comment           = true
+comment_marker    = true
+comment_font_size = 12
+
+[annotations.underline]
+color     = "#D14D41"
+thickness = 0.0625
+offset    = 0.14
+style     = "solid"
+
+[annotations.rect]
+color      = "#4385BE55"
+hover_glow = true
+glow_color = "#DA702CAA"
+glow_width = 5
+
+[annotations.redact]
+save_to_new_file = true           # redacted copy, original untouched
+
+[jump_marker]
+enabled       = true
+jump_marker   = "#DA702C"
+fade_duration = 0.8
+
+[picker]
+width                   = 800
+height                  = 500
+border                  = true
+alternating_row_color   = false
+highlight_matches       = true
+highlight_matches_color = "#4385BE"
+
+[picker.shadow]
+enabled     = true
+blur_radius = 20
+offset_y    = 8
+opacity     = 140
+
+[outline]
+indent_width = 10
+page_numbers = true
+flat_menu    = true
+preload      = true               # outline ready when 't' is pressed
+
+[command_palette]
+prompt            = ":"
+description       = true
+shortcuts         = true
+vscrollbar        = true
+sort_by_frequency = true
+persist_frequency = true
+
+[reflow]
+font_family  = "Caladea"          # serif, Cambria-metric (installed)
+font_size    = 13.0
+line_spacing = 1.45
+
+[rendering]
+backend                 = "auto"
+antialiasing            = true
+antialiasing_bits       = 8
+text_antialiasing       = true
+smooth_pixmap_transform = true
+
+[behavior]
+confirm_on_quit       = false
+close_on_last_tab     = true      # last tab closed = done
+single_instance       = true      # new files open as tabs in the running window
+remember_last_visited = true
+recent_files          = true
+num_recent_files      = 15
+page_history          = 10
+auto_reload           = true
+invert_mode           = true      # dark page, text drawn with page.fg
+dont_invert_images    = true      # photos/diagrams keep original colours
+high_contrast         = false
+undo_limit            = 50
+cache_pages           = 10
+preload_pages         = 2
+mupdf_store_size      = 128
+save_mode             = "suffix"  # annotate into name_annotated.pdf
+
+[presentation]
+hide_cursor_ms = 2000
+fullscreen     = true
+fit_mode       = "window"
+layout         = "single"
+show_statusbar = false
+laser_on_start = false
+
+[laser_pointer]
+color         = "#D14D41"
+size          = 18
+trail         = true
+trail_fade_ms = 800
+
+[synctex]
+enabled = true
+# Reverse search (Shift+LeftButton di halaman -> editor di baris yang tepat).
+# Placeholder wajib: %f = file .tex, %l = nomor baris.
+editor_command = "kitty nvim +%l %f"
+
+[updates]
+check     = true
+whats_new = false
+
+[donate]
+reminders = false                 # no support nag
+
+# ---------------------------------------------------------------------------
+# [keybindings] — sioyek-style mnemonic map (vim home-row nav, no Alt layer)
+#
+# Prefixes:  g = goto/global   d = delete   c = context/narrow
+#            s = layout        z = view chrome   a = annotation
+# Empty list = key unbound on purpose (lektra-only caret keys that clash).
+#
+# Qt rules this map depends on:
+#   - an uppercase letter does NOT imply Shift: "R" == "r". Write "Shift+R".
+#   - a chord prefix must have NO exact single-key binding, otherwise the
+#     single key wins instantly (Qt has no chord timeout) and the chord is dead.
+#     (that is why layout uses 's': 'L' collapses to 'l' = scroll_right)
+# ---------------------------------------------------------------------------
+[keybindings]
+load_defaults = true
+
+# --- navigation (sioyek parity) ---
+scroll_down          = [ "j", "Space" ]
+scroll_up            = [ "k", "Shift+Space" ]
+page_next            = [ "Shift+j", "Ctrl+PgDown", "PgDown" ]
+page_prev            = [ "Shift+k", "Ctrl+PgUp", "PgUp" ]
+page_first           = [ "g,g", "Ctrl+Home" ]
+page_last            = "Shift+g"
+page_goto            = "Ctrl+g"
+location_prev        = [ "Backspace", "Ctrl+Left" ]      # sioyek prev_state
+location_next        = [ "Shift+Backspace", "Ctrl+Right" ]  # sioyek next_state
+
+# --- search ---
+search               = [ "/", "Ctrl+f" ]
+search_regex         = "Ctrl+Shift+f"
+narrow_to_section    = "c,/"        # sioyek chapter_search (c/)
+narrow_to_pages      = "c,p"
+narrow_to_region     = "c,r"
+widen_region         = "c,w"
+
+# --- zoom / fit / rotate / view chrome ---
+zoom_in              = "+"
+zoom_out             = "-"
+fit_width            = [ "=", "F9" ]
+fit_width_smart      = "F10"
+rotate_clock         = [ "r", ">" ]
+rotate_anticlock     = [ "Shift+R", "<" ]
+invert_color         = [ "i", "F8" ]
+fullscreen           = "F11"
+thumbnail_panel      = "z,p"
+toggle_minimap       = "z,o"
+trim_margins         = "z,m"
+statusbar            = "z,s"
+menubar              = "z,n"
+focus_mode           = "z,f"
+
+# --- files ---
+file_picker          = [ "o", "Ctrl+Shift+O" ]
+file_open_dwim       = "Ctrl+o"
+files_recent         = "Shift+O"
+file_open_tab        = []           # 'o' now opens the picker (sioyek)
+print                = []           # Ctrl+p memblokir UI (dialog print modal)
+
+# --- tabs ---
+tab_next             = [ "]", "Ctrl+Tab" ]
+tab_prev             = [ "[", "Ctrl+Shift+Tab" ]
+tab_close            = "x"          # fallback; init.lua rebinds x to close_smart
+tabs_close_others    = "Shift+X"
+tab_1                = "Ctrl+1"
+tab_2                = "Ctrl+2"
+tab_3                = "Ctrl+3"
+tab_4                = "Ctrl+4"
+tab_5                = "Ctrl+5"
+tab_6                = "Ctrl+6"
+tab_7                = "Ctrl+7"
+tab_8                = "Ctrl+8"
+tab_9                = "Ctrl+9"
+tab_goto             = "g,i"
+tab_move_left        = "g,m"
+tab_move_right       = "g,Shift+M"
+reopen_last_closed_file = "g,u"
+
+# --- splits (vim Ctrl+W) ---
+split_close_others   = "Ctrl+W,o"
+split_maximize       = "Ctrl+W,Shift+-"   # "_" alone never matches (needs Shift)
+split_to_tabs        = "Ctrl+W,Shift+T"
+split_to_windows     = "Ctrl+W,Shift+W"
+
+# --- page layout ---
+layout_single        = "s,s"
+layout_vertical      = "s,v"
+layout_horizontal    = "s,h"
+layout_book          = "s,b"
+layout_grid          = "s,g"
+grid_columns         = "s,c"
+
+# --- marks / bookmarks ---
+mark_set             = "m"
+mark_goto            = "`"
+mark_delete          = "d,m"
+bookmark_add         = "b"
+bookmark_remove      = "d,b"
+bookmarks            = "g,b"
+
+# --- annotations ---
+annot_highlight_mode = [ "2", "Shift+H" ]  # 'h' stays scroll_left (vim nav)
+annot_edit_mode      = [ "d,h", "7" ]
+annot_strikeout_mode = "8"
+annot_squiggly_mode  = "9"
+annot_ellipse_mode   = "a,e"
+annot_polygon_mode   = "a,p"
+annot_note_mode      = "a,n"
+annot_redact_mode    = "a,r"
+annot_image          = "a,i"
+picker_annot_comment_search = "a,c"
+toggle_comment_markers = "a,m"
+picker_highlight_search = "g,h"
+selection_copy       = [ "y", "Ctrl+c" ]
+portal               = "p"
+
+# --- lektra-only caret keys: freed so the prefixes above stay clean ---
+caret_mode           = [ "v", "F7" ]
+caret_word_next      = "w"
+caret_word_prev      = "Shift+B"    # 'b' is bookmark_add (sioyek)
+caret_select_left    = "Shift+Left"
+caret_select_right   = "Shift+Right"
+caret_locate         = []           # F8 is invert_color (sioyek)
+caret_doc_start      = []           # Ctrl+Home is page_first (sioyek)
+visual_line_mode     = []           # 'v' is caret_mode (sioyek)
+
+# Per-file-type overrides (view sections only).
+[filetype.cbz]
+layout.mode         = "grid"
+layout.grid_columns = 3
+
+[filetype.djvu]
+behavior.high_contrast = true     # clean up scanned pages
