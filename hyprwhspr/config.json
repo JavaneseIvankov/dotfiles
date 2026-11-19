@@ -1,10 +1,10 @@
 {
   "$schema": "https://raw.githubusercontent.com/goodroot/hyprwhspr/main/share/config.schema.json",
-  "transcription_backend": "parakeet-cpp",
-  "recording_mode": "auto",
   "primary_shortcut": "Super+Grave",
   "cancel_shortcut": "Escape",
+  "recording_mode": "auto",
   "keyboard_device_names": [
     "kanata"
-  ]
+  ],
+  "transcription_backend": "parakeet-cpp"
 }
