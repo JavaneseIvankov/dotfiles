@@ -4,6 +4,7 @@
 export XDG_CONFIG_HOME="$HOME/.config"
 export PNPM_HOME="/home/arundaya/.local/share/pnpm"
 export PATH="$HOME/.local/bin:$PNPM_HOME:$PATH"
+export QT_QPA_PLATFORMTHEME=qt6ct
 
 # opencode
 export PATH=/home/arundaya/.opencode/bin:$PATH
