@@ -55,6 +55,7 @@ link "$HOME/dotfiles/nirimap" "$HOME/.config/nirimap"
 link "$HOME/dotfiles/walker" "$HOME/.config/walker"
 link "$HOME/dotfiles/wl-kbptr" "$HOME/.config/wl-kbptr"
 link "$HOME/dotfiles/code/argv.json" "$HOME/.config/Code/argv.json"
+link "$HOME/dotfiles/lektra" "$HOME/.config/lektra"
 
 link "$HOME/dotfiles/scripts" "$HOME/scripts"
 link "$HOME/dotfiles/scripts/restart-touchpad.sh" "$HOME/.local/bin/restart-touchpad"
