@@ -46,6 +46,9 @@ menu:
       - key: "o"
         desc: Obsidian
         cmd: '~/scripts/launch-or-focus.sh obsidian "/home/arundaya/.local/bin/obsidian"'
+      - key: "v"
+        desc: Doc Viewer
+        cmd: '~/scripts/launch-or-focus.sh lektra "lektra"'
 
   - key: "s"
     desc: Screenshot

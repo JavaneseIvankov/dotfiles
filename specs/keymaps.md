@@ -118,6 +118,7 @@ Daftar peran abstrak sistem dan implementasi default pada sistem saat ini (Linux
 | `$NOTE_APP` | Catatan / knowledge base | `~/.local/bin/obsidian` (AppImage, app_id: `obsidian`) | `flatpak run md.obsidian.Obsidian`, Logseq |
 | `$DICTATION` | Speech-to-text multi-bahasa (cloud fast & akurat) | `hyprwhspr-id record toggle` | Groq Whisper Large v3 Turbo via hyprwhspr-id (auto-detect ID/EN, `language: null`) |
 | `$DICTATION_EN` | Speech-to-text English (offline ultra-fast) | `hyprwhspr record toggle` | NVIDIA Parakeet TDT via hyprwhspr |
+| `$DOC_VIEWER` | Viewer dokumen & gambar (PDF/EPUB/CBZ/DjVu/XPS) | `lektra` | `sioyek`, `zathura`; keymap app-level: [`lektra/KEYMAPS.md`](file:///home/arundaya/dotfiles/lektra/KEYMAPS.md) |
 
 ---
 
@@ -143,6 +144,8 @@ Hanya aksi peluncur berfrekuensi tinggi (reflex) yang dipertahankan di level fla
 > Karena niri tidak punya binding *key-release*, hold diimplementasikan di kanata: penekanan diteruskan sebagai `m` (niri: `$MOD + m` → `hold-start`), dan saat `m` dilepas kanata mengirim fake key `Pause` (niri: `$MOD + Pause` → `hold-end`). Huruf tidak dipakai sebagai carrier; `Pause` dipilih karena `Print` sudah dipakai untuk `screenshot-screen` dan function key tidak dicocokkan niri pada jalur ini. Helper memakai penanda *armed* supaya pelepasan pada combo toggle tidak membatalkan toggle. Proses `nirimap` resident (`spawn-at-startup`) sehingga show/hide ~25 ms, bukan cold start ~250 ms.
 > *Catatan Dikte:* Saat mikrofon sedang aktif merekam, menekan **`Escape`** (atau tap `Caps Lock`) akan membatalkan sesi secara kontekstual (*discard audio & abort* tanpa menyuntikkan teks).
 > *Catatan:* Utilitas file manager, file picker, renamer, dan toggle bar telah di-collapse ke dalam **Leader Menu (`$LEADER`)** di Section 5 untuk menghemat namespace tombol.
+>
+> *Catatan Viewer:* `$MOD + o` **tidak** dipakai. Posisi `o` sudah diinhibit kanata `ralt-layer` (`Right Alt + o` → `Backspace`), jadi kombinasi itu tidak pernah sampai ke compositor (lihat §0.2). Peluncuran viewer dokumen (`$DOC_VIEWER`) lewat **Leader Menu** `$LEADER → v`. Di lektra sendiri, `o` = file picker, `Shift+O` = recent files, dan `f` = follow link (paritas sioyek). Forward/reverse search LaTeX memakai lektra `--synctex-forward` (nvim vimtex) dan `[synctex].editor_command` (`kitty nvim +%l %f`).
 
 ### 3.2. Window Navigation (Focus)
 | Shortcut | Semantic Intent | Target / Arah | Deskripsi |
@@ -250,7 +253,8 @@ $LEADER ($MOD + e)
 │   ├── [a] ➜ Ask AI: launch($AI_PROMPT)
 │   ├── [p] ➜ Productivity: launch_or_focus($TASK_TRACKER)
 │   ├── [w] ➜ WhatsApp: launch_or_focus($IM_MESSENGER)
-│   └── [o] ➜ Obsidian: launch_or_focus($NOTE_APP)
+│   ├── [o] ➜ Obsidian: launch_or_focus($NOTE_APP)
+│   └── [v] ➜ Document Viewer: launch_or_focus($DOC_VIEWER)
 │
 ├── [s] ➜ Screenshot
 │   ├── [a] ➜ Area: screenshot:area (seleksi interaktif ke clipboard)
