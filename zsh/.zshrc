@@ -48,3 +48,17 @@ export PATH="/home/arundaya/.local/bin:$PATH"
 export NVM_DIR="$HOME/.config/nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
 [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
+
+# 9Router configuration (URL is not secret; keys live in .zshrc.local)
+export NINEROUTER_URL="http://localhost:20128"
+
+# Local secrets (API keys, tokens) — gitignored, never versioned
+[ -f "$HOME/dotfiles/zsh/.zshrc.local" ] && source "$HOME/dotfiles/zsh/.zshrc.local"
+
+# QODER_DISPATCHER_PATH v1
+path=("$HOME/.qoder/entry" ${path:#"$HOME/.qoder/entry"})
+export PATH
+# END QODER_DISPATCHER_PATH v1
+
+# dropstone
+export PATH=/home/arundaya/.dropstone/bin:$PATH

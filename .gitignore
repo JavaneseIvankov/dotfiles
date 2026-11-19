@@ -10,5 +10,8 @@ hyprwhspr-id/recording_status
 .pi/
 .superpowers/
 
+# local shell secrets -- never versioned
+zsh/.zshrc.local
+
 # python bytecode
 __pycache__/
