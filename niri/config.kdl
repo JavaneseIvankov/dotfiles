@@ -333,6 +333,14 @@ layer-rule {
     // Add any layer-specific rules here, such as opacity
 }
 
+layer-rule {
+    match namespace="^launcher$"
+    opacity 0.96
+    shadow {
+        on
+    }
+}
+
 // Window rules let you adjust behavior for individual windows.
 // Find more information on the wiki:
 // https://yalter.github.io/niri/Configuration:-Window-Rules
@@ -408,6 +416,11 @@ window-rule {
     clip-to-geometry true
 }
 
+window-rule {
+    match title="^Nusantara UI QA$"
+    open-floating true
+}
+
 recent-windows {
     open-delay-ms 150
     binds {
@@ -439,7 +452,7 @@ binds {
     Super+Return repeat=false hotkey-overlay-title="Open a Terminal: kitty" { spawn "kitty"; }
     Super+Shift+S repeat=false hotkey-overlay-title="Open a Terminal: kitty" { spawn "kitty"; }
     Super+D repeat=false hotkey-overlay-title="Run an Application: fuzzel" { spawn "fuzzel"; }
-    Super+W repeat=false hotkey-overlay-title="Run Window Switcher: fuzzel" { spawn "fuzzel-utils" "switch"; }
+    Super+W repeat=false hotkey-overlay-title="Run Window Switcher: fuzzel-utils" { spawn "fuzzel-utils" "switch"; }
     Super+E repeat=false hotkey-overlay-title="Leader Menu: wlr-which-key" { spawn "wlr-which-key"; }
 
     // Minimap ($MINIMAP, nirimap fork). manual_only = true: niri events never

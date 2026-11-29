@@ -103,6 +103,7 @@ Daftar peran abstrak sistem dan implementasi default pada sistem saat ini (Linux
 | `$WINDOW_SWITCHER` | Pencari & switcher window aktif | `fuzzel-utils switch` | Rofi window, WM native focus |
 | `$WINDOW_RENAMER` | Mengubah alias nama window | `fuzzel-utils rename-window` | Custom script |
 | `$WORKSPACE_RENAMER`| Mengubah nama/label workspace | `fuzzel-utils rename-workspace-current` | Custom script |
+| `$TAB_RENAMER` | Mengubah alias nama tab browser aktif | `fuzzel-utils rename-tab` | Keluar dengan notifikasi jika window fokus bukan browser |
 | `$FILE_MANAGER` | File manager utama | `yazi` (`kitty -o confirm_os_window_close=0 --class yazi yazi`) | `thunar`, `nautilus`, `dolphin` |
 | `$FILE_PICKER` | Pencari file cepat berbasis fuzzy | `fuzzel-utils file-explorer` | Fzf picker, Walker |
 | `$BROWSER` | Web browser utama | `vivaldi-stable --remote-debugging-port=9222` | Chromium / Firefox |
@@ -119,6 +120,9 @@ Daftar peran abstrak sistem dan implementasi default pada sistem saat ini (Linux
 | `$DICTATION` | Speech-to-text multi-bahasa (cloud fast & akurat) | `hyprwhspr-id record toggle` | Groq Whisper Large v3 Turbo via hyprwhspr-id (auto-detect ID/EN, `language: null`) |
 | `$DICTATION_EN` | Speech-to-text English (offline ultra-fast) | `hyprwhspr record toggle` | NVIDIA Parakeet TDT via hyprwhspr |
 | `$DOC_VIEWER` | Viewer dokumen & gambar (PDF/EPUB/CBZ/DjVu/XPS) | `lektra` | `sioyek`, `zathura`; keymap app-level: [`lektra/KEYMAPS.md`](file:///home/arundaya/dotfiles/lektra/KEYMAPS.md) |
+| `$CLIPBOARD` | Pengelola riwayat clipboard (teks & gambar) | `fuzzel-utils cliphist` | `cliphist` + `wl-copy` |
+| `$PROCESS_KILLER` | Pencari & penghenti proses interaktif | `fuzzel-utils pkill` | `ps` + `kill` |
+| `$TODO_MANAGER` | Pengelola daftar tugas cepat | `fuzzel-utils todo` | Cache lokal `~/.cache/todo.cache` |
 
 ---
 
@@ -268,7 +272,8 @@ $LEADER ($MOD + e)
 │
 ├── [r] ➜ Rename
 │   ├── [w] ➜ Rename Window: launch($WINDOW_RENAMER)
-│   └── [s] ➜ Rename Workspace: launch($WORKSPACE_RENAMER)
+│   ├── [s] ➜ Rename Workspace: launch($WORKSPACE_RENAMER)
+│   └── [t] ➜ Rename Tab: launch($TAB_RENAMER)
 │
 ├── [t] ➜ Toggle UI & Layout
 │   ├── [b] ➜ Toggle Status Bar: toggle($BAR_TOGGLER)
@@ -280,6 +285,12 @@ $LEADER ($MOD + e)
 │   └── [i] ➜ Multilingual Auto (Akurat): toggle($DICTATION)
 │
 ├── [n] ➜ Notification Center: toggle($NOTIFICATION_CENTER)
+│
+├── [c] ➜ Clipboard History: launch($CLIPBOARD)
+│
+├── [u] ➜ Utilities
+│   ├── [k] ➜ Kill Process: launch($PROCESS_KILLER)
+│   └── [t] ➜ Todo List: launch($TODO_MANAGER)
 │
 ├── [p] ➜ Power & Session
 │   ├── [l] ➜ Lock: system:lock

@@ -57,8 +57,14 @@ link "$HOME/dotfiles/wl-kbptr" "$HOME/.config/wl-kbptr"
 link "$HOME/dotfiles/code/argv.json" "$HOME/.config/Code/argv.json"
 link "$HOME/dotfiles/lektra" "$HOME/.config/lektra"
 
+mkdir -p "$HOME/.local/bin"
 link "$HOME/dotfiles/scripts" "$HOME/scripts"
 link "$HOME/dotfiles/scripts/restart-touchpad.sh" "$HOME/.local/bin/restart-touchpad"
+
+if command -v go >/dev/null 2>&1; then
+  echo "Building fuzzel-utils..."
+  make -C "$HOME/dotfiles/scripts/fuzzel-utils" install
+fi
 
 # Systemd user units
 mkdir -p "$HOME/.config/systemd/user"

@@ -85,6 +85,9 @@ menu:
       - key: "s"
         desc: Rename Workspace
         cmd: 'fuzzel-utils rename-workspace-current'
+      - key: "t"
+        desc: Rename Tab
+        cmd: 'fuzzel-utils rename-tab'
 
   - key: "t"
     desc: Toggle UI
@@ -112,6 +115,20 @@ menu:
   - key: "n"
     desc: Notification
     cmd: 'swaync-client -t'
+
+  - key: "c"
+    desc: Clipboard
+    cmd: 'fuzzel-utils cliphist'
+
+  - key: "u"
+    desc: Utilities
+    submenu:
+      - key: "k"
+        desc: Kill Process
+        cmd: 'fuzzel-utils pkill'
+      - key: "t"
+        desc: Todo List
+        cmd: 'fuzzel-utils todo'
 
   - key: "p"
     desc: Power
