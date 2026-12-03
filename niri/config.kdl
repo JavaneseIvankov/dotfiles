@@ -709,3 +709,13 @@ binds {
     // The quit action will show a confirmation dialog to avoid accidental exits.
     Ctrl+Super+Delete { quit; }
 }
+// GNOME Calculator: always open floating at a comfortable keypad size.
+window-rule {
+    match app-id=r#"^org\.gnome\.Calculator$"#
+    open-floating true
+    // ~360x520px on a 1080p screen: portrait-ish, fits the default keypad
+    // and scientific mode without stretching to a full tiled column.
+    default-column-width { fixed 380; }
+    default-window-height { fixed 540; }
+}
+
