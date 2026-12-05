@@ -60,6 +60,7 @@ link "$HOME/dotfiles/lektra" "$HOME/.config/lektra"
 mkdir -p "$HOME/.local/bin"
 link "$HOME/dotfiles/scripts" "$HOME/scripts"
 link "$HOME/dotfiles/scripts/restart-touchpad.sh" "$HOME/.local/bin/restart-touchpad"
+link "$HOME/dotfiles/scripts/ub-tunnel.sh" "$HOME/.local/bin/ub-tunnel"
 
 if command -v go >/dev/null 2>&1; then
   echo "Building fuzzel-utils..."

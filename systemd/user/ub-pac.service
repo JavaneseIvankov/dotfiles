@@ -1,0 +1,12 @@
+[Unit]
+Description=UB proxy PAC server (Chromium --proxy-pac-url source)
+Documentation=file:%h/dotfiles/scripts/ub-tunnel.sh
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/python3 %h/dotfiles/scripts/ub-pac-server.py
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target
