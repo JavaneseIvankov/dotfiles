@@ -106,10 +106,10 @@ output "HDMI-A-1" {
     // for the resolution.
     // If the mode is omitted altogether or is invalid, niri will pick one automatically.
     // Run `niri msg outputs` while inside a niri instance to list all outputs and their modes.
-    mode "1920x1080@120.030"
+    mode "1920x1080@60.000"
 
     // You can use integer or fractional scale, for example use 1.5 for 150% scale.
-    scale 1.1
+    scale 1.0
 
     // Transform allows to rotate the output counter-clockwise, valid values are:
     // normal, 90, 180, 270, flipped, flipped-90, flipped-180 and flipped-270.
@@ -289,6 +289,9 @@ spawn-at-startup "nirimap"
 spawn-at-startup "env" "GSK_RENDERER=vulkan" "sh" "-c" "exec swaync -c $HOME/dotfiles/swaync/config.json -s $HOME/dotfiles/swaync/style.css"
 
 spawn-sh-at-startup "~/scripts/niri-notify-focus"
+// Sticky floating windows (PiP/webcam): moves a marked floating window to the
+// workspace that gains focus. Toggle with $MOD+Shift+P. See scripts/niri-sticky.sh.
+spawn-sh-at-startup "~/scripts/niri-sticky.sh daemon"
 
 // This line starts waybar, a commonly used bar for Wayland compositors.
 spawn-sh-at-startup "~/scripts/reset-window-alias.sh &"
@@ -371,6 +374,16 @@ window-rule {
   default-window-height { fixed 600; }
 }
 
+// GNOME Calculator: always open floating at a comfortable keypad size.
+window-rule {
+    match app-id=r#"^org\.gnome\.Calculator$"#
+    open-floating true
+    // ~360x520px on a 1080p screen: portrait-ish, fits the default keypad
+    // and scientific mode without stretching to a full tiled column.
+    default-column-width { fixed 380; }
+    default-window-height { fixed 540; }
+}
+
 window-rule {
     match app-id=r#"^yazi$"#
     open-floating true
@@ -421,6 +434,14 @@ window-rule {
     open-floating true
 }
 
+// Open wl-mirror fullscreen on the LG TV without stealing keyboard focus
+window-rule {
+    match app-id=r#"^at\.yrlf\.wl_mirror$"#
+    open-on-output "HDMI-A-1"
+    open-fullscreen true
+    open-focused false
+}
+
 recent-windows {
     open-delay-ms 150
     binds {
@@ -451,8 +472,10 @@ binds {
     // Suggested binds for running programs: terminal, app launcher, leader menu.
     Super+Return repeat=false hotkey-overlay-title="Open a Terminal: kitty" { spawn "kitty"; }
     Super+Shift+S repeat=false hotkey-overlay-title="Open a Terminal: kitty" { spawn "kitty"; }
+    Super+S repeat=false hotkey-overlay-title="Dropdown Terminal: kitten" { spawn "kitten" "quick-access-terminal"; }
     Super+D repeat=false hotkey-overlay-title="Run an Application: fuzzel" { spawn "fuzzel"; }
     Super+W repeat=false hotkey-overlay-title="Run Window Switcher: fuzzel-utils" { spawn "fuzzel-utils" "switch"; }
+    Super+T repeat=false hotkey-overlay-title="Fast Todo: fuzzel-utils" { spawn "fuzzel-utils" "todo"; }
     Super+E repeat=false hotkey-overlay-title="Leader Menu: wlr-which-key" { spawn "wlr-which-key"; }
 
     // Minimap ($MINIMAP, nirimap fork). manual_only = true: niri events never
@@ -685,6 +708,12 @@ binds {
     Super+Ctrl+V       { toggle-window-floating; }
     Super+Shift+V { switch-focus-between-floating-and-tiling; }
 
+    // Sticky floating window: mark a floating window (PiP, webcam, notes) and
+    // follow it to whichever workspace gets focused. niri has no native pinned
+    // windows yet (issue #932), so scripts/niri-sticky.sh does it over IPC.
+    // Toggle also floats a tiled window first. Fullscreen still covers it.
+    Super+Shift+P repeat=false hotkey-overlay-title="Sticky Floating Window: follow Workspaces" { spawn-sh "~/scripts/niri-sticky.sh toggle"; }
+
     // Actions to switch layouts.
     // Note: if you uncomment these, make sure you do NOT have
     // a matching layout switch hotkey configured in xkb options above.
@@ -709,13 +738,3 @@ binds {
     // The quit action will show a confirmation dialog to avoid accidental exits.
     Ctrl+Super+Delete { quit; }
 }
-// GNOME Calculator: always open floating at a comfortable keypad size.
-window-rule {
-    match app-id=r#"^org\.gnome\.Calculator$"#
-    open-floating true
-    // ~360x520px on a 1080p screen: portrait-ish, fits the default keypad
-    // and scientific mode without stretching to a full tiled column.
-    default-column-width { fixed 380; }
-    default-window-height { fixed 540; }
-}
-

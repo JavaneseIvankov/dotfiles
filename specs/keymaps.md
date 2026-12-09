@@ -98,6 +98,7 @@ Daftar peran abstrak sistem dan implementasi default pada sistem saat ini (Linux
 | Role Token | Kebutuhan / Peran | Implementasi Default | Catatan & Alternatif Umum |
 | :--- | :--- | :--- | :--- |
 | `$TERMINAL` | Terminal emulator utama | `kitty` | `foot`, `alacritty`, `ghostty` |
+| `$DROPDOWN_TERMINAL` | Terminal dropdown quick-access (overlay) | `kitten quick-access-terminal` | Konfigurasi: [`kitty/quick-access-terminal.conf`](file:///home/arundaya/dotfiles/kitty/quick-access-terminal.conf) |
 | `$APP_LAUNCHER` | Application launcher / dmenu | `fuzzel` | `walker`, `rofi`, `wofi` |
 | `$CHORD_HELPER` | Multi-step chord / Leader menu | `wlr-which-key` | Native WM submap / mode |
 | `$WINDOW_SWITCHER` | Pencari & switcher window aktif | `fuzzel-utils switch` | Rofi window, WM native focus |
@@ -134,8 +135,10 @@ Hanya aksi peluncur berfrekuensi tinggi (reflex) yang dipertahankan di level fla
 | Shortcut | Semantic Intent | Target Role / Command | Deskripsi |
 | :--- | :--- | :--- | :--- |
 | `$MOD + Return` / `$MOD + Shift + s` | `launch` | `$TERMINAL` | Buka terminal utama |
+| `$MOD + s` | `toggle` | `$DROPDOWN_TERMINAL` | Toggle dropdown quick-access terminal (`hide_on_focus_loss=yes`) |
 | `$MOD + d` | `launch` | `$APP_LAUNCHER` | Buka launcher aplikasi |
 | `$MOD + w` | `launch` | `$WINDOW_SWITCHER` | Buka switcher window aktif |
+| `$MOD + t` | `launch` | `$TODO_MANAGER` | Buka fast todo list (`fuzzel-utils todo`) |
 | `$MOD + e` | `helper` | `$CHORD_HELPER` | Buka leader key menu (`$LEADER`, lihat Section 5) |
 | `$MOD + g` | `launch` | `$MOUSELESS_POINTER` | Aktifkan keyboard grid pointer navigation (`wl-kbptr`) |
 | `$MOD + Space` / `$MOD + Alt + i` | `voice:dictate` | `$DICTATION` | Dikte suara multi-bahasa (Groq Whisper Turbo, auto-detect Bahasa/English): Tap toggle, Hold push-to-talk |
@@ -180,7 +183,10 @@ Hanya aksi peluncur berfrekuensi tinggi (reflex) yang dipertahankan di level fla
 | `$MOD + Ctrl + f` | `window:action` | `expand_column_available` | Perluas kolom mengisi ruang layar yang tersisa (fill available space) |
 | `$MOD + Ctrl + v` | `window:action` | `toggle_float` | Toggle mode floating pada window aktif |
 | `$MOD + Shift + v` | `window:action` | `switch_focus_floating_tiling` | Tukar fokus antara layer floating & tiling |
+| `$MOD + Shift + p` | `window:sticky_float` | `toggle_follow` | Tandai window floating agar ikut pindah ke workspace yang difokuskan (PiP / webcam). Tiled window otomatis difloatkan dulu |
 | `$MOD + Shift + o` | `canvas:action` | `toggle_overview` | Buka / tutup tampilan overview kanvas |
+
+> *Catatan Sticky Float:* Niri belum punya pinned/sticky window native ([issue #932](https://github.com/niri-wm/niri/issues/932)); tiap workspace punya floating layer sendiri. `$MOD + Shift + p` memanggil [`scripts/niri-sticky.sh`](file:///home/arundaya/dotfiles/scripts/niri-sticky.sh) yang menyimpan id window dan memindahkannya ke workspace aktif lewat IPC niri (daemon dijalankan via `spawn-sh-at-startup`). Batasan: window hanya diikuti selama tetap floating dan hanya antar-workspace di monitor yang sama; window fullscreen tetap menutupinya di atas floating layer.
 
 ### 3.5. Layout & Sizing Adjustments
 | Shortcut | Semantic Intent | Parameter | Deskripsi |
