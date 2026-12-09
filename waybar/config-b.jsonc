@@ -13,6 +13,7 @@
     "margin-top": 6,
     "modules-left": [
         "niri/workspaces",
+        "custom/qat",
         "niri/window"
     ],
     "modules-right": [
@@ -30,6 +31,13 @@
         "clock",
         "tray"
     ],
+    "custom/qat": {
+        "format": "",
+        "tooltip": true,
+        "tooltip-format": "Quick access terminal (Super+S)",
+        "on-click": "kitten quick-access-terminal",
+        "on-click-right": "kitty"
+    },
     "niri/workspaces": {
         "format": "{value}"
     },

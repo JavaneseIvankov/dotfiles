@@ -13,6 +13,27 @@ Two colour/geometry variants of the same bar, sharing one palette.
 | `mkconfig.py` | regenerates `config-a.jsonc` / `config-b.jsonc` from `config.niri.jsonc` |
 | `mediaplayer.py` | `custom/media` backend (playerctl); the old config pointed at a file that did not exist |
 
+## Quick access terminal button
+
+`custom/qat` sits in `modules-left`, between the workspace pills and the window
+title, so the dropdown terminal has a pointer entry as well as the `Super+S`
+binding.
+
+| click | action |
+|---|---|
+| left | `kitten quick-access-terminal` — the toggle, not just "show" |
+| right | `kitty` — an ordinary terminal window |
+
+It is a toggle because kitty keeps one panel per instance group and flips its
+visibility between the background and overlay layers. Clicking Waybar cannot
+steal keyboard focus (its layer surface reports `keyboard-interactivity: none`),
+so a click while the panel is open closes it instead of the panel's
+`hide_on_focus_loss` firing first and the command then re-raising it.
+
+Add or change modules in **`mkconfig.py`**, not in the generated
+`config-a/b.jsonc`: the generator builds the module list itself and reads
+`config.niri.jsonc` only for icons and labels.
+
 ## Dock vs float
 
 Two modes, same palette and same module set — only the geometry differs:

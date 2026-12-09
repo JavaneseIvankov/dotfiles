@@ -57,6 +57,18 @@
     color: @bg;
 }
 
+/* Pointer-only entry to the quick access terminal: a launcher, so it reads as
+ * chrome until hovered, then as a button. */
+#custom-qat {
+    color: @tx-2;
+    padding: 0 6px;
+}
+
+#custom-qat:hover {
+    background: @ui;
+    color: @tx;
+}
+
 #window {
     color: @tx-2;
     padding-left: 4px;

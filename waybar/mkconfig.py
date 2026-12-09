@@ -97,12 +97,27 @@ def build(margins=None):
     # Only margin-top: niri drops a right-hand margin on a surface anchored to
     # both left and right, so B draws its left/right inset in style-b.css.
     c.update(margins or {})
-    c["modules-left"] = ["niri/workspaces", "niri/window"]
+    c["modules-left"] = ["niri/workspaces", "custom/qat", "niri/window"]
     c["modules-right"] = list(MODULES_RIGHT)
 
     # {value} = workspace name, or the index when the workspace is unnamed
     # (waybar-niri-workspaces(5)); {index} would hide the names, {name} renders
     # empty buttons for unnamed workspaces.
+    # Pointer-only entry to the quick access terminal, for the times the hand is
+    # on the mouse. Same command as the Super+S binding: kitty keeps one panel
+    # per instance group and flips its visibility between the background and
+    # overlay layers, so this toggles rather than stacking windows. Clicking
+    # Waybar cannot steal keyboard focus (its layer surface is
+    # keyboard-interactivity none), so a click while the panel is open closes it
+    # instead of the panel hide-on-focus-loss firing first and being re-raised.
+    c["custom/qat"] = {
+        "format": "\uf120",
+        "tooltip": True,
+        "tooltip-format": "Quick access terminal (Super+S)",
+        "on-click": "kitten quick-access-terminal",
+        "on-click-right": "kitty",
+    }
+
     c["niri/workspaces"] = {"format": "{value}"}
     c["niri/window"] = {"format": "{title}", "max-length": 50}
 
