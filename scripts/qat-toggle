@@ -1,49 +1,109 @@
 #!/bin/sh
-# Toggle kitty's quick access terminal, driven by what the compositor actually
-# shows rather than by kitty's own toggle state.
+# Show or toggle kitty's quick access terminal.
 #
-# Why not just run `kitten quick-access-terminal`: that command toggles a state
-# kitty keeps internally, and the panel also hides itself on focus loss. The two
-# can disagree, in which case one toggle appears to do nothing. This asks niri
-# which layer the surface is on, decides show-or-hide from that, and re-checks
-# after toggling -- retrying if the surface did not move.
+#   qat-toggle                toggle
+#   qat-toggle --noop-if-open  show when hidden, nothing when already visible
 #
-# Used by the Waybar `custom/qat` button; the Super+S binding is unchanged.
+# The Waybar button uses --noop-if-open: closing from a click is unreliable
+# (the panel drops to the background layer and returns on its own), so the
+# button only ever opens. Closing stays on Super+S and hide_on_focus_loss.
+#
+# Visibility is read from the compositor (niri layer shells), because kitty's
+# own toggle state desynchronises from what is on screen. Two guards keep that
+# read from being acted on twice for one click:
+#   - a debounce window, so a double invocation cannot toggle twice
+#   - a persisted last state, used when the surface list is momentarily empty
+#     (mid transition), which would otherwise look like "hidden"
 set -u
 
 NS="kitty-quick-access"
-STEPS=14
-STEP=0.1
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/waybar"
+STATE_FILE="$STATE_DIR/qat-state"
+DEBOUNCE_MS=400
+TRIES=3
+SETTLE_STEPS=6
+SETTLE_STEP=0.1
 
-# A visible quick-access panel is a layer-shell surface in the Overlay layer; a
-# hidden one sits in the Background layer (checked with `niri msg layers`).
-visible() {
+mkdir -p "$STATE_DIR" 2>/dev/null || true
+
+now_ms() { date +%s%3N; }
+
+log_state() {
+	printf '%s %s\n' "$1" "$(now_ms)" >"$STATE_FILE" 2>/dev/null || true
+}
+
+last_state() {
+	[ -f "$STATE_FILE" ] || return 0
+	cut -d' ' -f1 "$STATE_FILE" 2>/dev/null
+}
+
+last_ms() {
+	[ -f "$STATE_FILE" ] || { echo 0; return 0; }
+	cut -d' ' -f2 "$STATE_FILE" 2>/dev/null || echo 0
+}
+
+# 0 = hidden, 1 = visible, 2 = surface not present in the layer list
+probe() {
 	niri msg layers 2>/dev/null | awk '
 		/[A-Za-z]+ layer:/ { layer = $1 }
-		/Namespace: "'"$NS"'"/ { found = (layer == "Overlay") }
-		END { exit !found }'
+		/Namespace: "'"$NS"'"/ { seen = 1; found = (layer == "Overlay") }
+		END {
+			if (!seen) exit 2
+			if (found) print 1; else print 0
+		}'
 }
 
-toggle() {
-	# --detach: the helper must not hold a child or it would stay alive for the
-	# lifetime of the panel.
-	kitten quick-access-terminal --detach >/dev/null 2>&1 || true
-}
+case "${1:-}" in
+	--noop-if-open | --show-only) show_only=1 ;;
+	"" ) show_only=0 ;;
+	*)
+		printf 'usage: %s [--noop-if-open]\n' "${0##*/}" >&2
+		exit 2
+		;;
+esac
 
-# Target polarity: hide when visible, show when not.
-if visible; then want_visible=0; else want_visible=1; fi
+# Debounce: one click must not become two toggles, whatever the source.
+if [ "$(( $(now_ms) - $(last_ms) ))" -lt "$DEBOUNCE_MS" ]; then
+	exit 0
+fi
+
+state=$(probe)
+case "$state" in
+	1) visible=1 ;;
+	0) visible=0 ;;
+	*)
+		# Surface absent: trust the persisted state if it is recent, else assume
+		# hidden so the button can still open the panel.
+		if [ "$(( $(now_ms) - $(last_ms) ))" -lt 3000 ]; then
+			[ "$(last_state)" = "visible" ] && visible=1 || visible=0
+		else
+			visible=0
+		fi
+		;;
+esac
+
+if [ "$visible" -eq 1 ]; then
+	log_state visible
+	[ "$show_only" -eq 1 ] && exit 0
+	want=0
+else
+	want=1
+fi
 
 attempt=0
-while [ "$attempt" -lt 3 ]; do
-	toggle
+while [ "$attempt" -lt "$TRIES" ]; do
 	attempt=$((attempt + 1))
+	# Not --detach: a detached process skips the single-instance handshake and
+	# can start a second panel.
+	kitten quick-access-terminal >/dev/null 2>&1 &
+	sleep 0.05
 	i=0
-	while [ "$i" -lt "$STEPS" ]; do
-		sleep "$STEP"
-		if visible; then now_visible=1; else now_visible=0; fi
-		[ "$now_visible" -eq "$want_visible" ] && exit 0
+	while [ "$i" -lt "$SETTLE_STEPS" ]; do
+		sleep "$SETTLE_STEP"
+		[ "$(probe)" = "$want" ] && { log_state "$([ "$want" -eq 1 ] && echo visible || echo hidden)"; exit 0; }
 		i=$((i + 1))
 	done
 done
 
+log_state "$([ "$(probe)" = 1 ] && echo visible || echo hidden)"
 exit 0

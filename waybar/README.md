@@ -21,16 +21,20 @@ binding.
 
 | click | action |
 |---|---|
-| left | `~/scripts/qat-toggle` — open if closed, close if open |
+| left | `~/scripts/qat-toggle --noop-if-open` — open if closed, nothing if already open |
 | right | `kitty` — an ordinary terminal window |
 
-The helper is conditional rather than a blind toggle. `kitten
-quick-access-terminal` toggles a state kitty holds internally, while the panel
-also hides itself on focus loss; the two can disagree, and then a click appears
-to do nothing. `qat-toggle` reads `niri msg layers` to see whether the
-`kitty-quick-access` surface is in the overlay (visible) or background (hidden)
-layer, inverts that, and re-checks after toggling — retrying if the surface did
-not move. Measured ~140ms per click.
+**Show-only, deliberately.** Closing from a click is not reliable: the panel
+drops to the background layer and returns on its own about a second later, so a
+click reads as "closes, then immediately opens". Closing stays on `Super+S` and
+on the panel's own `hide_on_focus_loss`.
+
+`qat-toggle` reads `niri msg layers` rather than trusting `kitten
+quick-access-terminal`'s toggle state, which desynchronises from what is on
+screen. Two guards stop one click becoming two toggles: a 400ms debounce, and a
+persisted last state in `~/.local/state/waybar/qat-state` used when the surface
+list is momentarily empty mid-transition. Cycle-tested 10/10: hidden → open →
+second click stays open.
 
 Clicking Waybar cannot steal keyboard focus (its layer surface reports
 `keyboard-interactivity: none`), so the panel's `hide_on_focus_loss` does not
