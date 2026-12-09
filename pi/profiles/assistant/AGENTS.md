@@ -134,28 +134,30 @@ connect 9222      # re-point, then tab list again
 Treat `tab list` as a precondition, not a formality: an unexpected tab set means wrong
 browser, and anything login-gated read in that state returns a logged-out page.
 
-### When a wrapper command stalls
+### `tab new` hangs on attached sessions
 
-The extension tool can hang on a command that works fine underneath — most often
-`tab new`, and usually after a run of 25 s load timeouts. It presents as
-`os error 11` / `outcome_unknown` or as the wrapper watchdog firing.
+Against a browser reached with `connect` (CDP attached), `tab new` does not return:
+measured 25 s with no output through the CLI, and a 40 s watchdog failure through the
+extension tool, with no tab created either way. The same command takes 30–40 ms against
+a wrapper-managed browser, so it is a property of attached targets — not of the wrapper,
+and not of CDP itself: raw `PUT /json/new` against the same target answers in 9 ms.
 
-Triage in this order, cheapest first:
+So when attached, don't reach for `tab new`. Navigate in place:
 
 ```
-get url                                    # fast? transport is alive, so the command is the problem
-agent-browser --session <s> tab new <url>  # via bash: same command, no wrapper
+open <url>        # blocks until load; verify with `get url` afterwards
 ```
 
-If the CLI answers and the tool does not, the wrapper is stuck before it ever spawns
-the CLI, not CDP and not the browser. Do not debug it mid-task. Either use the CLI form,
-or continue in a fresh wrapper session (`sessionMode: "fresh"`) — after which the old
-session usually works again too.
+Or, when you genuinely need a separate tab, create it over the debugging port:
 
-A local patch bounds that pre-spawn phase to 6 s (`PI_AGENT_BROWSER_ATTACH_TIMEOUT_MS`)
-and then runs the command anyway, so the stall costs seconds instead of the full 25 s
-watchdog. It lives in `dotfiles/scripts/pi-browser-patch`; `install.sh` re-applies it,
-but an upgrade of the package wipes it — `pi-browser-patch --check` tells you where you stand.
+```
+curl -s -X PUT "http://127.0.0.1:9222/json/new?<url>"   # ~9 ms
+tab list --json                                         # find the targetId
+agent-browser tab <targetId>                            # select it; target ids are valid refs
+```
+
+`tab list`, `tab close`, `open`, `get`, `read` and `snapshot` are all reliable when
+attached. `tab new` is the only command that is not.
 
 ### Heavy pages: dispatch, then poll
 
@@ -163,22 +165,19 @@ but an upgrade of the package wipes it — `pi-browser-patch --check` tells you 
 (`--timeout` and `AGENT_BROWSER_DEFAULT_TIMEOUT` do not apply to it). Ad- and
 tracker-heavy pages often never fire `load`, so `open` times out on a page that already
 rendered: one measured 25.6 s of block, after which `read` returned the full page in 42 ms.
+An attached session is slower still — one measured `open` took 18.3 s and did land.
 
 The timeout is not a failure. Verify, do not retry:
 
 ```
-tab new <url>     # returns instantly, and proves nothing ("application change unverified")
-get url           # ~8 ms  -- poll until the URL is the one you asked for
-read              # ~42 ms -- poll until the text length looks like a real page
+open <url>        # may sit until the 25 s cap
+get url           # ~50 ms -- poll until it is the URL you asked for
+read              # ~40-150 ms -- poll until the text length looks like a real page
 ```
 
-Cheap calls are 8–42 ms; one 25 s block is 600 reads. If `open` does time out, the
-navigation usually landed: check `get url` before doing anything else, and never
-re-issue the same `open` while one is pending — that is when `os error 11`
-(`outcome_unknown` from the daemon) shows up.
-
-Measured on a six-source sweep: ~30 s this way, versus a 25 s stall per source with
-plain `open`.
+Cheap calls are 10–150 ms; one 25 s block is hundreds of them. If `open` times out, the
+navigation usually landed: check `get url` before anything else, and never re-issue the
+same `open` while one is pending.
 
 Source quality varies more than source recency suggests. Outlet tag pages can lag days
 behind, some print no dates at all, and a dated aggregator query is usually the fastest

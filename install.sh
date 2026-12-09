@@ -103,12 +103,6 @@ for entry in "$HOME/dotfiles/desktop-entry"/*.desktop; do
   link "$entry" "$HOME/.local/share/applications/$(basename "$entry")"
 done
 
-# Local patches for third-party packages (see patches/README.md).
-# Missing package or new upstream version just means "not applied"; never fatal.
-if [ -x "$HOME/dotfiles/scripts/pi-browser-patch" ]; then
-  "$HOME/dotfiles/scripts/pi-browser-patch" --apply || true
-fi
-
 link "$HOME/dotfiles/zsh/.zshrc" "$HOME/.zshrc"
 link "$HOME/dotfiles/zsh/.zprofile" "$HOME/.zprofile"
 link "$HOME/dotfiles/.gitconfig" "$HOME/.gitconfig"
