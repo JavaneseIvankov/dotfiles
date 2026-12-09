@@ -120,6 +120,35 @@ Two hard rules:
   on a pre-existing CDP session). You are inside every logged-in account he has.
   Treat submission, publishing and purchase as the always-ask list above.
 
+### Verify the session is really his browser
+
+`connect 9222` can leave the session attached to agent-browser's **own** Chrome
+instead — it silently launches one, and every `read` after that is a throwaway
+browser with none of his cookies. The tell is `tab list`: one tab, or a set of tabs
+he clearly did not open.
+
+```
+tab list          # expect his eight or so tabs; one tab means wrong browser
+connect 9222      # re-point the session, then tab list again
+```
+
+Never read account pages, internal dashboards or anything login-gated until `tab list`
+looks like his session.
+
+### `tab new` through the extension tool is broken
+
+Measured, so do not re-debug it: raw CDP `PUT /json/new` answers in **8 ms**, the CLI
+`agent-browser --session <s> tab new <url>` succeeds in 36 ms, and the extension tool
+`agent_browser` with `tab new` fails every time with `os error 11`
+(`Resource temporarily unavailable`). The wrapper is at fault, not CDP or the CLI.
+
+Use one of these instead:
+
+```
+agent-browser --session <s> tab new <url>   # via bash: real tab, 36ms
+open <url>                                  # navigate the current tab instead
+```
+
 ### Heavy pages: dispatch, then poll
 
 `open <url>` blocks until the `load` event, capped at **25 s and not configurable**
@@ -140,6 +169,12 @@ Cheap calls are 8–42 ms; one 25 s block is 600 reads. If `open` does time out,
 navigation usually landed: check `get url` before doing anything else, and never
 re-issue the same `open` while one is pending — that is when `os error 11`
 (`outcome_unknown` from the daemon) shows up.
+
+Measured on a Purwokerto news sweep: 6 sources in ~30 s this way, versus a 25 s stall
+each with plain `open`. Local outlets vary — `detik.com/tag/<city>` can lag days
+behind, `kompas.com/tag/<city>` prints no dates at all, and an aggregator query
+(`news.google.com/search?q=<city> when:7d`) is usually the fastest way to get dated
+headlines. Say which source gave the date rather than implying all of them did.
 
 ## His vault (TaskNotes / TaskForge)
 
