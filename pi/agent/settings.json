@@ -20,7 +20,8 @@
     "npm:pi-vim",
     "npm:pi-rtk-optimizer",
     "npm:pi-web-access",
-    "./pi-agy-fabric-runner"
+    "./pi-agy-fabric-runner",
+    "npm:pi-notify"
   ],
   "extensions": [
     "-builtin:mcp",

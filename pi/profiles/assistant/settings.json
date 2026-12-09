@@ -20,7 +20,8 @@
     "npm:pi-rtk-optimizer",
     "npm:pi-web-access",
     "/home/arundaya/.pi/agent/pi-agy-fabric-runner",
-    "npm:@avifen/computer-use-linux"
+    "npm:@avifen/computer-use-linux",
+    "npm:pi-notify"
   ],
   "extensions": [
     "-builtin:mcp",
