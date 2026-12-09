@@ -62,3 +62,6 @@ export PATH
 
 # dropstone
 export PATH=/home/arundaya/.dropstone/bin:$PATH
+
+export PATH="/home/arundaya/.revyl/bin:$PATH"
+export PATH="/home/arundaya/.docker/sbx/bin:$PATH"

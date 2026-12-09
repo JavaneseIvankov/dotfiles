@@ -33,7 +33,7 @@ mode         = "vertical"
 initial_fit  = "width"
 auto_resize  = true
 spacing      = 8
-grid_columns = 3
+grid_columns = 2
 
 [zoom]
 level           = 1.0
