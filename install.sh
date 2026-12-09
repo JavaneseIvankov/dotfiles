@@ -73,6 +73,12 @@ link "$HOME/dotfiles/pi/profiles/assistant/AGENTS.md" "$HOME/.pi/profiles/assist
 mkdir -p "$HOME/.pi/agent/extensions" "$HOME/.pi/profiles/assistant/extensions"
 link "$HOME/dotfiles/pi/extensions/notify-context.ts" "$HOME/.pi/agent/extensions/notify-context.ts"
 link "$HOME/dotfiles/pi/extensions/notify-context.ts" "$HOME/.pi/profiles/assistant/extensions/notify-context.ts"
+link "$HOME/dotfiles/pi/extensions/voice-vim-hold.ts" "$HOME/.pi/agent/extensions/voice-vim-hold.ts"
+link "$HOME/dotfiles/pi/extensions/voice-vim-hold.ts" "$HOME/.pi/profiles/assistant/extensions/voice-vim-hold.ts"
+
+# better-pi-voice ships no cross-extension hook; the patch adds one so a vim
+# normal-mode key can drive its controller. No-op when already applied.
+[ -x "$HOME/dotfiles/scripts/pi-voice-patch" ] && "$HOME/dotfiles/scripts/pi-voice-patch" || true
 
 mkdir -p "$HOME/.local/bin"
 link "$HOME/dotfiles/scripts" "$HOME/scripts"

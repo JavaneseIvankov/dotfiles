@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""Re-apply the better-pi-voice event-hook patch after the package is updated.
+
+The extension ships no cross-extension hook, so `pi update` restores a runtime.ts
+that a vim normal-mode key cannot drive. This re-inserts the three-listener block
+that lets `pi-voice:press|repeat|release` reach the single voice controller,
+which `pi/extensions/voice-vim-hold.ts` emits.
+
+    pi-voice-patch            apply to every agent dir that has the package
+    pi-voice-patch --check    report status, change nothing (exit 1 if unpatched)
+"""
+import glob
+import os
+import sys
+
+MARKER = "PATIENT-ZERO-LOCAL-PATCH"
+PACKAGE = "npm/node_modules/@sfgartland/better-pi-voice/src/runtime.ts"
+
+ANCHOR = (
+    "\treturn {\n"
+    "\t\ttoggle: () => controller.press(),\n"
+    "\t\tdispose: async () => {\n"
+    "\t\t\truntimeDisposed = true;\n"
+    "\t\t\tunsubscribeInput?.();"
+)
+
+BLOCK = """\t// Cross-extension control: another extension (a vim normal-mode key) drives
+\t// this same controller instead of creating a second runtime with its own
+\t// microphone, status line and editor sink. """ + MARKER + """
+\tconst eventOffs: Array<() => void> = [];
+\tconst onEvent = (name: string, fn: () => void): void => {
+\t\tconst off = pi.events.on(name, fn) as unknown;
+\t\tif (typeof off === "function") eventOffs.push(off as () => void);
+\t};
+\tonEvent("pi-voice:press", () => {
+\t\tif (!runtimeDisposed) controller.press();
+\t});
+\tonEvent("pi-voice:repeat", () => {
+\t\tif (!runtimeDisposed) controller.repeat();
+\t});
+\tonEvent("pi-voice:release", () => {
+\t\tif (!runtimeDisposed) controller.release();
+\t});
+
+"""
+
+CLEANUP = """\t\t\tfor (const off of eventOffs) {
+\t\t\t\ttry {
+\t\t\t\t\toff();
+\t\t\t\t} catch {
+\t\t\t\t\t// a disposed listener must not break teardown
+\t\t\t\t}
+\t\t\t}
+"""
+
+REPLACEMENT = BLOCK + ANCHOR.replace(
+    "\t\t\truntimeDisposed = true;\n", "\t\t\truntimeDisposed = true;\n" + CLEANUP
+)
+
+
+def agent_dirs():
+    home = os.path.expanduser("~")
+    dirs = [os.path.join(home, ".pi", "agent")]
+    dirs += sorted(glob.glob(os.path.join(home, ".pi", "profiles", "*")))
+    # Archived profiles ("assistant.bak-20261209-174220") are snapshots, not live.
+    return [d for d in dirs if os.path.isdir(d) and ".bak-" not in os.path.basename(d)]
+
+
+def main() -> int:
+    check = "--check" in sys.argv[1:]
+    status = 0
+    for agent in agent_dirs():
+        path = os.path.join(agent, PACKAGE)
+        name = os.path.basename(agent)
+        if not os.path.isfile(path):
+            print(f"{name:24} package absent, skipped")
+            continue
+        text = open(path, encoding="utf-8").read()
+        if MARKER in text:
+            print(f"{name:24} patched")
+            continue
+        if ANCHOR not in text:
+            print(f"{name:24} ANCHOR MISSING - package changed; update this script", file=sys.stderr)
+            status = 1
+            continue
+        if check:
+            print(f"{name:24} NOT patched")
+            status = 1
+            continue
+        open(path, "w", encoding="utf-8").write(text.replace(ANCHOR, REPLACEMENT, 1))
+        print(f"{name:24} patched now")
+    return status
+
+
+if __name__ == "__main__":
+    sys.exit(main())
