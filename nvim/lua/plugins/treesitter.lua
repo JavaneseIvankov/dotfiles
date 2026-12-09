@@ -28,6 +28,8 @@ return {
 			"kotlin",
 			"haskell",
 			"go", -- Changed "gopls" to "go"
+			"typst",
+			"latex",
 		},
 		highlight = { enable = true },
 		indent = { enable = true },

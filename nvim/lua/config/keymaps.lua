@@ -16,7 +16,7 @@ map("i", "<C-A>", "<C-O>:normal! $<CR>", { noremap = true })
 map("n", "<leader>ee", "<cmd> Oil --float <CR>", { noremap })
 
 map("n", ":", "q:i", { noremap })
-map("n", ";", "q:i", { noremap })
+map("n", ";", ":", { noremap })
 
 map("n", "<leader><leader>w", "<cmd> write <CR>")
 
