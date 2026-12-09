@@ -423,4 +423,7 @@ pi_bin="$(find_pi)"
 # storage, and passing --session-dir explicitly makes Pi stop treating a
 # following bare word as a subcommand (so `piw assistant install …` would
 # become a chat message instead).
+# Extensions cannot see --agent-dir, so the identity is passed in the environment
+# (notify-context uses it to title notifications).
+export PIW_PROFILE="$profile"
 exec "$pi_bin" --agent-dir "$agent_dir" ${args[@]+"${args[@]}"}

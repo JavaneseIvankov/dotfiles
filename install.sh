@@ -68,6 +68,12 @@ link "$HOME/dotfiles/pi/agent/mcp.json" "$HOME/.pi/agent/mcp.json"
 link "$HOME/dotfiles/pi/profiles/assistant/settings.json" "$HOME/.pi/profiles/assistant/settings.json"
 link "$HOME/dotfiles/pi/profiles/assistant/AGENTS.md" "$HOME/.pi/profiles/assistant/AGENTS.md"
 
+# Shared extension: auto-discovered from <agent dir>/extensions, so one file
+# linked into each agent dir behaves identically in every profile.
+mkdir -p "$HOME/.pi/agent/extensions" "$HOME/.pi/profiles/assistant/extensions"
+link "$HOME/dotfiles/pi/extensions/notify-context.ts" "$HOME/.pi/agent/extensions/notify-context.ts"
+link "$HOME/dotfiles/pi/extensions/notify-context.ts" "$HOME/.pi/profiles/assistant/extensions/notify-context.ts"
+
 mkdir -p "$HOME/.local/bin"
 link "$HOME/dotfiles/scripts" "$HOME/scripts"
 link "$HOME/dotfiles/scripts/restart-touchpad.sh" "$HOME/.local/bin/restart-touchpad"
