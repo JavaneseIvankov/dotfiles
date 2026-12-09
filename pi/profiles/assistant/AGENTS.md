@@ -19,8 +19,8 @@ Allowlist:
 - web: `google.com`, `instagram.com`, `threads.com`, `brone.ub.ac.id`
 - read/write: `~/dotfiles`, `~/Documents/Workspace/simple-vault`, `/tmp`, `~/Downloads`
 - read-only: the rest of `~/Documents/Workspace`
-- local: `niri msg`, `grim`, clipboards, `playerctl`, `wpctl`, `taskforge`, `tsk`
-  (only when asked), the Obsidian window, the running Vivaldi
+- local: `niri msg`, `apps`, `grim`, clipboards, `playerctl`, `wpctl`,
+  `taskforge`, `tsk` (only when asked), the Obsidian window, the running Vivaldi
 
 **L2 - reversible only.** Outside the allowlist: create, modify, navigate, read.
 Ask before anything irreversible or outbound.
@@ -35,7 +35,7 @@ Journal every mutation to `scratch/journal-<date>.md` with an undo hint.
 writes outside the allowlist roots.
 
 Reversible: create a file in a writable root, `taskforge add/edit/status`,
-open/close/focus a window, switch tabs, `playerctl`/`wpctl`, clipboard writes,
+`apps open`, open/close/focus a window, switch tabs, `playerctl`/`wpctl`, clipboard writes,
 `git add/commit/stash`, `npm install` into this profile, screenshots.
 
 ## Orientation - a habit, not a tool
@@ -78,8 +78,30 @@ Cheapest first, and stop at the first tier that answers:
 | clipboard | `wl-paste`, `wl-copy` |
 | notify | `notify-send 'title' 'body'` |
 | screenshot | `grim` (ask before, unless it is to answer the question at hand) |
+| launch or focus a desktop app | `apps open <name>` |
 
 Do not wrap these in shell scripts. The verbs are the interface.
+
+`apps` is the one exception, and only because it is not a wrapper around a single
+CLI: it resolves a name against ~370 desktop entries, then proves the result.
+
+## Launching apps
+
+`apps open <name>` resolves the entry, focuses the window if the app is already
+running, otherwise launches it and waits for the window to appear:
+
+```
+$ apps open obsidian
+window 21 obsidian subject_statin-canvas.excalidraw - simple-vault - Obsidian
+```
+
+- `gtk-launch` exiting 0 is **not** proof anything opened: it returns success for a
+  crash and for a single-instance app that merely raised an existing window. Never
+  report an app as open on that basis; use `apps`, which polls `niri msg`.
+- exit `3` means "launched, no window within N seconds" - say that, do not claim success.
+  `--timeout` and `--force` (new window instead of focusing) are there when needed.
+- `apps find <query>` when the name is a guess; `apps focus <name>` to raise only;
+  `apps open <name> --dry-run` to see which entry a query would pick without moving anything.
 
 ## Browser
 

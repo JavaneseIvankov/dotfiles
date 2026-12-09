@@ -80,6 +80,8 @@ link "$HOME/dotfiles/pi/extensions/voice-vim-hold.ts" "$HOME/.pi/profiles/assist
 mkdir -p "$HOME/.local/bin"
 link "$HOME/dotfiles/scripts" "$HOME/scripts"
 link "$HOME/dotfiles/scripts/restart-touchpad.sh" "$HOME/.local/bin/restart-touchpad"
+# On PATH for every tool shell: the assistant calls `apps`, not a path.
+link "$HOME/dotfiles/scripts/apps" "$HOME/.local/bin/apps"
 link "$HOME/dotfiles/scripts/ub-tunnel.sh" "$HOME/.local/bin/ub-tunnel"
 link "$HOME/dotfiles/scripts/piw" "$HOME/.local/bin/piw"
 link "$HOME/dotfiles/scripts/piw" "$HOME/.local/bin/pi-assistant"

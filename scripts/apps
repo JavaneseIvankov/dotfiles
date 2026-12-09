@@ -1,0 +1,410 @@
+#!/usr/bin/env python3
+"""Launch and focus desktop applications from the command line.
+
+gtk-launch already launches, and niri already focuses. What a bare shell call cannot
+do is resolve "open my notes app" to a sensible entry among hundreds, or tell you
+whether anything actually opened: gtk-launch exits 0 for a crash and for a
+single-instance app that merely raised an existing window.
+
+    apps find <query>        entries matching every token, best first
+    apps open <query>        focus if already running, else launch, then wait for a window
+    apps focus <query>       raise the running window
+    apps list                every visible entry
+
+Matching is case-insensitive over Name, GenericName, Keywords, the Exec basename and
+the desktop id. Entries marked NoDisplay or Hidden, non-Application types and entries
+whose TryExec is missing are skipped. OnlyShowIn/NotShowIn are ignored on purpose:
+this is a manual launcher for a niri session, and hiding entries by desktop name would
+mostly hide things that work fine.
+
+Exit codes for open: 0 focused or launched with a window, 3 launched with no window
+seen before the timeout, 1 resolution or launch failure.
+"""
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+
+APPLICATIONS = "applications"
+
+
+class Entry:
+    __slots__ = ("id", "path", "fields", "score")
+
+    def __init__(self, ident, path, fields):
+        self.id = ident
+        self.path = path
+        self.fields = fields
+        self.score = 0
+
+    # -- field helpers ----------------------------------------------------
+    def get(self, key, default=""):
+        return self.fields.get(key.lower(), default)
+
+    @property
+    def name(self):
+        return self.get("Name", self.id[: -len(".desktop")])
+
+    @property
+    def generic(self):
+        return self.get("GenericName")
+
+    @property
+    def keywords(self):
+        return [k for k in self.get("Keywords").split(";") if k]
+
+    @property
+    def exec_line(self):
+        return self.get("Exec")
+
+    @property
+    def startup_class(self):
+        return self.get("StartupWMClass")
+
+    @property
+    def terminal(self):
+        return self.get("Terminal", "false").lower() == "true"
+
+    def exec_basename(self):
+        """First word of the Exec line, without %-field noise."""
+        line = self.exec_line.strip()
+        if not line:
+            return ""
+        word = line.split()[0]
+        if "=" in word and not word.startswith("/"):
+            # env VAR=value /path/binary ... -- take the token after assignments
+            for token in line.split():
+                if "=" not in token:
+                    word = token
+                    break
+        return os.path.basename(word)
+
+    def app_ids(self):
+        """Candidate window app_id / wm_class values, lowercased."""
+        out = set()
+        for value in (self.startup_class, self.exec_basename(), self.id[: -len(".desktop")], self.name):
+            if value:
+                out.add(value.strip().lower())
+                out.add(value.strip().lower().replace(" ", "-"))
+        return out
+
+
+def data_dirs():
+    home = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
+    dirs = [home]
+    dirs += [d for d in (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":") if d]
+    return dirs
+
+
+def parse_entry(path, ident):
+    fields = {}
+    section = None
+    try:
+        with open(path, encoding="utf-8", errors="replace") as handle:
+            for raw in handle:
+                line = raw.strip()
+                if not line or line.startswith("#"):
+                    continue
+                if line.startswith("[") and line.endswith("]"):
+                    section = line[1:-1]
+                    continue
+                if section != "Desktop Entry":
+                    continue
+                if "=" not in line:
+                    continue
+                key, value = line.split("=", 1)
+                key = key.strip()
+                if "[" in key:  # localized value, e.g. Name[de]
+                    continue
+                fields.setdefault(key.lower(), value.strip())
+    except OSError:
+        return None
+    if not fields:
+        return None
+    return Entry(ident, path, fields)
+
+
+def iter_entries():
+    seen = {}
+    for base in data_dirs():
+        root = os.path.join(base, APPLICATIONS)
+        if not os.path.isdir(root):
+            continue
+        for current, _dirs, files in os.walk(root):
+            for filename in sorted(files):
+                if not filename.endswith(".desktop"):
+                    continue
+                path = os.path.join(current, filename)
+                ident = os.path.relpath(path, root)[: -len(".desktop")]
+                # Later data dirs have lower priority: first one wins.
+                if ident in seen:
+                    continue
+                entry = parse_entry(path, ident + ".desktop")
+                if entry is not None:
+                    seen[ident] = entry
+    return list(seen.values())
+
+
+def usable(entry):
+    if entry.get("Type", "Application") != "Application":
+        return False
+    if entry.get("NoDisplay", "false").lower() == "true":
+        return False
+    if entry.get("Hidden", "false").lower() == "true":
+        return False
+    try_exec = entry.get("TryExec")
+    if try_exec and not shutil.which(try_exec) and not os.path.exists(try_exec):
+        return False
+    return bool(entry.exec_line or entry.get("DBusActivatable", "false").lower() == "true")
+
+
+def score_entry(entry, tokens):
+    """Every token must hit somewhere; weight the fields that read like a name."""
+    haystacks = (
+        (entry.name, 6),
+        (entry.generic, 3),
+        (entry.id[: -len(".desktop")], 3),
+        (" ".join(entry.keywords), 3),
+        (entry.exec_basename(), 2),
+    )
+    total = 0
+    for token in tokens:
+        best = 0
+        for text, weight in haystacks:
+            lowered = text.lower()
+            if not lowered:
+                continue
+            if lowered == token:
+                best = max(best, weight * 3)
+            elif lowered.startswith(token):
+                best = max(best, weight * 2)
+            elif token in lowered:
+                best = max(best, weight)
+        if best == 0:
+            return 0
+        total += best
+    # Prefer the shorter, plainer name when scores tie.
+    return total * 100 - len(entry.name)
+
+
+def resolve(entries, query):
+    if not query:
+        return None
+    wanted = query.strip()
+    for entry in entries:
+        if entry.id[: -len(".desktop")].lower() == wanted.lower() or entry.id.lower() == wanted.lower():
+            entry.score = 10**6
+            return entry
+    tokens = [t for t in wanted.lower().split() if t]
+    ranked = []
+    for entry in entries:
+        entry.score = score_entry(entry, tokens)
+        if entry.score:
+            ranked.append(entry)
+    if not ranked:
+        return None
+    ranked.sort(key=lambda e: (-e.score, len(e.name), e.name.lower()))
+    return ranked[0]
+
+
+def niri_windows():
+    try:
+        proc = subprocess.run(["niri", "msg", "-j", "windows"], capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if proc.returncode != 0:
+        return None
+    try:
+        return json.loads(proc.stdout)
+    except json.JSONDecodeError:
+        return None
+
+
+def window_matches(window, entry):
+    app_id = (window.get("app_id") or "").lower()
+    title = (window.get("title") or "").lower()
+    candidates = entry.app_ids()
+    if app_id and (app_id in candidates or app_id.replace(" ", "-") in candidates):
+        return True
+    # Electron and Java apps often report a generic id, so fall back to the title.
+    name = entry.name.lower()
+    return bool(name) and name in title
+
+
+def find_window(entry):
+    windows = niri_windows()
+    if not windows:
+        return None
+    for window in windows:
+        if window_matches(window, entry):
+            return window
+    return None
+
+
+def niri_focus(window_id):
+    try:
+        proc = subprocess.run(
+            ["niri", "msg", "action", "focus-window", "--id", str(window_id)],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return proc.returncode == 0
+
+
+def launch(entry):
+    """Spawn and return immediately; the window poll is what proves it worked.
+
+    gtk-launch hands the app our stdout, so waiting on it means waiting for the app to
+    exit -- a 20s hang on an app that opened in under a second. Detached spawn plus
+    polling is the honest pair: launch says nothing, the compositor says everything.
+    """
+    ident = entry.id[: -len(".desktop")]
+    commands = []
+    if shutil.which("gtk-launch"):
+        commands.append(["gtk-launch", ident])
+    if shutil.which("gio"):
+        commands.append(["gio", "launch", entry.path])
+    if not commands:
+        return "no launcher available (gtk-launch and gio are both missing)"
+    errors = []
+    for command in commands:
+        try:
+            subprocess.Popen(
+                command,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
+        except OSError as error:
+            errors.append(f"{command[0]}: {error}")
+            continue
+        return None
+    return "; ".join(errors)
+
+
+def describe(window):
+    return f"window {window.get('id')} {window.get('app_id') or '-'} {window.get('title') or '-'}"
+
+
+def cmd_list(entries, args):
+    for entry in sorted(entries, key=lambda e: e.name.lower()):
+        print(f"{entry.id[: -len('.desktop')]}\t{entry.name}")
+    return 0
+
+
+def cmd_find(entries, args):
+    tokens = [t for t in " ".join(args.query).lower().split() if t]
+    ranked = []
+    for entry in entries:
+        entry.score = score_entry(entry, tokens)
+        if entry.score:
+            ranked.append(entry)
+    ranked.sort(key=lambda e: (-e.score, len(e.name), e.name.lower()))
+    for entry in ranked[: args.limit]:
+        print(f"{entry.id[: -len('.desktop')]}\t{entry.name}")
+    return 0 if ranked else 1
+
+
+def cmd_focus(entries, args):
+    entry = resolve(entries, " ".join(args.query))
+    if entry is None:
+        print(f"apps: no entry matches {' '.join(args.query)!r}", file=sys.stderr)
+        return 1
+    window = find_window(entry)
+    if window is None:
+        print(f"apps: {entry.name} is not running", file=sys.stderr)
+        return 1
+    if not niri_focus(window["id"]):
+        print(f"apps: could not focus {window.get('id')}", file=sys.stderr)
+        return 1
+    print(describe(window))
+    return 0
+
+
+def cmd_open(entries, args):
+    query = " ".join(args.query)
+    entry = resolve(entries, query)
+    if entry is None:
+        print(f"apps: no entry matches {query!r}", file=sys.stderr)
+        return 1
+    if args.verbose:
+        print(f"apps: {entry.name} -> {entry.id}", file=sys.stderr)
+
+    if args.dry_run:
+        # Resolution only: no focus, no launch, nothing moves on screen.
+        print(f"{entry.id[: -len('.desktop')]}	{entry.name}	{entry.exec_line}")
+        return 0
+
+    before = {w.get("id") for w in (niri_windows() or [])}
+
+    running = find_window(entry)
+    if running is not None and not args.force:
+        # Single-instance apps (and anything already open) are raised, not cloned.
+        if niri_focus(running["id"]):
+            print(describe(running))
+            return 0
+
+    error = launch(entry)
+    if error:
+        print(f"apps: launch failed for {entry.name}: {error}", file=sys.stderr)
+        return 1
+
+    deadline = time.monotonic() + args.timeout
+    while time.monotonic() < deadline:
+        time.sleep(0.25)
+        windows = niri_windows() or []
+        fresh = [w for w in windows if w.get("id") not in before]
+        for window in fresh:
+            if window_matches(window, entry):
+                print(describe(window))
+                return 0
+        if fresh and entry.get("StartupWMClass"):
+            # A new window appeared that we cannot name-confirm; still better than
+            # claiming nothing opened.
+            print(describe(fresh[0]))
+            return 0
+        raised = find_window(entry)
+        if raised is not None:
+            print(describe(raised))
+            return 0
+    print(f"apps: {entry.name} launched, but no window appeared within {args.timeout:g}s", file=sys.stderr)
+    return 3
+
+
+def main():
+    parser = argparse.ArgumentParser(prog="apps", description="Launch and focus desktop applications")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_list = sub.add_parser("list", help="list visible entries")
+    p_list.set_defaults(func=cmd_list)
+
+    p_find = sub.add_parser("find", help="search entries")
+    p_find.add_argument("query", nargs="+")
+    p_find.add_argument("-n", "--limit", type=int, default=10)
+    p_find.set_defaults(func=cmd_find)
+
+    for name, func in (("open", cmd_open), ("focus", cmd_focus)):
+        p = sub.add_parser(name, help="focus if running, else launch" if name == "open" else "raise the window")
+        p.add_argument("query", nargs="+")
+        p.set_defaults(func=func)
+
+    p_open = sub.choices["open"]
+    p_open.add_argument("--timeout", type=float, default=8.0, help="seconds to wait for a window (default 8)")
+    p_open.add_argument("--force", action="store_true", help="launch even if a window is already open")
+    p_open.add_argument("--dry-run", action="store_true", help="print the resolved entry, launch nothing")
+    p_open.add_argument("-v", "--verbose", action="store_true")
+
+    args = parser.parse_args()
+    entries = [e for e in iter_entries() if usable(e)]
+    return args.func(entries, args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
