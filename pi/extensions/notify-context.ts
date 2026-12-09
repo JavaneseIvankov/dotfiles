@@ -38,7 +38,10 @@ export default function (pi) {
 	});
 
 	pi.events.on("pi-notify:before-notify", (data) => {
-		const title = [PROFILE ? `π ${PROFILE}` : "π", project].filter(Boolean).join(" · ");
+		// A named session already says what this is, so the "π <profile>" label is
+		// noise there. Read the name live: it can be set after session_start.
+		const sessionName = (pi.getSessionName?.() || "").trim();
+		const title = sessionName || [PROFILE ? `π ${PROFILE}` : "π", project].filter(Boolean).join(" · ");
 		const body = ["Ready", elapsed(startedAt), model].filter(Boolean).join(" · ");
 		if (title) data.title = title;
 		if (body) data.body = body;
