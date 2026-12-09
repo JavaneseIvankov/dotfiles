@@ -142,22 +142,25 @@ extension tool, with no tab created either way. The same command takes 30–40 m
 a wrapper-managed browser, so it is a property of attached targets — not of the wrapper,
 and not of CDP itself: raw `PUT /json/new` against the same target answers in 9 ms.
 
-So when attached, don't reach for `tab new`. Navigate in place:
+Two workarounds look obvious and both fail, so don't spend time on them:
+
+- **raw CDP** (`PUT /json/new`) does create a tab in the browser in ~9 ms, but the session
+  never enumerates or adopts it — `tab list` will not show it and `tab <targetId>` errors
+  with "No tab with target id".
+- **a second session** (`--session other`) is not a second page. Both sessions attach to
+  the same active target: opening a URL in one changes what `get url` reports in the other.
+
+So when attached you have **one page at a time**, and you navigate it:
 
 ```
-open <url>        # blocks until load; verify with `get url` afterwards
+read              # first: save what you need from the current page
+open <url>        # then navigate; verify with `get url` afterwards
 ```
 
-Or, when you genuinely need a separate tab, create it over the debugging port:
-
-```
-curl -s -X PUT "http://127.0.0.1:9222/json/new?<url>"   # ~9 ms
-tab list --json                                         # find the targetId
-agent-browser tab <targetId>                            # select it; target ids are valid refs
-```
-
-`tab list`, `tab close`, `open`, `get`, `read` and `snapshot` are all reliable when
-attached. `tab new` is the only command that is not.
+When you need a second source without losing the current page, fetch it outside the
+browser instead — `curl`, or a feed URL (`news.google.com/rss/search?q=...`) which also
+gives you dated items. `tab list`, `tab close`, `open`, `get`, `read` and `snapshot` are
+all reliable when attached; `tab new` is the only command that is not.
 
 ### Heavy pages: dispatch, then poll
 
