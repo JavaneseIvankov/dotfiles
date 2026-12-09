@@ -19,9 +19,11 @@ export default function (pi) {
 	let vimMode = "insert";
 	let recording = false;
 
-	const voice = (name) => {
+	// better-pi-voice publishes start/extend/stop for exactly this: one controller,
+	// driven by a gesture the configured shortcut cannot express.
+	const voice = (event) => {
 		try {
-			pi.events.emit(name, {});
+			pi.events.emit(event, {});
 		} catch {
 			// voice not loaded, or a listener threw: never break editing
 		}
@@ -33,7 +35,7 @@ export default function (pi) {
 		// open until the hold fallback fires: release on the way out.
 		if (recording && mode !== "normal") {
 			recording = false;
-			voice("pi-voice:release");
+			voice("better-pi-voice:stop");
 		}
 		vimMode = mode;
 	});
@@ -46,12 +48,12 @@ export default function (pi) {
 
 			if (isKeyRelease(data)) {
 				recording = false;
-				voice("pi-voice:release");
+				voice("better-pi-voice:stop");
 			} else if (isKeyRepeat(data)) {
-				if (recording) voice("pi-voice:repeat");
+				if (recording) voice("better-pi-voice:extend");
 			} else {
 				recording = true;
-				voice("pi-voice:press");
+				voice("better-pi-voice:start");
 			}
 			return { consume: true };
 		});

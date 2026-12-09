@@ -15,13 +15,13 @@
     "npm:pi-markdown-preview",
     "npm:pi-fabric",
     "npm:@henryqw/pi-add-dir",
-    "npm:@sfgartland/better-pi-voice",
     "npm:@sreetej510/pi-usage",
     "npm:pi-vim",
     "npm:pi-rtk-optimizer",
     "npm:pi-web-access",
     "./pi-agy-fabric-runner",
-    "npm:pi-notify"
+    "npm:pi-notify",
+    "git:github.com/JavaneseIvankov/better-pi-voice@v0.2.1-gesture.1"
   ],
   "extensions": [
     "-builtin:mcp",
@@ -36,7 +36,6 @@
     "{\"source\":\"npm:pi-agent-browser-native\",\"scope\":\"user\"}": "0.9.42",
     "{\"source\":\"npm:pi-mcp-adapter\",\"scope\":\"user\"}": "7.0.1",
     "{\"source\":\"npm:pi-cache-optimizer\",\"scope\":\"user\"}": "2.10.8",
-    "{\"source\":\"npm:@sfgartland/better-pi-voice\",\"scope\":\"user\"}": "0.2.1",
     "{\"source\":\"npm:pi-rtk-optimizer\",\"scope\":\"user\"}": "0.9.0",
     "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0"
   }
