@@ -59,6 +59,15 @@ link "$HOME/dotfiles/lektra" "$HOME/.config/lektra"
 mkdir -p "$HOME/.config/kitty"
 link "$HOME/dotfiles/kitty/quick-access-terminal.conf" "$HOME/.config/kitty/quick-access-terminal.conf"
 
+# Pi agent dir + profiles. Definition only: models.json and auth.json hold
+# credentials (inline apiKeys, OAuth tokens) and stay machine-local.
+mkdir -p "$HOME/.pi/agent" "$HOME/.pi/profiles/assistant"
+link "$HOME/dotfiles/pi/agent/settings.json" "$HOME/.pi/agent/settings.json"
+link "$HOME/dotfiles/pi/agent/AGENTS.md" "$HOME/.pi/agent/AGENTS.md"
+link "$HOME/dotfiles/pi/agent/mcp.json" "$HOME/.pi/agent/mcp.json"
+link "$HOME/dotfiles/pi/profiles/assistant/settings.json" "$HOME/.pi/profiles/assistant/settings.json"
+link "$HOME/dotfiles/pi/profiles/assistant/AGENTS.md" "$HOME/.pi/profiles/assistant/AGENTS.md"
+
 mkdir -p "$HOME/.local/bin"
 link "$HOME/dotfiles/scripts" "$HOME/scripts"
 link "$HOME/dotfiles/scripts/restart-touchpad.sh" "$HOME/.local/bin/restart-touchpad"
