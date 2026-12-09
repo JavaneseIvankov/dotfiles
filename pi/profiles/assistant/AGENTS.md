@@ -123,39 +123,41 @@ Two hard rules:
 ### Verify the session is really his browser
 
 `connect 9222` can leave the session attached to agent-browser's **own** Chrome
-instead — it silently launches one, and every `read` after that is a throwaway
-browser with none of his cookies. The tell is `tab list`: one tab, or a set of tabs
-he clearly did not open.
+instead, which it launches silently. Every `read` after that is a throwaway browser
+with none of his cookies, and it still looks successful.
 
 ```
-tab list          # expect his eight or so tabs; one tab means wrong browser
-connect 9222      # re-point the session, then tab list again
+tab list          # does this look like the session you expect?
+connect 9222      # re-point, then tab list again
 ```
 
-Never read account pages, internal dashboards or anything login-gated until `tab list`
-looks like his session.
+Treat `tab list` as a precondition, not a formality: an unexpected tab set means wrong
+browser, and anything login-gated read in that state returns a logged-out page.
 
-### `tab new` through the extension tool is broken
+### When a wrapper command stalls
 
-Measured, so do not re-debug it: raw CDP `PUT /json/new` answers in **8 ms**, the CLI
-`agent-browser --session <s> tab new <url>` succeeds in 36 ms, and the extension tool
-`agent_browser` with `tab new` fails every time with `os error 11`
-(`Resource temporarily unavailable`). The wrapper is at fault, not CDP or the CLI.
+The extension tool can hang on a command that works fine underneath — most often
+`tab new`, and usually after a run of 25 s load timeouts. It presents as
+`os error 11` / `outcome_unknown` or as the wrapper watchdog firing.
 
-Use one of these instead:
+Triage in this order, cheapest first:
 
 ```
-agent-browser --session <s> tab new <url>   # via bash: real tab, 36ms
-open <url>                                  # navigate the current tab instead
+get url                                    # fast? transport is alive, so the command is the problem
+agent-browser --session <s> tab new <url>  # via bash: same command, no wrapper
 ```
+
+If the CLI answers and the tool does not, the wrapper's session state is wedged, not
+CDP and not the browser. Do not debug it mid-task. Either use the CLI form, or continue
+in a fresh wrapper session (`sessionMode: "fresh"`) — after which the old session
+usually works again too.
 
 ### Heavy pages: dispatch, then poll
 
 `open <url>` blocks until the `load` event, capped at **25 s and not configurable**
-(`--timeout` and `AGENT_BROWSER_DEFAULT_TIMEOUT` do not apply to it). News sites with
-ads and trackers often never fire `load`, so `open` ends in a timeout on a page that
-had already rendered — measured 25.6 s wasted on kompas.com, then `read` returned 23 KB
-in 42 ms.
+(`--timeout` and `AGENT_BROWSER_DEFAULT_TIMEOUT` do not apply to it). Ad- and
+tracker-heavy pages often never fire `load`, so `open` times out on a page that already
+rendered: one measured 25.6 s of block, after which `read` returned the full page in 42 ms.
 
 The timeout is not a failure. Verify, do not retry:
 
@@ -170,11 +172,13 @@ navigation usually landed: check `get url` before doing anything else, and never
 re-issue the same `open` while one is pending — that is when `os error 11`
 (`outcome_unknown` from the daemon) shows up.
 
-Measured on a Purwokerto news sweep: 6 sources in ~30 s this way, versus a 25 s stall
-each with plain `open`. Local outlets vary — `detik.com/tag/<city>` can lag days
-behind, `kompas.com/tag/<city>` prints no dates at all, and an aggregator query
-(`news.google.com/search?q=<city> when:7d`) is usually the fastest way to get dated
-headlines. Say which source gave the date rather than implying all of them did.
+Measured on a six-source sweep: ~30 s this way, versus a 25 s stall per source with
+plain `open`.
+
+Source quality varies more than source recency suggests. Outlet tag pages can lag days
+behind, some print no dates at all, and a dated aggregator query is usually the fastest
+route to headlines you can timestamp. When you report, say which source supplied each
+date rather than implying the set is uniformly fresh.
 
 ## His vault (TaskNotes / TaskForge)
 
