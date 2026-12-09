@@ -1,0 +1,3 @@
+# Runtime backup should live outside this tracked module.
+*.dconf
+*.state
