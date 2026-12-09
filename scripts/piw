@@ -41,8 +41,15 @@ Usage:
   piw [profile] [pi-args...]    Launch Pi against a profile agent directory
   piw --list                    List available profiles
   piw --where [profile]         Print resolved agent/session directories
-  piw --init [profile]          Create a profile seeded from the default agent dir
+  piw --init [profile]          Create a profile by copying the source agent dir
+  piw --reseed [profile]        Replace a profile from the source (sessions kept)
+  piw --doctor                  Report shared-file state per agent dir
+  piw --shared                  (Re)create the canonical shared files and links
   piw --help                    Show this help
+
+A profile is a full, independent copy of the agent dir. Only the files in
+SHARED_FILES (credentials, voice and web-search config) are symlinked, from
+PIW_SHARED_DIR into every agent dir, so they cannot fork.
 
 Resolution order: explicit profile argument > .pi-profile marker walking up
 from $PWD > $PIW_DEFAULT.
@@ -187,77 +194,179 @@ show_where() {
 	profile_summary "$dir"
 }
 
-# Share the agent dir's machine-local state with a profile by symlink, so that a
-# second profile behaves the same as the one it was seeded from. Extensions write
-# their own config into the agent dir (better-pi-voice.json, web-search.json, job
-# stores, skills/, ...), and each profile otherwise grows a private copy with
-# extension defaults instead of the user's settings.
-#
-# Only what defines the profile's identity or its privacy boundary stays private.
-# Shared: extension behaviour and state (voice/web-search config, caches, job
-# stores, skills). Private: identity, credentials, trust, sessions, and anything
-# structural or personal in the agent dir.
-SHARED_SKIP=" settings.json settings.json.* AGENTS.md AGENTS.override.md CLAUDE.md SYSTEM.md APPEND_SYSTEM.md keybindings.json sessions trust.json auth.json models.json models-store.json mcp.json npm .env .git .gitignore .gitattributes .pi .agy-pi-subagents-probe bin README.md docs archive missions agents delegate git graphify-out "
+# --- shared state -------------------------------------------------------------
+# A few files must never fork between the install's agent dir and its profiles:
+# credentials (a stale OAuth copy fails silently) and the extension configs the
+# user wants identical everywhere. They live in ONE canonical directory and are
+# symlinked into each agent dir, so there is a single source and a single place to
+# look. Everything else is COPIED, which makes a new extension's state isolated by
+# default instead of accidentally shared.
+shared_dir="${PIW_SHARED_DIR:-$HOME/.pi/shared}"
+SHARED_FILES="auth.json .env better-pi-voice.json web-search.json"
 
-sync_shared_state() {
-	local src="$1" dest="$2" entry base linked=0
-	[ -d "$src" ] || return 0
-	for entry in "$src"/* "$src"/.[!.]*; do
-		[ -e "$entry" ] || continue
-		base="$(basename -- "$entry")"
-		case "$SHARED_SKIP" in *" $base "*) continue ;; esac
-		case "$base" in
-			*.bak*|*.backup-*|settings.json.backup*) continue ;;
-		esac
-		# Never clobber a real file or directory the profile already owns,
-		# and never re-link one that is already linked.
-		[ -e "$dest/$base" ] || [ -L "$dest/$base" ] && continue
-		ln -s "$entry" "$dest/$base" || continue
-		printf '  linked %s -> %s\n' "$base" "$entry"
-		linked=$((linked + 1))
+source_agent_dir() {
+	expand_dir "${PIW_SOURCE_AGENT_DIR:-${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}}"
+}
+
+# What a profile must not inherit by copy.
+copy_excludes() {
+	printf '%s\n' \
+		--exclude=./sessions \
+		--exclude=./.git \
+		--exclude=./settings.json \
+		--exclude=./AGENTS.md \
+		--exclude=./AGENTS.override.md \
+		--exclude='./*.bak*' \
+		--exclude='./*.backup-*'
+	for f in $SHARED_FILES; do printf '%s\n' "--exclude=./$f"; done
+}
+
+# Copy the source agent dir into a profile (independent state by default).
+copy_agent_tree() {
+	local dest="$1" src="$2" entry
+	local excludes=()
+	while IFS= read -r entry; do excludes+=("$entry"); done < <(copy_excludes)
+	( cd "$src" && tar "${excludes[@]}" -cf - . ) | ( cd "$dest" && tar -xf - )
+}
+
+# Link the canonical shared files into one agent dir. On first run an existing
+# real file is adopted into the shared directory; a link is never copied, so it
+# cannot go stale.
+link_shared() {
+	local dest="$1" f
+	[ -d "$dest" ] || return 0
+	if [ ! -d "$shared_dir" ]; then
+		mkdir -p "$shared_dir" || return 1
+		chmod 700 "$shared_dir" 2>/dev/null || true
+	fi
+	for f in $SHARED_FILES; do
+		[ -L "$dest/$f" ] && continue
+		if [ -f "$dest/$f" ] && [ ! -f "$shared_dir/$f" ]; then
+			mv "$dest/$f" "$shared_dir/$f" || continue
+			chmod 600 "$shared_dir/$f" 2>/dev/null || true
+			printf '  adopted %s into %s\n' "$f" "$shared_dir"
+		fi
+		[ -f "$shared_dir/$f" ] || continue
+		if [ -e "$dest/$f" ]; then
+			mv "$dest/$f" "$dest/$f.pre-shared-$(date +%Y%m%d%H%M%S)" || continue
+		fi
+		ln -s "$shared_dir/$f" "$dest/$f" || continue
+		printf '  shared %s -> %s/%s\n' "$f" "$shared_dir" "$f"
 	done
-	[ "$linked" -eq 0 ] && printf '  shared state already complete\n'
 	return 0
 }
 
-# Seed a new profile from an existing agent dir. Shared, read-mostly state is
-# symlinked (no re-login, no duplicate package tree); settings.json is copied so
-# the profile can diverge.
+# Link the shared files into the source agent dir and every profile.
+link_shared_everywhere() {
+	local d name
+	printf 'shared dir: %s\n' "$shared_dir"
+	printf 'agent dir:\n'
+	link_shared "$(source_agent_dir)"
+	for d in "$profiles_dir"/*/; do
+		[ -d "$d" ] || continue
+		name="$(basename -- "$d")"
+		case "$name" in *.bak-*) continue ;; esac
+		printf 'profile %s:\n' "$name"
+		link_shared "${d%/}"
+	done
+	return 0
+}
+
+# Create a profile by COPYING the source agent dir. Copies are independent on
+# purpose: removing a package or changing settings in one profile cannot damage
+# the other. Credentials and the shared extension configs stay symlinked.
 init_profile() {
-	local name dest src f
+	local name dest src
 	name="${1:-$default_profile}"
 	case "$name" in
 		''|-*) printf 'piw: invalid profile name "%s"\n' "$name" >&2; return 1 ;;
 	esac
 	dest="$profiles_dir/$name"
-	src="$(expand_dir "${PIW_SOURCE_AGENT_DIR:-${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}}")"
-	# Idempotent: fill in whatever machine-local state is missing and never
-	# overwrite a definition (settings.json / AGENTS.md may be symlinked in from
-	# dotfiles by install.sh before this runs).
-	local created=0
-	if [ -d "$dest" ]; then
-		printf 'piw: profile "%s" exists at %s — completing machine-local state\n' "$name" "$dest"
-	else
-		mkdir -p "$dest"
-		created=1
+	src="$(source_agent_dir)"
+	[ -d "$src" ] || { printf 'piw: source agent dir %s does not exist\n' "$src" >&2; return 1; }
+	if [ -d "$dest" ] && [ -n "$(ls -A "$dest" 2>/dev/null)" ]; then
+		printf 'piw: profile "%s" already exists at %s\n' "$name" "$dest" >&2
+		printf 'piw: use --reseed %s to replace it (sessions are kept)\n' "$name" >&2
+		link_shared "$dest"
+		return 1
 	fi
 	mkdir -p "$dest/sessions"
-	sync_shared_state "$src" "$dest"
-	if [ ! -e "$dest/settings.json" ]; then
-		if [ -f "$src/settings.json" ]; then
-			cp "$src/settings.json" "$dest/settings.json"
-			printf '  seeded settings.json from %s\n' "$src/settings.json"
-		else
-			printf '{\n  "packages": []\n}\n' > "$dest/settings.json"
-			printf '  wrote minimal settings.json\n'
+	printf 'copying %s -> %s (skipping sessions, .git, settings.json, AGENTS.md)\n' "$src" "$dest"
+	copy_agent_tree "$dest" "$src" || { printf 'piw: copy failed\n' >&2; return 1; }
+	mkdir -p "$dest/sessions"
+	link_shared "$dest"
+	printf 'created profile "%s" at %s\n' "$name" "$dest"
+	printf 'launch it with: piw %s\n' "$name"
+	return 0
+}
+
+# Replace a profile from the source, keeping its sessions and any symlinked
+# definition files (settings.json, AGENTS.md) that install.sh put in place.
+reseed_profile() {
+	local name dest src stamp keep base target
+	name="${1:-$default_profile}"
+	dest="$profiles_dir/$name"
+	src="$(source_agent_dir)"
+	[ -d "$dest" ] || { printf 'piw: no profile "%s" at %s\n' "$name" "$dest" >&2; return 1; }
+	[ -d "$src" ] || { printf 'piw: source agent dir %s does not exist\n' "$src" >&2; return 1; }
+	stamp="$(date +%Y%m%d-%H%M%S)"
+	keep="$(mktemp -d)"
+	printf 're-seeding "%s" from %s\n' "$name" "$src"
+	printf 'current profile archived at %s.bak-%s\n' "$dest" "$stamp"
+	[ -d "$dest/sessions" ] && cp -a "$dest/sessions" "$keep/sessions"
+	mv "$dest" "$dest.bak-$stamp"
+	mkdir -p "$dest/sessions"
+	if ! copy_agent_tree "$dest" "$src"; then
+		printf 'piw: copy failed; the archive is at %s.bak-%s\n' "$dest" "$stamp" >&2
+		return 1
+	fi
+	# Restore sessions.
+	[ -d "$keep/sessions" ] && cp -a "$keep/sessions/." "$dest/sessions/" 2>/dev/null
+	rm -rf "$keep"
+	# Restore symlinked definition files from the archive.
+	for base in settings.json AGENTS.md AGENTS.override.md SYSTEM.md APPEND_SYSTEM.md; do
+		if [ -L "$dest.bak-$stamp/$base" ]; then
+			target="$(readlink "$dest.bak-$stamp/$base")"
+			rm -f "$dest/$base"
+			ln -s "$target" "$dest/$base"
+			printf '  restored link %s -> %s\n' "$base" "$target"
 		fi
-	fi
-	if [ "$created" -eq 1 ]; then
-		printf 'Created profile "%s" at %s\n' "$name" "$dest"
-	else
-		printf 'Profile "%s" is ready at %s\n' "$name" "$dest"
-	fi
-	printf 'Launch it with: piw %s\n' "$name"
+	done
+	link_shared "$dest"
+	printf 'profile "%s" re-seeded\n' "$name"
+	return 0
+}
+
+# Report the shared files and whether any of them forked or dangle.
+doctor_one() {
+	local d="$1" f
+	for f in $SHARED_FILES; do
+		if [ -L "$d/$f" ]; then
+			if [ -f "$d/$f" ]; then printf '  %-24s shared\n' "$f"; else printf '  %-24s BROKEN LINK\n' "$f"; fi
+		elif [ -f "$d/$f" ]; then
+			printf '  %-24s private copy (will fork)\n' "$f"
+		else
+			printf '  %-24s absent\n' "$f"
+		fi
+	done
+}
+
+doctor_report() {
+	local d name f
+	printf 'shared dir: %s\n' "$shared_dir"
+	for f in $SHARED_FILES; do
+		if [ -f "$shared_dir/$f" ]; then printf '  %-24s present\n' "$f"; else printf '  %-24s missing\n' "$f"; fi
+	done
+	printf '\nagent dir %s\n' "$(source_agent_dir)"
+	doctor_one "$(source_agent_dir)"
+	for d in "$profiles_dir"/*/; do
+		[ -d "$d" ] || continue
+		name="$(basename -- "$d")"
+		case "$name" in *.bak-*) continue ;; esac
+		printf '\nprofile %s\n' "$name"
+		doctor_one "${d%/}"
+	done
+	return 0
 }
 
 # --- argument handling -------------------------------------------------------
@@ -266,20 +375,30 @@ case "${1:-}" in
 esac
 
 args=()
-want_where=0 want_list=0 want_init=0
+want_where=0 want_list=0 want_init=0 want_reseed=0 want_doctor=0 want_shared=0
 for arg in "$@"; do
 	case "$arg" in
 		-l|--list|--profiles) want_list=1 ;;
 		-w|--where) want_where=1 ;;
 		-i|--init) want_init=1 ;;
+		-r|--reseed) want_reseed=1 ;;
+		-d|--doctor) want_doctor=1 ;;
+		-s|--shared) want_shared=1 ;;
 		*) args+=("$arg") ;;
 	esac
 done
 
 [ "$want_list" -eq 1 ] && { list_profiles; exit 0; }
+[ "$want_doctor" -eq 1 ] && { doctor_report; exit 0; }
+[ "$want_shared" -eq 1 ] && { link_shared_everywhere; exit 0; }
 
 if [ "$want_init" -eq 1 ]; then
 	init_profile "${args[0]:-}"
+	exit $?
+fi
+
+if [ "$want_reseed" -eq 1 ]; then
+	reseed_profile "${args[0]:-}"
 	exit $?
 fi
 
