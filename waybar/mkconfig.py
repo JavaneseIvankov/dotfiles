@@ -104,17 +104,17 @@ def build(margins=None):
     # (waybar-niri-workspaces(5)); {index} would hide the names, {name} renders
     # empty buttons for unnamed workspaces.
     # Pointer-only entry to the quick access terminal, for the times the hand is
-    # on the mouse. Same command as the Super+S binding: kitty keeps one panel
-    # per instance group and flips its visibility between the background and
-    # overlay layers, so this toggles rather than stacking windows. Clicking
-    # Waybar cannot steal keyboard focus (its layer surface is
-    # keyboard-interactivity none), so a click while the panel is open closes it
-    # instead of the panel hide-on-focus-loss firing first and being re-raised.
+    # on the mouse. The helper decides show or hide from the compositor's layer
+    # state instead of firing kitty's stateful toggle blind: open means close,
+    # closed means open, and it re-checks so a stale toggle cannot leave the
+    # button looking dead. Clicking Waybar cannot steal keyboard focus (its layer
+    # surface is keyboard-interactivity none), so the panel's hide_on_focus_loss
+    # does not fire first.
     c["custom/qat"] = {
         "format": "\uf120",
         "tooltip": True,
         "tooltip-format": "Quick access terminal (Super+S)",
-        "on-click": "kitten quick-access-terminal",
+        "on-click": "$HOME/scripts/qat-toggle",
         "on-click-right": "kitty",
     }
 

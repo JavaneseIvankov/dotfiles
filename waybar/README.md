@@ -21,14 +21,20 @@ binding.
 
 | click | action |
 |---|---|
-| left | `kitten quick-access-terminal` — the toggle, not just "show" |
+| left | `~/scripts/qat-toggle` — open if closed, close if open |
 | right | `kitty` — an ordinary terminal window |
 
-It is a toggle because kitty keeps one panel per instance group and flips its
-visibility between the background and overlay layers. Clicking Waybar cannot
-steal keyboard focus (its layer surface reports `keyboard-interactivity: none`),
-so a click while the panel is open closes it instead of the panel's
-`hide_on_focus_loss` firing first and the command then re-raising it.
+The helper is conditional rather than a blind toggle. `kitten
+quick-access-terminal` toggles a state kitty holds internally, while the panel
+also hides itself on focus loss; the two can disagree, and then a click appears
+to do nothing. `qat-toggle` reads `niri msg layers` to see whether the
+`kitty-quick-access` surface is in the overlay (visible) or background (hidden)
+layer, inverts that, and re-checks after toggling — retrying if the surface did
+not move. Measured ~140ms per click.
+
+Clicking Waybar cannot steal keyboard focus (its layer surface reports
+`keyboard-interactivity: none`), so the panel's `hide_on_focus_loss` does not
+fire as a side effect of the click.
 
 Add or change modules in **`mkconfig.py`**, not in the generated
 `config-a/b.jsonc`: the generator builds the module list itself and reads

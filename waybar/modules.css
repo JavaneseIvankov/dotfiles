@@ -61,7 +61,9 @@
  * chrome until hovered, then as a button. */
 #custom-qat {
     color: @tx-2;
-    padding: 0 6px;
+    /* A launcher is a target, not a label: the extra horizontal padding is
+     * clickable area, roughly tripling the glyph's hit box. */
+    padding: 0 14px;
 }
 
 #custom-qat:hover {
