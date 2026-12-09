@@ -56,11 +56,15 @@ link "$HOME/dotfiles/walker" "$HOME/.config/walker"
 link "$HOME/dotfiles/wl-kbptr" "$HOME/.config/wl-kbptr"
 link "$HOME/dotfiles/code/argv.json" "$HOME/.config/Code/argv.json"
 link "$HOME/dotfiles/lektra" "$HOME/.config/lektra"
+mkdir -p "$HOME/.config/kitty"
+link "$HOME/dotfiles/kitty/quick-access-terminal.conf" "$HOME/.config/kitty/quick-access-terminal.conf"
 
 mkdir -p "$HOME/.local/bin"
 link "$HOME/dotfiles/scripts" "$HOME/scripts"
 link "$HOME/dotfiles/scripts/restart-touchpad.sh" "$HOME/.local/bin/restart-touchpad"
 link "$HOME/dotfiles/scripts/ub-tunnel.sh" "$HOME/.local/bin/ub-tunnel"
+link "$HOME/dotfiles/scripts/piw" "$HOME/.local/bin/piw"
+link "$HOME/dotfiles/scripts/piw" "$HOME/.local/bin/pi-assistant"
 
 if command -v go >/dev/null 2>&1; then
   echo "Building fuzzel-utils..."

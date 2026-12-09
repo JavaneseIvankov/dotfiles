@@ -1,0 +1,261 @@
+#!/usr/bin/env bash
+# piw — Pi profile launcher.
+#
+# A "profile" is just a Pi agent directory. This wrapper picks one and execs Pi
+# against it, so one entry point (a kitty quick-access terminal, a shell alias,
+# a repo marker) can host several independent Pi identities without touching
+# the harness bindings.
+#
+#   piw                      # .pi-profile marker from $PWD upward, else $PIW_DEFAULT
+#   piw assistant [args...]  # explicit profile; args pass through to pi
+#   pi-assistant [args...]   # same, via symlink name
+#   piw --list               # show available profiles
+#   piw --where [profile]    # print resolved dirs, change nothing
+#   piw --init <profile>     # create a profile seeded from the default agent dir
+#   piw --help               # this text
+#
+# Self-contained by design: needs bash (>=3.2, so macOS works), pi, and nothing
+# else. No jq, no node, no python, no GNU-only flags, no readlink -f.
+set -euo pipefail
+
+profiles_dir="${PIW_PROFILES_DIR:-$HOME/.pi/profiles}"
+default_profile="${PIW_DEFAULT:-assistant}"
+
+# --- locate ourselves, through any symlink chain -----------------------------
+invoked_as="$(basename -- "${0:-piw}")"
+resolved="$0"
+while [ -L "$resolved" ]; do
+	target="$(readlink "$resolved")"
+	case "$target" in
+		/*) resolved="$target" ;;
+		*) resolved="$(dirname -- "$resolved")/$target" ;;
+	esac
+done
+script_dir="$(cd -- "$(dirname -- "$resolved")" && pwd -P)"
+
+usage() {
+	cat <<'EOF'
+piw — Pi profile launcher
+
+Usage:
+  piw [profile] [pi-args...]    Launch Pi against a profile agent directory
+  piw --list                    List available profiles
+  piw --where [profile]         Print resolved agent/session directories
+  piw --init [profile]          Create a profile seeded from the default agent dir
+  piw --help                    Show this help
+
+Resolution order: explicit profile argument > .pi-profile marker walking up
+from $PWD > $PIW_DEFAULT.
+
+Environment:
+  PIW_PROFILES_DIR      Directory holding profiles   (default: ~/.pi/profiles)
+  PIW_DEFAULT           Fallback profile name        (default: assistant)
+  PIW_PI                Pi binary to exec            (default: found automatically)
+  PIW_SOURCE_AGENT_DIR  Seed source for --init       (default: $PI_CODING_AGENT_DIR or ~/.pi/agent)
+EOF
+}
+
+find_pi() {
+	[ -n "${PIW_PI:-}" ] && { printf '%s' "$PIW_PI"; return 0; }
+	local cand
+	# PATH first, so normal shells behave normally.
+	if command -v pi >/dev/null 2>&1; then
+		command -v pi
+		return 0
+	fi
+	# Then well-known install locations, because a dropdown terminal or a
+	# non-login shell may not have sourced the profile that adds them.
+	for cand in \
+		"$script_dir/pi" \
+		"$script_dir/../node_modules/.bin/pi" \
+		"$HOME/.local/bin/pi" \
+		"$HOME/.nix-profile/bin/pi" \
+		"$HOME/.bun/bin/pi" \
+		"$HOME"/.config/nvm/versions/node/*/bin/pi \
+		"$HOME"/.local/share/pnpm/pi \
+		"/usr/local/bin/pi" \
+		"/usr/bin/pi"; do
+		[ -x "$cand" ] && { printf '%s' "$cand"; return 0; }
+	done
+	printf 'piw: pi not found. Put it on PATH or set PIW_PI.\n' >&2
+	return 1
+}
+
+# Walk up from $PWD looking for a .pi-profile marker naming a profile.
+marker_profile() {
+	local dir="$PWD" found
+	while :; do
+		if [ -f "$dir/.pi-profile" ]; then
+			found="$(head -n 1 "$dir/.pi-profile" 2>/dev/null | tr -d '[:space:]')"
+			[ -n "$found" ] && { printf '%s' "$found"; return 0; }
+		fi
+		[ "$dir" = "/" ] && return 1
+		dir="$(dirname -- "$dir")"
+	done
+}
+
+available_profiles() {
+	local p
+	for p in "$profiles_dir"/*/; do
+		[ -d "$p" ] && basename -- "$p"
+	done
+}
+
+list_profiles() {
+	if [ ! -d "$profiles_dir" ] || [ -z "$(ls -A "$profiles_dir" 2>/dev/null)" ]; then
+		printf 'No profiles in %s\n' "$profiles_dir"
+		printf 'Create one with: piw --init <name>\n'
+		return 0
+	fi
+	printf 'Profiles in %s:\n' "$profiles_dir"
+	local p note
+	for p in "$profiles_dir"/*/; do
+		[ -d "$p" ] || continue
+		note=""
+		[ -f "${p}settings.json" ] || note=" (no settings.json)"
+		printf '  %-20s %s%s\n' "$(basename -- "$p")" "$p" "$note"
+	done
+}
+
+# Expand a leading ~ without relying on realpath or readlink -f.
+expand_dir() {
+	case "$1" in
+		'~') printf '%s' "$HOME" ;;
+		'~/'*) printf '%s/%s' "$HOME" "${1#\~/}" ;;
+		*) printf '%s' "$1" ;;
+	esac
+}
+
+# A bare token (no leading dash, no path separator) in argv[1] is a profile.
+# Everything else passes through to Pi, so `piw -c`, `piw -p "text"`, `piw @f`
+# keep working unchanged.
+looks_like_profile() {
+	case "${1:-}" in
+		''|-*) return 1 ;;
+		*/*) return 1 ;;
+	esac
+	return 0
+}
+
+unknown_profile() {
+	printf 'piw: unknown profile "%s" (looked in %s)\n' "$1" "$profiles_dir" >&2
+	local p
+	for p in $(available_profiles); do
+		printf '  available: %s\n' "$p" >&2
+	done
+	printf 'Create it with: piw --init %s\n' "$1" >&2
+	exit 1
+}
+
+resolve_profile() {
+	local candidate
+	# Symlink name wins: pi-assistant -> assistant
+	case "$invoked_as" in
+		piw) : ;;
+		pi-*) printf '%s' "${invoked_as#pi-}"; return 0 ;;
+	esac
+	if [ -n "${1:-}" ] && looks_like_profile "$1"; then
+		[ -d "$profiles_dir/$1" ] || unknown_profile "$1"
+		printf '%s' "$1"
+		return 0
+	fi
+	if candidate="$(marker_profile)"; then
+		[ -d "$profiles_dir/$candidate" ] || unknown_profile "$candidate"
+		printf '%s' "$candidate"
+		return 0
+	fi
+	printf '%s' "$default_profile"
+}
+
+profile_summary() {
+	local dir="$1" model
+	printf 'agent-dir:   %s%s\n' "$dir" "$([ -d "$dir" ] || printf ' (missing)')"
+	printf 'session-dir: %s/sessions\n' "$dir"
+	printf 'settings:    %s%s\n' "$dir/settings.json" "$([ -f "$dir/settings.json" ] || printf ' (absent)')"
+	if [ -f "$dir/settings.json" ]; then
+		model="$(sed -n 's/.*"defaultModel"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$dir/settings.json" 2>/dev/null | head -n 1)"
+		[ -n "$model" ] && printf 'defaultModel: %s\n' "$model"
+	fi
+	printf 'pi binary:   %s\n' "$(find_pi || printf 'not found')"
+}
+
+show_where() {
+	local profile dir
+	profile="${1:-$(resolve_profile "")}"
+	dir="$profiles_dir/$profile"
+	printf 'profile:     %s\n' "$profile"
+	profile_summary "$dir"
+}
+
+# Seed a new profile from an existing agent dir. Shared, read-mostly state is
+# symlinked (no re-login, no duplicate package tree); settings.json is copied so
+# the profile can diverge.
+init_profile() {
+	local name dest src f
+	name="${1:-$default_profile}"
+	case "$name" in
+		''|-*) printf 'piw: invalid profile name "%s"\n' "$name" >&2; return 1 ;;
+	esac
+	dest="$profiles_dir/$name"
+	src="$(expand_dir "${PIW_SOURCE_AGENT_DIR:-${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}}")"
+	if [ -d "$dest" ]; then
+		printf 'piw: profile "%s" already exists at %s\n' "$name" "$dest" >&2
+		return 1
+	fi
+	mkdir -p "$dest/sessions"
+	for f in npm auth.json models.json models-store.json mcp.json .env; do
+		[ -e "$src/$f" ] && ln -s "$src/$f" "$dest/$f"
+	done
+	if [ -f "$src/settings.json" ]; then
+		cp "$src/settings.json" "$dest/settings.json"
+	else
+		printf '{\n  "packages": []\n}\n' > "$dest/settings.json"
+	fi
+	printf 'Created profile "%s" at %s\n' "$name" "$dest"
+	printf '  seeded from:  %s\n' "$src"
+	printf '  symlinked:    npm auth.json models.json models-store.json mcp.json .env (when present)\n'
+	printf '  independent:  settings.json, sessions/\n'
+	printf 'Launch it with: piw %s\n' "$name"
+}
+
+# --- argument handling -------------------------------------------------------
+case "${1:-}" in
+	-h|--help) usage; exit 0 ;;
+esac
+
+args=()
+want_where=0 want_list=0 want_init=0
+for arg in "$@"; do
+	case "$arg" in
+		-l|--list|--profiles) want_list=1 ;;
+		-w|--where) want_where=1 ;;
+		-i|--init) want_init=1 ;;
+		*) args+=("$arg") ;;
+	esac
+done
+
+[ "$want_list" -eq 1 ] && { list_profiles; exit 0; }
+
+if [ "$want_init" -eq 1 ]; then
+	init_profile "${args[0]:-}"
+	exit $?
+fi
+
+profile="$(resolve_profile "${args[0]:-}")"
+if [ "${#args[@]}" -gt 0 ] && looks_like_profile "${args[0]}"; then
+	args=("${args[@]:1}")
+fi
+
+[ "$want_where" -eq 1 ] && { show_where "$profile"; exit 0; }
+
+agent_dir="$profiles_dir/$profile"
+if [ ! -d "$agent_dir" ]; then
+	unknown_profile "$profile"
+fi
+mkdir -p "$agent_dir/sessions"
+
+# Title the window so a dropdown never lies about which identity is loaded.
+printf '\033]2;π %s\007' "$profile" 2>/dev/null || true
+
+pi_bin="$(find_pi)"
+exec "$pi_bin" --agent-dir "$agent_dir" --session-dir "$agent_dir/sessions" ${args[@]+"${args[@]}"}
