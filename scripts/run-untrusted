@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+# run-untrusted -- run a hostile script inside a hardware-isolated microVM.
+#
+# Isolation: libkrun (rust-vmm) microVM via the crun-krun OCI runtime.
+#   * guest kernel is separate from the host kernel
+#   * no route to the network (--network=none)
+#   * read-only rootfs, all capabilities dropped, no-new-privileges
+#   * cgroup v2 inside the guest enforces pids / cpu / memory / wall clock
+#
+# Usage:
+#   run-untrusted [options] -- <command> [args...]
+#   run-untrusted <script> [args...]
+#
+# Options:
+#   -m, --mem MB      memory cap          (default 256)
+#   -p, --pids N      task cap            (default 64)
+#   -c, --cpu PCT     cpu quota percent   (default 100 = one core)
+#   -t, --wall SEC    wall clock cap      (default 120)
+#   -i, --image IMG   container image     (default alpine:latest)
+#   -o, --out DIR     mount DIR read-write at /out, the only host write path
+#   -s, --scratch MB  tmpfs size at /scratch (default 64)
+#   -q, --quiet       suppress the banner
+#   -h, --help        this text
+#
+# The current directory is mounted read-only at /work and used as cwd.
+# Exit status is the workload's. 124/137 means a limit fired.
+
+set -euo pipefail
+
+MEM=256
+PIDS=64
+CPU_PCT=100
+WALL=120
+IMAGE="docker.io/library/alpine:latest"
+OUT_DIR=""
+SCRATCH=64
+QUIET=0
+
+die() { printf 'run-untrusted: %s\n' "$*" >&2; exit 2; }
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -m|--mem)     MEM="${2:?--mem needs a value}"; shift 2 ;;
+    -p|--pids)    PIDS="${2:?--pids needs a value}"; shift 2 ;;
+    -c|--cpu)     CPU_PCT="${2:?--cpu needs a value}"; shift 2 ;;
+    -t|--wall)    WALL="${2:?--wall needs a value}"; shift 2 ;;
+    -i|--image)   IMAGE="${2:?--image needs a value}"; shift 2 ;;
+    -o|--out)     OUT_DIR="${2:?--out needs a value}"; shift 2 ;;
+    -s|--scratch) SCRATCH="${2:?--scratch needs a value}"; shift 2 ;;
+    -q|--quiet)   QUIET=1; shift ;;
+    -h|--help)    sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --)           shift; break ;;
+    -*)           die "unknown option: $1" ;;
+    *)            break ;;
+  esac
+done
+
+[[ $# -gt 0 ]] || die "no command given (try --help)"
+
+# Bare 'run-untrusted script.sh [args...]' -> prepend an interpreter.
+if [[ -f "${1:-}" ]]; then
+  case "$1" in
+    *.py) set -- python3 "$@" ;;
+    *)    set -- sh "$@" ;;
+  esac
+fi
+
+for v in MEM PIDS CPU_PCT WALL SCRATCH; do
+  [[ "${!v}" =~ ^[0-9]+$ ]] || die "$v must be a positive integer, got '${!v}'"
+done
+(( MEM > 0 && PIDS > 0 && CPU_PCT > 0 && WALL > 0 )) || die "limits must be > 0"
+
+[[ -x /usr/bin/krun ]] || die "crun-krun missing: sudo dnf install crun-krun libkrun libkrunfw"
+[[ -z "$OUT_DIR" || -d "$OUT_DIR" ]] || die "--out directory does not exist: $OUT_DIR"
+
+# Build the mount and limit arguments here so the inner shell stays readable.
+# label=disable is required: SELinux labels do not survive the virtiofs hop
+# into the guest, so a labelled bind mount reads as EACCES inside the VM.
+# The VM boundary is the security control here, not SELinux on the bind.
+mounts=(--security-opt label=disable -v "$(realpath -- "$PWD"):/work:ro" -w /work)
+[[ -n "$OUT_DIR" ]] && mounts+=(-v "$(realpath -- "$OUT_DIR"):/out:rw")
+
+pids_max=$PIDS
+cpu_max="$((CPU_PCT * 1000)) 100000"
+mem_max=$((MEM * 1024 * 1024))
+banner="run-untrusted: microVM | mem ${MEM}M | pids ${PIDS} | cpu ${CPU_PCT}% | wall ${WALL}s | net off | rootfs ro"
+
+inner=$(cat <<'INNER'
+set -eu
+box=/sys/fs/cgroup/box
+mkdir -p "$box"
+echo "+pids +cpu +memory" > /sys/fs/cgroup/cgroup.subtree_control
+echo "$K_PIDS" > "$box/pids.max"
+echo "$K_CPU" > "$box/cpu.max"
+echo "$K_MEM" > "$box/memory.max"
+echo $$ > "$box/cgroup.procs"
+[ "$K_QUIET" = 1 ] || echo "$K_BANNER" >&2
+exec timeout -s KILL "$K_WALL" "$@"
+INNER
+)
+
+exec podman run --runtime=/usr/bin/krun --rm -i \
+  --network=none \
+  --read-only \
+  --cap-drop=all \
+  --security-opt=no-new-privileges \
+  --memory="${MEM}m" \
+  --tmpfs "/scratch:rw,size=${SCRATCH}m,nosuid,nodev" \
+  "${mounts[@]}" \
+  -e K_PIDS="$pids_max" \
+  -e K_CPU="$cpu_max" \
+  -e K_MEM="$mem_max" \
+  -e K_WALL="$WALL" \
+  -e K_QUIET="$QUIET" \
+  -e K_BANNER="$banner" \
+  "$IMAGE" \
+  sh -c "$inner" sh "$@"
