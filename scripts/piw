@@ -198,23 +198,37 @@ init_profile() {
 	esac
 	dest="$profiles_dir/$name"
 	src="$(expand_dir "${PIW_SOURCE_AGENT_DIR:-${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}}")"
+	# Idempotent: fill in whatever machine-local state is missing and never
+	# overwrite a definition (settings.json / AGENTS.md may be symlinked in from
+	# dotfiles by install.sh before this runs).
+	local created=0
 	if [ -d "$dest" ]; then
-		printf 'piw: profile "%s" already exists at %s\n' "$name" "$dest" >&2
-		return 1
+		printf 'piw: profile "%s" exists at %s — completing machine-local state\n' "$name" "$dest"
+	else
+		mkdir -p "$dest"
+		created=1
 	fi
 	mkdir -p "$dest/sessions"
 	for f in npm auth.json models.json models-store.json mcp.json .env; do
-		[ -e "$src/$f" ] && ln -s "$src/$f" "$dest/$f"
+		[ -e "$src/$f" ] || continue
+		[ -e "$dest/$f" ] && continue
+		ln -s "$src/$f" "$dest/$f"
+		printf '  linked %s -> %s/%s\n' "$f" "$src" "$f"
 	done
-	if [ -f "$src/settings.json" ]; then
-		cp "$src/settings.json" "$dest/settings.json"
-	else
-		printf '{\n  "packages": []\n}\n' > "$dest/settings.json"
+	if [ ! -e "$dest/settings.json" ]; then
+		if [ -f "$src/settings.json" ]; then
+			cp "$src/settings.json" "$dest/settings.json"
+			printf '  seeded settings.json from %s\n' "$src/settings.json"
+		else
+			printf '{\n  "packages": []\n}\n' > "$dest/settings.json"
+			printf '  wrote minimal settings.json\n'
+		fi
 	fi
-	printf 'Created profile "%s" at %s\n' "$name" "$dest"
-	printf '  seeded from:  %s\n' "$src"
-	printf '  symlinked:    npm auth.json models.json models-store.json mcp.json .env (when present)\n'
-	printf '  independent:  settings.json, sessions/\n'
+	if [ "$created" -eq 1 ]; then
+		printf 'Created profile "%s" at %s\n' "$name" "$dest"
+	else
+		printf 'Profile "%s" is ready at %s\n' "$name" "$dest"
+	fi
 	printf 'Launch it with: piw %s\n' "$name"
 }
 
@@ -258,4 +272,8 @@ mkdir -p "$agent_dir/sessions"
 printf '\033]2;π %s\007' "$profile" 2>/dev/null || true
 
 pi_bin="$(find_pi)"
-exec "$pi_bin" --agent-dir "$agent_dir" --session-dir "$agent_dir/sessions" ${args[@]+"${args[@]}"}
+# No --session-dir: <agent-dir>/sessions is already Pi's default session
+# storage, and passing --session-dir explicitly makes Pi stop treating a
+# following bare word as a subcommand (so `piw assistant install …` would
+# become a chat message instead).
+exec "$pi_bin" --agent-dir "$agent_dir" ${args[@]+"${args[@]}"}
