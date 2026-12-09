@@ -120,6 +120,27 @@ Two hard rules:
   on a pre-existing CDP session). You are inside every logged-in account he has.
   Treat submission, publishing and purchase as the always-ask list above.
 
+### Heavy pages: dispatch, then poll
+
+`open <url>` blocks until the `load` event, capped at **25 s and not configurable**
+(`--timeout` and `AGENT_BROWSER_DEFAULT_TIMEOUT` do not apply to it). News sites with
+ads and trackers often never fire `load`, so `open` ends in a timeout on a page that
+had already rendered — measured 25.6 s wasted on kompas.com, then `read` returned 23 KB
+in 42 ms.
+
+The timeout is not a failure. Verify, do not retry:
+
+```
+tab new <url>     # returns instantly, and proves nothing ("application change unverified")
+get url           # ~8 ms  -- poll until the URL is the one you asked for
+read              # ~42 ms -- poll until the text length looks like a real page
+```
+
+Cheap calls are 8–42 ms; one 25 s block is 600 reads. If `open` does time out, the
+navigation usually landed: check `get url` before doing anything else, and never
+re-issue the same `open` while one is pending — that is when `os error 11`
+(`outcome_unknown` from the daemon) shows up.
+
 ## His vault (TaskNotes / TaskForge)
 
 Read it freely. Write only when he asks you to add a task, or when the item is
