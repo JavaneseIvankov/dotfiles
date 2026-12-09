@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""Bound the shared-session attach phase in pi-agent-browser-native.
+
+Local patch, tracked in dotfiles. Remove it once upstream fixes the stall:
+  pi/upstream/2026-12-09-agent-browser-shared-attach-stall.md
+
+Why: on a shared (attached) route, `attachAndRunShared` awaits a full attach
+handshake before spawning the CLI, and nothing bounds that await. When it never
+settles, the tool call hangs for the entire wrapper watchdog while no child
+process exists at all — the CLI itself finishes the same command in ~36 ms.
+
+What it changes: races the attach against a deadline (default 6000 ms, override
+with PI_AGENT_BROWSER_ATTACH_TIMEOUT_MS). On deadline the command still runs,
+because the CLI attaches itself from `--session` / `--auto-connect`.
+
+Usage:
+  pi-browser-patch --check    # 0 = fully patched, 1 = not patched
+  pi-browser-patch --apply
+  pi-browser-patch --revert
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
+REL = "npm/node_modules/pi-agent-browser-native/dist/extensions/agent-browser/index.js"
+TARGETS = [
+    Path.home() / ".pi/agent" / REL,
+    Path.home() / ".pi/profiles/assistant" / REL,
+]
+
+OLD = """  await attach(false);
+  const proc = await runOnce();
+"""
+
+NEW = """  const attachPromise = attach(false); // local-patch: bounded-shared-attach
+  attachPromise.catch(() => void 0); // local-patch: bounded-shared-attach
+  await Promise.race([attachPromise, (() => { // local-patch: bounded-shared-attach
+    const deadlineMs = Number(process.env.PI_AGENT_BROWSER_ATTACH_TIMEOUT_MS ?? 6000); // local-patch: bounded-shared-attach
+    return new Promise((resolveAttach) => { // local-patch: bounded-shared-attach
+      const timer = setTimeout(() => resolveAttach(void 0), deadlineMs); // local-patch: bounded-shared-attach
+      if (typeof timer.unref === "function") timer.unref(); // local-patch: bounded-shared-attach
+    }); // local-patch: bounded-shared-attach
+  })()]); // local-patch: bounded-shared-attach
+  const proc = await runOnce();
+"""
+
+MARKER = "local-patch: bounded-shared-attach"
+
+
+def state(path: Path) -> str:
+    if not path.exists():
+        return "missing"
+    text = path.read_text(encoding="utf-8")
+    if MARKER in text:
+        return "patched"
+    if OLD in text:
+        return "unpatched"
+    return "unknown"
+
+
+def apply(path: Path) -> str:
+    s = state(path)
+    if s == "patched":
+        return "already patched"
+    if s != "unpatched":
+        return f"cannot patch ({s})"
+    text = path.read_text(encoding="utf-8")
+    if text.count(OLD) != 1:
+        return f"anchor appears {text.count(OLD)}x, expected 1"
+    tmp = path.with_suffix(path.suffix + ".patchtmp")
+    tmp.write_text(text.replace(OLD, NEW, 1), encoding="utf-8")
+    os.replace(tmp, path)
+    return "patched"
+
+
+def revert(path: Path) -> str:
+    if not path.exists():
+        return "missing"
+    text = path.read_text(encoding="utf-8")
+    if MARKER not in text:
+        return "not patched"
+    if NEW not in text:
+        return "patched block differs from expected; reinstall the package instead"
+    tmp = path.with_suffix(path.suffix + ".patchtmp")
+    tmp.write_text(text.replace(NEW, OLD, 1), encoding="utf-8")
+    os.replace(tmp, path)
+    return "reverted"
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 2 or argv[1] not in {"--check", "--apply", "--revert"}:
+        print(__doc__.strip(), file=sys.stderr)
+        return 2
+    mode = argv[1]
+    results = []
+    for path in TARGETS:
+        if mode == "--check":
+            results.append((path, state(path)))
+        elif mode == "--apply":
+            results.append((path, apply(path)))
+        else:
+            results.append((path, revert(path)))
+
+    for path, result in results:
+        label = str(path).replace(str(Path.home()), "~")
+        print(f"{result:>14}  {label}")
+
+    if mode == "--check":
+        return 0 if all(r == "patched" for _, r in results) else 1
+    ok = {"patched", "reverted", "already patched", "not patched"}
+    return 0 if all(r in ok for _, r in results) else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))

@@ -147,10 +147,15 @@ get url                                    # fast? transport is alive, so the co
 agent-browser --session <s> tab new <url>  # via bash: same command, no wrapper
 ```
 
-If the CLI answers and the tool does not, the wrapper's session state is wedged, not
-CDP and not the browser. Do not debug it mid-task. Either use the CLI form, or continue
-in a fresh wrapper session (`sessionMode: "fresh"`) — after which the old session
-usually works again too.
+If the CLI answers and the tool does not, the wrapper is stuck before it ever spawns
+the CLI, not CDP and not the browser. Do not debug it mid-task. Either use the CLI form,
+or continue in a fresh wrapper session (`sessionMode: "fresh"`) — after which the old
+session usually works again too.
+
+A local patch bounds that pre-spawn phase to 6 s (`PI_AGENT_BROWSER_ATTACH_TIMEOUT_MS`)
+and then runs the command anyway, so the stall costs seconds instead of the full 25 s
+watchdog. It lives in `dotfiles/scripts/pi-browser-patch`; `install.sh` re-applies it,
+but an upgrade of the package wipes it — `pi-browser-patch --check` tells you where you stand.
 
 ### Heavy pages: dispatch, then poll
 
