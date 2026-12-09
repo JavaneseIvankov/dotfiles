@@ -187,6 +187,39 @@ show_where() {
 	profile_summary "$dir"
 }
 
+# Share the agent dir's machine-local state with a profile by symlink, so that a
+# second profile behaves the same as the one it was seeded from. Extensions write
+# their own config into the agent dir (better-pi-voice.json, web-search.json, job
+# stores, skills/, ...), and each profile otherwise grows a private copy with
+# extension defaults instead of the user's settings.
+#
+# Only what defines the profile's identity or its privacy boundary stays private.
+# Shared: extension behaviour and state (voice/web-search config, caches, job
+# stores, skills). Private: identity, credentials, trust, sessions, and anything
+# structural or personal in the agent dir.
+SHARED_SKIP=" settings.json settings.json.* AGENTS.md AGENTS.override.md CLAUDE.md SYSTEM.md APPEND_SYSTEM.md keybindings.json sessions trust.json auth.json models.json models-store.json mcp.json npm .env .git .gitignore .gitattributes .pi .agy-pi-subagents-probe bin README.md docs archive missions agents delegate git graphify-out "
+
+sync_shared_state() {
+	local src="$1" dest="$2" entry base linked=0
+	[ -d "$src" ] || return 0
+	for entry in "$src"/* "$src"/.[!.]*; do
+		[ -e "$entry" ] || continue
+		base="$(basename -- "$entry")"
+		case "$SHARED_SKIP" in *" $base "*) continue ;; esac
+		case "$base" in
+			*.bak*|*.backup-*|settings.json.backup*) continue ;;
+		esac
+		# Never clobber a real file or directory the profile already owns,
+		# and never re-link one that is already linked.
+		[ -e "$dest/$base" ] || [ -L "$dest/$base" ] && continue
+		ln -s "$entry" "$dest/$base" || continue
+		printf '  linked %s -> %s\n' "$base" "$entry"
+		linked=$((linked + 1))
+	done
+	[ "$linked" -eq 0 ] && printf '  shared state already complete\n'
+	return 0
+}
+
 # Seed a new profile from an existing agent dir. Shared, read-mostly state is
 # symlinked (no re-login, no duplicate package tree); settings.json is copied so
 # the profile can diverge.
@@ -209,12 +242,7 @@ init_profile() {
 		created=1
 	fi
 	mkdir -p "$dest/sessions"
-	for f in npm auth.json models.json models-store.json mcp.json .env; do
-		[ -e "$src/$f" ] || continue
-		[ -e "$dest/$f" ] && continue
-		ln -s "$src/$f" "$dest/$f"
-		printf '  linked %s -> %s/%s\n' "$f" "$src" "$f"
-	done
+	sync_shared_state "$src" "$dest"
 	if [ ! -e "$dest/settings.json" ]; then
 		if [ -f "$src/settings.json" ]; then
 			cp "$src/settings.json" "$dest/settings.json"
