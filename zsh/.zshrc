@@ -52,6 +52,13 @@ export NVM_DIR="$HOME/.config/nvm"
 # 9Router configuration (URL is not secret; keys live in .zshrc.local)
 export NINEROUTER_URL="http://localhost:20128"
 
+# TaskForge vault pin — without this the CLI warns whenever cwd is outside the vault
+export TASKFORGE_VAULT="$HOME/Documents/Workspace/simple-vault"
+
+# Pi notifications (pi-notify): audible cue alongside the desktop notification.
+# Inherited by every profile and by piw launches, so it is set once here.
+export PI_NOTIFY_SOUND_CMD='paplay /usr/share/sounds/freedesktop/stereo/complete.oga'
+
 # Local secrets (API keys, tokens) — gitignored, never versioned
 [ -f "$HOME/dotfiles/zsh/.zshrc.local" ] && source "$HOME/dotfiles/zsh/.zshrc.local"
 
