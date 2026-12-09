@@ -1,0 +1,42 @@
+{
+  "lastChangelogVersion": "1.7.0",
+  "theme": "dark",
+  "defaultProvider": "9router",
+  "defaultModel": "best-worth",
+  "defaultThinkingLevel": "high",
+  "packages": [
+    "npm:@2008muyu/pi-plan",
+    "npm:@zhushanwen/pi-ask-user",
+    "npm:pi-subagents",
+    "npm:pi-agent-browser-native",
+    "npm:pi-mcp-adapter",
+    "npm:pi-tool-repair",
+    "npm:pi-cache-optimizer",
+    "npm:pi-markdown-preview",
+    "npm:pi-fabric",
+    "npm:@henryqw/pi-add-dir",
+    "npm:@sfgartland/better-pi-voice",
+    "npm:@sreetej510/pi-usage",
+    "npm:pi-vim",
+    "npm:pi-rtk-optimizer",
+    "npm:pi-web-access",
+    "./pi-agy-fabric-runner"
+  ],
+  "extensions": [
+    "-builtin:mcp",
+    "/home/arundaya/.pi/agent/extensions/agy-external-job.ts"
+  ],
+  "hideThinkingBlock": true,
+  "compaction": {
+    "enabled": true
+  },
+  "extensionChangelogVersions": {
+    "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.90.0",
+    "{\"source\":\"npm:pi-agent-browser-native\",\"scope\":\"user\"}": "0.9.42",
+    "{\"source\":\"npm:pi-mcp-adapter\",\"scope\":\"user\"}": "7.0.1",
+    "{\"source\":\"npm:pi-cache-optimizer\",\"scope\":\"user\"}": "2.10.8",
+    "{\"source\":\"npm:@sfgartland/better-pi-voice\",\"scope\":\"user\"}": "0.2.1",
+    "{\"source\":\"npm:pi-rtk-optimizer\",\"scope\":\"user\"}": "0.9.0",
+    "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0"
+  }
+}
