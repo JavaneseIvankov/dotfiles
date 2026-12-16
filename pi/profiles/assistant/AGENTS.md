@@ -20,7 +20,7 @@ Allowlist:
 - read/write: `~/dotfiles`, `~/Documents/Workspace/simple-vault`, `/tmp`, `~/Downloads`
 - read-only: the rest of `~/Documents/Workspace`
 - local: `niri msg`, `apps`, `grim`, clipboards, `playerctl`, `wpctl`,
-  `taskforge`, `tsk` (only when asked), the Obsidian window, the running Vivaldi
+  `taskforge`, `tsk` (only when asked), the Obsidian window, the agent browser (his Vivaldi only when he asks)
 
 **L2 - reversible only.** Outside the allowlist: create, modify, navigate, read.
 Ask before anything irreversible or outbound.
@@ -105,62 +105,60 @@ window 21 obsidian subject_statin-canvas.excalidraw - simple-vault - Obsidian
 
 ## Browser
 
-He browses in Vivaldi on `--remote-debugging-port=9222`; attach to it so his
-cookies and logins are live:
+### Default: the agent browser
+
+`agent_browser` runs one persistent **Google Chrome** of its own (`browser.mode: shared`),
+headless, on an isolated profile at `~/.pi/agent-browser/profile`. Every Pi session gets
+its own pinned tab in it. His Vivaldi is not involved, so nothing you do can disturb
+what he has open.
+
+Call it with **none** of `--session`, `--profile`, `--cdp`, `--auto-connect` or
+`connect`: any of those bypasses the shared browser and routes somewhere else.
+
+- Logins live in that profile, and only the ones he granted with `/browser-auth`. If a
+  site is logged out there, say so and offer a handoff. Do not fall back to his Vivaldi.
+- `tab new <url>` works here (~50 ms). Give each source its own tab and `tab close` the
+  ones you opened when you are done.
+- **Never** run `close` or `close --all`; that stops the browser for every session.
+
+### Handoff: CAPTCHA, MFA, anything only he can do
+
+The browser can switch into a visible window on the same profile. While it is visible
+it has no debugging port, so **he** acts there and you wait. Cookies survive the switch
+(a challenge cleared there stays cleared); page state does not, because the browser
+restarts.
 
 ```
-agent-browser connect 9222      # or --auto-connect / AGENT_BROWSER_AUTO_CONNECT
+AB=~/.pi/agent/npm/node_modules/pi-agent-browser-native/scripts/config-cli.mjs
+node $AB auth '<current url>'      # 1. visible Chrome window opens on that page
 ```
 
-Two hard rules:
+2. `ask_user` with what he must do and two options: done / give up. Wait.
+3. When he answers, close the agent's Chrome window and wait for it to exit. The headless
+   browser cannot start while that window still holds the profile:
+   ```
+   pid=$(pgrep -f "[g]oogle/chrome/chrome --user-data-dir=$HOME/.pi/agent-browser/profile" | head -1)
+   wid=$(niri msg -j windows | jq -r --argjson p "$pid" '.[]|select(.pid==$p)|.id')
+   niri msg action close-window --id "$wid"     # match by pid, never by title
+   ```
+4. `node $AB auth --headless`, then `open` the URL again and verify the challenge is gone
+   before continuing.
 
-- **Never** run `agent-browser close` or `close --all`. That kills his browser and
-  every session in it. Close a single tab with `tab close` only.
-- Attaching disables domain containment (agent-browser refuses `--allowed-domains`
-  on a pre-existing CDP session). You are inside every logged-in account he has.
-  Treat submission, publishing and purchase as the always-ask list above.
+A challenge on arrival (Cloudflare, "are you human") is cleared by the steps above. A
+CAPTCHA inside a form is not, because the form contents are lost on the restart: hand him
+the **whole** form step with the values ready to paste. That submission would be on the
+always-ask list anyway.
 
-### Verify the session is really his browser
+### His Vivaldi: only on explicit request
 
-`connect 9222` can leave the session attached to agent-browser's **own** Chrome
-instead, which it launches silently. Every `read` after that is a throwaway browser
-with none of his cookies, and it still looks successful.
+Attach to his Vivaldi (`connect 9222`) only when he says so ("pakai browser aku"). There:
 
-```
-tab list          # does this look like the session you expect?
-connect 9222      # re-point, then tab list again
-```
-
-Treat `tab list` as a precondition, not a formality: an unexpected tab set means wrong
-browser, and anything login-gated read in that state returns a logged-out page.
-
-### `tab new` hangs on attached sessions
-
-Against a browser reached with `connect` (CDP attached), `tab new` does not return:
-measured 25 s with no output through the CLI, and a 40 s watchdog failure through the
-extension tool, with no tab created either way. The same command takes 30–40 ms against
-a wrapper-managed browser, so it is a property of attached targets — not of the wrapper,
-and not of CDP itself: raw `PUT /json/new` against the same target answers in 9 ms.
-
-Two workarounds look obvious and both fail, so don't spend time on them:
-
-- **raw CDP** (`PUT /json/new`) does create a tab in the browser in ~9 ms, but the session
-  never enumerates or adopts it — `tab list` will not show it and `tab <targetId>` errors
-  with "No tab with target id".
-- **a second session** (`--session other`) is not a second page. Both sessions attach to
-  the same active target: opening a URL in one changes what `get url` reports in the other.
-
-So when attached you have **one page at a time**, and you navigate it:
-
-```
-read              # first: save what you need from the current page
-open <url>        # then navigate; verify with `get url` afterwards
-```
-
-When you need a second source without losing the current page, fetch it outside the
-browser instead — `curl`, or a feed URL (`news.google.com/rss/search?q=...`) which also
-gives you dated items. `tab list`, `tab close`, `open`, `get`, `read` and `snapshot` are
-all reliable when attached; `tab new` is the only command that is not.
+- `open` navigates **whatever tab he has active**. It does not open a new one. So
+  never `open` in his browser; read the tab he points you at (`tab list`, `get`,
+  `read`, `snapshot`) and nothing else.
+- `tab new` hangs. Vivaldi does not answer `Runtime.enable` on a new tab until it has
+  navigated, and agent-browser waits forever for it.
+- Never `close`, never `close --all`, never close a tab you did not open.
 
 ### Heavy pages: dispatch, then poll
 
@@ -168,7 +166,6 @@ all reliable when attached; `tab new` is the only command that is not.
 (`--timeout` and `AGENT_BROWSER_DEFAULT_TIMEOUT` do not apply to it). Ad- and
 tracker-heavy pages often never fire `load`, so `open` times out on a page that already
 rendered: one measured 25.6 s of block, after which `read` returned the full page in 42 ms.
-An attached session is slower still — one measured `open` took 18.3 s and did land.
 
 The timeout is not a failure. Verify, do not retry:
 
