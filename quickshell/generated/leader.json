@@ -1,0 +1,306 @@
+{
+  "trigger": "$MOD + e",
+  "root": {
+    "kind": "submenu",
+    "key": null,
+    "label": "Leader",
+    "children": [
+      {
+        "kind": "submenu",
+        "key": "e",
+        "label": "Launch (Aplikasi Khusus)",
+        "children": [
+          {
+            "kind": "action",
+            "key": "b",
+            "label": "Web Browser",
+            "action": {
+              "kind": "launch",
+              "role": "$BROWSER"
+            }
+          },
+          {
+            "kind": "action",
+            "key": "a",
+            "label": "Ask AI",
+            "action": {
+              "kind": "launch",
+              "role": "$AI_PROMPT"
+            }
+          },
+          {
+            "kind": "action",
+            "key": "p",
+            "label": "Productivity",
+            "action": {
+              "kind": "launch_or_focus",
+              "role": "$TASK_TRACKER"
+            }
+          }
+        ],
+        "_actionText": null
+      },
+      {
+        "kind": "submenu",
+        "key": "s",
+        "label": "Screenshot",
+        "children": [
+          {
+            "kind": "action",
+            "key": "a",
+            "label": "Area",
+            "action": {
+              "kind": "screenshot",
+              "arg": "area"
+            }
+          },
+          {
+            "kind": "action",
+            "key": "s",
+            "label": "Screen",
+            "action": {
+              "kind": "screenshot",
+              "arg": "screen"
+            }
+          },
+          {
+            "kind": "action",
+            "key": "w",
+            "label": "Window",
+            "action": {
+              "kind": "screenshot",
+              "arg": "window"
+            }
+          }
+        ],
+        "_actionText": null
+      },
+      {
+        "kind": "submenu",
+        "key": "f",
+        "label": "Files & Search",
+        "children": [
+          {
+            "kind": "action",
+            "key": "m",
+            "label": "File Manager GUI",
+            "action": {
+              "kind": "launch",
+              "role": "$FILE_MANAGER"
+            }
+          },
+          {
+            "kind": "action",
+            "key": "p",
+            "label": "File Picker Fuzzy",
+            "action": {
+              "kind": "launch",
+              "role": "$FILE_PICKER"
+            }
+          }
+        ],
+        "_actionText": null
+      },
+      {
+        "kind": "submenu",
+        "key": "r",
+        "label": "Rename",
+        "children": [
+          {
+            "kind": "action",
+            "key": "w",
+            "label": "Rename Window",
+            "action": {
+              "kind": "launch",
+              "role": "$WINDOW_RENAMER"
+            }
+          },
+          {
+            "kind": "action",
+            "key": "s",
+            "label": "Rename Workspace",
+            "action": {
+              "kind": "launch",
+              "role": "$WORKSPACE_RENAMER"
+            }
+          }
+        ],
+        "_actionText": null
+      },
+      {
+        "kind": "submenu",
+        "key": "t",
+        "label": "Toggle UI & Layout",
+        "children": [
+          {
+            "kind": "action",
+            "key": "b",
+            "label": "Toggle Status Bar",
+            "action": {
+              "kind": "toggle",
+              "role": "$BAR_TOGGLER"
+            }
+          },
+          {
+            "kind": "action",
+            "key": "t",
+            "label": "Toggle Tabbed Column",
+            "action": {
+              "kind": "layout",
+              "arg": "toggle_tabbed_display"
+            }
+          }
+        ],
+        "_actionText": null
+      },
+      {
+        "kind": "submenu",
+        "key": "d",
+        "label": "Dictation (STT)",
+        "children": [
+          {
+            "kind": "action",
+            "key": "e",
+            "label": "English (Fast)",
+            "action": {
+              "kind": "toggle",
+              "role": "$DICTATION_EN"
+            }
+          },
+          {
+            "kind": "action",
+            "key": "i",
+            "label": "Indonesia (Akurat)",
+            "action": {
+              "kind": "toggle",
+              "role": "$DICTATION_ID"
+            }
+          }
+        ],
+        "_actionText": null
+      },
+      {
+        "kind": "action",
+        "key": "n",
+        "label": "Notification Center",
+        "action": {
+          "kind": "toggle",
+          "role": "$NOTIFICATION_CENTER"
+        }
+      },
+      {
+        "kind": "submenu",
+        "key": "p",
+        "label": "Power & Session",
+        "children": [
+          {
+            "kind": "action",
+            "key": "l",
+            "label": "Lock",
+            "action": {
+              "kind": "system",
+              "arg": "lock"
+            }
+          },
+          {
+            "kind": "action",
+            "key": "s",
+            "label": "Sleep / Suspend",
+            "action": {
+              "kind": "system",
+              "arg": "suspend"
+            }
+          },
+          {
+            "kind": "action",
+            "key": "m",
+            "label": "Monitors Off",
+            "action": {
+              "kind": "system",
+              "arg": "power_off_monitors"
+            }
+          },
+          {
+            "kind": "submenu",
+            "key": "o",
+            "label": "Danger Layer (Aksi Kritis)",
+            "children": [
+              {
+                "kind": "action",
+                "key": "r",
+                "label": "Reboot",
+                "action": {
+                  "kind": "system",
+                  "arg": "reboot"
+                }
+              },
+              {
+                "kind": "action",
+                "key": "o",
+                "label": "Power Off",
+                "action": {
+                  "kind": "system",
+                  "arg": "poweroff"
+                }
+              }
+            ],
+            "_actionText": null
+          }
+        ],
+        "_actionText": null
+      },
+      {
+        "kind": "submenu",
+        "key": "l",
+        "label": "Laptop Display Controls (Internal eDP-1)",
+        "children": [
+          {
+            "kind": "submenu",
+            "key": "s",
+            "label": "Display Scale",
+            "children": [
+              {
+                "kind": "action",
+                "key": "1",
+                "label": "Scale 1.0 (100%)",
+                "action": {
+                  "kind": "scale",
+                  "arg": "1.0"
+                }
+              },
+              {
+                "kind": "action",
+                "key": "2",
+                "label": "Scale 1.1 (110%)",
+                "action": {
+                  "kind": "scale",
+                  "arg": "1.1"
+                }
+              },
+              {
+                "kind": "action",
+                "key": "3",
+                "label": "Scale 1.2 (120%)",
+                "action": {
+                  "kind": "scale",
+                  "arg": "1.2"
+                }
+              },
+              {
+                "kind": "action",
+                "key": "4",
+                "label": "Scale 1.3 (130%)",
+                "action": {
+                  "kind": "scale",
+                  "arg": "1.3"
+                }
+              }
+            ],
+            "_actionText": null
+          }
+        ],
+        "_actionText": null
+      }
+    ]
+  }
+}

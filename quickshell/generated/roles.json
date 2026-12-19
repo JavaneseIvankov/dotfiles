@@ -1,0 +1,125 @@
+{
+  "order": [
+    "$TERMINAL",
+    "$APP_LAUNCHER",
+    "$CHORD_HELPER",
+    "$WINDOW_SWITCHER",
+    "$WINDOW_RENAMER",
+    "$WORKSPACE_RENAMER",
+    "$FILE_MANAGER",
+    "$FILE_PICKER",
+    "$BROWSER",
+    "$MOUSELESS_POINTER",
+    "$BAR_TOGGLER",
+    "$SCREEN_LOCKER",
+    "$NOTIFICATION_CENTER",
+    "$TASK_TRACKER",
+    "$AI_PROMPT",
+    "$DICTATION_EN",
+    "$DICTATION_ID"
+  ],
+  "tokens": {
+    "$TERMINAL": {
+      "token": "$TERMINAL",
+      "description": "Terminal emulator utama",
+      "provider": "`kitty`",
+      "notes": "`foot`, `alacritty`, `ghostty`"
+    },
+    "$APP_LAUNCHER": {
+      "token": "$APP_LAUNCHER",
+      "description": "Application launcher / dmenu",
+      "provider": "`fuzzel`",
+      "notes": "`walker`, `rofi`, `wofi`"
+    },
+    "$CHORD_HELPER": {
+      "token": "$CHORD_HELPER",
+      "description": "Multi-step chord / Leader menu",
+      "provider": "`wlr-which-key`",
+      "notes": "Native WM submap / mode"
+    },
+    "$WINDOW_SWITCHER": {
+      "token": "$WINDOW_SWITCHER",
+      "description": "Pencari & switcher window aktif",
+      "provider": "`fuzzel-utils switch`",
+      "notes": "Rofi window, WM native focus"
+    },
+    "$WINDOW_RENAMER": {
+      "token": "$WINDOW_RENAMER",
+      "description": "Mengubah alias nama window",
+      "provider": "`fuzzel-utils rename-window`",
+      "notes": "Custom script"
+    },
+    "$WORKSPACE_RENAMER": {
+      "token": "$WORKSPACE_RENAMER",
+      "description": "Mengubah nama/label workspace",
+      "provider": "`fuzzel-utils rename-workspace-current`",
+      "notes": "Custom script"
+    },
+    "$FILE_MANAGER": {
+      "token": "$FILE_MANAGER",
+      "description": "File manager grafis",
+      "provider": "`thunar`",
+      "notes": "`nautilus`, `dolphin`, `yazi`"
+    },
+    "$FILE_PICKER": {
+      "token": "$FILE_PICKER",
+      "description": "Pencari file cepat berbasis fuzzy",
+      "provider": "`fuzzel-utils file-explorer`",
+      "notes": "Fzf picker, Walker"
+    },
+    "$BROWSER": {
+      "token": "$BROWSER",
+      "description": "Web browser utama",
+      "provider": "`vivaldi-stable --remote-debugging-port=9222`",
+      "notes": "Chromium / Firefox"
+    },
+    "$MOUSELESS_POINTER": {
+      "token": "$MOUSELESS_POINTER",
+      "description": "Kontrol mouse via keyboard",
+      "provider": "`wl-kbptr -o modes=floating,click -o mode_floating.source=detect`",
+      "notes": "-"
+    },
+    "$BAR_TOGGLER": {
+      "token": "$BAR_TOGGLER",
+      "description": "Toggle status bar",
+      "provider": "`pkill -x waybar || waybar --config ~/.config/waybar/config.niri.jsonc &`",
+      "notes": "-"
+    },
+    "$SCREEN_LOCKER": {
+      "token": "$SCREEN_LOCKER",
+      "description": "Pengunci layar",
+      "provider": "`swaylock`",
+      "notes": "`hyprlock`"
+    },
+    "$NOTIFICATION_CENTER": {
+      "token": "$NOTIFICATION_CENTER",
+      "description": "Panel notifikasi sistem",
+      "provider": "`swaync-client -t`",
+      "notes": "Dunst, Mako"
+    },
+    "$TASK_TRACKER": {
+      "token": "$TASK_TRACKER",
+      "description": "Manajemen tugas & waktu",
+      "provider": "`flatpak run com.super_productivity.SuperProductivity`",
+      "notes": "SuperProductivity"
+    },
+    "$AI_PROMPT": {
+      "token": "$AI_PROMPT",
+      "description": "Asisten AI instan",
+      "provider": "Browser membuka ChatGPT temporary chat",
+      "notes": "Web/CLI AI tool"
+    },
+    "$DICTATION_EN": {
+      "token": "$DICTATION_EN",
+      "description": "Speech-to-text English (ultra-fast)",
+      "provider": "`hyprwhspr record toggle`",
+      "notes": "NVIDIA Parakeet TDT via hyprwhspr"
+    },
+    "$DICTATION_ID": {
+      "token": "$DICTATION_ID",
+      "description": "Speech-to-text Indonesian (akurat)",
+      "provider": "`hyprwhspr-id record toggle`",
+      "notes": "Whisper small (Vulkan/greedy) via hyprwhspr-id"
+    }
+  }
+}
