@@ -52,8 +52,8 @@ $LEADER ($MOD + e)
 test('parseRoles extracts tokens and providers', () => {
   const roles = parseRoles(FIXTURE);
   assert.deepEqual(roles.order, ['$TERMINAL', '$BAR_TOGGLER']);
-  assert.equal(roles.tokens['$TERMINAL'].provider, '\`kitty\`');
-  assert.equal(roles.tokens['$BAR_TOGGLER'].provider, '\`pkill -x waybar || waybar &\`');
+  assert.equal(roles.tokens['$TERMINAL'].provider, 'kitty');
+  assert.equal(roles.tokens['$BAR_TOGGLER'].provider, 'pkill -x waybar || waybar &');
 });
 
 test('parseLeader builds the nested tree with actions', () => {
@@ -92,7 +92,7 @@ test('parseHotkeys collects shortcut alternatives', () => {
   const hotkeys = parseHotkeys(FIXTURE);
   assert.equal(hotkeys.bindings.length, 1);
   assert.deepEqual(hotkeys.bindings[0].shortcuts, ['$MOD + Return', '$MOD + Shift + s']);
-  assert.equal(hotkeys.bindings[0].target, '\`$TERMINAL\`');
+  assert.equal(hotkeys.bindings[0].target, '$TERMINAL');
 });
 
 test('parseKeymaps returns all three models', () => {

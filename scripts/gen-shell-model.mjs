@@ -28,6 +28,11 @@ function unescapeCell(s) {
   return s.replace(/\\\|/g, '|').trim();
 }
 
+/** Remove markdown code ticks around a cell value. */
+function stripTicks(s) {
+  return unescapeCell(s).replace(/\`/g, '').trim();
+}
+
 /** Extract the section body between a heading and the next same-or-higher heading. */
 function sectionBody(md, headingPattern) {
   const lines = md.split('\n');
@@ -64,8 +69,8 @@ export function parseRoles(md) {
     tokens[token] = {
       token,
       description: unescapeCell(cells[1] ?? ''),
-      provider: unescapeCell(cells[2] ?? ''),
-      notes: unescapeCell(cells[3] ?? ''),
+      provider: stripTicks(cells[2] ?? ''),
+      notes: stripTicks(cells[3] ?? ''),
     };
     order.push(token);
   }
@@ -130,6 +135,7 @@ export function parseLeader(md) {
   const classify = (node) => {
     if (node.children.length > 0) {
       node.kind = 'submenu';
+      delete node._actionText;
       for (const c of node.children) classify(c);
       return;
     }
@@ -156,9 +162,9 @@ export function parseHotkeys(md) {
     if (shortcuts.length === 0) continue;
     bindings.push({
       shortcuts,
-      intent: unescapeCell(cells[1]),
-      target: unescapeCell(cells[2]),
-      description: unescapeCell(cells[3]),
+      intent: stripTicks(cells[1]),
+      target: stripTicks(cells[2]),
+      description: stripTicks(cells[3]),
     });
   }
   return { bindings };
