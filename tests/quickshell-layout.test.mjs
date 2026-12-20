@@ -116,6 +116,8 @@ test('qmllint policy uses default system Qt imports and resolves local qs module
   assert.match(runner, /--check-runner-tool/);
   assert.match(runner, /--check-lint-tool/);
   assert.match(runner, /find_qt6_tool qmllint/);
+  assert.match(runner, /command -v \"\$candidate\"/);
+  assert.match(runner, /\$\{tool\}6/);
   assert.match(runner, /Qt 6 qmllint required/);
   assert.match(runner, /xargs -0 \"\$QMLLINT\" -E/);
   assert.doesNotMatch(runner, /qmllint[^\n]*-I/);

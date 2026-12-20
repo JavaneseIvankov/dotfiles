@@ -7,6 +7,21 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+qt6_tool_candidates() {
+  local tool="$1" candidate
+  case "$tool" in
+    qmltestrunner)
+      printf '%s\n' /usr/lib64/qt6/bin/qmltestrunner /usr/lib/qt6/bin/qmltestrunner /usr/lib/x86_64-linux-gnu/qt6/bin/qmltestrunner
+      ;;
+    qmllint)
+      printf '%s\n' /usr/lib64/qt6/bin/qmllint /usr/lib/qt6/bin/qmllint /usr/lib/x86_64-linux-gnu/qt6/bin/qmllint
+      ;;
+  esac
+  for candidate in "${tool}6" "$tool"; do
+    command -v "$candidate" 2>/dev/null || true
+  done
+}
+
 find_qt6_tool() {
   local tool="$1" candidate version
   shift
@@ -27,9 +42,8 @@ find_qt6_tool() {
 
 QMLTESTRUNNER="${QMLTESTRUNNER:-}"
 if [[ -z "$QMLTESTRUNNER" ]]; then
-  QMLTESTRUNNER="$(find_qt6_tool qmltestrunner \
-    /usr/lib64/qt6/bin/qmltestrunner /usr/lib/qt6/bin/qmltestrunner \
-    /usr/lib/x86_64-linux-gnu/qt6/bin/qmltestrunner)" || {
+  mapfile -t QMLTESTRUNNER_CANDIDATES < <(qt6_tool_candidates qmltestrunner)
+  QMLTESTRUNNER="$(find_qt6_tool qmltestrunner "${QMLTESTRUNNER_CANDIDATES[@]}")" || {
     echo "ERROR: Qt 6 qmltestrunner not found; install Qt 6 tooling or set QMLTESTRUNNER" >&2
     exit 2
   }
@@ -46,9 +60,8 @@ fi
 
 QMLLINT="${QMLLINT:-}"
 if [[ -z "$QMLLINT" ]]; then
-  QMLLINT="$(find_qt6_tool qmllint \
-    /usr/lib64/qt6/bin/qmllint /usr/lib/qt6/bin/qmllint \
-    /usr/lib/x86_64-linux-gnu/qt6/bin/qmllint)" || {
+  mapfile -t QMLLINT_CANDIDATES < <(qt6_tool_candidates qmllint)
+  QMLLINT="$(find_qt6_tool qmllint "${QMLLINT_CANDIDATES[@]}")" || {
     echo "ERROR: Qt 6 qmllint not found; set QMLLINT to a Qt 6 binary" >&2
     exit 2
   }
