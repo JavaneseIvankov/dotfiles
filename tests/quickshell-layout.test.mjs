@@ -67,6 +67,14 @@ test('services that own external state are singletons and surfaces do not own so
   }
 });
 
+test('qmllint policy is checked from the Quickshell root without project import flags', () => {
+  assert.ok(existsSync(resolve(root, '.qmllint.ini')), 'missing quickshell/.qmllint.ini');
+  const runner = readFileSync(resolve(root, '..', 'tests', 'run-tests.sh'), 'utf8');
+  assert.match(runner, /export QML_IMPORT_PATH=\"\$QS_IMPORT_ROOT/);
+  assert.match(runner, /xargs -0 \"\$QMLLINT\" -E/);
+  assert.doesNotMatch(runner, /qmllint[^\n]*-I/);
+});
+
 test('shell root only composes screen states, surfaces, and daemon boundaries', () => {
   const shell = readFileSync(resolve(root, 'shell.qml'), 'utf8');
   assert.doesNotMatch(shell, /\bIpcHandler\s*\{/);
