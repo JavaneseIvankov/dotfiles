@@ -17,6 +17,8 @@ TestCase {
     compare(ShellConfig.parseLeader("null").root.children.length, 0);
     compare(ShellConfig.parseLeader("[]").root.children.length, 0);
     compare(ShellConfig.parseLeader("{\"root\":{\"kind\":\"submenu\"}} ").root.children.length, 0);
+    var brokenChild = { root: { kind: "submenu", children: [{ kind: "submenu", key: "e" }] } };
+    compare(ShellConfig.parseLeader(JSON.stringify(brokenChild)).root.children.length, 0);
   }
 
   function test_missing_or_malformed_roles_uses_empty_tokens() {
