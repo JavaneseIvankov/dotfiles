@@ -33,13 +33,38 @@ test('public module declarations resolve to real QML or JavaScript files', () =>
   for (const [dir] of modules) {
     const contents = readModuleFile(dir);
     for (const line of contents.split(/\r?\n/)) {
-      const declaration = /^(?:(singleton)\s+)?([A-Z]\w*|[A-Z]\w*\s+\d+\.\d+)\s+(\d+\.\d+\s+)?(\S+)$/.exec(line.trim());
+      const declaration = /^(?:(singleton)\s+)?([A-Z]\w*)\s+(\d+\.\d+)\s+(\S+)$/.exec(line.trim());
       if (!declaration) continue;
-      const file = resolve(root, dir, declaration[4] || declaration[1]);
-      assert.ok(existsSync(file), `${dir}/qmldir exports missing file ${declaration[1]}`);
+      const file = resolve(root, dir, declaration[4]);
+      assert.ok(existsSync(file), `${dir}/qmldir exports missing file ${declaration[4]}`);
     }
   }
   assert.ok(readModuleFile('utils').split(/\r?\n/).includes('Format 1.0 Format.js'), 'qs.utils must export pure Format.js');
+});
+
+test('services that own external state are singletons and surfaces do not own sources', () => {
+  const singletonNames = ['Config', 'Niri', 'Audio', 'Power', 'Mpd', 'Cpu', 'Memory', 'Temperature', 'Battery', 'Idle', 'Time', 'Tray', 'Screens', 'ShellState'];
+  const services = readModuleFile('services');
+  for (const name of singletonNames) {
+    assert.ok(services.split(/\r?\n/).includes(`singleton ${name} 1.0 ${name}.qml`), `services/qmldir must export ${name} as singleton`);
+    const source = readFileSync(resolve(root, 'services', `${name}.qml`), 'utf8');
+    assert.ok(source.startsWith('pragma Singleton\n'), `services/${name}.qml must declare pragma Singleton`);
+  }
+
+  const surfaceFiles = [];
+  function walk(dir) {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = resolve(dir, entry.name);
+      if (entry.isDirectory()) walk(path);
+      else if (entry.isFile() && entry.name.endsWith('.qml')) surfaceFiles.push(path);
+    }
+  }
+  walk(resolve(root, 'modules'));
+  for (const path of surfaceFiles.filter((file) => file.includes(`${resolve(root, 'modules')}/`))) {
+    const source = readFileSync(path, 'utf8');
+    const executableSource = source.replace(/^\s*\/\/.*$/gm, '');
+    assert.doesNotMatch(executableSource, /\bProcess\s*\{|\bTimer\s*\{|\bFileView\s*\{|\bSystemClock\s*\{|\bPowerProfiles\b|\bIdleInhibitor\s*\{|\bSystemTray\b/, `${path} owns an external source`);
+  }
 });
 
 test('runtime QML uses qs module imports instead of quoted directory imports', () => {

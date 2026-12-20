@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import qs.modules.bar
 import qs.components
+import qs.services
 
 pragma ComponentBehavior: Bound
 
@@ -22,10 +23,6 @@ PanelWindow {
   // window#waybar { background: rgba(0,0,0,1); border-bottom: 3px solid rgba(100,114,125,0.5) }
   color: "black"
 
-  NiriState {
-    id: niri
-  }
-
   Item {
     id: content
     anchors.fill: parent
@@ -43,11 +40,11 @@ PanelWindow {
 
       ModuleWorkspaces {
         id: workspacesModule
-        niri: niri
+        niri: Niri
         output: bar.modelData ? bar.modelData.name : ""
       }
       ModuleWindow {
-        niri: niri
+        niri: Niri
         // Truncate the focused title rather than colliding with the right side.
         maxTextWidth: Math.max(0, leftRow.width - workspacesModule.width - 4)
       }

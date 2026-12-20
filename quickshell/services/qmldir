@@ -1,1 +1,15 @@
 module qs.services
+singleton Config 1.0 Config.qml
+singleton Niri 1.0 Niri.qml
+singleton Audio 1.0 Audio.qml
+singleton Power 1.0 Power.qml
+singleton Mpd 1.0 Mpd.qml
+singleton Cpu 1.0 Cpu.qml
+singleton Memory 1.0 Memory.qml
+singleton Temperature 1.0 Temperature.qml
+singleton Battery 1.0 Battery.qml
+singleton Idle 1.0 Idle.qml
+singleton Time 1.0 Time.qml
+singleton Tray 1.0 Tray.qml
+singleton Screens 1.0 Screens.qml
+singleton ShellState 1.0 ShellState.qml

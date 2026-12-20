@@ -1,6 +1,8 @@
 import QtQuick
 import Quickshell
-import Quickshell.Services.SystemTray
+import qs.services
+import qs.components
+
 pragma ComponentBehavior: Bound
 
 
@@ -11,10 +13,10 @@ Row {
   id: root
 
   spacing: 10
-  visible: SystemTray.items.values.length > 0
+  visible: Tray.items.values.length > 0
 
   Repeater {
-    model: SystemTray.items
+    model: Tray.items
 
     delegate: Image {
       id: trayIcon

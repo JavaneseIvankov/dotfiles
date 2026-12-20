@@ -1,12 +1,15 @@
+pragma Singleton
+
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.utils 1.0 as Utils
 
+
 // Workspace / window state driven by niri's IPC event stream (no polling).
 // niri emits WorkspacesChanged + WindowsChanged immediately on connect, so the
 // initial state arrives over the same stream.
-QtObject {
+Singleton {
   id: root
 
   property var state: Utils.Format.niriInitialState()

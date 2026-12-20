@@ -12,4 +12,3 @@ ModuleTemperature 1.0 ModuleTemperature.qml
 ModuleTray 1.0 ModuleTray.qml
 ModuleWindow 1.0 ModuleWindow.qml
 ModuleWorkspaces 1.0 ModuleWorkspaces.qml
-NiriState 1.0 NiriState.qml
