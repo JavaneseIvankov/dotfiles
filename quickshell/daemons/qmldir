@@ -1,1 +1,3 @@
 module qs.daemons
+ShellIpc 1.0 ShellIpc.qml
+LeaderIpc 1.0 LeaderIpc.qml

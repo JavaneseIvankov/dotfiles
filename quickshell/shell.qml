@@ -1,29 +1,20 @@
-import QtQuick
 import Quickshell
-import Quickshell.Io
-import qs.modules.bar
+import qs.modules
 import qs.modules.leader
+import qs.services
+import qs.daemons
 
 ShellRoot {
-  IpcHandler {
-    target: "shell"
-
-    function ping(): string {
-      return "pong";
-    }
-
-    function status(): string {
-      return "ok";
-    }
-  }
-
   Variants {
-    model: Quickshell.screens
+    model: ShellState.screens
 
-    Bar {
-      screen: modelData
-    }
+    ScreenState {}
   }
 
-  LeaderMenu {}
+  LeaderMenu {
+    id: leaderMenu
+  }
+
+  ShellIpc {}
+  LeaderIpc { menu: leaderMenu }
 }

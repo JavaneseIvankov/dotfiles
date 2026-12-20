@@ -5,7 +5,7 @@
 # IPC socket, launches quickshell against that display, and asserts:
 #   1. quickshell loads the config (no QML errors)
 #   2. a quickshell layer surface exists on the nested output
-#   3. the shell's IPC answers
+#   3. shell and leader IPC contracts answer and can toggle menu state
 #   4. a screenshot can be captured
 #
 # Never touches the live session's waybar / wlr-which-key: the nested compositor
@@ -83,7 +83,37 @@ if ! "$QS_BIN" ipc -p "$REPO_ROOT/quickshell" call shell ping 2>/dev/null | grep
 fi
 echo "smoke: shell IPC answers"
 
-# 3. Layer surface present.
+# Leader IPC is the menu boundary; a submenu key updates state, Escape closes.
+LEADER_INITIAL="$("$QS_BIN" ipc -p "$REPO_ROOT/quickshell" call leader state)"
+if ! grep -q '"open":false' <<<"$LEADER_INITIAL"; then
+  echo "FAIL: leader state did not start closed" >&2
+  echo "$LEADER_INITIAL" >&2
+  exit 1
+fi
+"$QS_BIN" ipc -p "$REPO_ROOT/quickshell" call leader toggle >/dev/null
+LEADER_OPEN="$("$QS_BIN" ipc -p "$REPO_ROOT/quickshell" call leader state)"
+if ! grep -q '"open":true' <<<"$LEADER_OPEN"; then
+  echo "FAIL: leader toggle did not open the menu" >&2
+  echo "$LEADER_OPEN" >&2
+  exit 1
+fi
+"$QS_BIN" ipc -p "$REPO_ROOT/quickshell" call leader press e >/dev/null
+LEADER_CHILD="$("$QS_BIN" ipc -p "$REPO_ROOT/quickshell" call leader state)"
+if ! grep -q '"path":\["e"\]' <<<"$LEADER_CHILD"; then
+  echo "FAIL: leader press did not descend into the generated menu" >&2
+  echo "$LEADER_CHILD" >&2
+  exit 1
+fi
+"$QS_BIN" ipc -p "$REPO_ROOT/quickshell" call leader press Escape >/dev/null
+LEADER_CLOSED="$("$QS_BIN" ipc -p "$REPO_ROOT/quickshell" call leader state)"
+if ! grep -q '"open":false' <<<"$LEADER_CLOSED"; then
+  echo "FAIL: Escape did not close the leader menu" >&2
+  echo "$LEADER_CLOSED" >&2
+  exit 1
+fi
+echo "smoke: leader open, traverse, close IPC answers"
+
+# shell and leader IPC, then layer surface.
 for _ in $(seq 1 50); do
   if "$NIRI_BIN" msg layers 2>/dev/null | grep -q 'Namespace: "quickshell"'; then
     break

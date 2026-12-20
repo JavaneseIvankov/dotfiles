@@ -67,6 +67,15 @@ test('services that own external state are singletons and surfaces do not own so
   }
 });
 
+test('shell root only composes screen states, surfaces, and daemon boundaries', () => {
+  const shell = readFileSync(resolve(root, 'shell.qml'), 'utf8');
+  assert.doesNotMatch(shell, /\bIpcHandler\s*\{/);
+  assert.match(shell, /ScreenState\s*\{/);
+  assert.match(shell, /model:\s*ShellState\.screens/);
+  assert.match(shell, /ShellIpc\s*\{/);
+  assert.match(shell, /LeaderIpc\s*\{/);
+});
+
 test('runtime QML uses qs module imports instead of quoted directory imports', () => {
   const qmlFiles = [];
   function walk(dir) {
