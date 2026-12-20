@@ -1,9 +1,9 @@
 import QtQuick
 import Quickshell
-import "Format.js" as F
+import qs.utils 1.0 as Utils
 
 // waybar clock: format "{:%H:%M}", format-alt "{:%Y-%m-%d}".
-Module {
+BarModule {
   id: root
 
   property bool alt: false
@@ -16,8 +16,8 @@ Module {
   }
 
   text: root.alt
-    ? F.clockAltText(root.clock.date)
-    : F.clockText(root.clock.hours, root.clock.minutes)
+    ? Utils.Format.clockAltText(root.clock.date)
+    : Utils.Format.clockText(root.clock.hours, root.clock.minutes)
 
   MouseArea {
     anchors.fill: parent

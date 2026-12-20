@@ -1,6 +1,8 @@
 import QtQuick
 import Quickshell
 import Quickshell.Services.SystemTray
+pragma ComponentBehavior: Bound
+
 
 // waybar tray: SNI items, 10px spacing, ~21px icons.
 // Quickshell 0.3.2 ships the SystemTray service (Quickshell.Services.SystemTray),

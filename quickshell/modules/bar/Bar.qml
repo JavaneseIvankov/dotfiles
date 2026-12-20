@@ -1,5 +1,9 @@
 import QtQuick
 import Quickshell
+import qs.modules.bar
+import qs.components
+
+pragma ComponentBehavior: Bound
 
 // Quickshell port of waybar/config.niri.jsonc + waybar/style.css.
 //   left : niri/workspaces, niri/window
@@ -57,19 +61,19 @@ PanelWindow {
       spacing: 4
 
       ModuleMpd {}
-      ModuleSeparator {}
+      BarSeparator {}
       ModuleIdleInhibitor {}
-      ModuleSeparator {}
+      BarSeparator {}
       ModulePulseAudio {}
-      ModuleSeparator {}
+      BarSeparator {}
       ModulePowerProfiles {}
-      ModuleSeparator {}
+      BarSeparator {}
       ModuleCpu {}
-      ModuleSeparator {}
+      BarSeparator {}
       ModuleMemory {}
-      ModuleSeparator {}
+      BarSeparator {}
       ModuleTemperature {}
-      ModuleSeparator {}
+      BarSeparator {}
       ModuleBattery {}
       ModuleClock {}
       ModuleTray {}

@@ -1,11 +1,11 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import "Format.js" as F
+import qs.utils 1.0 as Utils
 
 // waybar pulseaudio: format "{volume}% {icon} {format_source}",
 // format-muted "\u{F075F} {format_source}", on-click pavucontrol.
-Module {
+BarModule {
   id: root
 
   property int volume: 0
@@ -13,7 +13,7 @@ Module {
   property int sourceVolume: 0
   property bool sourceMuted: false
 
-  text: F.pulseText({
+  text: Utils.Format.pulseText({
     volume: root.volume,
     muted: root.muted,
     sourceVolume: root.sourceVolume,
@@ -29,9 +29,9 @@ Module {
     stdout: StdioCollector {
       onStreamFinished: {
         var parts = String(text).split("---");
-        var sink = F.parseWpctlVolume(parts[0]);
+        var sink = Utils.Format.parseWpctlVolume(parts[0]);
         if (sink) { root.volume = sink.volume; root.muted = sink.muted; }
-        var src = F.parseWpctlVolume(parts.length > 1 ? parts[1] : "");
+        var src = Utils.Format.parseWpctlVolume(parts.length > 1 ? parts[1] : "");
         if (src) { root.sourceVolume = src.volume; root.sourceMuted = src.muted; }
       }
     }

@@ -1,0 +1,15 @@
+module qs.modules.bar
+Bar 1.0 Bar.qml
+ModuleBattery 1.0 ModuleBattery.qml
+ModuleClock 1.0 ModuleClock.qml
+ModuleCpu 1.0 ModuleCpu.qml
+ModuleIdleInhibitor 1.0 ModuleIdleInhibitor.qml
+ModuleMemory 1.0 ModuleMemory.qml
+ModuleMpd 1.0 ModuleMpd.qml
+ModulePowerProfiles 1.0 ModulePowerProfiles.qml
+ModulePulseAudio 1.0 ModulePulseAudio.qml
+ModuleTemperature 1.0 ModuleTemperature.qml
+ModuleTray 1.0 ModuleTray.qml
+ModuleWindow 1.0 ModuleWindow.qml
+ModuleWorkspaces 1.0 ModuleWorkspaces.qml
+NiriState 1.0 NiriState.qml

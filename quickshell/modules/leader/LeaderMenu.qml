@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.modules.leader
 
 // Leader menu surface: renders the generated Section 5 tree and turns key
 // presses into actions resolved by the model. The SSOT -> shell contract is

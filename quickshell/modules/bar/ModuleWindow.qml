@@ -1,8 +1,12 @@
 import QtQuick
-import "Format.js" as F
+import qs.utils 1.0 as Utils
+import qs.components
+
+pragma ComponentBehavior: Bound
+
 
 // waybar "niri/window": focused window title.
-Module {
+BarModule {
   id: root
 
   required property var niri
@@ -13,6 +17,6 @@ Module {
 
   readonly property var win: root.niri.focusedWindow()
 
-  text: F.windowLabel(root.win)
+  text: Utils.Format.windowLabel(root.win)
   visible: text.length > 0
 }

@@ -1,23 +1,23 @@
 import QtQuick
 import Quickshell.Io
-import "Format.js" as F
+import qs.utils 1.0 as Utils
 
 // waybar memory: format "{}% ".
-Module {
+BarModule {
   id: root
 
   property int percent: 0
 
-  text: F.memoryText(root.percent)
+  text: Utils.Format.memoryText(root.percent)
 
   property Process sampler: Process {
     id: sampler
     command: ["sh", "-c", "cat /proc/meminfo"]
     stdout: StdioCollector {
       onStreamFinished: {
-        var info = F.parseMeminfo(text);
+        var info = Utils.Format.parseMeminfo(text);
         if (!info) return;
-        root.percent = F.memoryPercent(info);
+        root.percent = Utils.Format.memoryPercent(info);
       }
     }
   }

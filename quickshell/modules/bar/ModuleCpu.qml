@@ -1,24 +1,24 @@
 import QtQuick
 import Quickshell.Io
-import "Format.js" as F
+import qs.utils 1.0 as Utils
 
 // waybar cpu: format "{usage}% ", tooltip false.
-Module {
+BarModule {
   id: root
 
   property var prevSample: null
   property int usage: 0
 
-  text: F.cpuText(root.usage)
+  text: Utils.Format.cpuText(root.usage)
 
   property Process sampler: Process {
     id: sampler
     command: ["sh", "-c", "head -1 /proc/stat"]
     stdout: StdioCollector {
       onStreamFinished: {
-        var cur = F.parseProcStat(text);
+        var cur = Utils.Format.parseProcStat(text);
         if (!cur) return;
-        if (root.prevSample) root.usage = F.cpuUsage(root.prevSample, cur);
+        if (root.prevSample) root.usage = Utils.Format.cpuUsage(root.prevSample, cur);
         root.prevSample = cur;
       }
     }

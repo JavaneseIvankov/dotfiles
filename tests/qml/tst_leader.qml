@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import "../../quickshell/leader"
+import "../../quickshell/modules/leader"
 
 // Offscreen tests for the leader menu logic seam: key -> action resolution,
 // submenu traversal, Escape reset, role token -> provider resolution, and the

@@ -1,0 +1,4 @@
+module qs.modules.leader
+LeaderExecutor 1.0 LeaderExecutor.qml
+LeaderMenu 1.0 LeaderMenu.qml
+LeaderModel 1.0 LeaderModel.qml

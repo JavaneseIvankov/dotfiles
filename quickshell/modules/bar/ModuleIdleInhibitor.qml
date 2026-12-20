@@ -1,15 +1,15 @@
 import QtQuick
 import Quickshell.Wayland
-import "Format.js" as F
+import qs.utils 1.0 as Utils
 
 // waybar idle_inhibitor: format "{icon}",
 // format-icons activated \uF06E, deactivated \uF070.
-Module {
+BarModule {
   id: root
 
   property bool activated: false
 
-  text: F.idleIcon(root.activated)
+  text: Utils.Format.idleIcon(root.activated)
 
   IdleInhibitor {
     enabled: root.activated

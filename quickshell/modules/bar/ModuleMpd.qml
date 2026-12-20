@@ -1,16 +1,16 @@
 import QtQuick
 import Quickshell.Io
-import "Format.js" as F
+import qs.utils 1.0 as Utils
 
 // waybar mpd: format with stateIcon/flags/artist-album-title/times/position,
 // format-stopped, format-disconnected. No mpc binary needed: speaks the MPD
 // protocol directly over TCP; any failure degrades to "Disconnected".
-Module {
+BarModule {
   id: root
 
   property var status: ({ connected: false })
 
-  text: F.mpdText(root.status)
+  text: Utils.Format.mpdText(root.status)
 
   property Process sampler: Process {
     id: sampler
@@ -19,8 +19,8 @@ Module {
       "printf 'status\\ncurrentsong\\nclose\\n' | nc -w 2 \"$host\" \"$port\" 2>/dev/null"]
     stdout: StdioCollector {
       onStreamFinished: {
-        var map = F.parseMpdLines(text);
-        root.status = F.mpdState(map);
+        var map = Utils.Format.parseMpdLines(text);
+        root.status = Utils.Format.mpdState(map);
       }
     }
   }

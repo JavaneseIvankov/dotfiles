@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import "../../quickshell/bar/Format.js" as F
+import "../../quickshell/utils/Format.js" as F
 
 TestCase {
   name: "BarNiriEvents"

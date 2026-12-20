@@ -1,5 +1,9 @@
 import QtQuick
-import "Format.js" as F
+import qs.utils 1.0 as Utils
+import qs.components
+
+pragma ComponentBehavior: Bound
+
 
 // waybar "niri/workspaces".
 Row {
@@ -28,7 +32,7 @@ Row {
         color: "white"
         font.family: "JetBrainsMono Nerd Font"
         font.pixelSize: 13
-        text: F.workspaceLabel(wsButton.modelData)
+        text: Utils.Format.workspaceLabel(wsButton.modelData)
       }
 
       // #workspaces button.active { border-bottom: 2px solid white }
@@ -37,11 +41,11 @@ Row {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        height: F.workspaceUrgent(wsButton.modelData) ? 4 : 2
-        color: F.workspaceUrgent(wsButton.modelData)
+        height: Utils.Format.workspaceUrgent(wsButton.modelData) ? 4 : 2
+        color: Utils.Format.workspaceUrgent(wsButton.modelData)
           ? "red"
-          : (F.workspaceActive(wsButton.modelData) ? "white" : "transparent")
-        visible: F.workspaceUrgent(wsButton.modelData) || F.workspaceActive(wsButton.modelData)
+          : (Utils.Format.workspaceActive(wsButton.modelData) ? "white" : "transparent")
+        visible: Utils.Format.workspaceUrgent(wsButton.modelData) || Utils.Format.workspaceActive(wsButton.modelData)
       }
     }
   }

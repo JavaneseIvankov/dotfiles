@@ -1,15 +1,15 @@
 import QtQuick
 import Quickshell.Services.UPower
-import "Format.js" as F
+import qs.utils 1.0 as Utils
 
 // waybar power-profiles-daemon: format "{icon}", format-icons
 // default/performance \uF0E7, balanced \uF24E, power-saver \uF06C.
-Module {
+BarModule {
   id: root
 
   readonly property string profileName: PowerProfile.toString(PowerProfiles.profile)
 
-  text: F.powerProfileIcon(root.profileName)
+  text: Utils.Format.powerProfileIcon(root.profileName)
 
   // Cycle through available profiles on click.
   MouseArea {

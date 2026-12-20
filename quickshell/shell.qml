@@ -1,8 +1,8 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import "bar"
-import "leader"
+import qs.modules.bar
+import qs.modules.leader
 
 ShellRoot {
   IpcHandler {

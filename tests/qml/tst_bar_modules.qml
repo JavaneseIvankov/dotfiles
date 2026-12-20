@@ -1,7 +1,8 @@
 import QtQuick
 import QtTest
-import "../../quickshell/bar"
-import "../../quickshell/bar/Format.js" as F
+import "../../quickshell/modules/bar"
+import "../../quickshell/components"
+import "../../quickshell/utils/Format.js" as F
 
 // Rendering seam for the bar's pure-render components (no Quickshell import,
 // so these run under qmltestrunner offscreen).
@@ -31,7 +32,7 @@ TestCase {
 
   Component {
     id: separatorComp
-    ModuleSeparator {}
+    BarSeparator {}
   }
 
   // Row children include the Repeater itself; delegates carry modelData.
