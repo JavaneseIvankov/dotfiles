@@ -82,18 +82,33 @@ if ! "$QS_BIN" ipc -p "$REPO_ROOT/quickshell" call shell ping 2>/dev/null | grep
   exit 1
 fi
 echo "smoke: shell IPC answers"
-
-# Leader IPC is the menu boundary; a submenu key updates state, Escape closes.
-LEADER_INITIAL="$("$QS_BIN" ipc -p "$REPO_ROOT/quickshell" call leader state)"
-if ! grep -q '"open":false' <<<"$LEADER_INITIAL"; then
-  echo "FAIL: leader state did not start closed" >&2
-  echo "$LEADER_INITIAL" >&2
+SHELL_STATUS="$("$QS_BIN" ipc -p "$REPO_ROOT/quickshell" call shell status)"
+if [[ "$SHELL_STATUS" != ok ]]; then
+  echo "FAIL: shell status returned $SHELL_STATUS" >&2
   exit 1
 fi
-"$QS_BIN" ipc -p "$REPO_ROOT/quickshell" call leader toggle >/dev/null
+
+# Leader IPC is the menu boundary; explicit open/close and submenu traversal work.
+"$QS_BIN" ipc -p "$REPO_ROOT/quickshell" call leader open >/dev/null
 LEADER_OPEN="$("$QS_BIN" ipc -p "$REPO_ROOT/quickshell" call leader state)"
 if ! grep -q '"open":true' <<<"$LEADER_OPEN"; then
-  echo "FAIL: leader toggle did not open the menu" >&2
+  echo "FAIL: leader open did not open the menu" >&2
+  echo "$LEADER_OPEN" >&2
+  exit 1
+fi
+"$QS_BIN" ipc -p "$REPO_ROOT/quickshell" call leader close >/dev/null
+LEADER_CLOSED="$("$QS_BIN" ipc -p "$REPO_ROOT/quickshell" call leader state)"
+if ! grep -q '"open":false' <<<"$LEADER_CLOSED"; then
+  echo "FAIL: leader close did not close the menu" >&2
+  echo "$LEADER_CLOSED" >&2
+  exit 1
+fi
+"$QS_BIN" ipc -p "$REPO_ROOT/quickshell" call leader open >/dev/null
+
+# A submenu key updates state, Escape closes.
+LEADER_OPEN="$("$QS_BIN" ipc -p "$REPO_ROOT/quickshell" call leader state)"
+if ! grep -q '"open":true' <<<"$LEADER_OPEN"; then
+  echo "FAIL: leader open did not leave the menu open" >&2
   echo "$LEADER_OPEN" >&2
   exit 1
 fi
@@ -111,7 +126,7 @@ if ! grep -q '"open":false' <<<"$LEADER_CLOSED"; then
   echo "$LEADER_CLOSED" >&2
   exit 1
 fi
-echo "smoke: leader open, traverse, close IPC answers"
+echo "smoke: shell status and leader open/close/traverse/escape IPC answers"
 
 # shell and leader IPC, then layer surface.
 for _ in $(seq 1 50); do
@@ -127,6 +142,10 @@ if ! "$NIRI_BIN" msg layers 2>/dev/null | grep -q 'Namespace: "quickshell"'; the
   exit 1
 fi
 echo "smoke: layer surface present"
+if grep -nE '(^|[[:space:]])(ERROR|FATAL):|ReferenceError|TypeError' "$TMP/qs.log"; then
+  echo "FAIL: Quickshell log contains QML/runtime errors" >&2
+  exit 1
+fi
 
 # 4. Screenshot.
 SHOT="${SMOKE_SCREENSHOT:-$TMP/shot.png}"

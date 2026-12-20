@@ -3,6 +3,7 @@ import Quickshell
 import qs.modules.bar
 import qs.components
 import qs.services
+import qs.daemons
 
 pragma ComponentBehavior: Bound
 
@@ -14,6 +15,8 @@ PanelWindow {
   id: bar
 
   required property var modelData
+  required property string output
+  readonly property var panelWindow: bar
 
   screen: modelData
   anchors.top: true
@@ -41,7 +44,7 @@ PanelWindow {
       ModuleWorkspaces {
         id: workspacesModule
         niri: Niri
-        output: bar.modelData ? bar.modelData.name : ""
+        output: bar.output
       }
       ModuleWindow {
         niri: Niri
@@ -75,6 +78,11 @@ PanelWindow {
       ModuleClock {}
       ModuleTray {}
     }
+  }
+
+  IdleBinding {
+    window: bar.panelWindow
+    enabled: Idle.isActive
   }
 
   // window#waybar border-bottom: 3px solid rgba(100,114,125,0.5)

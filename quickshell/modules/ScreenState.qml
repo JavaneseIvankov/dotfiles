@@ -13,5 +13,6 @@ Scope {
 
   Bar {
     modelData: screenState.modelData
+    output: screenState.output
   }
 }

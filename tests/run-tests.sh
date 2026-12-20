@@ -7,14 +7,60 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# The /usr/bin wrapper is unreliable; use the Qt6 binaries directly when present.
+find_qt6_tool() {
+  local tool="$1" candidate version
+  shift
+  for candidate in "$@"; do
+    [[ -x "$candidate" ]] || continue
+    if [[ "$tool" == qmllint ]]; then
+      version="$("$candidate" --version 2>&1 || true)"
+    else
+      version="$("$candidate" -input "$REPO_ROOT/tests/qml/tst_format.qml" -platform offscreen 2>&1 || true)"
+    fi
+    if [[ "$version" == *"6."* || "$version" == *"Qt 6"* ]]; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  done
+  return 1
+}
+
 QMLTESTRUNNER="${QMLTESTRUNNER:-}"
 if [[ -z "$QMLTESTRUNNER" ]]; then
-  if [[ -x /usr/lib64/qt6/bin/qmltestrunner ]]; then
-    QMLTESTRUNNER=/usr/lib64/qt6/bin/qmltestrunner
-  else
-    QMLTESTRUNNER=qmltestrunner
-  fi
+  QMLTESTRUNNER="$(find_qt6_tool qmltestrunner \
+    /usr/lib64/qt6/bin/qmltestrunner /usr/lib/qt6/bin/qmltestrunner \
+    /usr/lib/x86_64-linux-gnu/qt6/bin/qmltestrunner)" || {
+    echo "ERROR: Qt 6 qmltestrunner not found; install Qt 6 tooling or set QMLTESTRUNNER" >&2
+    exit 2
+  }
+else
+  QMLTESTRUNNER="$(find_qt6_tool qmltestrunner "$QMLTESTRUNNER")" || {
+    echo "ERROR: Qt 6 qmltestrunner required; got $QMLTESTRUNNER" >&2
+    exit 2
+  }
+fi
+
+if [[ "${1:-}" == "--check-runner-tool" ]]; then
+  exit 0
+fi
+
+QMLLINT="${QMLLINT:-}"
+if [[ -z "$QMLLINT" ]]; then
+  QMLLINT="$(find_qt6_tool qmllint \
+    /usr/lib64/qt6/bin/qmllint /usr/lib/qt6/bin/qmllint \
+    /usr/lib/x86_64-linux-gnu/qt6/bin/qmllint)" || {
+    echo "ERROR: Qt 6 qmllint not found; set QMLLINT to a Qt 6 binary" >&2
+    exit 2
+  }
+else
+  QMLLINT="$(find_qt6_tool qmllint "$QMLLINT")" || {
+    echo "ERROR: Qt 6 qmllint required; got $QMLLINT" >&2
+    exit 2
+  }
+fi
+
+if [[ "${1:-}" == "--check-lint-tool" ]]; then
+  exit 0
 fi
 
 echo "== generator tests + drift guard"
@@ -27,15 +73,6 @@ export QML_IMPORT_PATH="$QS_IMPORT_ROOT${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
 
 echo "== QML logic tests"
 (cd "$REPO_ROOT/tests/qml" && "$QMLTESTRUNNER" -platform offscreen -input .)
-
-QMLLINT="${QMLLINT:-}"
-if [[ -z "$QMLLINT" ]]; then
-  if [[ -x /usr/lib64/qt6/bin/qmllint ]]; then
-    QMLLINT=/usr/lib64/qt6/bin/qmllint
-  else
-    QMLLINT=qmllint
-  fi
-fi
 
 echo "== qmllint"
 (

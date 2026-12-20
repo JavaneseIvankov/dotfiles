@@ -3,14 +3,25 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.utils 1.0 as Utils
 
 Singleton {
   id: root
 
   readonly property string leaderPath: `${Quickshell.shellDir}/generated/leader.json`
   readonly property string rolesPath: `${Quickshell.shellDir}/generated/roles.json`
-  property var leader: ({ root: { kind: "submenu", key: null, label: "Leader", children: [] } })
-  property var roles: ({ order: [], tokens: ({}) })
+  readonly property var leader: leaderState.value
+  readonly property var roles: rolesState.value
+
+  QtObject {
+    id: leaderState
+    property var value: Utils.ShellConfig.emptyLeader()
+  }
+
+  QtObject {
+    id: rolesState
+    property var value: Utils.ShellConfig.emptyRoles()
+  }
 
   FileView {
     id: leaderFile
@@ -26,12 +37,12 @@ Singleton {
 
   Component.onCompleted: {
     try {
-      root.leader = JSON.parse(leaderFile.text());
+      leaderState.value = Utils.ShellConfig.parseLeader(leaderFile.text());
     } catch (error) {
       console.warn("config: failed to parse generated/leader.json: " + error);
     }
     try {
-      root.roles = JSON.parse(rolesFile.text());
+      rolesState.value = Utils.ShellConfig.parseRoles(rolesFile.text());
     } catch (error) {
       console.warn("config: failed to parse generated/roles.json: " + error);
     }
