@@ -47,6 +47,14 @@ $LEADER ($MOD + e)
         ├── [1] ➜ Scale 1.0 (100%)
         └── [2] ➜ Scale 1.1 (110%)
 \`\`\`
+
+### 5.1. Perintah Eksekusi Leader
+
+| Aksi | Perintah |
+| :--- | :--- |
+| \`launch($BROWSER)\` | \`browser --new\` |
+| \`screenshot:area\` | \`grim - \\| wl-copy\` |
+| \`scale:1.1\` | \`set-scale 1.1\` |
 `;
 
 test('parseRoles extracts tokens and providers', () => {
@@ -88,6 +96,14 @@ test('parseLeader preserves submenu nesting depth', () => {
   assert.deepEqual(leaves.map((l) => l.path.join('')), ['eb', 'ep', 'sa', 'n', 'por', 'ls1', 'ls2']);
 });
 
+test('leaves carry the exact Section 5.1 command', () => {
+  const byPath = Object.fromEntries(flattenLeaves(parseLeader(FIXTURE).root).map((l) => [l.path.join(''), l.command]));
+  assert.equal(byPath.eb, 'browser --new');
+  assert.equal(byPath.sa, 'grim - | wl-copy', 'notes after the action and escaped pipes are handled');
+  assert.equal(byPath.ls2, 'set-scale 1.1');
+  assert.equal(byPath.n, null, 'an action without a row has no command, never a guess');
+});
+
 test('parseHotkeys collects shortcut alternatives', () => {
   const hotkeys = parseHotkeys(FIXTURE);
   assert.equal(hotkeys.bindings.length, 1);
@@ -117,11 +133,12 @@ test('committed models match specs/keymaps.md', () => {
 test('every SSOT leader leaf resolves to a known action', () => {
   const md = readFileSync(SSOT_PATH, 'utf8');
   const models = parseKeymaps(md);
-  const known = new Set(['launch', 'launch_or_focus', 'toggle', 'screenshot', 'layout', 'system', 'scale']);
+  const known = new Set(['launch', 'launch_or_focus', 'toggle', 'switch', 'screenshot', 'layout', 'system', 'scale']);
   const leaves = flattenLeaves(models.leader.root);
   assert.ok(leaves.length > 0);
   for (const leaf of leaves) {
     assert.ok(leaf.action, `leaf ${leaf.path.join('')} (${leaf.label}) has no parsed action`);
+    assert.ok(leaf.command, `leaf ${leaf.path.join('')} (${leaf.label}) has no command in Section 5.1`);
     assert.ok(known.has(leaf.action.kind), `leaf ${leaf.path.join('')} has unknown action kind ${leaf.action.kind}`);
     if (leaf.action.role) {
       assert.ok(models.roles.tokens[leaf.action.role], `leaf ${leaf.path.join('')} references unknown role ${leaf.action.role}`);

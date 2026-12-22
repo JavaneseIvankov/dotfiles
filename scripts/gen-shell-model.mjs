@@ -90,6 +90,8 @@ export function parseAction(label, actionText) {
   const text = actionText.trim();
   const call = /^([a-z_]+)\(\$([A-Z0-9_]+)\)$/.exec(text);
   if (call) return { kind: call[1], role: '$' + call[2] };
+  const literal = /^([a-z_]+)\(([a-z][\w.-]*)\)$/.exec(text);
+  if (literal) return { kind: literal[1], arg: literal[2] };
   const colon = /^([a-z]+):([a-z_]+)(?:\(([a-z_]+)\))?/.exec(text);
   if (colon) {
     const action = { kind: colon[1], arg: colon[2] };
@@ -97,6 +99,28 @@ export function parseAction(label, actionText) {
     return action;
   }
   return null;
+}
+
+/** Section 5.1: action notation -> exact shell command. */
+export function parseCommands(md) {
+  const body = sectionBody(md, /^5\.1\.\s/);
+  if (!body) throw new Error('Section 5.1 (Perintah Eksekusi Leader) not found');
+  const commands = {};
+  for (const line of body) {
+    if (!/^\s*\|/.test(line)) continue;
+    const cells = splitRow(line);
+    const action = /^\`(.+)\`$/.exec(cells[0] ?? '');
+    const command = /^\`(.+)\`$/.exec(cells[1] ?? '');
+    if (!action || !command) continue;
+    if (action[1] in commands) throw new Error('duplicate command row: ' + action[1]);
+    commands[action[1]] = command[1];
+  }
+  return commands;
+}
+
+/** Row key in Section 5.1 for a leaf: its notation without the trailing human note. */
+function commandKey(action, actionText) {
+  return actionText == null ? action.kind + ':' + action.arg : actionText.trim().split(/\s/)[0];
 }
 
 /** Section 5: leader tree fenced block -> nested node tree. */
@@ -108,6 +132,7 @@ export function parseLeader(md) {
   const fenceEnd = body.findIndex((l, i) => i > fenceStart && /^\s*\`\`\`/.test(l));
   const block = body.slice(fenceStart + 1, fenceEnd === -1 ? undefined : fenceEnd);
 
+  const commands = parseCommands(md);
   let trigger = null;
   const tm = /\$LEADER\s*\((.+?)\)/.exec(block[0] ?? '');
   if (tm) trigger = tm[1];
@@ -141,7 +166,11 @@ export function parseLeader(md) {
     }
     node.kind = 'action';
     const action = parseAction(node.label, node._actionText);
-    if (action) node.action = action;
+    if (action) {
+      node.action = action;
+      const command = commands[commandKey(action, node._actionText)];
+      if (command) node.command = command;
+    }
     delete node._actionText;
     delete node.children;
   };
@@ -185,7 +214,7 @@ export function flattenLeaves(root, path = []) {
   for (const child of root.children ?? []) {
     const next = [...path, child.key];
     if (child.kind === 'submenu') out.push(...flattenLeaves(child, next));
-    else out.push({ path: next, label: child.label, action: child.action ?? null });
+    else out.push({ path: next, label: child.label, action: child.action ?? null, command: child.command ?? null });
   }
   return out;
 }
@@ -194,6 +223,10 @@ function main() {
   const check = process.argv.includes('--check');
   const md = readFileSync(SSOT_PATH, 'utf8');
   const models = parseKeymaps(md);
+  const missing = flattenLeaves(models.leader.root).filter((l) => !l.command);
+  if (missing.length) {
+    throw new Error('Section 5.1 has no command for: ' + missing.map((l) => l.path.join(' ') + ' (' + l.label + ')').join(', '));
+  }
   const files = {
     'roles.json': JSON.stringify(models.roles, null, 2) + '\n',
     'leader.json': JSON.stringify(models.leader, null, 2) + '\n',

@@ -16,7 +16,7 @@ Scope {
 
   LeaderModel {
     id: leaderModel
-    Component.onCompleted: setModels(Config.leader, Config.roles)
+    Component.onCompleted: setModel(Config.leader)
   }
 
   LeaderExecutor {

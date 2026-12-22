@@ -17,7 +17,8 @@
             "action": {
               "kind": "launch",
               "role": "$BROWSER"
-            }
+            },
+            "command": "vivaldi-stable --remote-debugging-port=9222"
           },
           {
             "kind": "action",
@@ -26,7 +27,8 @@
             "action": {
               "kind": "launch",
               "role": "$AI_PROMPT"
-            }
+            },
+            "command": "vivaldi-stable --remote-debugging-port=9222 --new-window \"https://chatgpt.com/?temporary-chat=true\""
           },
           {
             "kind": "action",
@@ -35,7 +37,8 @@
             "action": {
               "kind": "launch_or_focus",
               "role": "$TASK_TRACKER"
-            }
+            },
+            "command": "~/scripts/launch-or-focus.sh superProductivity \"/usr/bin/superproductivity\""
           },
           {
             "kind": "action",
@@ -44,7 +47,8 @@
             "action": {
               "kind": "launch_or_focus",
               "role": "$IM_MESSENGER"
-            }
+            },
+            "command": "~/scripts/launch-or-focus.sh brave-web.whatsapp.com__-Default \"brave-browser --app=https://web.whatsapp.com/\""
           },
           {
             "kind": "action",
@@ -53,7 +57,8 @@
             "action": {
               "kind": "launch_or_focus",
               "role": "$NOTE_APP"
-            }
+            },
+            "command": "~/scripts/launch-or-focus.sh obsidian \"/home/arundaya/.local/bin/obsidian\""
           },
           {
             "kind": "action",
@@ -62,7 +67,8 @@
             "action": {
               "kind": "launch_or_focus",
               "role": "$DOC_VIEWER"
-            }
+            },
+            "command": "~/scripts/launch-or-focus.sh lektra \"lektra\""
           }
         ]
       },
@@ -78,7 +84,8 @@
             "action": {
               "kind": "screenshot",
               "arg": "area"
-            }
+            },
+            "command": "~/scripts/area-screenshot.sh"
           },
           {
             "kind": "action",
@@ -87,7 +94,8 @@
             "action": {
               "kind": "screenshot",
               "arg": "screen"
-            }
+            },
+            "command": "sh -c \"grim - | wl-copy && notify-send \\\"Full screenshot copied to clipboard\\\"\""
           },
           {
             "kind": "action",
@@ -96,7 +104,8 @@
             "action": {
               "kind": "screenshot",
               "arg": "window"
-            }
+            },
+            "command": "niri msg action screenshot-window"
           }
         ]
       },
@@ -112,12 +121,18 @@
             "action": {
               "kind": "launch",
               "role": "$FILE_MANAGER"
-            }
+            },
+            "command": "kitty -o confirm_os_window_close=0 --class yazi yazi"
           },
           {
             "kind": "action",
             "key": "M",
-            "label": "File Manager GUI (Thunar)"
+            "label": "File Manager GUI (Thunar)",
+            "action": {
+              "kind": "launch",
+              "arg": "thunar"
+            },
+            "command": "thunar"
           },
           {
             "kind": "action",
@@ -126,7 +141,8 @@
             "action": {
               "kind": "launch",
               "role": "$FILE_PICKER"
-            }
+            },
+            "command": "fuzzel-utils file-explorer"
           }
         ]
       },
@@ -142,7 +158,8 @@
             "action": {
               "kind": "launch",
               "role": "$WINDOW_RENAMER"
-            }
+            },
+            "command": "fuzzel-utils rename-window"
           },
           {
             "kind": "action",
@@ -151,7 +168,8 @@
             "action": {
               "kind": "launch",
               "role": "$WORKSPACE_RENAMER"
-            }
+            },
+            "command": "fuzzel-utils rename-workspace-current"
           },
           {
             "kind": "action",
@@ -160,7 +178,8 @@
             "action": {
               "kind": "launch",
               "role": "$TAB_RENAMER"
-            }
+            },
+            "command": "fuzzel-utils rename-tab"
           }
         ]
       },
@@ -176,7 +195,8 @@
             "action": {
               "kind": "toggle",
               "role": "$BAR_TOGGLER"
-            }
+            },
+            "command": "~/scripts/toggle-waybar.sh"
           },
           {
             "kind": "action",
@@ -185,7 +205,8 @@
             "action": {
               "kind": "switch",
               "role": "$BAR_MODE"
-            }
+            },
+            "command": "~/scripts/waybar-variant.sh toggle"
           },
           {
             "kind": "action",
@@ -194,7 +215,8 @@
             "action": {
               "kind": "layout",
               "arg": "toggle_tabbed_display"
-            }
+            },
+            "command": "niri msg action toggle-column-tabbed-display"
           }
         ]
       },
@@ -210,7 +232,8 @@
             "action": {
               "kind": "toggle",
               "role": "$DICTATION_EN"
-            }
+            },
+            "command": "hyprwhspr record toggle"
           },
           {
             "kind": "action",
@@ -219,7 +242,8 @@
             "action": {
               "kind": "toggle",
               "role": "$DICTATION"
-            }
+            },
+            "command": "hyprwhspr-id record toggle"
           }
         ]
       },
@@ -230,7 +254,8 @@
         "action": {
           "kind": "toggle",
           "role": "$NOTIFICATION_CENTER"
-        }
+        },
+        "command": "swaync-client -t"
       },
       {
         "kind": "action",
@@ -239,7 +264,8 @@
         "action": {
           "kind": "launch",
           "role": "$CLIPBOARD"
-        }
+        },
+        "command": "fuzzel-utils cliphist"
       },
       {
         "kind": "submenu",
@@ -253,7 +279,8 @@
             "action": {
               "kind": "launch",
               "role": "$PROCESS_KILLER"
-            }
+            },
+            "command": "fuzzel-utils pkill"
           },
           {
             "kind": "action",
@@ -262,7 +289,8 @@
             "action": {
               "kind": "launch",
               "role": "$TODO_MANAGER"
-            }
+            },
+            "command": "fuzzel-utils todo"
           }
         ]
       },
@@ -278,7 +306,8 @@
             "action": {
               "kind": "system",
               "arg": "lock"
-            }
+            },
+            "command": "swaylock --grace 1"
           },
           {
             "kind": "action",
@@ -287,7 +316,8 @@
             "action": {
               "kind": "system",
               "arg": "suspend"
-            }
+            },
+            "command": "swaylock --grace 0; systemctl suspend"
           },
           {
             "kind": "action",
@@ -296,7 +326,8 @@
             "action": {
               "kind": "system",
               "arg": "power_off_monitors"
-            }
+            },
+            "command": "niri msg action power-off-monitors"
           },
           {
             "kind": "submenu",
@@ -310,7 +341,8 @@
                 "action": {
                   "kind": "system",
                   "arg": "reboot"
-                }
+                },
+                "command": "reboot"
               },
               {
                 "kind": "action",
@@ -319,7 +351,8 @@
                 "action": {
                   "kind": "system",
                   "arg": "poweroff"
-                }
+                },
+                "command": "poweroff"
               }
             ]
           }
@@ -342,7 +375,8 @@
                 "action": {
                   "kind": "scale",
                   "arg": "1.0"
-                }
+                },
+                "command": "wlr-randr --output eDP-1 --scale 1"
               },
               {
                 "kind": "action",
@@ -351,7 +385,8 @@
                 "action": {
                   "kind": "scale",
                   "arg": "1.1"
-                }
+                },
+                "command": "wlr-randr --output eDP-1 --scale 1.1"
               },
               {
                 "kind": "action",
@@ -360,7 +395,8 @@
                 "action": {
                   "kind": "scale",
                   "arg": "1.2"
-                }
+                },
+                "command": "wlr-randr --output eDP-1 --scale 1.2"
               },
               {
                 "kind": "action",
@@ -369,7 +405,8 @@
                 "action": {
                   "kind": "scale",
                   "arg": "1.3"
-                }
+                },
+                "command": "wlr-randr --output eDP-1 --scale 1.3"
               }
             ]
           }

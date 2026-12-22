@@ -17,7 +17,8 @@ function validLeaderNode(node, isRoot) {
     if (!Array.isArray(node.children)) return false;
     return node.children.every(function(child) { return validLeaderNode(child, false); });
   }
-  return node.action && typeof node.action === "object" && !Array.isArray(node.action);
+  return typeof node.command === "string" && node.command !== ""
+    && node.action && typeof node.action === "object" && !Array.isArray(node.action);
 }
 
 function parseLeader(text) {

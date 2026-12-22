@@ -331,6 +331,48 @@ $LEADER ($MOD + e)
         └── [4] ➜ Scale 1.3 (130%)
 ```
 
+### 5.1. Perintah Eksekusi Leader
+
+Perintah persis yang dijalankan tiap aksi di tree atas. Kolom *Implementasi Default* di Section 2 ditulis untuk manusia (boleh berisi catatan); tabel ini dibaca mesin, jadi isinya harus perintah shell murni.
+
+> **Aturan:** `wlr-which-key/config.yaml` dan menu Quickshell harus menjalankan perintah yang sama. `tests/leader-parity.test.mjs` gagal jika keduanya berbeda.
+
+| Aksi | Perintah |
+| :--- | :--- |
+| `launch($BROWSER)` | `vivaldi-stable --remote-debugging-port=9222` |
+| `launch($AI_PROMPT)` | `vivaldi-stable --remote-debugging-port=9222 --new-window "https://chatgpt.com/?temporary-chat=true"` |
+| `launch_or_focus($TASK_TRACKER)` | `~/scripts/launch-or-focus.sh superProductivity "/usr/bin/superproductivity"` |
+| `launch_or_focus($IM_MESSENGER)` | `~/scripts/launch-or-focus.sh brave-web.whatsapp.com__-Default "brave-browser --app=https://web.whatsapp.com/"` |
+| `launch_or_focus($NOTE_APP)` | `~/scripts/launch-or-focus.sh obsidian "/home/arundaya/.local/bin/obsidian"` |
+| `launch_or_focus($DOC_VIEWER)` | `~/scripts/launch-or-focus.sh lektra "lektra"` |
+| `screenshot:area` | `~/scripts/area-screenshot.sh` |
+| `screenshot:screen` | `sh -c "grim - \| wl-copy && notify-send \"Full screenshot copied to clipboard\""` |
+| `screenshot:window` | `niri msg action screenshot-window` |
+| `launch($FILE_MANAGER)` | `kitty -o confirm_os_window_close=0 --class yazi yazi` |
+| `launch(thunar)` | `thunar` |
+| `launch($FILE_PICKER)` | `fuzzel-utils file-explorer` |
+| `launch($WINDOW_RENAMER)` | `fuzzel-utils rename-window` |
+| `launch($WORKSPACE_RENAMER)` | `fuzzel-utils rename-workspace-current` |
+| `launch($TAB_RENAMER)` | `fuzzel-utils rename-tab` |
+| `toggle($BAR_TOGGLER)` | `~/scripts/toggle-waybar.sh` |
+| `switch($BAR_MODE)` | `~/scripts/waybar-variant.sh toggle` |
+| `layout:action(toggle_tabbed_display)` | `niri msg action toggle-column-tabbed-display` |
+| `toggle($DICTATION_EN)` | `hyprwhspr record toggle` |
+| `toggle($DICTATION)` | `hyprwhspr-id record toggle` |
+| `toggle($NOTIFICATION_CENTER)` | `swaync-client -t` |
+| `launch($CLIPBOARD)` | `fuzzel-utils cliphist` |
+| `launch($PROCESS_KILLER)` | `fuzzel-utils pkill` |
+| `launch($TODO_MANAGER)` | `fuzzel-utils todo` |
+| `system:lock` | `swaylock --grace 1` |
+| `system:suspend` | `swaylock --grace 0; systemctl suspend` |
+| `system:power(power_off_monitors)` | `niri msg action power-off-monitors` |
+| `system:reboot` | `reboot` |
+| `system:poweroff` | `poweroff` |
+| `scale:1.0` | `wlr-randr --output eDP-1 --scale 1` |
+| `scale:1.1` | `wlr-randr --output eDP-1 --scale 1.1` |
+| `scale:1.2` | `wlr-randr --output eDP-1 --scale 1.2` |
+| `scale:1.3` | `wlr-randr --output eDP-1 --scale 1.3` |
+
 ---
 
 ## 6. Paradigm Translation Matrix for AI
