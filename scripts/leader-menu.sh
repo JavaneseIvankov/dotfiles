@@ -33,6 +33,7 @@ case "${1:-open}" in
   off)
     systemctl --user disable --now "$unit"
     "$repo/scripts/bar.sh" fallback
+    "$repo/scripts/notifications.sh" fallback
     echo "Super+E: wlr-which-key"
     ;;
   status) if ask state >/dev/null; then echo "Super+E: Quickshell"; else echo "Super+E: wlr-which-key"; fi ;;

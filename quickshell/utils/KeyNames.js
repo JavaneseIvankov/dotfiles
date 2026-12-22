@@ -8,7 +8,8 @@ var BACKSPACE = 0x01000003;
 var NAMED = {
   0x01000004: "Enter", 0x01000005: "Enter", // main and keypad
   0x01000013: "Up", 0x01000015: "Down", 0x01000012: "Left", 0x01000014: "Right",
-  0x01000001: "Tab", 0x01000002: "BackTab"
+  0x01000001: "Tab", 0x01000002: "BackTab",
+  0x01000007: "Delete", 0x01000010: "Home", 0x01000011: "End"
 };
 var SHIFT = 0x02000000;
 var CTRL = 0x04000000;

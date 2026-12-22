@@ -114,7 +114,7 @@ menu:
 
   - key: "n"
     desc: Notification
-    cmd: 'swaync-client -t'
+    cmd: '~/scripts/notifications.sh toggle'
 
   - key: "c"
     desc: Clipboard

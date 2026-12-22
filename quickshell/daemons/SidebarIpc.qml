@@ -14,6 +14,7 @@ Scope {
     function key() { sidebar.model.toggleByKey(); }
     function click() { sidebar.model.toggleByClick(); }
     function system() { sidebar.model.toggleByClick("system"); }
+    function notifications() { sidebar.model.toggleByKey("notif"); }
     function close() { sidebar.model.close(); }
     function state(): string {
       const m = sidebar.model;

@@ -56,6 +56,14 @@ Hitungan sesi AI ditulis `2! 1 ✓1`: butuh kamu, berjalan, selesai. Item sement
 - Semua baris tab System dan aksinya ada di `services/SystemControls.qml`: Enter atau klik = aksi utama, kiri/kanan = ubah, `m` atau klik kanan = menu lengkap, Backspace = naik satu menu. Menu tray tampil di tempat yang sama supaya bisa dipakai lewat keyboard.
 - Tes nested memakai pengganti untuk Waybar, suara, layar, tray, dan pemutar musik (`tests/lib/nested.sh`), jadi tidak pernah menyentuh yang asli.
 
+## Notifikasi
+
+- `scripts/notifications.sh` memilih antara shell dan swaync, dengan pola yang sama seperti `bar.sh`. Hanya satu program bisa memegang nama D-Bus-nya, jadi kembali ke swaync me-restart shell.
+- Perilaku bawaan disamakan dengan `swaync/config.json`: 5 detik untuk rendah, 10 detik untuk biasa, yang kritis tetap sampai ditutup dan menembus "do not disturb". Aturannya ada di `utils/Notices.js`.
+- Klik kiri = aksi bawaan aplikasi, klik kanan atau tengah = tutup. Di tab Notif: Enter, 1–9 untuk tombol, Delete/Backspace tutup, `C` hapus semua, `D` do not disturb.
+- Isi notifikasi tidak dipercaya: hanya tebal, miring, dan garis bawah yang ditampilkan. Tautan dan gambar dari internet dibuang.
+- Daftar hilang saat shell restart, sama seperti swaync.
+
 ## Sesi AI
 
 Datanya dari `quickshell/bin/ai-sessions.py`: Orca lewat socket lokalnya (daftar metode di `OrcaLink.METHODS`, tidak didokumentasikan; memakai kunci di `orca-runtime.json`; cadangannya perintah `orca`), Claude Code di terminal lewat `~/.claude/sessions`. Pi di terminal biasa belum terbaca. Jika helper mati, shell menyalakannya lagi.
@@ -67,8 +75,8 @@ Mencakup Claude Code dan Pi, di Orca maupun terminal biasa, dimulai dari Orca. M
 1. Fondasi
 2. Menu leader, dipakai bersama Waybar
 3. Sidebar AI dan pesan "sesi butuh kamu"
-4. Bar baru, lalu Waybar dimatikan
-5. Notifikasi dan System, menggantikan swaync
+4. Bar baru dan tab System, lalu Waybar dimatikan
+5. Notifikasi, menggantikan swaync
 6. Apps, Windows, Clipboard, menggantikan fuzzel
 
 swaylock dan nirimap tetap dipakai.
@@ -85,4 +93,5 @@ scripts/leader-menu.sh on           # Super+E memakai menu Quickshell
 scripts/leader-menu.sh off          # matikan seluruh shell: wlr-which-key dan Waybar kembali
 scripts/bar.sh use quickshell       # bar baru menggantikan Waybar
 scripts/bar.sh use waybar           # kembali ke Waybar
+scripts/notifications.sh use quickshell  # atau: use swaync
 ```

@@ -30,6 +30,7 @@ TestCase {
     anchors.fill: parent
     model: model
     now: 600000
+    notifications: ({ rows: [], doNotDisturb: false })
     controls: ({
       row: (id) => ({ label: id, value: "50%", fraction: id === "volume" ? 0.5 : -1, alert: false, icon: "", enabled: true }),
       set: (id, percent) => test.did.push(id + "=" + percent)
@@ -157,6 +158,8 @@ TestCase {
   function openSystem() {
     model.toggleByKey();
     keyClick(Qt.Key_Tab);
+    compare(model.tab, "notif");
+    keyClick(Qt.Key_Tab);
     compare(model.tab, "system");
     tryVerify(() => findChild(view, "row-cpu") !== null);
   }
@@ -171,8 +174,11 @@ TestCase {
     keyClick(Qt.Key_Backspace);
     compare(did, ["volume 1", "volume -1", "activate cpu", "menu cpu", "back"]);
     verify(model.opened, "stays open to change more");
-    keyClick(Qt.Key_Backtab);
+    keyClick(Qt.Key_Tab);
     compare(model.tab, "ai");
+    keyClick(Qt.Key_Backtab);
+    compare(model.tab, "system");
+    model.tab = "ai";
     compare(model.selectedIndex, 0);
   }
 

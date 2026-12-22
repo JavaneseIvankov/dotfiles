@@ -1,0 +1,68 @@
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import qs.components
+import qs.modules.notifications
+import qs.services
+
+pragma ComponentBehavior: Bound
+
+// New notifications, at the top right of the focused output. Never takes the
+// keyboard, and exists only while there is something to show.
+Scope {
+  id: root
+
+  required property var sidebar
+
+  LazyLoader {
+    active: Notifications.popups.length > 0
+
+    PanelWindow {
+      id: window
+      anchors.top: true
+      anchors.right: true
+      // Beside the sidebar, not on top of it.
+      margins.right: Tokens.gap + (root.sidebar.opened && !root.sidebar.pinned ? Tokens.sidebarWidth : 0) // qmllint disable
+      margins.top: Tokens.gap // qmllint disable
+      exclusiveZone: 0
+      implicitWidth: Tokens.sidebarWidth
+      implicitHeight: Math.max(1, Math.min(list.contentHeight, (screen?.height ?? 800) - Tokens.barHeight * 2))
+      color: "transparent"
+      WlrLayershell.namespace: "shell-popups"
+      WlrLayershell.layer: WlrLayer.Overlay
+      WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+
+      ListView {
+        id: list
+        anchors.fill: parent
+        spacing: Tokens.gap
+        interactive: false
+        model: ScriptModel { values: Notifications.popups }
+
+        delegate: Rectangle {
+          id: frame
+          required property var modelData
+          width: list.width
+          height: card.implicitHeight + Tokens.border * 2
+          color: Tokens.bg
+          border.width: Tokens.border
+          border.color: modelData?.urgency === 2 ? Tokens.red : Tokens.ui3
+
+          NotificationCard {
+            id: card
+            x: Tokens.border
+            y: Tokens.border
+            width: parent.width - Tokens.border * 2
+            height: implicitHeight
+            row: ({ item: frame.modelData, app: "", count: 1 })
+            now: Time.date.getTime()
+            onHoveredChanged: if (frame.modelData) frame.modelData.hovered = hovered
+            onActivated: Notifications.activate(frame.modelData.key)
+            onDismissed: Notifications.dismiss(frame.modelData.key)
+            onPressed: (index) => Notifications.press(frame.modelData.key, index)
+          }
+        }
+      }
+    }
+  }
+}

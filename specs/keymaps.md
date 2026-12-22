@@ -115,7 +115,7 @@ Daftar peran abstrak sistem dan implementasi default pada sistem saat ini (Linux
 | `$BAR_MODE` | Mode geometri status bar: dock (full-bleed) ↔ float (island melayang) | `~/scripts/bar.sh mode` (berlaku untuk bar Quickshell dan Waybar) | - |
 | `$FOCUS_GUARD` | Guard fokus window baru (anti focus-stealing) | `~/scripts/niri-focus-guard.sh toggle` (`on` / `off` / `status` juga tersedia) | Hanya mengatur `open-focused`; window lama tidak berubah |
 | `$SCREEN_LOCKER` | Pengunci layar | `swaylock` | `hyprlock` |
-| `$NOTIFICATION_CENTER`| Panel notifikasi sistem | `swaync-client -t` | Dunst, Mako |
+| `$NOTIFICATION_CENTER`| Notifikasi dan panelnya | `~/scripts/notifications.sh toggle` (Quickshell; pindah: `notifications.sh use quickshell\|swaync`) | swaync sebagai cadangan, otomatis dipakai jika shell mati |
 | `$TASK_TRACKER` | Manajemen tugas & waktu | `flatpak run com.super_productivity.SuperProductivity` | SuperProductivity |
 | `$AI_PROMPT` | Asisten AI instan | Browser membuka ChatGPT temporary chat | Web/CLI AI tool |
 | `$IM_MESSENGER` | Aplikasi pesan instan | PWA Brave: `brave-browser --app=https://web.whatsapp.com/` (app_id: `brave-web.whatsapp.com__-Default`) | `whatsapp-for-linux`, native client |
@@ -362,7 +362,7 @@ Perintah persis yang dijalankan tiap aksi di tree atas. Kolom *Implementasi Defa
 | `layout:action(toggle_tabbed_display)` | `niri msg action toggle-column-tabbed-display` |
 | `toggle($DICTATION_EN)` | `hyprwhspr record toggle` |
 | `toggle($DICTATION)` | `hyprwhspr-id record toggle` |
-| `toggle($NOTIFICATION_CENTER)` | `swaync-client -t` |
+| `toggle($NOTIFICATION_CENTER)` | `~/scripts/notifications.sh toggle` |
 | `launch($CLIPBOARD)` | `fuzzel-utils cliphist` |
 | `launch($PROCESS_KILLER)` | `fuzzel-utils pkill` |
 | `launch($TODO_MANAGER)` | `fuzzel-utils todo` |

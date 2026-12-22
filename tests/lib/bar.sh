@@ -8,7 +8,7 @@ has() { ipc sidebar state | grep -qF -- "$1"; }
 bar() { "$REPO_ROOT/scripts/bar.sh" "$@"; }
 layer() { "$NIRI_BIN" msg layers | grep -qF "Namespace: \"$1\""; }
 no_layer() { ! layer "$1"; }
-waybar_runs() { [[ -e "$WAYBAR_RUNNING" ]]; }
+waybar_runs() { [[ -e "$RUNNING/waybar" ]]; }
 no_waybar() { ! waybar_runs; }
 last_command() { [[ "$(tail -n 1 "$COMMAND_LOG")" == "$1" ]]; }
 focused() { "$NIRI_BIN" msg -j focused-window | grep -qF "\"app_id\":\"$1\""; }

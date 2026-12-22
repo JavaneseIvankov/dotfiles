@@ -1,6 +1,7 @@
 import Quickshell
 import qs.modules
 import qs.modules.leader
+import qs.modules.notifications
 import qs.modules.sidebar
 import qs.services
 import qs.daemons
@@ -12,6 +13,10 @@ ShellRoot {
 
   Sidebar {
     id: sidePanel
+  }
+
+  Popups {
+    sidebar: sidePanel.model
   }
 
   Notice {
@@ -30,6 +35,7 @@ ShellRoot {
 
   ShellIpc {}
   BarIpc {}
+  NotificationsIpc {}
   LeaderIpc { menu: leaderMenu }
   SidebarIpc { sidebar: sidePanel }
 }

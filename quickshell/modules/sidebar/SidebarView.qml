@@ -1,5 +1,6 @@
 import QtQuick
 import qs.components
+import qs.modules.notifications
 
 pragma ComponentBehavior: Bound
 
@@ -11,6 +12,9 @@ Item {
   property real now: Date.now()
   // What the System tab shows: row(id), set(id, percent).
   property var controls: null
+  // What the Notif tab shows: rows, doNotDisturb; and its rows as a view model.
+  property var notifications: null
+  property var notificationRows: notifications?.rows ?? []
 
   Rectangle {
     anchors.fill: parent
@@ -36,7 +40,7 @@ Item {
         TextButton {
           required property string modelData
           objectName: `tab-${modelData}`
-          text: ({ ai: "AI", system: "System" })[modelData]
+          text: ({ ai: "AI", notif: "Notif", system: "System" })[modelData]
           active: root.model.tab === modelData
           onClicked: root.model.tab = modelData
         }
@@ -102,6 +106,21 @@ Item {
       now: root.now
       selected: root.model.focused && index === root.model.selectedIndex
       onClicked: root.model.choose(modelData.id)
+    }
+  }
+
+  Loader {
+    active: root.model.tab === "notif"
+    x: Tokens.border
+    anchors.top: header.bottom
+    anchors.bottom: parent.bottom
+    width: parent.width - x
+
+    sourceComponent: NotificationList {
+      model: root.model
+      controls: root.notifications
+      entries: root.notificationRows
+      now: root.now
     }
   }
 

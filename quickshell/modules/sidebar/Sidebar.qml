@@ -18,7 +18,15 @@ Scope {
     sessions: AiSessions.sessions
     systemIds: SystemControls.ids
     onChosen: (id) => AiSessions.jump(id)
-    onActivated: (id) => SystemControls.activate(id)
+    notifIds: Notifications.ids
+    onActivated: (id) => {
+      if (tab === "system") SystemControls.activate(id);
+      else if (Notifications.activate(id)) leave(); // the app comes forward
+    }
+    onDismissed: (id) => Notifications.dismiss(id)
+    onPressed: (id, index) => { if (Notifications.press(id, index)) leave(); }
+    onCleared: Notifications.clear()
+    onQuietToggled: Notifications.toggleDoNotDisturb()
     onAdjusted: (id, direction) => SystemControls.adjust(id, direction)
     onMenuRequested: (id) => SystemControls.menu(id)
     onBack: SystemControls.back()
@@ -34,6 +42,12 @@ Scope {
     target: Brightness
     property: "watched"
     value: sidebarModel.opened && sidebarModel.tab === "system"
+  }
+
+  Binding {
+    target: Notifications
+    property: "panelOpen"
+    value: sidebarModel.opened && sidebarModel.tab === "notif"
   }
 
   // Not pinned: a click anywhere else closes it.
@@ -82,6 +96,8 @@ Scope {
         model: sidebarModel
         now: Time.date.getTime()
         controls: SystemControls
+        notifications: Notifications
+        notificationRows: ScriptModel { values: Notifications.rows; objectProp: "id" }
 
         NumberAnimation on x {
           from: Tokens.sidebarWidth

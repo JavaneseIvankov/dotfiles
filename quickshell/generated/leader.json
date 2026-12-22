@@ -255,7 +255,7 @@
           "kind": "toggle",
           "role": "$NOTIFICATION_CENTER"
         },
-        "command": "swaync-client -t"
+        "command": "~/scripts/notifications.sh toggle"
       },
       {
         "kind": "action",

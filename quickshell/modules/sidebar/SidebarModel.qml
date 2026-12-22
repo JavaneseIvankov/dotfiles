@@ -5,23 +5,29 @@ import QtQuick
 QtObject {
   id: root
 
-  readonly property var tabs: ["ai", "system"]
+  readonly property var tabs: ["ai", "notif", "system"]
   property string tab: "ai"
   property var sessions: []
   property var systemIds: []
+  property var notifIds: []
   property bool opened: false
   property bool focused: false
   property bool pinned: false
   property string selectedId: ""
-  readonly property var itemIds: tab === "ai" ? sessions.map((s) => s.id) : systemIds
+  readonly property var itemIds: tab === "ai" ? sessions.map((s) => s.id) : tab === "notif" ? notifIds : systemIds
   readonly property int selectedIndex: {
     const at = itemIds.indexOf(selectedId);
     return at >= 0 ? at : itemIds.length ? 0 : -1;
   }
 
   signal chosen(string id) // a session
+  signal activated(string id) // on the other tabs
+  // On the Notif tab:
+  signal dismissed(string id)
+  signal pressed(string id, int index)
+  signal cleared()
+  signal quietToggled()
   // On the System tab:
-  signal activated(string id)
   signal adjusted(string id, int direction)
   signal menuRequested(string id)
   signal back()
@@ -74,6 +80,13 @@ QtObject {
     selectedId = itemIds[Math.max(0, Math.min(itemIds.length - 1, selectedIndex + step))];
   }
 
+  // The next one takes its place, so holding the key down clears the list.
+  function dismissSelected() {
+    const at = selectedIndex, id = itemIds[at];
+    selectedId = itemIds[at + 1] ?? itemIds[at - 1] ?? "";
+    dismissed(id);
+  }
+
   function handleKey(key) {
     const id = selectedIndex >= 0 ? itemIds[selectedIndex] : "";
     if (key === "Escape") leave();
@@ -82,9 +95,17 @@ QtObject {
     else if (key === "p") togglePin();
     else if (key === "Up") move(-1);
     else if (key === "Down") move(1);
-    else if (key === "Enter" && tab === "ai") { if (id) choose(id); }
-    else if (tab !== "system" || !id) return;
-    else if (key === "Enter") activated(id);
+    else if (key === "Home") move(-itemIds.length);
+    else if (key === "End") move(itemIds.length);
+    else if (key === "D" && tab === "notif") quietToggled();
+    else if (!id) return;
+    else if (key === "Enter") { if (tab === "ai") choose(id); else activated(id); }
+    else if (tab === "notif") {
+      if (key === "Delete" || key === "Backspace") dismissSelected();
+      else if (key === "C") cleared();
+      else if (key >= "1" && key <= "9") pressed(id, Number(key) - 1);
+    }
+    else if (tab !== "system") return;
     else if (key === "Left") adjusted(id, -1);
     else if (key === "Right") adjusted(id, 1);
     else if (key === "m") menuRequested(id);

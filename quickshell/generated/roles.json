@@ -144,9 +144,9 @@
     },
     "$NOTIFICATION_CENTER": {
       "token": "$NOTIFICATION_CENTER",
-      "description": "Panel notifikasi sistem",
-      "provider": "swaync-client -t",
-      "notes": "Dunst, Mako"
+      "description": "Notifikasi dan panelnya",
+      "provider": "~/scripts/notifications.sh toggle (Quickshell; pindah: notifications.sh use quickshell|swaync)",
+      "notes": "swaync sebagai cadangan, otomatis dipakai jika shell mati"
     },
     "$TASK_TRACKER": {
       "token": "$TASK_TRACKER",

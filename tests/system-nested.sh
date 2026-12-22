@@ -26,7 +26,7 @@ echo "system: the bar replaces Waybar"
 # System tab by keyboard: volume, microphone, brightness, media, awake, cpu, memory, temperature, tray.
 "$REPO_ROOT/tests/lib/fake-desktop.py" > "$TMP/desktop.log" 2>&1 & NIRI_PIDS+=("$!")
 sleep 0.8
-input tap:super+a wait:150 tap:tab
+input tap:super+a wait:150 tap:tab wait:50 tap:tab
 until_ok "Tab did not switch to System" has '"tab":"system","focused":true'
 input tap:down tap:down tap:right
 until_ok "Right did not raise the brightness" last_command "brightness 55%"
@@ -60,10 +60,10 @@ no_waybar || fail "Waybar came along"
 kill "$SHELL_PID"; wait "$SHELL_PID" 2>/dev/null || true
 bar fallback
 until_ok "no bar at all without the shell" waybar_runs
-rm "$WAYBAR_RUNNING"
+rm "$RUNNING/waybar"
 BAR_WAIT=5 bar sync
 until_ok "no bar at login without the shell" waybar_runs
-rm "$WAYBAR_RUNNING"
+rm "$RUNNING/waybar"
 bar toggle
 until_ok "the bar key does nothing without the shell" waybar_runs
 bar toggle

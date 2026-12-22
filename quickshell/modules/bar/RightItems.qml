@@ -29,6 +29,15 @@ Row {
   }
 
   Item {
+    visible: Notifications.unread > 0 || Notifications.doNotDisturb
+    icon: Notifications.doNotDisturb ? "\uf1f6" : "\uf0f3"
+    text: Notifications.unread > 0 ? String(Notifications.unread) : ""
+    tip: `Notifications${Notifications.doNotDisturb ? " (do not disturb)" : ""}. Right click: do not disturb`
+    active: root.sidebar.opened && root.sidebar.tab === "notif"
+    onClicked: (button) => button === Qt.RightButton ? Notifications.toggleDoNotDisturb() : root.sidebar.toggleByClick("notif")
+  }
+
+  Item {
     visible: Network.available && !Network.online
     alert: true
     icon: "\uf1eb"

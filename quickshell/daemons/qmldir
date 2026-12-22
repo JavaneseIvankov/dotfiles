@@ -4,3 +4,4 @@ ShellIpc 1.0 ShellIpc.qml
 LeaderIpc 1.0 LeaderIpc.qml
 SidebarIpc 1.0 SidebarIpc.qml
 BarIpc 1.0 BarIpc.qml
+NotificationsIpc 1.0 NotificationsIpc.qml

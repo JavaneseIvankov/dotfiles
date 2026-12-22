@@ -286,7 +286,8 @@ layout {
 // which may be more convenient to use.
 // See the binds section below for more spawn examples.
 spawn-at-startup "nirimap"
-spawn-at-startup "env" "GSK_RENDERER=vulkan" "sh" "-c" "exec swaync -c $HOME/dotfiles/swaync/config.json -s $HOME/dotfiles/swaync/style.css"
+// Notifications: Quickshell's, or swaync when it is chosen or the shell is not there.
+spawn-sh-at-startup "~/scripts/notifications.sh sync"
 
 spawn-sh-at-startup "~/scripts/niri-notify-focus"
 // Sticky floating windows (PiP/webcam): moves a marked floating window to the
