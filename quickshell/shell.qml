@@ -30,7 +30,9 @@ ShellRoot {
     leader: leaderMenu
   }
 
-  Calendar {}
+  Calendar {
+    id: monthView
+  }
 
   Popups {
     sidebar: sidePanel.model
@@ -58,5 +60,5 @@ ShellRoot {
   NotificationsIpc {}
   LeaderIpc { menu: leaderMenu }
   SidebarIpc { sidebar: sidePanel }
-  MenusIpc { picker: pickMenu }
+  MenusIpc { picker: pickMenu; calendar: monthView }
 }

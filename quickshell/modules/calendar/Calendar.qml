@@ -8,6 +8,10 @@ pragma ComponentBehavior: Bound
 
 // The calendar below the clock. Exists only while open.
 Scope {
+  id: root
+
+  property bool keyboard: false
+
   LazyLoader {
     active: MenuRequests.current?.name === "calendar"
 
@@ -26,6 +30,9 @@ Scope {
         anchors.fill: parent
         today: Time.date
         onDismissed: MenuRequests.cancel()
+        property bool held: Window.active
+        onHeldChanged: root.keyboard = held
+        Component.onDestruction: root.keyboard = false
       }
     }
   }

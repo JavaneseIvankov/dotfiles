@@ -105,6 +105,7 @@ fail() { echo "FAIL: $*" >&2; tail -n 20 "$TMP/qs.log" >&2; exit 1; }
 ipc() { "$QS_BIN" ipc -p "$SHELL_PATH" call "$@" 2>/dev/null; }
 # Typing right after a panel appears would be faster than any hand.
 sidebar_has_keyboard() { ipc sidebar state | grep -qF '"keyboard":true'; }
+calendar_has_keyboard() { ipc menus state | grep -qF '"name":"calendar","keyboard":true'; }
 leader_has_keyboard() { ipc leader state | grep -qF '"keyboard":true'; }
 # The whole answer first: grep -q hangs up at the first match, and with pipefail that
 # makes "it is there" look like "it is not".

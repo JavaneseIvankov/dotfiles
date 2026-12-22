@@ -18,8 +18,13 @@ until_ok "the bar is not drawn" shows 25 8 100f0f
 shot bar
 
 # Left: menu, apps, workspaces 1 and 2, the two windows, terminal; 30 px each.
+# At once, also right after the shell started: reading the applications one by one
+# once kept it busy for five seconds.
+started="$(date +%s%3N)"
 input click:15,15
 until_ok "the menu button did not open the menu" layer shell-leader
+took=$(($(date +%s%3N) - started))
+((took < 2000)) || fail "the first menu took $took ms"
 input click:15,15
 until_ok "the menu button did not close the menu" no_layer shell-leader
 input click:45,15
@@ -67,15 +72,17 @@ until_ok "the menu did not open" leader_has_keyboard
 input click:"$((width / 2 - 60)),15"
 until_ok "the clock did not open the calendar over the menu" layer shell-calendar
 until_ok "the menu stayed below the calendar" no_layer shell-leader
-input wait:200 tap:esc
-until_ok "the calendar has no keyboard" no_layer shell-calendar
+until_ok "the calendar has no keyboard" calendar_has_keyboard
+input tap:esc
+until_ok "Esc did not close the calendar over the menu" no_layer shell-calendar
 ipc leader open
 until_ok "the menu did not open again" leader_has_keyboard
 input tap:u tap:c
 until_ok "the menu has no calendar" last_command "~/scripts/menus.sh calendar"
 ipc menus calendar
 until_ok "no calendar" layer shell-calendar
-input wait:200 tap:esc
+until_ok "the opened calendar has no keyboard" calendar_has_keyboard
+input tap:esc
 until_ok "Esc did not close the calendar" no_layer shell-calendar
 
 # Middle: AI, the message, dictation.
