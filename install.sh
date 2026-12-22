@@ -75,6 +75,8 @@ link "$HOME/dotfiles/pi/extensions/notify-context.ts" "$HOME/.pi/agent/extension
 link "$HOME/dotfiles/pi/extensions/notify-context.ts" "$HOME/.pi/profiles/assistant/extensions/notify-context.ts"
 link "$HOME/dotfiles/pi/extensions/voice-vim-hold.ts" "$HOME/.pi/agent/extensions/voice-vim-hold.ts"
 link "$HOME/dotfiles/pi/extensions/voice-vim-hold.ts" "$HOME/.pi/profiles/assistant/extensions/voice-vim-hold.ts"
+link "$HOME/dotfiles/pi/extensions/retry-503-unlimited.ts" "$HOME/.pi/agent/extensions/retry-503-unlimited.ts"
+link "$HOME/dotfiles/pi/extensions/retry-503-unlimited.ts" "$HOME/.pi/profiles/assistant/extensions/retry-503-unlimited.ts"
 
 
 mkdir -p "$HOME/.local/bin"
