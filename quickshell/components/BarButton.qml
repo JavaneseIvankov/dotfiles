@@ -94,19 +94,21 @@ Rectangle {
 
   Timer {
     interval: Tokens.tipDelay
-    running: mouse.containsMouse && root.tip !== ""
+    running: mouse.containsMouse && !mouse.used && root.tip !== ""
     onTriggered: root.tipShown = true
   }
 
   ClickArea {
     id: mouse
     property int turned: 0
+    property bool used: false // clicked: no name for it until the pointer comes back
     anchors.fill: parent
     hoverEnabled: true
     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-    onExited: root.tipShown = false
+    onExited: root.tipShown = used = false
     onChosen: (button) => {
       root.tipShown = false;
+      used = true;
       root.clicked(button);
     }
     // Touchpads send many small steps; a wheel sends 120 per notch.

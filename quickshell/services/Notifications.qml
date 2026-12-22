@@ -32,12 +32,16 @@ Singleton {
   onTopSeenChanged: markRead()
   onRestSeenChanged: markRead()
 
+  // Apps with a critical one in the list: all of theirs are at the top.
+  readonly property var loud: new Set(items.filter((item) => item.urgency === Utils.Notices.CRITICAL && !item.passing).map((item) => item.app))
+
+  // A passing one is never in the list.
   function seen(item) {
-    return items.some((other) => other.app === item.app && other.urgency === Utils.Notices.CRITICAL) ? topSeen : restSeen;
+    return !item.passing && (loud.has(item.app) ? topSeen : restSeen);
   }
 
   function markRead() {
-    items.filter((item) => seen(item)).forEach((item) => {
+    items.filter((item) => (item.unread || item.popup) && seen(item)).forEach((item) => {
       item.unread = false;
       if (item.popup) item.hide();
     });
@@ -92,6 +96,7 @@ Singleton {
     function arrive() {
       unread = !passing && !root.seen(item);
       show();
+      Qt.callLater(root.markRead); // a critical one takes the others of its app to the top
     }
 
     function show() {
@@ -203,11 +208,21 @@ Singleton {
   }
 
   function dismiss(id) {
-    (id.startsWith("app:") ? ofApp(id) : [find(id)]).forEach((item) => item?.notification.dismiss());
+    drop(id.startsWith("app:") ? ofApp(id) : items.filter((item) => item.key === id));
   }
 
   function clear() {
-    items.slice().forEach((item) => item.notification.dismiss());
+    drop(items);
+  }
+
+  // Out of the list first and all at once: one by one, hundreds take a while.
+  function drop(gone) {
+    const those = new Set(gone);
+    items = items.filter((item) => !those.has(item));
+    those.forEach((item) => {
+      item.notification.dismiss();
+      item.destroy();
+    });
   }
 
   function toggleDoNotDisturb() {

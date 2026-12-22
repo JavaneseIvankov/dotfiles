@@ -98,6 +98,9 @@ part toggle; until_ok "the list did not open again" sidebar_has_keyboard
 # Scrolled down, a new one is out of view: it pops up after all.
 for i in $(seq 14); do send -a "App $i" "Number $i" "x"; done
 until_ok "they did not arrive in the list" state '"unread":0,"popups":[],"ids":["n:'
+send -e -t 700 "Just passing" "x"
+until_ok "a passing one is lost while the list is open" state '"popups":["Just passing"]'
+until_ok "the passing one stayed" no_popups
 input tap:end wait:200
 send -u critical -a Disk "Disk full" "x"
 until_ok "a critical one out of view says nothing" state '"unread":1,"popups":["Disk full"]'
@@ -120,6 +123,15 @@ input tap:home
 until_ok "the second message stays unread" state '"unread":0'
 input tap:shift+c
 until_ok "C did not clear the list" state '"ids":[]'
+# Opened with a critical one in it: the others below it are read as well.
+part toggle; until_ok "the list did not close" has '"open":false'
+send -u critical -a Disk "Disk full" "x"; for i in 1 2 3; do send -a "App $i" "Number $i" "x"; done
+until_ok "they were not counted" state '"unread":4'
+input click:"$((width - 105)),15"
+until_ok "the others stay unread below a critical one" state '"unread":0,"popups":[]'
+part toggle; until_ok "the list did not take the keyboard" sidebar_has_keyboard
+input tap:shift+c
+until_ok "C did not clear the list again" state '"ids":[]'
 part toggle; until_ok "the same key did not close the list" has '"open":false'
 echo "notifications: the list works with the keyboard alone"
 

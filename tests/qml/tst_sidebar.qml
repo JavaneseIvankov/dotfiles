@@ -298,13 +298,13 @@ TestCase {
   }
 
   function test_barButton() {
+    mouseMove(button, 6, 6);
+    tryCompare(button, "tipShown", true);
     mouseClick(button, 5, 5, Qt.MiddleButton);
     mouseWheel(button, 5, 5, 0, -240);
     compare(did, ["click " + Qt.MiddleButton, "scroll -1", "scroll -1"]);
-    mouseMove(button, 6, 6);
-    tryCompare(button, "tipShown", true);
-    mouseClick(button, 6, 6);
-    verify(!button.tipShown, "a click hides the name");
+    wait(700);
+    verify(!button.tipShown, "a click hides the name, for as long as the pointer stays");
     button.alert = true;
     verify(findChild(button, "alert").visible, "not only by colour");
     button.alert = false;

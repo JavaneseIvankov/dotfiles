@@ -36,7 +36,10 @@ Item {
     return true;
   }
 
-  Component.onCompleted: root.model.scrollInside = scrollInside
+  Component.onCompleted: {
+    root.model.scrollInside = scrollInside;
+    Qt.callLater(root.look);
+  }
   Component.onDestruction: {
     root.model.scrollInside = () => false;
     root.model.topInView = root.model.restInView = true;
@@ -45,11 +48,35 @@ Item {
   // New ones go to two places: those of an app with a critical one to the top, the
   // others below all of these.
   readonly property int rest: controls.rows.findIndex((row) => !row.urgent)
+  property int looks: 0 // times the rows were laid out: they are there later than their ids
   readonly property bool restInView: {
+    looks;
     if (rest <= 0) return controls.rows.length ? list.contentHeight + Tokens.rowHeight <= list.height || rest === 0 && list.atYBeginning : true;
     list.contentHeight; // rows were made or moved
-    const y = list.itemAtIndex(rest)?.y ?? NaN;
-    return y >= list.contentY && y + Tokens.rowHeight <= list.contentY + list.height;
+    const above = list.itemAtIndex(rest - 1); // its own is made a moment later
+    const y = list.itemAtIndex(rest)?.y ?? (above ? above.y + above.height + list.spacing : NaN);
+    // Right at the edge is not enough: the row there keeps its place, so new ones go above it.
+    return y > list.contentY && y + Tokens.rowHeight <= list.contentY + list.height;
+  }
+
+  onRestChanged: Qt.callLater(root.look)
+
+  function look() {
+    list.forceLayout();
+    looks++;
+  }
+
+  // To the place that is out of view, or the top when both are.
+  function lead() {
+    if (!root.model.topInView) return list.positionViewAtBeginning();
+    list.positionViewAtIndex(rest, ListView.Beginning);
+    if (rest > 0) list.contentY -= Tokens.gap;
+  }
+
+  Connections {
+    target: list
+    function onCountChanged() { Qt.callLater(root.look); }
+    function onHeightChanged() { Qt.callLater(root.look); }
   }
 
   Binding {
@@ -66,7 +93,7 @@ Item {
 
   Connections {
     target: root.model
-    function onUnreadAsked() { root.model.topInView ? list.positionViewAtIndex(root.rest, ListView.Beginning) : list.positionViewAtBeginning(); }
+    function onUnreadAsked() { root.lead(); }
     function onExpandAsked(id) {
       const card = list.itemAtIndex(root.model.itemIds.indexOf(id)) as NotificationCard;
       if (card?.expandable) root.toggle(id);

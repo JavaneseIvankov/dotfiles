@@ -214,6 +214,54 @@ TestCase {
     tryVerify(() => model.topInView && model.restInView);
   }
 
+  // All rows equally high: nothing about the list changes after it was made.
+  function test_openingWithACriticalOne_data() {
+    return [{ tag: "1+3", loud: 1, others: 3, all: true }, { tag: "4+1", loud: 4, others: 1, all: true }, { tag: "2+20", loud: 2, others: 20, all: true }, { tag: "20+2", loud: 20, others: 2, all: false }];
+  }
+
+  function test_openingWithACriticalOne(data) {
+    items = Array.from({ length: data.loud + data.others }, (_, i) => Object.assign({}, items[0], { key: "e:" + i, app: "App " + i, body: "x", urgency: i < data.loud ? 2 : 1 }));
+    const model = createTemporaryObject(modelComponent, test);
+    createTemporaryObject(loaderComponent, test, { model: model });
+    model.toggleByClick("notif");
+    wait(200);
+    const inView = model.restInView;
+    model.close(); // before it is destroyed with the test
+    wait(0);
+    compare(inView, data.all);
+  }
+
+  // The first ordinary row at the very top keeps its place, so a new one goes above it.
+  function test_newOnesAboveTheEdge() {
+    items = Array.from({ length: 22 }, (_, i) => Object.assign({}, items[0], { key: "e:" + i, app: "App " + i, urgency: i < 1 ? 2 : 1 }));
+    const list = findChild(view, "notices");
+    tryVerify(() => model.restInView);
+    list.contentY = list.itemAtIndex(1).y;
+    tryVerify(() => !model.restInView);
+    model.unreadAsked();
+    tryVerify(() => model.topInView && model.restInView);
+  }
+
+  Component { id: modelComponent; SidebarModel { notifIds: test.controls.rows.map((row) => row.id) } }
+
+  Component {
+    id: loaderComponent
+    Loader {
+      id: loader
+      property var model
+      anchors.fill: parent
+      active: model.opened
+      sourceComponent: SidebarView {
+        model: loader.model
+        notifications: test.controls
+        notificationRows: ListModel {
+          property var values: test.controls.rows
+          onValuesChanged: append(values.map((row) => ({ modelData: row }))) // in one go, as Quickshell does
+        }
+      }
+    }
+  }
+
   function test_critical() {
     items = [Object.assign({}, items[2], { urgency: 2 })];
     waitForRendering(view);
