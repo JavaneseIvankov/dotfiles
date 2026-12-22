@@ -76,17 +76,22 @@ function hint(row) {
   return row.item.opens ? "enter open   del close" : row.item.stays ? "del close" : "enter or del close";
 }
 
+// The latest first. Several can come within a millisecond, and must not change places.
+function newer(a, b) {
+  return b.time - a.time || Number(b.key.slice(2)) - Number(a.key.slice(2));
+}
+
 // What the panel lists. Apps with critical ones first, then the latest; several from
 // one app are one row until it is opened. Items: { key, app, time, urgency }.
 function rows(items, opened) {
   var groups = {}, order = [];
-  items.slice().sort(function (a, b) { return b.time - a.time; }).forEach(function (item) {
+  items.slice().sort(newer).forEach(function (item) {
     var name = item.app || "";
     if (!groups[name]) order.push(groups[name] = { name: name, items: [], urgent: false });
     groups[name].items.push(item);
     if (item.urgency === CRITICAL) groups[name].urgent = true;
   });
-  order.sort(function (a, b) { return (b.urgent ? 1 : 0) - (a.urgent ? 1 : 0) || b.items[0].time - a.items[0].time; });
+  order.sort(function (a, b) { return (b.urgent ? 1 : 0) - (a.urgent ? 1 : 0) || newer(a.items[0], b.items[0]); });
   var out = [];
   order.forEach(function (group) {
     var id = "app:" + group.name, many = group.items.length > 1, open = many && opened.indexOf(group.name) >= 0;

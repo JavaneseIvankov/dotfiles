@@ -130,6 +130,15 @@ until_ok "they were not counted" state '"unread":4'
 input click:"$((width - 105)),15"
 until_ok "the others stay unread below a critical one" state '"unread":0,"popups":[]'
 part toggle; until_ok "the list did not take the keyboard" sidebar_has_keyboard
+# Scrolled down, one message is waiting; another app replaces its own: both are new.
+ids=(); for i in $(seq 4 24); do ids+=("$(send -p -a "App $i" "Number $i" "x")"); done
+input move:"$((width - 200)),400" wheel:3 wait:600
+send -a Late "One more" "x"; until_ok "it was not announced" state '"unread":1'
+for i in 10 7 12 16 5 14 9 3; do # which one matters depends on where the rows are
+  before="$(ipc notifications state | grep -oP '"unread":\K[0-9]+')"
+  send -r "${ids[i]}" -a "App $((i + 4))" "Are you there?" "x"
+  sleep 0.2; state "\"unread\":$((before + 1))" || fail "replacing number $i marks the others as read"
+done
 input tap:shift+c
 until_ok "C did not clear the list again" state '"ids":[]'
 part toggle; until_ok "the same key did not close the list" has '"open":false'

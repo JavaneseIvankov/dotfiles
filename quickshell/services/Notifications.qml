@@ -29,8 +29,9 @@ Singleton {
   readonly property var ids: rows.map((row) => row.id)
   readonly property string folder: `${Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state"}/dotfiles-shell`
 
-  onTopSeenChanged: markRead()
-  onRestSeenChanged: markRead()
+  // Not at once: while the list moves its rows they are in the wrong places for a moment.
+  onTopSeenChanged: Qt.callLater(root.markRead)
+  onRestSeenChanged: Qt.callLater(root.markRead)
 
   // Apps with a critical one in the list: all of theirs are at the top.
   readonly property var loud: new Set(items.filter((item) => item.urgency === Utils.Notices.CRITICAL && !item.passing).map((item) => item.app))

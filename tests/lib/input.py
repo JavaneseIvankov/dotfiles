@@ -5,7 +5,7 @@ Speaks to $WAYLAND_DISPLAY through the virtual keyboard and pointer protocols.
 wtype is not enough: it invents its own key codes, which a compositor running
 inside another one reads as the wrong keys.
 
-    input.py down:super tap:e until:"test -e file" tap:e up:super tap:shift+m click:400,81 rclick:400,81 mclick:400,81 move:9,9
+    input.py down:super tap:e until:"test -e file" tap:e up:super tap:shift+m click:400,81 rclick:400,81 mclick:400,81 move:9,9 wheel:3
 """
 import ctypes, os, socket, struct, subprocess, sys, time
 
@@ -136,6 +136,14 @@ def main(steps):
                 wayland.send(pointer, 4)
                 wayland.sync()
                 time.sleep(0.02)
+        elif action == "wheel":  # notches, down when positive
+            for _ in range(abs(int(value))):
+                step = 1 if int(value) > 0 else -1
+                wayland.send(pointer, 5, struct.pack("I", 0))
+                wayland.send(pointer, 7, struct.pack("IIii", now(), 0, step * 15 * 256, step))
+                wayland.send(pointer, 4)
+                wayland.sync()
+                time.sleep(0.05)
         elif action == "drag":  # from and to: x,y,x,y
             x, y, to_x, to_y = (int(part) for part in value.split(","))
             width, height = (int(part) for part in os.environ["SCREEN_SIZE"].split("x"))

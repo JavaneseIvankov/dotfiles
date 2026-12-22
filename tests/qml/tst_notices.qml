@@ -93,6 +93,8 @@ TestCase {
     compare(N.rows(items, ["Chat"]).map((r) => r.id), ["app:Chat", "n:2", "n:1", "n:3"]);
     var urgent = items.concat([{ key: "n:4", app: "Disk", time: 1, urgency: 2 }]);
     compare(N.rows(urgent, [])[0].id, "n:4", "critical first");
+    const same = Array.from({ length: 30 }, (_, i) => ({ key: "n:" + (i * 7 % 30), app: "App " + i, time: 1, urgency: 1 }));
+    compare(N.rows(same, []).map((r) => r.id), Array.from({ length: 30 }, (_, i) => "n:" + (29 - i)), "at the same time");
     compare(N.ago(0, 59999), "now");
     compare(N.ago(0, 3600000 * 25), "1d ago");
   }
