@@ -91,9 +91,64 @@ class Socket(unittest.TestCase):
         self.assertIsNone(self.link.call("worktree.ps", {}))
         self.assertFalse(self.link.broken)
 
-    def test_only_reads_and_reveals(self):
+    def test_only_reads_and_shows(self):
         with self.assertRaises(AssertionError):
             self.link.call("agentSession.respondToApproval", {})
+
+
+class FakeOrca:
+    """Behaves as Orca does: it says ok to a chat of a hidden workspace and does nothing."""
+    def __init__(self, shown, tabs):
+        self.shown, self.tabs, self.chat, self.late = shown, tabs, {}, 0
+
+    def call(self, method, params):
+        place = params.get("worktree", "").removeprefix("id:")
+        if method == "worktree.ps":
+            self.late -= 1
+            return {"worktrees": [{"displayName": w, "worktreeId": w, "isActive": w == self.shown and self.late < 0,
+                                   "agents": [agent("working", orcaSessionId=s) for s in ids]}
+                                  for w, ids in (("a", ["a1", "a2"]), ("b", ["b1", "b2"]), ("folder:f", ["f1"]))]}
+        if method == "worktree.activate":
+            if place.startswith("folder:"):
+                return None
+            self.shown, self.late = place, 2
+        if method == "agentSession.reveal":
+            self.tabs[params["sessionId"][0]].append(params["sessionId"])
+        if method == "session.tabs.list":
+            return {"tabs": [{"id": t, "type": "browser"} if t == "page" else
+                             {"id": f"tab-{t}", "type": "agent-session", "sessionId": t}
+                             for t in self.tabs[place[-1]]]}
+        if method == "session.tabs.activate":
+            if params["tabId"] == "page":
+                self.shown = place
+            elif place == self.shown and self.late < 0:
+                self.chat[place] = params["tabId"]
+        return {"ok": True}
+
+
+class Show(unittest.TestCase):
+    def check(self, wanted, place, **tabs):
+        orca = FakeOrca("a", {"a": ["a1", "a2"], "b": ["b1", "b2"], "f": ["f1", "page"], **tabs})
+        shown = ai.show_in_orca(orca, f"orca:{wanted}", wait=0.5)
+        if shown:
+            self.assertEqual((orca.shown, orca.chat.get(place)), (place, f"tab-{wanted}"))
+        return shown
+
+    def test_another_chat_in_the_same_workspace(self):
+        self.assertTrue(self.check("a2", "a"))
+
+    def test_a_chat_in_another_workspace(self):
+        self.assertTrue(self.check("b2", "b"))
+
+    def test_a_chat_whose_tab_was_closed(self):
+        self.assertTrue(self.check("b2", "b", b=["b1"]))
+
+    def test_a_folder(self):
+        self.assertTrue(self.check("f1", "folder:f"))
+
+    def test_says_so_when_it_cannot(self):
+        self.assertFalse(self.check("f1", "folder:f", f=["f1"]))
+        self.assertFalse(self.check("gone", "a"))
 
 
 class Claude(unittest.TestCase):

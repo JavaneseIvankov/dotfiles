@@ -28,11 +28,12 @@ class OrcaLink:
     """Orca's local socket, the one its own command line uses.
 
     The key in orca-runtime.json opens everything in Orca. It is read on connecting,
-    goes only to that socket, and only for the two methods below. The socket is not a
+    goes only to that socket, and only to list sessions and to show one (METHODS). The socket is not a
     documented interface: when an update changes it, `broken` is set and the caller
     uses the command line instead.
     """
-    METHODS = ("worktree.ps", "agentSession.reveal")
+    METHODS = ("worktree.ps", "worktree.activate", "agentSession.reveal",
+               "session.tabs.list", "session.tabs.activate")
 
     def __init__(self, runtime=ORCA_RUNTIME):
         self.runtime, self.connection, self.key, self.broken = runtime, None, None, False
@@ -120,6 +121,7 @@ def orca_sessions(result):
                 "active": bool(tree.get("isActive")),
                 "pids": [],
                 "worktree": tree.get("worktreeId"),
+                "pane": agent.get("paneKey"),
             })
     return sessions
 
@@ -181,19 +183,60 @@ def focus(window):
     subprocess.run(["niri", "msg", "action", "focus-window", "--id", str(window["id"])], timeout=5)
 
 
+def show_in_orca(link, wanted, wait=3):
+    """Whether Orca now shows this session.
+
+    Orca answers "ok" but ignores a request for a chat in a workspace that is not on
+    screen, so the workspace comes first, and the chat only once it is there.
+    """
+    def session():
+        return next((s for s in orca_sessions(link.call("worktree.ps", {})) if s["id"] == wanted), None)
+
+    def tabs():
+        return (link.call("session.tabs.list", {"worktree": place}) or {}).get("tabs", [])
+
+    found = session()
+    if not found:
+        return False
+    place = f"id:{found['worktree']}"
+    if not found["active"]:
+        if found["worktree"].startswith("folder:"):
+            # worktree.activate refuses folders, but showing a file or page in one opens it.
+            other = next((t for t in tabs() if t["type"] not in ("agent-session", "terminal")), None)
+            if not other:
+                return False
+            link.call("session.tabs.activate", {"worktree": place, "tabId": other["id"]})
+        else:
+            link.call("worktree.activate", {"worktree": place})
+        end = time.monotonic() + wait
+        while not (session() or found)["active"]:
+            if time.monotonic() > end:
+                return False
+            time.sleep(0.05)
+    chat = wanted.removeprefix("orca:")
+    for reopen in (False, True):
+        if reopen:  # its tab was closed
+            link.call("agentSession.reveal", {"sessionId": chat})
+        for tab in tabs():
+            if tab.get("sessionId") == chat or f"{tab.get('parentTabId')}:{tab.get('leafId')}" == found["pane"]:
+                return bool(link.call("session.tabs.activate", {"worktree": place, "tabId": tab["id"]}))
+    return False
+
+
 def jump(wanted):
     if wanted.startswith("orca:"):
         for window in windows():
             if window["app_id"] == ORCA_APP:
                 focus(window)
                 break
-        chat = wanted.removeprefix("orca:")
-        if (OrcaLink().call("agentSession.reveal", {"sessionId": chat}) or {}).get("ok"):
+        if show_in_orca(OrcaLink(), wanted):
             return
-        # An agent in an Orca terminal, or no socket: go to its workspace.
+        # The socket changed, or a folder with only chats in it: go as near as possible.
         for session in orca_sessions(orca("worktree", "ps")):
             if session["id"] == wanted and session["worktree"]:
-                orca("worktree", "activate", "--worktree", f"id:{session['worktree']}")
+                if not orca("worktree", "activate", "--worktree", f"id:{session['worktree']}"):
+                    subprocess.run(["notify-send", "-a", "AI sessions", f"Orca cannot open {session['name']} from here",
+                                    "Pick it in Orca's own sidebar."])
         return
     for session in claude_sessions(claude_records()):
         if session["id"] == wanted:
