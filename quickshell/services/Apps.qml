@@ -22,8 +22,9 @@ Singleton {
   // Rows as utils/Match.js wants them, searched by name, file name and generic name.
   readonly property var rows: DesktopEntries.applications.values
     .map((entry) => ({
-      id: entry.id, label: entry.name, icon: entry.icon, count: counts[entry.id + ".desktop"] || 0,
-      others: [entry.id.toLowerCase(), (entry.genericName || "").toLowerCase()]
+      id: entry.id, label: entry.name, count: counts[entry.id + ".desktop"] || 0,
+      // Some name an icon the theme does not have; the app's own name may work.
+      icon: iconSource(entry.icon) ? entry.icon : entry.id, others: [entry.id.toLowerCase(), (entry.genericName || "").toLowerCase()]
     }))
     .sort((a, b) => a.label.toLowerCase() < b.label.toLowerCase() ? -1 : 1)
 

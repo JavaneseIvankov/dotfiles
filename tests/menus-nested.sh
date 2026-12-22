@@ -10,8 +10,10 @@ NIRI_BIN="${NIRI_BIN:-niri}"
 utils="$(command -v fuzzel-utils)" || { echo "FAIL: fuzzel-utils is not installed" >&2; exit 1; }
 source "$REPO_ROOT/tests/lib/nested.sh"
 
+fonts="$HOME/.local/share/fonts"
 export HOME="$TMP/home" XDG_CACHE_HOME="$TMP/home/.cache" XDG_DATA_HOME="$TMP/data" XDG_DATA_DIRS="$TMP/none" XDG_CURRENT_DESKTOP=niri
 mkdir -p "$XDG_CACHE_HOME" "$XDG_DATA_HOME/applications"
+ln -s "$fonts" "$XDG_DATA_HOME/fonts" # the same letters as on the desktop
 app() { printf '[Desktop Entry]\nType=Application\nName=%s\nGenericName=%s\nExec=%s\n%s\n' "$2" "$3" "$4" "${5:-}" > "$XDG_DATA_HOME/applications/$1.desktop"; }
 app calendar Calendar Planner "calendar --new-window %U"
 app calculator Calculator "" calculator

@@ -234,6 +234,17 @@ FocusScope {
               fillMode: Image.PreserveAspectFit
               sourceSize: Qt.size(40, 40)
               source: row.entry.icon ? root.iconSource(row.entry.icon) : ""
+
+              // No picture for it: its first letter, as the bar does for windows.
+              Text {
+                anchors.centerIn: parent
+                visible: !!row.entry.icon && icon.source.toString() === ""
+                text: (row.entry.label[0] || "").toUpperCase()
+                textFormat: Text.PlainText
+                color: Tokens.tx2
+                font.family: Tokens.fontFamily
+                font.pixelSize: Tokens.fontSize
+              }
             }
 
             Text {
