@@ -13,10 +13,11 @@ Scope {
     // Shortcut: opens with the keyboard. Click: without.
     function key() { sidebar.model.toggleByKey(); }
     function click() { sidebar.model.toggleByClick(); }
+    function system() { sidebar.model.toggleByClick("system"); }
     function close() { sidebar.model.close(); }
     function state(): string {
       const m = sidebar.model;
-      return JSON.stringify({ open: m.opened, focused: m.focused, pinned: m.pinned, selected: m.selectedIndex,
+      return JSON.stringify({ open: m.opened, tab: m.tab, focused: m.focused, pinned: m.pinned, selected: m.selectedIndex,
         counts: AiSessions.counts, notice: AiSessions.notice ? AiSessions.notice.id : null });
     }
     function jumpToWaiting() { AiSessions.jumpToWaiting(); }

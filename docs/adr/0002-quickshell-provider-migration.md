@@ -27,3 +27,7 @@ The SSOT (Law 1) separates capability (`$CHORD_HELPER`) from provider, so the sw
 ## Amendment (2026-12-22)
 
 The bar and the leader menu move at different times, so they do not share one switch. `scripts/leader-menu.sh {on|off|status}` replaces `shell-provider.sh` for the leader menu, and the `dotfiles-shell.service` user unit replaces the state file: enabled means Quickshell. When the shell is off, broken or stuck, `Super+E` opens `wlr-which-key` by itself. The bar gets its own switch when it is ready; until then it shows only with `SHELL_BAR=1`.
+
+## Amendment (2026-12-23)
+
+The bar has its own switch: `scripts/bar.sh use {quickshell|waybar}`. It replaces the planned `shell-provider.sh` and the `SHELL_BAR=1` preview. niri calls `bar.sh sync` at startup and the shell's unit calls it after every start, so exactly one bar is on screen even when the shell is missing, broken or rolled back to a version without a bar.

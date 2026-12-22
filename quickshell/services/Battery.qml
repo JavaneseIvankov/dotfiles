@@ -1,45 +1,22 @@
 pragma Singleton
 
-import QtQuick
 import Quickshell
-import Quickshell.Io
+import Quickshell.Services.UPower
 import qs.utils 1.0 as Utils
 
 Singleton {
   id: root
 
-  property var capacity: null
-  property string status: ""
-  readonly property string batteryState: Utils.Format.batteryState(root.capacity, root.status)
-  readonly property bool warning: root.batteryState === "warning"
-  property bool blinkOn: false
-
-  Process {
-    id: sampler
-    command: ["sh", "-c",
-      "d=$(ls -d /sys/class/power_supply/BAT* 2>/dev/null | head -1); "
-      + "[ -n \"$d\" ] || exit 0; cat \"$d/capacity\"; echo; cat \"$d/status\""]
-    stdout: StdioCollector {
-      onStreamFinished: {
-        var b = Utils.Format.parseBattery(text);
-        if (b.capacity !== null) root.capacity = b.capacity;
-        root.status = b.status;
-      }
-    }
+  readonly property var device: UPower.displayDevice
+  readonly property bool present: !!device?.ready && device.isLaptopBattery
+  readonly property int percent: Math.round((device?.percentage ?? 0) * 100)
+  readonly property bool plugged: !UPower.onBattery
+  readonly property bool charging: device?.state === UPowerDeviceState.Charging
+  readonly property bool low: present && !plugged && percent < 30
+  readonly property bool critical: present && !plugged && percent < 15
+  readonly property string remaining: {
+    const seconds = charging ? device.timeToFull : plugged ? 0 : device?.timeToEmpty ?? 0;
+    return seconds > 0 ? `${Utils.Format.duration(seconds)} ${charging ? "to full" : "left"}` : "";
   }
-
-  Timer {
-    interval: 10000
-    running: true
-    repeat: true
-    triggeredOnStart: true
-    onTriggered: sampler.running = true
-  }
-
-  Timer {
-    interval: 500
-    running: root.warning
-    repeat: true
-    onTriggered: root.blinkOn = !root.blinkOn
-  }
+  readonly property string status: [charging ? "charging" : plugged ? "plugged in" : "", remaining].filter(Boolean).join(", ")
 }

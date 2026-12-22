@@ -5,14 +5,14 @@ Speaks to $WAYLAND_DISPLAY through the virtual keyboard and pointer protocols.
 wtype is not enough: it invents its own key codes, which a compositor running
 inside another one reads as the wrong keys.
 
-    input.py down:super tap:e wait:300 tap:e up:super tap:shift+m click:400,81
+    input.py down:super tap:e wait:300 tap:e up:super tap:shift+m click:400,81 rclick:400,81 mclick:400,81 move:9,9
 """
 import ctypes, os, socket, struct, sys, time
 
 CODES = {name: code + 1 for code, name in enumerate(
     "esc 1 2 3 4 5 6 7 8 9 0 minus equal backspace tab q w e r t y u i o p lbracket rbracket "
     "enter ctrl a s d f g h j k l semicolon quote grave shift backslash z x c v b n m".split())}
-CODES.update({"super": 125, "up": 103, "down": 108})
+CODES.update({"super": 125, "up": 103, "down": 108, "left": 105, "right": 106})
 MODIFIERS = {"shift": 1, "ctrl": 4, "super": 64}
 
 
@@ -114,15 +114,16 @@ def main(steps):
                 press(name, 1)
             for name in reversed(names):
                 press(name, 0)
-        elif action == "click":
+        elif action in ("click", "rclick", "mclick", "move"):
             x, y = (int(part) for part in value.split(","))
             width, height = (int(part) for part in os.environ["SCREEN_SIZE"].split("x"))
             wayland.send(pointer, 1, struct.pack("IIIII", now(), x, y, width, height))
             wayland.send(pointer, 4)
             wayland.sync()
             time.sleep(0.05)
-            for state in (1, 0):
-                wayland.send(pointer, 2, struct.pack("III", now(), 0x110, state))
+            button = {"rclick": 0x111, "mclick": 0x112}.get(action, 0x110)
+            for state in (1, 0) if action != "move" else ():
+                wayland.send(pointer, 2, struct.pack("III", now(), button, state))
                 wayland.send(pointer, 4)
                 wayland.sync()
                 time.sleep(0.02)

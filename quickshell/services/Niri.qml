@@ -22,6 +22,20 @@ Singleton {
     return Utils.Format.workspacesForOutput(root.state, output);
   }
 
+  function windowsOnOutput(output) {
+    return Utils.Format.windowsForOutput(root.state, output);
+  }
+
+  function focusWindow(id) {
+    Quickshell.execDetached(["niri", "msg", "action", "focus-window", "--id", String(id)]);
+  }
+
+  // niri has no "focus workspace by id": go to its output first, then by number.
+  function focusWorkspace(workspace) {
+    Quickshell.execDetached(["sh", "-c", 'niri msg action focus-monitor "$1" && niri msg action focus-workspace "$2"', "sh",
+      workspace.output, String(workspace.idx)]);
+  }
+
   function focusedWindow() {
     return Utils.Format.focusedWindow(root.state);
   }

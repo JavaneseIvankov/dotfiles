@@ -38,6 +38,7 @@ QtObject {
   readonly property int gap: 8
   readonly property int rowHeight: 30
   readonly property int barHeight: 30
+  readonly property int iconSize: 16
   readonly property int centerWidth: 640
   readonly property int sidebarWidth: 380
 

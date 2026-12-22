@@ -12,11 +12,26 @@ export SHELL_COMMAND_RUNNER="$REPO_ROOT/tests/lib/record-command.sh"
 export SHELL_AI_SESSIONS="$REPO_ROOT/tests/lib/fake-sessions.sh" SESSIONS_FILE="$TMP/sessions"
 echo "[]" > "$SESSIONS_FILE"
 
+export SHELL_DICTATION="$REPO_ROOT/tests/lib/fake-dictation.sh" DICTATION_FILE="$TMP/dictation"
+echo idle > "$DICTATION_FILE"
+# Nothing here may reach the real bar, screen, sound, players, tray or battery:
+# stand-ins for the programs, a private session bus and no system bus.
+export XDG_STATE_HOME="$TMP/state"
+mkdir -p "$TMP/bin" "$XDG_STATE_HOME/dotfiles-shell"
+for name in waybar pkill pgrep brightnessctl wpctl playerctl pavucontrol notify-send systemctl nm-connection-editor; do
+  ln -s "$REPO_ROOT/tests/lib/stand-in.sh" "$TMP/bin/$name"
+done
+export PATH="$TMP/bin:$PATH" WAYBAR_RUNNING="$TMP/waybar-running"
+{ read -r DBUS_SESSION_BUS_ADDRESS; read -r BUS_PID; } < <(dbus-daemon --config-file="$REPO_ROOT/tests/lib/bus.conf" --fork --print-address=1 --print-pid=1)
+export DBUS_SESSION_BUS_ADDRESS DBUS_SYSTEM_BUS_ADDRESS=unix:path=/nonexistent
+use_bar() { echo "$1" > "$XDG_STATE_HOME/dotfiles-shell/bar"; }
+
 cleanup() {
   set +e
   [[ -n "$SHELL_PID" ]] && kill "$SHELL_PID" 2>/dev/null
   local i
   for ((i = ${#NIRI_PIDS[@]} - 1; i >= 0; i--)); do kill "${NIRI_PIDS[i]}" 2>/dev/null; done
+  [[ -n "${BUS_PID:-}" ]] && kill "$BUS_PID" 2>/dev/null
   wait 2>/dev/null
   rm -rf "$TMP"
 }

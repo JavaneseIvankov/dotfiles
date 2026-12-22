@@ -1,6 +1,6 @@
 .pragma library
 
-// Pure formatting/parsing logic for the quickshell bar.
+// Pure formatting and parsing for the bar and the System tab.
 // No Qt/Quickshell imports: importable from qmltestrunner offscreen.
 
 function pad2(n) {
@@ -8,17 +8,30 @@ function pad2(n) {
   return v < 10 ? "0" + v : "" + v;
 }
 
-// ---------------------------------------------------------------- clock
-
-// waybar clock default format "{:%H:%M}"
-function clockText(hours, minutes) {
-  return pad2(hours) + ":" + pad2(minutes);
+// Seconds as "3h 10m" or "12m".
+function duration(seconds) {
+  var minutes = Math.round(seconds / 60);
+  return minutes >= 60 ? Math.floor(minutes / 60) + "h " + pad2(minutes % 60) + "m" : minutes + "m";
 }
 
-// waybar clock format-alt "{:%Y-%m-%d}"
-function clockAltText(date) {
-  if (!date) return "";
-  return date.getFullYear() + "-" + pad2(date.getMonth() + 1) + "-" + pad2(date.getDate());
+// Seconds as "0:07".
+function clock(seconds) {
+  return Math.floor(seconds / 60) + ":" + pad2(seconds % 60);
+}
+
+// A month as text, Monday first, today in brackets: for the clock's tooltip.
+function monthText(year, month, today) {
+  var out = "Mo  Tu  We  Th  Fr  Sa  Su\n";
+  var lead = (new Date(year, month, 1).getDay() + 6) % 7;
+  var days = new Date(year, month + 1, 0).getDate();
+  var cells = [];
+  for (var i = 0; i < lead; i++) cells.push("    ");
+  for (var d = 1; d <= days; d++) {
+    var text = d < 10 ? " " + d : "" + d;
+    cells.push(d === today ? "[" + text + "]" : " " + text + " ");
+  }
+  for (var c = 0; c < cells.length; c += 7) out += cells.slice(c, c + 7).join("") + "\n";
+  return out.replace(/\s+$/, "");
 }
 
 // ----------------------------------------------------------- workspaces
@@ -36,18 +49,6 @@ function sortWorkspaces(list) {
   var arr = (list || []).slice();
   arr.sort(function (a, b) { return (Number(a.idx) || 0) - (Number(b.idx) || 0); });
   return arr;
-}
-
-function workspaceUrgent(ws) { return !!(ws && ws.is_urgent); }
-function workspaceActive(ws) { return !!(ws && ws.is_active); }
-
-// ------------------------------------------------------------- window
-
-// waybar niri/window default format "{title}"
-function windowLabel(win) {
-  if (!win) return "";
-  if (win.title === null || win.title === undefined) return "";
-  return String(win.title);
 }
 
 // ---------------------------------------------------------------- cpu
@@ -76,11 +77,6 @@ function cpuUsage(prev, cur) {
   return Math.max(0, Math.min(100, pct));
 }
 
-// waybar cpu format "{usage}% "
-function cpuText(usage) {
-  return Math.round(Number(usage) || 0) + "% ";
-}
-
 // ------------------------------------------------------------- memory
 
 function parseMeminfo(text) {
@@ -102,243 +98,6 @@ function parseMeminfo(text) {
 function memoryPercent(info) {
   if (!info || !info.total) return 0;
   return Math.round((info.total - info.available) / info.total * 100);
-}
-
-// waybar memory format "{}% "
-function memoryText(pct) {
-  return Math.round(Number(pct) || 0) + "% ";
-}
-
-// -------------------------------------------------------- temperature
-
-// hwmon/temp1_input and thermal_zone*/temp are milli-degrees celsius.
-function parseTempMilli(text) {
-  if (text === null || text === undefined) return null;
-  var s = String(text).trim();
-  if (s.length === 0) return null;
-  var v = Number(s);
-  if (!isFinite(v)) return null;
-  return Math.round(v / 1000);
-}
-
-// waybar picks one sensor; we take the hottest reading available.
-function pickTemperature(readings) {
-  var best = null;
-  var list = readings || [];
-  for (var i = 0; i < list.length; i++) {
-    var c = parseTempMilli(list[i]);
-    if (c !== null && (best === null || c > best)) best = c;
-  }
-  return best;
-}
-
-var TEMP_ICON = "\uF2C9";
-
-// waybar temperature format "{temperatureC}\u00b0C {icon}"
-function temperatureText(celsius) {
-  if (celsius === null || celsius === undefined) return "--\u00b0C " + TEMP_ICON;
-  return Math.round(Number(celsius)) + "\u00b0C " + TEMP_ICON;
-}
-
-// waybar critical-threshold: 80
-function temperatureCritical(celsius, threshold) {
-  var t = threshold === undefined ? 80 : threshold;
-  if (celsius === null || celsius === undefined) return false;
-  return Number(celsius) >= t;
-}
-
-// ----------------------------------------------------------- battery
-
-var BATTERY_ICONS = ["\uF244", "\uF243", "\uF242", "\uF241", "\uF240"];
-
-// waybar battery format-icons selection: index = floor(capacity / (100 / n)).
-function batteryIcon(capacity, icons) {
-  var list = (icons && icons.length) ? icons : BATTERY_ICONS;
-  var n = list.length;
-  var cap = Number(capacity);
-  if (!isFinite(cap)) cap = 0;
-  cap = Math.max(0, Math.min(100, cap));
-  var idx = Math.floor(cap * n / 100);
-  if (idx >= n) idx = n - 1;
-  if (idx < 0) idx = 0;
-  return list[idx];
-}
-
-// waybar battery states: warning 30, critical 15 (CSS only styles .warning).
-function batteryState(capacity, status) {
-  var s = String(status || "");
-  if (s === "Charging") return "charging";
-  if (s === "Full") return "full";
-  if (s === "Not charging") return "plugged";
-  var cap = Number(capacity);
-  if (!isFinite(cap)) return "normal";
-  if (cap < 30) return "warning";
-  return "normal";
-}
-
-function batteryCritical(capacity) {
-  var cap = Number(capacity);
-  return isFinite(cap) && cap < 15;
-}
-
-// waybar battery format / format-charging / format-plugged / format-full
-function batteryText(capacity, status, icons) {
-  var cap = Math.round(Number(capacity) || 0);
-  var st = batteryState(cap, status);
-  if (st === "charging") return cap + "% 󰂄";
-  if (st === "plugged") return cap + "% \uF1E6";
-  return cap + "% " + batteryIcon(cap, icons);
-}
-
-// parse the two-line output of "cat capacity; echo; cat status"
-function parseBattery(text) {
-  var lines = String(text || "").split("\n");
-  var capRaw = lines.length > 0 ? String(lines[0]).trim() : "";
-  var cap = capRaw.length > 0 ? Number(capRaw) : NaN;
-  var status = lines.length > 1 ? String(lines[1]).trim() : "";
-  return {
-    capacity: isFinite(cap) ? cap : null,
-    status: status
-  };
-}
-
-// -------------------------------------------------------- pulseaudio
-
-var PULSE_ICONS = ["\uF026", "\uF027", "\uF028"];
-
-function pulseIcon(volume, icons) {
-  var list = (icons && icons.length) ? icons : PULSE_ICONS;
-  var n = list.length;
-  var v = Number(volume);
-  if (!isFinite(v)) v = 0;
-  v = Math.max(0, Math.min(100, v));
-  var idx = Math.floor(v * n / 100);
-  if (idx >= n) idx = n - 1;
-  if (idx < 0) idx = 0;
-  return list[idx];
-}
-
-// "wpctl get-volume @DEFAULT_AUDIO_SINK@" -> "Volume: 1.00" / "Volume: 0.40 [MUTED]"
-function parseWpctlVolume(text) {
-  var s = String(text || "");
-  var m = /Volume:\s*([0-9.]+)/.exec(s);
-  if (!m) return null;
-  var vol = Number(m[1]);
-  if (!isFinite(vol)) return null;
-  return { volume: Math.round(vol * 100), muted: /\[MUTED\]/.test(s) };
-}
-
-// waybar pulseaudio: format "{volume}% {icon} {format_source}", format-muted "󰝟 {format_source}"
-function pulseText(state) {
-  var st = state || {};
-  var vol = Math.round(Number(st.volume) || 0);
-  var srcVol = Math.round(Number(st.sourceVolume) || 0);
-  var src = st.sourceMuted ? "\uF131" : " " + srcVol + "% \uF130";
-  if (st.muted) return "󰝟 " + src;
-  return vol + "% " + pulseIcon(vol) + " " + src;
-}
-
-// ------------------------------------------------- power-profiles-daemon
-
-function powerProfileKey(name) {
-  var s = String(name || "").toLowerCase().replace(/[\s_-]/g, "");
-  if (s === "powersaver") return "power-saver";
-  if (s === "performance") return "performance";
-  if (s === "balanced") return "balanced";
-  return "default";
-}
-
-// waybar power-profiles-daemon format-icons
-function powerProfileIcon(name) {
-  var key = powerProfileKey(name);
-  if (key === "power-saver") return "\uF06C";
-  if (key === "balanced") return "\uF24E";
-  return "\uF0E7";
-}
-
-// ------------------------------------------------------- idle inhibitor
-
-// waybar idle_inhibitor format-icons activated / deactivated
-function idleIcon(activated) {
-  return activated ? "\uF06E" : "\uF070";
-}
-
-// ------------------------------------------------------------------ mpd
-
-// Flattens an MPD protocol dump ("key: value" lines, "OK"/"ACK" separators).
-function parseMpdLines(text) {
-  var map = {};
-  if (!text) return map;
-  var lines = String(text).split("\n");
-  for (var i = 0; i < lines.length; i++) {
-    var l = lines[i].trim();
-    if (l.length === 0) continue;
-    if (l.indexOf("OK") === 0 || l.indexOf("ACK") === 0) continue;
-    var sep = l.indexOf(":");
-    if (sep < 0) continue;
-    var k = l.slice(0, sep).trim().toLowerCase();
-    var v = l.slice(sep + 1).trim();
-    map[k] = v;
-  }
-  return map;
-}
-
-function mpdClock(seconds) {
-  var s = Number(seconds);
-  if (!isFinite(s) || s < 0) return "0:00";
-  var total = Math.floor(s);
-  var m = Math.floor(total / 60);
-  var sec = total % 60;
-  return m + ":" + pad2(sec);
-}
-
-function mpdState(map) {
-  if (!map || map.state === undefined) return { connected: false };
-  var elapsed = map.elapsed !== undefined ? map.elapsed : (map.time !== undefined ? String(map.time).split(":")[0] : "0");
-  var duration = map.duration !== undefined ? map.duration : (map.time !== undefined ? String(map.time).split(":")[1] : "0");
-  return {
-    connected: true,
-    playing: map.state === "play",
-    paused: map.state === "pause",
-    stopped: map.state === "stop",
-    artist: map.artist || "",
-    album: map.album || "",
-    title: map.title || "",
-    elapsed: elapsed,
-    duration: duration,
-    song: map.song !== undefined ? map.song : "",
-    queue: map.playlistlength !== undefined ? map.playlistlength : "",
-    volume: map.volume !== undefined ? map.volume : "",
-    consume: map.consume === "1",
-    random: map.random === "1",
-    repeat: map.repeat === "1",
-    single: map.single === "1"
-  };
-}
-
-// waybar mpd format / format-stopped / format-disconnected.
-// NOTE: waybar's random-off icon wraps the glyph in a red <span>. The bar uses
-// plain Text (no rich text), so the glyph renders in the module's text colour.
-function mpdText(st) {
-  if (!st || !st.connected) return "Disconnected \uF001";
-  var consume = st.consume ? "\uF0C4 " : "";
-  var random = st.random ? "\uF074 " : "\uF074 ";
-  var repeat = st.repeat ? "\uF01E " : "";
-  var single = st.single ? "\uF01E1 " : "";
-  var flags = consume + random + repeat + single;
-  if (st.stopped) return flags + "Stopped \uF001";
-  var stateIcon = st.paused ? "\uF04C" : "\uF04B";
-  return stateIcon + " " + flags
-    + st.artist + " - " + st.album + " - " + st.title
-    + " (" + mpdClock(st.elapsed) + "/" + mpdClock(st.duration) + ")"
-    + " \u2E28" + st.song + "|" + st.queue + "\u2E29"
-    + " " + st.volume + "% \uF001";
-}
-
-// --------------------------------------------------------------- colours
-
-function parseTempList(text) {
-  return String(text || "").split("\n");
 }
 
 // -------------------------------------------------------- niri events
@@ -382,6 +141,13 @@ function applyNiriEvent(state, event) {
     var wi = findById(s.windows, w.id);
     if (wi >= 0) s.windows[wi] = w; else s.windows.push(w);
     if (w.is_focused) s.focusedWindowId = w.id;
+    return s;
+  }
+  if (event.WindowLayoutsChanged) {
+    (event.WindowLayoutsChanged.changes || []).forEach(function (change) {
+      var li = findById(s.windows, change[0]);
+      if (li >= 0) s.windows[li] = Object.assign({}, s.windows[li], { layout: change[1] });
+    });
     return s;
   }
   if (event.WindowClosed) {
@@ -447,6 +213,18 @@ function workspacesForOutput(state, output) {
     if (!output || list[i].output === output) out.push(list[i]);
   }
   return sortWorkspaces(out);
+}
+
+// Windows on the workspace shown on an output, left to right, floating ones last.
+function windowsForOutput(state, output) {
+  var shown = workspacesForOutput(state, output).filter(function (w) { return w.is_active; })[0];
+  if (!shown) return [];
+  var place = function (w) {
+    var at = w.layout && w.layout.pos_in_scrolling_layout;
+    return at ? at[0] * 1000 + at[1] : 1e9 + w.id;
+  };
+  return state.windows.filter(function (w) { return w.workspace_id === shown.id; })
+    .sort(function (a, b) { return place(a) - place(b); });
 }
 
 // Focused window resolved from the event stream.

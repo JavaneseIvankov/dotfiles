@@ -110,9 +110,9 @@ Daftar peran abstrak sistem dan implementasi default pada sistem saat ini (Linux
 | `$FILE_PICKER` | Pencari file cepat berbasis fuzzy | `fuzzel-utils file-explorer` | Fzf picker, Walker |
 | `$BROWSER` | Web browser utama | `vivaldi-stable --remote-debugging-port=9222` | Chromium / Firefox |
 | `$MOUSELESS_POINTER`| Kontrol mouse via keyboard | `wl-kbptr -o modes=floating,click -o mode_floating.source=detect` | - |
-| `$BAR_TOGGLER` | Toggle status bar | `~/scripts/toggle-waybar.sh` (restart selalu memakai varian yang tersimpan via `waybar-variant.sh`) | - |
-| `$TASKBAR` | Tombol jendela di status bar untuk jalur pointer (klik = fokus jendela), hanya jendela workspace aktif di masing-masing monitor (`only_current_workspace` aktif) | Modul Waybar `cffi/niri-taskbar` (`~/.local/lib/waybar/libniri_taskbar.so`, dibangun oleh `~/scripts/build-niri-taskbar.sh`) | `wlr/taskbar` |
-| `$BAR_MODE` | Mode geometri status bar: dock (full-bleed) ↔ float (island melayang) | `~/scripts/waybar-variant.sh toggle` — `dock` / `float` / `status` juga tersedia | - |
+| `$BAR_TOGGLER` | Toggle status bar | `~/scripts/bar.sh toggle` (Quickshell; pindah bar: `bar.sh use quickshell\|waybar`) | Waybar sebagai cadangan, otomatis dipakai jika shell mati |
+| `$TASKBAR` | Tombol jendela di status bar untuk jalur pointer (klik = fokus jendela), hanya jendela workspace aktif di masing-masing monitor (`only_current_workspace` aktif) | Bar Quickshell (`quickshell/modules/bar/LeftItems.qml`); di Waybar modul `cffi/niri-taskbar` (`~/.local/lib/waybar/libniri_taskbar.so`, dibangun oleh `~/scripts/build-niri-taskbar.sh`) | `wlr/taskbar` |
+| `$BAR_MODE` | Mode geometri status bar: dock (full-bleed) ↔ float (island melayang) | `~/scripts/bar.sh mode` (berlaku untuk bar Quickshell dan Waybar) | - |
 | `$FOCUS_GUARD` | Guard fokus window baru (anti focus-stealing) | `~/scripts/niri-focus-guard.sh toggle` (`on` / `off` / `status` juga tersedia) | Hanya mengatur `open-focused`; window lama tidak berubah |
 | `$SCREEN_LOCKER` | Pengunci layar | `swaylock` | `hyprlock` |
 | `$NOTIFICATION_CENTER`| Panel notifikasi sistem | `swaync-client -t` | Dunst, Mako |
@@ -357,8 +357,8 @@ Perintah persis yang dijalankan tiap aksi di tree atas. Kolom *Implementasi Defa
 | `launch($WINDOW_RENAMER)` | `fuzzel-utils rename-window` |
 | `launch($WORKSPACE_RENAMER)` | `fuzzel-utils rename-workspace-current` |
 | `launch($TAB_RENAMER)` | `fuzzel-utils rename-tab` |
-| `toggle($BAR_TOGGLER)` | `~/scripts/toggle-waybar.sh` |
-| `switch($BAR_MODE)` | `~/scripts/waybar-variant.sh toggle` |
+| `toggle($BAR_TOGGLER)` | `~/scripts/bar.sh toggle` |
+| `switch($BAR_MODE)` | `~/scripts/bar.sh mode` |
 | `layout:action(toggle_tabbed_display)` | `niri msg action toggle-column-tabbed-display` |
 | `toggle($DICTATION_EN)` | `hyprwhspr record toggle` |
 | `toggle($DICTATION)` | `hyprwhspr-id record toggle` |

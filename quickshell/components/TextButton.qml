@@ -8,6 +8,7 @@ Rectangle {
   id: root
 
   required property string text
+  property bool active: false
   signal clicked()
 
   implicitWidth: caption.implicitWidth + Tokens.gap * 2
@@ -19,7 +20,7 @@ Rectangle {
     anchors.centerIn: parent
     text: root.text
     textFormat: Text.PlainText
-    color: mouse.containsMouse ? Tokens.tx : Tokens.tx2
+    color: root.active ? Tokens.accent : mouse.containsMouse ? Tokens.tx : Tokens.tx2
     font.family: Tokens.fontFamily
     font.pixelSize: Tokens.fontSize
   }

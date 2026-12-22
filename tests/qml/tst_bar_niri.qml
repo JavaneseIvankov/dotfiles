@@ -30,7 +30,7 @@ TestCase {
       { id: 58, title: "Orca", app_id: "orca-ide", workspace_id: 4, is_focused: true }
     ] } });
     compare(s.windows.length, 2);
-    compare(F.windowLabel(F.focusedWindow(s)), "Orca");
+    compare(F.focusedWindow(s).title, "Orca");
   }
 
   function test_window_focus_changed_updates_flags() {
@@ -40,12 +40,24 @@ TestCase {
       { id: 58, title: "Orca", is_focused: true }
     ] } });
     s = F.applyNiriEvent(s, { WindowFocusChanged: { id: 53 } });
-    compare(F.windowLabel(F.focusedWindow(s)), "Obsidian");
+    compare(F.focusedWindow(s).title, "Obsidian");
     verify(s.windows[0].is_focused);
     verify(!s.windows[1].is_focused);
     // focusing nothing clears the title
     s = F.applyNiriEvent(s, { WindowFocusChanged: { id: null } });
-    compare(F.windowLabel(F.focusedWindow(s)), "");
+    compare(F.focusedWindow(s), null);
+  }
+
+  function test_windows_of_the_shown_workspace_left_to_right() {
+    var place = (column, row) => ({ pos_in_scrolling_layout: column ? [column, row] : null });
+    var s = F.applyNiriEvent(initialState(), { WindowsChanged: { windows: [
+      { id: 1, workspace_id: 4, layout: place(2, 1) }, { id: 2, workspace_id: 4, layout: place(1, 2) },
+      { id: 3, workspace_id: 4, layout: place(0) }, { id: 4, workspace_id: 1, layout: place(1, 1) },
+      { id: 5, workspace_id: 4, layout: place(1, 1) }] } });
+    compare(F.windowsForOutput(s, "eDP-1").map((w) => w.id), [5, 2, 1, 3]);
+    s = F.applyNiriEvent(s, { WindowLayoutsChanged: { changes: [[1, place(1, 0)]] } });
+    compare(F.windowsForOutput(s, "eDP-1")[0].id, 1, "moved");
+    compare(F.windowsForOutput(s, "HDMI-A-1"), []);
   }
 
   function test_window_opened_or_changed_appends_and_replaces() {

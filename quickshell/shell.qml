@@ -6,25 +6,30 @@ import qs.services
 import qs.daemons
 
 ShellRoot {
-  Variants {
-    model: ShellState.barScreens
-
-    ScreenState {}
-  }
-
   LeaderMenu {
     id: leaderMenu
   }
 
   Sidebar {
-    id: sidebar
+    id: sidePanel
   }
 
   Notice {
     centerBusy: leaderMenu.opened
   }
 
+  // After the tools its buttons open.
+  Variants {
+    model: BarState.shown ? Quickshell.screens : []
+
+    ScreenState {
+      leader: leaderMenu
+      sidebar: sidePanel.model
+    }
+  }
+
   ShellIpc {}
+  BarIpc {}
   LeaderIpc { menu: leaderMenu }
-  SidebarIpc { sidebar: sidebar }
+  SidebarIpc { sidebar: sidePanel }
 }

@@ -4,9 +4,15 @@ Documentation=file:%h/dotfiles/docs/shell-design.md
 PartOf=graphical-session.target
 After=graphical-session.target
 ConditionPathExists=%h/.local/share/dotfiles-shell/current/shell.qml
+# Failing over and over: stop trying and bring Waybar back.
+StartLimitIntervalSec=60
+StartLimitBurst=4
+OnFailure=dotfiles-shell-fallback.service
 
 [Service]
 ExecStart=/usr/bin/qs -p %h/.local/share/dotfiles-shell/current
+# Waybar leaves when this shell shows the bar, and returns when it cannot.
+ExecStartPost=-%h/scripts/bar.sh sync
 # Waybar keeps showing the last count otherwise; an empty text hides the button.
 ExecStopPost=/bin/sh -c 'cd %t && echo "{\\"text\\":\\"\\"}" > ai-sessions.new && mv ai-sessions.new ai-sessions.waybar'
 Restart=on-failure

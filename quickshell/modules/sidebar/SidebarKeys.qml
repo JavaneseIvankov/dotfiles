@@ -10,7 +10,7 @@ Item {
   focus: true
   Keys.onPressed: (event) => {
     const key = Utils.KeyNames.fromEvent(event.key, event.modifiers);
-    if (!key || (event.isAutoRepeat && key !== "Up" && key !== "Down")) return;
+    if (!key || (event.isAutoRepeat && ["Up", "Down", "Left", "Right"].indexOf(key) < 0)) return;
     event.accepted = true;
     root.model.handleKey(key);
   }

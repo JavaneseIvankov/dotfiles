@@ -100,7 +100,7 @@ if [[ "${1:-}" == "--smoke" ]]; then
   echo "== nested-niri smoke"
   # Each has its own compositor, so they can run side by side.
   pids=()
-  for name in smoke leader sidebar; do
+  for name in smoke leader sidebar bar system; do
     "$REPO_ROOT/tests/$name-nested.sh" > "$QS_IMPORT_ROOT/$name.log" 2>&1 &
     pids+=("$!")
   done

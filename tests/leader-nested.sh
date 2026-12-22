@@ -13,10 +13,8 @@ source "$REPO_ROOT/tests/lib/nested.sh"
 # Super+E goes through the real wrapper, with a stand-in for the old menu it
 # falls back to.
 use_checkout_as_daily
-mkdir "$TMP/bin"
 printf '#!/bin/sh\necho old-menu >> "$COMMAND_LOG"\n' > "$TMP/bin/wlr-which-key"
 chmod +x "$TMP/bin/wlr-which-key"
-export PATH="$TMP/bin:$PATH"
 
 start_nested_pair "$FIXTURE"
 

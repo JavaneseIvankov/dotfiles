@@ -4,12 +4,16 @@ import Quickshell
 import Quickshell.Services.UPower
 
 Singleton {
-  readonly property string profileName: PowerProfile.toString(PowerProfiles.profile)
+  // Without the service every machine claims to be "balanced".
+  readonly property bool available: UPower.displayDevice?.ready ?? false
+  readonly property string profileName: ({
+    [PowerProfile.PowerSaver]: "power saver", [PowerProfile.Balanced]: "balanced", [PowerProfile.Performance]: "performance"
+  })[PowerProfiles.profile] ?? ""
 
-  function cycle() {
-    var cur = PowerProfiles.profile;
-    if (cur === PowerProfile.PowerSaver) PowerProfiles.profile = PowerProfile.Balanced;
-    else if (cur === PowerProfile.Balanced) PowerProfiles.profile = PowerProfile.PowerSaver;
-    else PowerProfiles.profile = PowerProfile.Balanced;
+  function step(direction) {
+    const all = [PowerProfile.PowerSaver, PowerProfile.Balanced];
+    if (PowerProfiles.hasPerformanceProfile) all.push(PowerProfile.Performance);
+    const at = all.indexOf(PowerProfiles.profile);
+    PowerProfiles.profile = all[(at + direction + all.length) % all.length];
   }
 }

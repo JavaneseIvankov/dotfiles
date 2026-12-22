@@ -46,7 +46,7 @@ test('public module declarations resolve to real QML or JavaScript files', () =>
 });
 
 test('services that own external state are singletons and surfaces do not own sources', () => {
-  const singletonNames = ['Config', 'Niri', 'Audio', 'Power', 'Mpd', 'Cpu', 'Memory', 'Temperature', 'Battery', 'Idle', 'Commands', 'AiSessions', 'Time', 'Tray', 'Screens', 'ShellState'];
+  const singletonNames = ['Apps', 'AiSessions', 'Audio', 'BarState', 'Battery', 'Brightness', 'Commands', 'Config', 'Dictation', 'Idle', 'Media', 'Network', 'Niri', 'Power', 'Stats', 'SystemControls', 'Time', 'Tray'];
   const services = readModuleFile('services');
   for (const name of singletonNames) {
     assert.ok(services.split(/\r?\n/).includes(`singleton ${name} 1.0 ${name}.qml`), `services/qmldir must export ${name} as singleton`);
@@ -128,7 +128,7 @@ test('shell root only composes screen states, surfaces, and daemon boundaries', 
   const shell = readFileSync(resolve(root, 'shell.qml'), 'utf8');
   assert.doesNotMatch(shell, /\bIpcHandler\s*\{/);
   assert.match(shell, /ScreenState\s*\{/);
-  assert.match(shell, /model:\s*ShellState\.barScreens/);
+  assert.match(shell, /model:\s*BarState\.shown \? Quickshell\.screens : \[\]/);
   assert.match(shell, /ShellIpc\s*\{/);
   assert.match(shell, /LeaderIpc\s*\{/);
 });
@@ -169,7 +169,6 @@ test('headless idle state delegates Wayland inhibitor to a panel-bound daemon', 
   assert.doesNotMatch(idleService, /IdleInhibitor\s*\{/);
   assert.ok(daemons.split(/\r?\n/).includes('IdleBinding 1.0 IdleBinding.qml'));
   assert.match(bar, /  IdleBinding\s*\{[^}]*window:\s*bar\.panelWindow[^}]*enabled:\s*Idle\.isActive/s);
-  assert.doesNotMatch(bar.slice(bar.indexOf("id: rightRow"), bar.indexOf("\n    }", bar.indexOf("id: rightRow"))), /IdleBinding/);
   assert.match(binding, /IdleInhibitor\s*\{[^}]*window:\s*root\.window[^}]*enabled:\s*root\.enabled/s);
   assert.match(binding, /pragma ComponentBehavior:\s*Bound/);
   assert.match(leaderIpc, /pragma ComponentBehavior:\s*Bound/);

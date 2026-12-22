@@ -115,19 +115,19 @@
     "$BAR_TOGGLER": {
       "token": "$BAR_TOGGLER",
       "description": "Toggle status bar",
-      "provider": "~/scripts/toggle-waybar.sh (restart selalu memakai varian yang tersimpan via waybar-variant.sh)",
-      "notes": "-"
+      "provider": "~/scripts/bar.sh toggle (Quickshell; pindah bar: bar.sh use quickshell|waybar)",
+      "notes": "Waybar sebagai cadangan, otomatis dipakai jika shell mati"
     },
     "$TASKBAR": {
       "token": "$TASKBAR",
       "description": "Tombol jendela di status bar untuk jalur pointer (klik = fokus jendela), hanya jendela workspace aktif di masing-masing monitor (`only_current_workspace` aktif)",
-      "provider": "Modul Waybar cffi/niri-taskbar (~/.local/lib/waybar/libniri_taskbar.so, dibangun oleh ~/scripts/build-niri-taskbar.sh)",
+      "provider": "Bar Quickshell (quickshell/modules/bar/LeftItems.qml); di Waybar modul cffi/niri-taskbar (~/.local/lib/waybar/libniri_taskbar.so, dibangun oleh ~/scripts/build-niri-taskbar.sh)",
       "notes": "wlr/taskbar"
     },
     "$BAR_MODE": {
       "token": "$BAR_MODE",
       "description": "Mode geometri status bar: dock (full-bleed) ↔ float (island melayang)",
-      "provider": "~/scripts/waybar-variant.sh toggle — dock / float / status juga tersedia",
+      "provider": "~/scripts/bar.sh mode (berlaku untuk bar Quickshell dan Waybar)",
       "notes": "-"
     },
     "$FOCUS_GUARD": {

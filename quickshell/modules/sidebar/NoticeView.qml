@@ -8,10 +8,11 @@ Rectangle {
   id: root
 
   required property var session
+  property real maximumWidth: Tokens.sidebarWidth
   signal chosen()
   signal dismissed()
 
-  implicitWidth: Math.min(Tokens.sidebarWidth, row.implicitWidth + Tokens.gap * 2 + close.width)
+  implicitWidth: Math.min(Tokens.sidebarWidth, maximumWidth, row.implicitWidth + Tokens.gap * 2 + close.width)
   implicitHeight: Tokens.rowHeight + Tokens.border
   color: mouse.containsMouse ? Tokens.ui2 : Tokens.ui
   border.width: Tokens.border
@@ -40,7 +41,7 @@ Rectangle {
 
     Text {
       anchors.verticalCenter: parent.verticalCenter
-      width: Math.min(implicitWidth, 220)
+      width: Math.max(0, Math.min(implicitWidth, 220, root.maximumWidth - 160))
       text: root.session ? root.session.name : ""
       textFormat: Text.PlainText
       elide: Text.ElideRight

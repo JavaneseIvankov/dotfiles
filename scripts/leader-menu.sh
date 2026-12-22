@@ -4,7 +4,7 @@
 #
 #   leader-menu.sh          open the menu
 #   leader-menu.sh on       use the Quickshell menu, now and after login
-#   leader-menu.sh off      go back to wlr-which-key
+#   leader-menu.sh off      go back to wlr-which-key (and Waybar): the whole shell stops
 #   leader-menu.sh status   show which one is in use
 set -euo pipefail
 
@@ -32,6 +32,7 @@ case "${1:-open}" in
     ;;
   off)
     systemctl --user disable --now "$unit"
+    "$repo/scripts/bar.sh" fallback
     echo "Super+E: wlr-which-key"
     ;;
   status) if ask state >/dev/null; then echo "Super+E: Quickshell"; else echo "Super+E: wlr-which-key"; fi ;;

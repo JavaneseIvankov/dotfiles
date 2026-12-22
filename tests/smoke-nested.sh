@@ -19,7 +19,7 @@ FIXTURE="$REPO_ROOT/tests/fixtures/minimal.kdl"
 
 source "$REPO_ROOT/tests/lib/nested.sh"
 start_niri niri "$FIXTURE"
-export SHELL_BAR=1
+use_bar "quickshell dock"
 
 # 2. Quickshell against the nested display.
 "$QS_BIN" -p "$REPO_ROOT/quickshell" > "$TMP/qs.log" 2>&1 &
@@ -86,13 +86,13 @@ echo "smoke: shell status and leader open/close/traverse/escape IPC answers"
 
 # shell and leader IPC, then layer surface.
 for _ in $(seq 1 50); do
-  if "$NIRI_BIN" msg layers 2>/dev/null | grep -q 'Namespace: "quickshell"'; then
+  if "$NIRI_BIN" msg layers 2>/dev/null | grep -q 'Namespace: "shell-bar"'; then
     break
   fi
   sleep 0.2
 done
-if ! "$NIRI_BIN" msg layers 2>/dev/null | grep -q 'Namespace: "quickshell"'; then
-  echo "FAIL: no quickshell layer surface on the nested output" >&2
+if ! "$NIRI_BIN" msg layers 2>/dev/null | grep -q 'Namespace: "shell-bar"'; then
+  echo "FAIL: no bar layer surface on the nested output" >&2
   "$NIRI_BIN" msg layers >&2 || true
   tail -30 "$TMP/qs.log" >&2 || true
   exit 1

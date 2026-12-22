@@ -1,0 +1,6 @@
+[Unit]
+Description=Bring Waybar back when the Quickshell desktop shell keeps failing
+
+[Service]
+Type=oneshot
+ExecStart=%h/scripts/bar.sh fallback

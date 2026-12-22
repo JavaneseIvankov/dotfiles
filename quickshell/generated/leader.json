@@ -196,7 +196,7 @@
               "kind": "toggle",
               "role": "$BAR_TOGGLER"
             },
-            "command": "~/scripts/toggle-waybar.sh"
+            "command": "~/scripts/bar.sh toggle"
           },
           {
             "kind": "action",
@@ -206,7 +206,7 @@
               "kind": "switch",
               "role": "$BAR_MODE"
             },
-            "command": "~/scripts/waybar-variant.sh toggle"
+            "command": "~/scripts/bar.sh mode"
           },
           {
             "kind": "action",

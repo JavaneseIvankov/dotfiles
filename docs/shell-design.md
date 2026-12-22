@@ -50,11 +50,17 @@ Hitungan sesi AI ditulis `2! 1 ✓1`: butuh kamu, berjalan, selesai. Item sement
 
 **Windows** harus mendukung alias dan tab browser seperti `fuzzel-utils switch`.
 
+## Bar dan sidebar System
+
+- `scripts/bar.sh` satu-satunya yang menulis pilihan bar (`~/.local/state/dotfiles-shell/bar`). Waybar muncul sendiri jika shell mati terus (`OnFailure`), tidak menjawab saat login, atau versi yang di-rollback belum punya bar.
+- Semua baris tab System dan aksinya ada di `services/SystemControls.qml`: Enter atau klik = aksi utama, kiri/kanan = ubah, `m` atau klik kanan = menu lengkap, Backspace = naik satu menu. Menu tray tampil di tempat yang sama supaya bisa dipakai lewat keyboard.
+- Tes nested memakai pengganti untuk Waybar, suara, layar, tray, dan pemutar musik (`tests/lib/nested.sh`), jadi tidak pernah menyentuh yang asli.
+
 ## Sesi AI
 
-Datanya dari `quickshell/bin/ai-sessions.py`: Orca lewat socket lokalnya (`worktree.ps` dan `agentSession.reveal`, tidak didokumentasikan; memakai kunci di `orca-runtime.json`; cadangannya perintah `orca`), Claude Code di terminal lewat `~/.claude/sessions`. Pi di terminal biasa belum terbaca. Jika helper mati, shell menyalakannya lagi.
+Datanya dari `quickshell/bin/ai-sessions.py`: Orca lewat socket lokalnya (daftar metode di `OrcaLink.METHODS`, tidak didokumentasikan; memakai kunci di `orca-runtime.json`; cadangannya perintah `orca`), Claude Code di terminal lewat `~/.claude/sessions`. Pi di terminal biasa belum terbaca. Jika helper mati, shell menyalakannya lagi.
 
-Mencakup Claude Code dan Pi, di Orca maupun terminal biasa, dimulai dari Orca. Memilih sesi berarti pindah ke sana. Menjawab atau memberi izin langsung dari panel belum dibuat, karena terlalu mudah menyetujui sesuatu yang belum dibaca.
+Mencakup Claude Code dan Pi, di Orca maupun terminal biasa, dimulai dari Orca. Memilih sesi berarti pindah ke sana. Orca menjawab "ok" tetapi mengabaikan permintaan chat di workspace yang tidak tampil, jadi workspace-nya dibuka dulu; uji lompatan selalu ke chat **lain**. Menjawab atau memberi izin langsung dari panel belum dibuat, karena terlalu mudah menyetujui sesuatu yang belum dibaca.
 
 ## Urutan kerja
 
@@ -76,5 +82,7 @@ bash tests/run-tests.sh --smoke     # semua tes, termasuk niri nested
 scripts/shell-release.sh promote    # uji commit ini, lalu jadikan versi harian
 scripts/shell-release.sh rollback   # kembali ke versi sebelumnya
 scripts/leader-menu.sh on           # Super+E memakai menu Quickshell
-scripts/leader-menu.sh off          # kembali ke wlr-which-key
+scripts/leader-menu.sh off          # matikan seluruh shell: wlr-which-key dan Waybar kembali
+scripts/bar.sh use quickshell       # bar baru menggantikan Waybar
+scripts/bar.sh use waybar           # kembali ke Waybar
 ```

@@ -16,9 +16,24 @@ Scope {
   SidebarModel {
     id: sidebarModel
     sessions: AiSessions.sessions
+    systemIds: SystemControls.ids
     onChosen: (id) => AiSessions.jump(id)
-    // The list answers the message, so it need not stay.
-    onOpenedChanged: if (opened) AiSessions.dismiss()
+    onActivated: (id) => SystemControls.activate(id)
+    onAdjusted: (id, direction) => SystemControls.adjust(id, direction)
+    onMenuRequested: (id) => SystemControls.menu(id)
+    onBack: SystemControls.back()
+    onTabChanged: SystemControls.closeMenu()
+    onOpenedChanged: {
+      // The list answers the message, so it need not stay.
+      if (opened) AiSessions.dismiss();
+      SystemControls.closeMenu();
+    }
+  }
+
+  Binding {
+    target: Brightness
+    property: "watched"
+    value: sidebarModel.opened && sidebarModel.tab === "system"
   }
 
   // Not pinned: a click anywhere else closes it.
@@ -66,6 +81,7 @@ Scope {
         height: parent.height
         model: sidebarModel
         now: Time.date.getTime()
+        controls: SystemControls
 
         NumberAnimation on x {
           from: Tokens.sidebarWidth

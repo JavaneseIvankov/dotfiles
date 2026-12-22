@@ -1,0 +1,99 @@
+import QtQuick
+import qs.components
+import qs.services
+
+pragma ComponentBehavior: Bound
+
+// Status: what is only there when it matters, then dictation, volume and battery.
+Row {
+  id: root
+
+  required property var sidebar
+  readonly property bool systemOpen: sidebar.opened && sidebar.tab === "system"
+  signal tipChanged(var button)
+
+  function openSystem() {
+    sidebar.toggleByClick("system");
+  }
+
+  component Item: BarButton {
+    onTipShownChanged: root.tipChanged(this)
+  }
+
+  Item {
+    visible: Media.playing
+    icon: "\uf001"
+    text: Media.title.length > 30 ? Media.title.slice(0, 29) + "…" : Media.title
+    tip: `${Media.title}\nClick: pause, right click: next`
+    onClicked: (button) => button === Qt.RightButton ? Media.next() : Media.toggle()
+  }
+
+  Item {
+    visible: Network.available && !Network.online
+    alert: true
+    icon: "\uf1eb"
+    text: "offline"
+    tip: "No network connection"
+    onClicked: root.openSystem()
+  }
+
+  Item {
+    visible: Stats.cpuHigh
+    alert: true
+    icon: "\uf2db"
+    text: `${Stats.cpu}%`
+    tip: "CPU"
+    onClicked: root.openSystem()
+  }
+
+  Item {
+    visible: Stats.memoryHigh
+    alert: true
+    icon: "\uf0c9"
+    text: `${Stats.memory}%`
+    tip: "Memory"
+    onClicked: root.openSystem()
+  }
+
+  Item {
+    visible: Stats.hot
+    alert: true
+    icon: "\uf2c9"
+    text: `${Stats.temperature}°`
+    tip: "Temperature"
+    onClicked: root.openSystem()
+  }
+
+  Item {
+    visible: Idle.isActive
+    icon: "\uf06e"
+    tone: Tokens.accent
+    tip: "Screen stays on. Click to turn off"
+    onClicked: Idle.toggle()
+  }
+
+  Item {
+    icon: "\u{f05cb}"
+    tone: Dictation.recording ? Tokens.recording : Tokens.tx2
+    tip: "Dictation. Click: multilingual, right click: English, middle click: cancel"
+    onClicked: (button) => button === Qt.MiddleButton ? Dictation.cancel() : Dictation.toggle(button === Qt.RightButton ? "en" : "id")
+  }
+
+  Item {
+    icon: Audio.muted ? "\u{f075f}" : "\uf028"
+    text: Audio.muted ? "muted" : `${Audio.volume}%`
+    tip: "Volume. Scroll to change, right click: mixer"
+    active: root.systemOpen
+    onClicked: (button) => button === Qt.RightButton ? SystemControls.menu("volume") : root.openSystem()
+    onScrolled: (direction) => SystemControls.adjust("volume", direction)
+  }
+
+  Item {
+    visible: Battery.present
+    icon: Battery.charging ? "\u{f0084}" : Battery.plugged ? "\uf1e6" : ["\uf244", "\uf243", "\uf242", "\uf241", "\uf240"][Math.min(4, Math.floor(Battery.percent / 20))]
+    text: `${Battery.percent}%`
+    tone: Battery.critical ? Tokens.red : Battery.low ? Tokens.attention : Tokens.tx
+    tip: ["Battery", Battery.status].filter(Boolean).join(", ")
+    onClicked: root.openSystem()
+  }
+}

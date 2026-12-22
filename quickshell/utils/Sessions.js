@@ -57,6 +57,20 @@ function age(since, now) {
   return minutes < 1440 ? Math.floor(minutes / 60) + "h" : Math.floor(minutes / 1440) + "d";
 }
 
+function summary(list) {
+  var c = counts(list);
+  return c.needs + " need you, " + c.working + " working, " + c.finished + " finished";
+}
+
+// The bar's button as styled text: "2! 1 ✓1", or "AI" when nothing is going on.
+function marker(list, attention, success) {
+  var c = counts(list), parts = [];
+  if (c.needs) parts.push('<font color="' + attention + '">' + c.needs + "!</font>");
+  if (c.working) parts.push(String(c.working));
+  if (c.finished) parts.push('<font color="' + success + '">✓' + c.finished + "</font>");
+  return ["AI"].concat(parts).join(" ");
+}
+
 // Waybar's line. Always has text, so the button never disappears.
 function waybar(list) {
   var c = counts(list), parts = ["ai"];
@@ -65,7 +79,7 @@ function waybar(list) {
   if (c.finished) parts.push("<span foreground='#879A39'>✓" + c.finished + "</span>");
   return JSON.stringify({
     text: parts.join(" "),
-    tooltip: c.needs + " need you, " + c.working + " working, " + c.finished + " finished",
+    tooltip: summary(list),
     class: c.needs ? "needs" : ""
   });
 }

@@ -13,6 +13,11 @@ Singleton {
   readonly property var leader: leaderState.value
   readonly property var roles: rolesState.value
 
+  // The command a role stands for, from specs/keymaps.md.
+  function command(token) {
+    return roles.tokens[token]?.provider ?? "";
+  }
+
   QtObject {
     id: leaderState
     property var value: Utils.ShellConfig.emptyLeader()

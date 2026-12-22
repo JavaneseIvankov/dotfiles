@@ -8,4 +8,27 @@ TestCase {
     compare(F.pad2(3), "03");
     compare(F.pad2(12), "12");
   }
+
+  function test_duration_and_clock() {
+    compare([F.duration(59 * 60), F.duration(3 * 3600 + 5 * 60), F.duration(20)], ["59m", "3h 05m", "0m"]);
+    compare([F.clock(7), F.clock(65)], ["0:07", "1:05"]);
+  }
+
+  function test_month() {
+    // December 2026 starts on a Tuesday.
+    var lines = F.monthText(2026, 11, 23).split("\n");
+    compare(lines[0], "Mo  Tu  We  Th  Fr  Sa  Su");
+    compare(lines[1], "      1   2   3   4   5   6 ");
+    compare(lines[4], " 21  22 [23] 24  25  26  27 ");
+    compare(lines.length, 6);
+  }
+
+  function test_cpu_and_memory() {
+    var before = F.parseProcStat("cpu  100 0 100 800 0 0 0\ncpu0 1 2 3");
+    compare(F.cpuUsage(before, F.parseProcStat("cpu  150 0 100 850 0 0 0")), 50);
+    compare(F.cpuUsage(before, before), 0);
+    compare(F.parseProcStat("nonsense"), null);
+    compare(F.memoryPercent(F.parseMeminfo("MemTotal: 1000 kB\nMemFree: 100 kB\nMemAvailable: 400 kB\n")), 60);
+    compare(F.memoryPercent(F.parseMeminfo("")), 0);
+  }
 }

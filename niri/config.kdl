@@ -293,9 +293,9 @@ spawn-sh-at-startup "~/scripts/niri-notify-focus"
 // workspace that gains focus. Toggle with $MOD+Shift+P. See scripts/niri-sticky.sh.
 spawn-sh-at-startup "~/scripts/niri-sticky.sh daemon"
 
-// This line starts waybar, a commonly used bar for Wayland compositors.
 spawn-sh-at-startup "~/scripts/reset-window-alias.sh &"
-spawn-sh-at-startup "~/scripts/waybar-variant.sh"
+// Quickshell's bar, or Waybar when it is chosen or the shell is not there.
+spawn-sh-at-startup "~/scripts/bar.sh sync"
 spawn-sh-at-startup "wl-paste --watch cliphist store &"
 spawn-sh-at-startup "swww-daemon &"
 // spawn-sh-at-startup "xremap --watch ~/.config/xremap/config.yml &"

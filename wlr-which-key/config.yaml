@@ -94,10 +94,10 @@ menu:
     submenu:
       - key: "b"
         desc: Toggle Waybar
-        cmd: '~/scripts/toggle-waybar.sh'
+        cmd: '~/scripts/bar.sh toggle'
       - key: "m"
         desc: "Bar Mode: Dock / Float"
-        cmd: '~/scripts/waybar-variant.sh toggle'
+        cmd: '~/scripts/bar.sh mode'
       - key: "t"
         desc: Toggle Tabbed Column
         cmd: 'niri msg action toggle-column-tabbed-display'

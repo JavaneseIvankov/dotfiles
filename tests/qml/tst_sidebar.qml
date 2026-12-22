@@ -1,6 +1,7 @@
 import QtQuick
 import QtTest
 import "../../quickshell/modules/sidebar"
+import "../../quickshell/components"
 import "../../quickshell/utils/Sessions.js" as Sessions
 
 TestCase {
@@ -12,10 +13,16 @@ TestCase {
   when: windowShown
 
   property var chosen: []
+  property var did: []
 
   SidebarModel {
     id: model
+    systemIds: ["volume", "cpu"]
     onChosen: (id) => test.chosen.push(id)
+    onActivated: (id) => test.did.push("activate " + id)
+    onAdjusted: (id, direction) => test.did.push(id + " " + direction)
+    onMenuRequested: (id) => test.did.push("menu " + id)
+    onBack: test.did.push("back")
   }
 
   SidebarView {
@@ -23,6 +30,10 @@ TestCase {
     anchors.fill: parent
     model: model
     now: 600000
+    controls: ({
+      row: (id) => ({ label: id, value: "50%", fraction: id === "volume" ? 0.5 : -1, alert: false, icon: "", enabled: true }),
+      set: (id, percent) => test.did.push(id + "=" + percent)
+    })
   }
 
   SidebarKeys { id: keys; model: model }
@@ -43,7 +54,9 @@ TestCase {
 
   function init() {
     chosen = [];
+    did = [];
     model.close();
+    model.tab = "ai";
     model.sessions = Sessions.parse(JSON.stringify([session("d", "done", 1), session("w", "working", 1),
       session("n2", "needs", 300000), session("n1", "needs", 60000)]));
     keys.forceActiveFocus();
@@ -133,5 +146,85 @@ TestCase {
     mouseClick(findChild(notice, "dismiss"));
     compare(dismissals.count, 1);
     compare(jumps.count, 1);
+  }
+
+  function test_marker() {
+    compare(Sessions.marker([], "o", "g"), "AI");
+    compare(Sessions.marker([session("a", "needs", 1), session("b", "working", 1), session("c", "done", 1, { unread: true })], "o", "g"),
+      'AI <font color="o">1!</font> 1 <font color="g">✓1</font>');
+  }
+
+  function openSystem() {
+    model.toggleByKey();
+    keyClick(Qt.Key_Tab);
+    compare(model.tab, "system");
+    tryVerify(() => findChild(view, "row-cpu") !== null);
+  }
+
+  function test_systemByKeyboard() {
+    openSystem();
+    keyClick(Qt.Key_Right);
+    keyClick(Qt.Key_Left);
+    keyClick(Qt.Key_Down);
+    keyClick(Qt.Key_Return);
+    keyClick(Qt.Key_M);
+    keyClick(Qt.Key_Backspace);
+    compare(did, ["volume 1", "volume -1", "activate cpu", "menu cpu", "back"]);
+    verify(model.opened, "stays open to change more");
+    keyClick(Qt.Key_Backtab);
+    compare(model.tab, "ai");
+    compare(model.selectedIndex, 0);
+  }
+
+  function test_shortcutOfAnotherTabSwitches() {
+    openSystem();
+    model.toggleByKey();
+    verify(model.opened && model.tab === "ai");
+    model.toggleByKey();
+    verify(!model.opened);
+    model.toggleByClick("system");
+    model.toggleByClick("ai");
+    verify(model.opened && model.tab === "ai");
+  }
+
+  function test_systemByMouse() {
+    model.toggleByClick();
+    mouseClick(item("tab-system"));
+    tryVerify(() => findChild(view, "row-cpu") !== null);
+    var volume = item("row-volume"), slider = findChild(volume, "slider");
+    mouseClick(slider, slider.width / 4, 6);
+    mousePress(slider, slider.width / 2, 6);
+    mouseMove(slider, slider.width * 2, 6);
+    mouseRelease(slider, slider.width * 2, 6);
+    compare(did, ["volume=25", "volume=50", "volume=100"]);
+    did = [];
+    mouseClick(volume, 20, 10);
+    mouseClick(volume, 20, 10, Qt.RightButton);
+    mouseWheel(volume, 20, 10, 0, 60);
+    compare(did, ["activate volume", "menu volume"], "half a notch does nothing yet");
+    mouseWheel(volume, 20, 10, 0, 60);
+    compare(did[2], "volume 1");
+  }
+
+  BarButton {
+    id: button
+    x: 0
+    y: 560
+    width: 60
+    height: 30
+    text: "1"
+    tip: "name"
+    onClicked: (which) => test.did.push("click " + which)
+    onScrolled: (direction) => test.did.push("scroll " + direction)
+  }
+
+  function test_barButton() {
+    mouseClick(button, 5, 5, Qt.MiddleButton);
+    mouseWheel(button, 5, 5, 0, -240);
+    compare(did, ["click " + Qt.MiddleButton, "scroll -1", "scroll -1"]);
+    mouseMove(button, 6, 6);
+    tryCompare(button, "tipShown", true);
+    mouseClick(button, 6, 6);
+    verify(!button.tipShown, "a click hides the name");
   }
 }
