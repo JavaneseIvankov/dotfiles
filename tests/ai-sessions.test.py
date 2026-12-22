@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The helper that collects AI sessions, against made-up Orca and Claude data."""
-import importlib.util, json, os, pathlib, tempfile, unittest
+import importlib.util, json, os, pathlib, socket, tempfile, threading, unittest
 
 path = pathlib.Path(__file__).parent.parent / "quickshell/bin/ai-sessions.py"
 spec = importlib.util.spec_from_file_location("ai_sessions", path)
@@ -30,9 +30,70 @@ class Orca(unittest.TestCase):
         self.assertEqual(ai.orca_sessions(None), [])
 
     def test_long_messages_become_one_short_line(self):
-        tree = {"displayName": "x", "agents": [agent("working", lastAssistantMessage="a\n b" * 200)]}
+        tree = {"displayName": "x", "agents": [agent("waiting", lastAssistantMessage="a\n b" * 200)]}
         detail = ai.orca_sessions({"worktrees": [tree]})[0]["detail"]
         self.assertTrue(len(detail) <= 160 and "\n" not in detail)
+
+
+class Socket(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.path, self.runtime = f"{directory.name}/s", f"{directory.name}/runtime.json"
+        pathlib.Path(self.runtime).write_text(json.dumps(
+            {"authToken": "key", "transports": [{"kind": "unix", "endpoint": self.path}]}))
+        self.link, self.got = ai.OrcaLink(self.runtime), []
+        self.addCleanup(self.link.close)
+
+    def serve(self, *connections):
+        """Each connection is a list of replies; it is closed after the last one."""
+        server = socket.socket(socket.AF_UNIX)
+        server.bind(self.path)
+        server.listen()
+
+        def run():
+            for replies in connections:
+                peer = server.accept()[0]
+                with peer, peer.makefile("rwb") as stream:
+                    for reply in replies:
+                        self.got.append(json.loads(stream.readline()))
+                        stream.write(reply)
+                        stream.flush()
+            server.close()
+        thread = threading.Thread(target=run)
+        thread.start()
+        self.addCleanup(thread.join)
+
+    OK = b'{"id": "worktree.ps", "ok": true, "result": {"worktrees": []}}\n'
+
+    def test_answer_after_unrelated_frames(self):
+        self.serve([b'{"_keepalive": true}\n' + self.OK])
+        self.assertEqual(self.link.call("worktree.ps", {}), {"worktrees": []})
+        self.assertEqual((self.got[0]["authToken"], self.link.broken), ("key", False))
+
+    def test_reconnects_when_orca_restarted(self):
+        self.serve([self.OK], [self.OK])
+        for _ in range(2):
+            self.assertEqual(self.link.call("worktree.ps", {}), {"worktrees": []})
+
+    def test_refusal_and_unknown_format_ask_for_the_command_line(self):
+        for reply in (b'{"id": "worktree.ps", "ok": false, "error": {"code": "unauthorized"}}\n', b"hello\n"):
+            with self.subTest(reply=reply):
+                self.setUp()
+                self.serve([reply])
+                self.assertIsNone(self.link.call("worktree.ps", {}))
+                self.assertTrue(self.link.broken)
+
+    def test_not_running_is_not_broken(self):
+        self.assertIsNone(self.link.call("worktree.ps", {}))
+        self.assertFalse(self.link.broken)
+        os.unlink(self.runtime)
+        self.assertIsNone(self.link.call("worktree.ps", {}))
+        self.assertFalse(self.link.broken)
+
+    def test_only_reads_and_reveals(self):
+        with self.assertRaises(AssertionError):
+            self.link.call("agentSession.respondToApproval", {})
 
 
 class Claude(unittest.TestCase):

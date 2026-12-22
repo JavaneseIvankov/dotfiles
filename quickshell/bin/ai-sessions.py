@@ -8,11 +8,13 @@ Read-only: it never answers, approves or stops anything.
 Every session: id, name, title, agent, state (needs | working | done), detail,
 since (ms), unread, app, active, pids.
 """
-import glob, json, os, shutil, signal, subprocess, sys, time
+import glob, json, os, shutil, signal, socket, subprocess, sys, time
 
 ORCA_APP = "orca-ide"
-# One call costs Orca's command line about 0.6 s of CPU, so not too often.
-ORCA_SECONDS = float(os.environ.get("AI_SESSIONS_ORCA_SECONDS", "20"))
+ORCA_RUNTIME = os.path.expanduser("~/.config/orca/orca-runtime.json")
+ORCA_SECONDS = 2
+# Without the socket: one call of Orca's command line takes about 0.6 s of CPU.
+ORCA_COMMAND_SECONDS = 20
 CLAUDE_DIR = os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude"), "sessions")
 ORCA_STATES = {"blocked": "needs", "waiting": "needs", "working": "working", "done": "done"}
 CLAUDE_STATES = {"waiting": "needs", "busy": "working"}
@@ -20,6 +22,66 @@ CLAUDE_STATES = {"waiting": "needs", "busy": "working"}
 
 def one_line(text, limit=160):
     return " ".join(str(text or "").split())[:limit]
+
+
+class OrcaLink:
+    """Orca's local socket, the one its own command line uses.
+
+    The key in orca-runtime.json opens everything in Orca. It is read on connecting,
+    goes only to that socket, and only for the two methods below. The socket is not a
+    documented interface: when an update changes it, `broken` is set and the caller
+    uses the command line instead.
+    """
+    METHODS = ("worktree.ps", "agentSession.reveal")
+
+    def __init__(self, runtime=ORCA_RUNTIME):
+        self.runtime, self.connection, self.key, self.broken = runtime, None, None, False
+
+    def connect(self):
+        with open(self.runtime) as file:
+            runtime = json.load(file)
+        endpoint = next(t["endpoint"] for t in runtime["transports"] if t["kind"] == "unix")
+        self.key = runtime["authToken"]
+        with socket.socket(socket.AF_UNIX) as connection:
+            connection.settimeout(5)
+            connection.connect(endpoint)
+            self.connection = connection.makefile("rwb")  # keeps it open
+
+    def close(self):
+        if self.connection:
+            try:
+                self.connection.close()
+            except OSError:
+                pass
+        self.connection = None
+
+    def call(self, method, params):
+        """The result, or None when Orca is not running or refuses."""
+        assert method in self.METHODS
+        for fresh in (self.connection is None, True):
+            try:
+                if fresh:
+                    self.close()
+                    self.connect()
+                self.connection.write(json.dumps(
+                    {"id": method, "authToken": self.key, "method": method, "params": params}).encode() + b"\n")
+                self.connection.flush()
+                while line := self.connection.readline():
+                    answer = json.loads(line)
+                    if answer.get("id") == method:
+                        self.broken = not answer.get("ok")
+                        return answer.get("result") if answer.get("ok") else None
+            except (FileNotFoundError, ConnectionRefusedError):
+                self.close()
+                self.broken = False
+                return None  # not running
+            except OSError:
+                pass  # Orca restarted, or is stuck
+            except (ValueError, KeyError, StopIteration, TypeError, AttributeError):
+                break  # not the format we know
+        self.close()
+        self.broken = True
+        return None
 
 
 def orca(*args):
@@ -50,7 +112,8 @@ def orca_sessions(result):
                 "title": one_line(activity.get("title") or agent.get("conversationName") or agent.get("prompt")),
                 "agent": agent.get("agentType") or "",
                 "state": state,
-                "detail": one_line(agent.get("lastAssistantMessage")),
+                # Only shown while waiting; otherwise it changes with every message.
+                "detail": one_line(agent.get("lastAssistantMessage")) if state == "needs" else "",
                 "since": agent.get("stateStartedAt") or agent.get("updatedAt") or 0,
                 "unread": bool(activity.get("unread")),
                 "app": ORCA_APP,
@@ -124,6 +187,10 @@ def jump(wanted):
             if window["app_id"] == ORCA_APP:
                 focus(window)
                 break
+        chat = wanted.removeprefix("orca:")
+        if (OrcaLink().call("agentSession.reveal", {"sessionId": chat}) or {}).get("ok"):
+            return
+        # An agent in an Orca terminal, or no socket: go to its workspace.
         for session in orca_sessions(orca("worktree", "ps")):
             if session["id"] == wanted and session["worktree"]:
                 orca("worktree", "activate", "--worktree", f"id:{session['worktree']}")
@@ -139,17 +206,17 @@ def jump(wanted):
 
 def watch():
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
-    printed, orca_seen, marks, last, due = None, [], None, 0, 0
+    link, printed, orca_seen, due = OrcaLink(), None, [], 0
     while True:
         records = claude_records()
-        # Orca's Claude chats also have a file, so a change there is worth asking about.
-        now, seen = time.monotonic(), [(r["pid"], r.get("status")) for r in records if r.get("entrypoint") == "orca"]
-        if seen != marks:
-            marks, due = seen, min(due, max(now, last + 2))
+        now = time.monotonic()
         if now >= due:
-            orca_seen = orca_sessions(orca("worktree", "ps"))
-            last = time.monotonic()
-            due = last + ORCA_SECONDS
+            found = link.call("worktree.ps", {})
+            due = now + ORCA_SECONDS
+            if link.broken:
+                found = orca("worktree", "ps")
+                due = now + ORCA_COMMAND_SECONDS
+            orca_seen = orca_sessions(found)
         line = json.dumps(orca_seen + claude_sessions(records), ensure_ascii=False)
         if line != printed:
             print(line, flush=True)
