@@ -17,6 +17,8 @@ ExecStartPost=-%h/scripts/bar.sh sync
 ExecStopPost=/bin/sh -c 'cd %t && echo "{\\"text\\":\\"\\"}" > ai-sessions.new && mv ai-sessions.new ai-sessions.waybar'
 Restart=on-failure
 RestartSec=2
+# Not "failed" between tries, so OnFailure waits for the last one.
+RestartMode=direct
 
 [Install]
 WantedBy=graphical-session.target
