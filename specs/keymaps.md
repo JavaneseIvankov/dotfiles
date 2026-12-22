@@ -19,7 +19,8 @@ Bagian ini mendefinisikan transformasi tombol fisik laptop di level kernel/evdev
 | **`Right Alt`** | `Super` (Left Meta) | **WM Modifier (`$MOD`)** | Jempol kanan memegang kendali penuh Window Manager (0% ubah muscle memory) |
 | **`Super / Win`** | `Right Alt` (Mod1) | **In-App Alt** | Disediakan khusus saat aplikasi/terminal membutuhkan tombol `Alt` |
 | **`Caps Lock`** | `Escape` (tap) / Nav Modifier (held) | **Dual-Role Esc & Nav** | Tap untuk Escape instan (Vim); tahan untuk navigasi panah tanpa ghosting |
-| **`Right Alt + C`** | `Escape` | **Right-hand Escape** | Kombo chord escape satu tangan kanan (`defchordsv2`) |
+| ~~`Right Alt + C`~~ | — | **Dihapus** | Chord ini memakai posisi `ralt` (= tombol `Super`), jadi membajak `$MOD + c` yang kini milik `$MINIMAP`. Escape kanan tetap lewat `Right Alt + o/p` dan tap `Caps Lock`; (chord `j + k` tetap) |
+| **`j + k`** (Chord) | `Escape` | **Home-Row Fast Escape** | Tekan serentak (45ms) saat mengetik teks untuk memicu Escape tanpa menggeser jari dari home row (`defchordsv2`) |
 | **`Left Alt + Space`**| `Enter` (Repeatable) | **Thumb Enter** | Menekan Enter tanpa menjangkau kelingking kanan; native layer mapping (repeatable, tanpa batasan durasi/timeout) |
 
 ### 0.1. Caps-Nav Layer (Tahan `Caps Lock`, Tap = `Escape`)
@@ -31,6 +32,8 @@ Navigasi kursor, aksi undo, dan penghapusan teks dialokasikan pada tombol `Caps 
 | **`j`** | `Down Arrow` ($\downarrow$) | Tangan Kanan (Home Row) | Navigasi kursor bawah di semua aplikasi |
 | **`k`** | `Up Arrow` ($\uparrow$) | Tangan Kanan (Home Row) | Navigasi kursor atas di semua aplikasi |
 | **`l`** | `Right Arrow` ($\rightarrow$) | Tangan Kanan (Home Row) | Navigasi kursor kanan di semua aplikasi |
+| **`w`** | `Ctrl + Right Arrow` | Tangan Kiri (Top Row) | Lompat 1 kata ke depan (*word forward*, gaya Vim `w`) |
+| **`b`** | `Ctrl + Left Arrow` | Tangan Kiri (Bottom Row) | Lompat 1 kata ke belakang (*word backward*, gaya Vim `b`) |
 | **`u`** | `Ctrl + z` | Tangan Kanan (Top Row) | Undo perubahan teks instan dari layer navigasi |
 | **`o`** | `Backspace` | Tangan Kanan (Top Row) | Hapus 1 karakter kiri |
 | **`p`** | `Ctrl + Backspace` | Tangan Kanan (Top Row) | Hapus 1 kata ke belakang (*word delete*) |
@@ -44,7 +47,6 @@ Aksi penghapusan teks cepat satu tangan kanan dialokasikan pada jempol kanan (`R
 | :--- | :--- | :--- | :--- | :--- |
 | **`Right Alt + o`** | `Backspace` | Kanan (Top Row) | Murni `Right Alt` (`fork`) | Hapus 1 karakter kiri (jari manis, sangat ergonomis) |
 | **`Right Alt + p`** | `Ctrl + Backspace` | Kanan (Top Row) | Murni `Right Alt` (`fork`) | Hapus 1 kata ke belakang (*word delete*, jari kelingking) |
-| **`Right Alt + c`** | `Escape` | Kanan (Bottom Row) | Murni `Right Alt` | Kombo Escape satu tangan kanan |
 
 *Keunggulan Arsitektur:*
 - **Bebas Foreshadowing:** Dilindungi oleh aturan `fork`, penekanan `Left Shift + Right Alt + O` akan langsung melepaskan aksi Backspace dan meneruskan kombinasi murni `Super + Shift + O` ke Niri untuk mengaktifkan `toggle-overview`.
@@ -96,22 +98,36 @@ Daftar peran abstrak sistem dan implementasi default pada sistem saat ini (Linux
 | Role Token | Kebutuhan / Peran | Implementasi Default | Catatan & Alternatif Umum |
 | :--- | :--- | :--- | :--- |
 | `$TERMINAL` | Terminal emulator utama | `kitty` | `foot`, `alacritty`, `ghostty` |
+| `$DROPDOWN_TERMINAL` | Terminal dropdown quick-access (overlay) | `kitten quick-access-terminal` | Konfigurasi: [`kitty/quick-access-terminal.conf`](file:///home/arundaya/dotfiles/kitty/quick-access-terminal.conf) |
 | `$APP_LAUNCHER` | Application launcher / dmenu | `fuzzel` | `walker`, `rofi`, `wofi` |
 | `$CHORD_HELPER` | Multi-step chord / Leader menu | `wlr-which-key` | Native WM submap / mode |
 | `$WINDOW_SWITCHER` | Pencari & switcher window aktif | `fuzzel-utils switch` | Rofi window, WM native focus |
 | `$WINDOW_RENAMER` | Mengubah alias nama window | `fuzzel-utils rename-window` | Custom script |
 | `$WORKSPACE_RENAMER`| Mengubah nama/label workspace | `fuzzel-utils rename-workspace-current` | Custom script |
-| `$FILE_MANAGER` | File manager grafis | `thunar` | `nautilus`, `dolphin`, `yazi` |
+| `$TAB_RENAMER` | Mengubah alias nama tab browser aktif | `fuzzel-utils rename-tab` | Keluar dengan notifikasi jika window fokus bukan browser |
+| `$FILE_MANAGER` | File manager utama | `yazi` (`kitty -o confirm_os_window_close=0 --class yazi yazi`) | `thunar`, `nautilus`, `dolphin` |
 | `$FILE_PICKER` | Pencari file cepat berbasis fuzzy | `fuzzel-utils file-explorer` | Fzf picker, Walker |
 | `$BROWSER` | Web browser utama | `vivaldi-stable --remote-debugging-port=9222` | Chromium / Firefox |
 | `$MOUSELESS_POINTER`| Kontrol mouse via keyboard | `wl-kbptr -o modes=floating,click -o mode_floating.source=detect` | - |
-| `$BAR_TOGGLER` | Toggle status bar | `pkill -x waybar \|\| waybar --config ~/.config/waybar/config.niri.jsonc &` | - |
+| `$BAR_TOGGLER` | Toggle status bar | `~/scripts/toggle-waybar.sh` (restart selalu memakai varian yang tersimpan via `waybar-variant.sh`) | - |
+| `$TASKBAR` | Tombol jendela di status bar untuk jalur pointer (klik = fokus jendela), hanya jendela workspace aktif di masing-masing monitor (`only_current_workspace` aktif) | Modul Waybar `cffi/niri-taskbar` (`~/.local/lib/waybar/libniri_taskbar.so`, dibangun oleh `~/scripts/build-niri-taskbar.sh`) | `wlr/taskbar` |
+| `$BAR_MODE` | Mode geometri status bar: dock (full-bleed) ↔ float (island melayang) | `~/scripts/waybar-variant.sh toggle` — `dock` / `float` / `status` juga tersedia | - |
+| `$FOCUS_GUARD` | Guard fokus window baru (anti focus-stealing) | `~/scripts/niri-focus-guard.sh toggle` (`on` / `off` / `status` juga tersedia) | Hanya mengatur `open-focused`; window lama tidak berubah |
 | `$SCREEN_LOCKER` | Pengunci layar | `swaylock` | `hyprlock` |
 | `$NOTIFICATION_CENTER`| Panel notifikasi sistem | `swaync-client -t` | Dunst, Mako |
 | `$TASK_TRACKER` | Manajemen tugas & waktu | `flatpak run com.super_productivity.SuperProductivity` | SuperProductivity |
 | `$AI_PROMPT` | Asisten AI instan | Browser membuka ChatGPT temporary chat | Web/CLI AI tool |
-| `$DICTATION_EN` | Speech-to-text English (ultra-fast) | `hyprwhspr record toggle` | NVIDIA Parakeet TDT via hyprwhspr |
-| `$DICTATION_ID` | Speech-to-text Indonesian (akurat) | `hyprwhspr-id record toggle` | Whisper small (Vulkan/greedy) via hyprwhspr-id |
+| `$IM_MESSENGER` | Aplikasi pesan instan | PWA Brave: `brave-browser --app=https://web.whatsapp.com/` (app_id: `brave-web.whatsapp.com__-Default`) | `whatsapp-for-linux`, native client |
+| `$MINIMAP` | Peta mini workspace/window (overlay layer) | `nirimap` (fork lokal + `nirimapctl`, dikontrol lewat socket) | Niri Overview, minimap lain |
+| `$NOTE_APP` | Catatan / knowledge base | `~/.local/bin/obsidian` (AppImage, app_id: `obsidian`) | `flatpak run md.obsidian.Obsidian`, Logseq |
+| `$DICTATION` | Speech-to-text multi-bahasa (cloud fast & akurat) | `hyprwhspr-id record toggle` | Groq Whisper Large v3 Turbo via hyprwhspr-id (auto-detect ID/EN, `language: null`) |
+| `$DICTATION_EN` | Speech-to-text English (offline ultra-fast) | `hyprwhspr record toggle` | NVIDIA Parakeet TDT via hyprwhspr |
+| `$DICTATION_CTL` | Kontrol & indikator dikte untuk jalur pointer (toggle / cancel / status bar) | `~/scripts/dictation-ctl toggle id\|en`, `cancel`, `waybar` | Modul Waybar `custom/dictation` |
+| `$DICTATION_MOUSE` | Tombol samping mouse untuk dikte dengan tap/hold (mode `auto`) | `dictation-mouse.service` (`~/dotfiles/scripts/dictation-mouse`, evdev tanpa grab) | - |
+| `$DOC_VIEWER` | Viewer dokumen & gambar (PDF/EPUB/CBZ/DjVu/XPS) | `lektra` | `sioyek`, `zathura`; keymap app-level: [`lektra/KEYMAPS.md`](file:///home/arundaya/dotfiles/lektra/KEYMAPS.md) |
+| `$CLIPBOARD` | Pengelola riwayat clipboard (teks & gambar) | `fuzzel-utils cliphist` | `cliphist` + `wl-copy` |
+| `$PROCESS_KILLER` | Pencari & penghenti proses interaktif | `fuzzel-utils pkill` | `ps` + `kill` |
+| `$TODO_MANAGER` | Pengelola daftar tugas cepat | `fuzzel-utils todo` | Cache lokal `~/.cache/todo.cache` |
 
 ---
 
@@ -123,15 +139,34 @@ Hanya aksi peluncur berfrekuensi tinggi (reflex) yang dipertahankan di level fla
 | Shortcut | Semantic Intent | Target Role / Command | Deskripsi |
 | :--- | :--- | :--- | :--- |
 | `$MOD + Return` / `$MOD + Shift + s` | `launch` | `$TERMINAL` | Buka terminal utama |
+| `$MOD + s` | `toggle` | `$DROPDOWN_TERMINAL` | Toggle dropdown quick-access terminal (`hide_on_focus_loss=yes`) |
 | `$MOD + d` | `launch` | `$APP_LAUNCHER` | Buka launcher aplikasi |
 | `$MOD + w` | `launch` | `$WINDOW_SWITCHER` | Buka switcher window aktif |
+| `$MOD + t` | `launch` | `$TODO_MANAGER` | Buka fast todo list (`fuzzel-utils todo`) |
 | `$MOD + e` | `helper` | `$CHORD_HELPER` | Buka leader key menu (`$LEADER`, lihat Section 5) |
-| `$MOD + Space` | `launch` | `$MOUSELESS_POINTER` | Aktifkan keyboard pointer navigation |
-| `$MOD + Grave` / `$MOD + Alt + d` | `voice:dictate:en` | `$DICTATION_EN` | Dikte English instan (Parakeet TDT): Tap toggle, Hold push-to-talk |
-| `$MOD + Backslash` / `$MOD + Alt + i` | `voice:dictate:id` | `$DICTATION_ID` | Dikte Indonesia akurat (Whisper small): Tap toggle, Hold push-to-talk |
+| `$MOD + g` | `launch` | `$MOUSELESS_POINTER` | Aktifkan keyboard grid pointer navigation (`wl-kbptr`) |
+| `$MOD + Space` / `$MOD + Alt + i` | `voice:dictate` | `$DICTATION` | Dikte suara multi-bahasa (Groq Whisper Turbo, auto-detect Bahasa/English): Tap toggle, Hold push-to-talk |
+| `$MOD + Grave` / `$MOD + Alt + d` | `voice:dictate:en` | `$DICTATION_EN` | Dikte English instan (Parakeet TDT offline): Tap toggle, Hold push-to-talk |
+| `$MOD + c` (hold) / `$MOD + Shift + c` (toggle) | `view:minimap:toggle` | `$MINIMAP` | **Hold** = tampil selama `c` ditahan; **toggle** = tetap tampil sampai ditekan lagi. **Manual-only:** tidak muncul sendiri karena aktivitas (fokus, workspace, window baru) |
 | `$MOD + Shift + /` | `help` | `show_hotkey_overlay` | Tampilkan overlay daftar shortcut |
 
+> *Catatan Minimap:* overlay berjalan `manual_only = true` (build fork), jadi event niri — pindah fokus, ganti workspace, window baru, layout berubah — **tidak** memunculkannya; pemicu hanya kontrol eksplisit: `$MOD + c`, `$MOD + Shift + c`, atau `nirimapctl show|hide|toggle` lewat `~/scripts/nirimap-ctl.sh`. Pelepasan `c` dikirim kanata sebagai fake key `Pause` (`$MOD + Pause` → `hold-end`) sebab niri tidak punya binding key-release; `Pause` dipilih agar tidak ada huruf yang disintesis dan `Print` (screenshot) tetap utuh. Alias kanata `c-esc` (yang dulu memetakan `$MOD + c` ke `Escape`) **dihapus** agar posisi `c` bebas; Escape tetap tersedia lewat tap `Caps Lock`, `Right Alt + c`, dan chord `j + k`. Proses `nirimap` resident (`spawn-at-startup`) sehingga show/hide ~25 ms.
+>
+> Karena niri tidak punya binding *key-release*, hold diimplementasikan di kanata: penekanan diteruskan sebagai `m` (niri: `$MOD + m` → `hold-start`), dan saat `m` dilepas kanata mengirim fake key `Pause` (niri: `$MOD + Pause` → `hold-end`). Huruf tidak dipakai sebagai carrier; `Pause` dipilih karena `Print` sudah dipakai untuk `screenshot-screen` dan function key tidak dicocokkan niri pada jalur ini. Helper memakai penanda *armed* supaya pelepasan pada combo toggle tidak membatalkan toggle. Proses `nirimap` resident (`spawn-at-startup`) sehingga show/hide ~25 ms, bukan cold start ~250 ms.
+> *Catatan Dikte:* Saat mikrofon sedang aktif merekam, menekan **`Escape`** (atau tap `Caps Lock`) akan membatalkan sesi secara kontekstual (*discard audio & abort* tanpa menyuntikkan teks).
+>
+> *Dikte tanpa keyboard (jalur pointer):* klik dulu text field tujuan, lalu picu dikte dari mouse. Teks masuk ke window yang fokus, dan kedua jalur di bawah tidak mengambil fokus keyboard.
+>
+> | Input pointer | Semantic Intent | Target Role / Command | Deskripsi |
+> | :--- | :--- | :--- | :--- |
+> | Mouse Forward (tombol samping depan) | `voice:dictate` | `$DICTATION_MOUSE` → `$DICTATION` | Dikte multi-bahasa: Tap toggle, Hold push-to-talk (sama dengan `$MOD + Space`) |
+> | Mouse Back (tombol samping belakang) | `voice:dictate:en` | `$DICTATION_MOUSE` → `$DICTATION_EN` | Dikte English: Tap toggle, Hold push-to-talk (sama dengan `$MOD + Grave`) |
+> | Waybar `custom/dictation`: klik kiri / kanan / tengah | `voice:dictate` / `voice:dictate:en` / `voice:cancel` | `$DICTATION_CTL toggle id` / `toggle en` / `cancel` | Indikator status (idle · merekam ID/EN) sekaligus tombol |
+>
+> Tombol samping dibaca oleh `$DICTATION_MOUSE` langsung dari evdev, **tanpa grab** dan dengan hotplug, jadi berlaku untuk **mouse apa pun** yang punya tombol samping tanpa perlu nama device. Daemon ini menjalankan ulang aturan mode `auto` hyprwhspr: ambang 400 ms, tap mematikan rekaman hanya jika rekaman itu tidak dimulai oleh tap yang sama. Aturan ini perlu ditulis ulang karena kontrol eksternal hyprwhspr (`record start/stop`) tidak memakai logika tap/hold. Niri mem-bind `MouseBack`/`MouseForward` ke no-op hanya untuk menelan klik dari aplikasi. Konsekuensinya, Back/Forward di browser tidak lagi lewat tombol mouse (`Alt + Left/Right` tetap berfungsi). Penekanan untuk satu instance ditolak (notifikasi) selama instance lain sedang merekam, supaya dua mic tidak berjalan bersamaan.
 > *Catatan:* Utilitas file manager, file picker, renamer, dan toggle bar telah di-collapse ke dalam **Leader Menu (`$LEADER`)** di Section 5 untuk menghemat namespace tombol.
+>
+> *Catatan Viewer:* `$MOD + o` **tidak** dipakai. Posisi `o` sudah diinhibit kanata `ralt-layer` (`Right Alt + o` → `Backspace`), jadi kombinasi itu tidak pernah sampai ke compositor (lihat §0.2). Peluncuran viewer dokumen (`$DOC_VIEWER`) lewat **Leader Menu** `$LEADER → v`. Di lektra sendiri, `o` = file picker, `Shift+O` = recent files, dan `f` = follow link (paritas sioyek). Forward/reverse search LaTeX memakai lektra `--synctex-forward` (nvim vimtex) dan `[synctex].editor_command` (`kitty nvim +%l %f`).
 
 ### 3.2. Window Navigation (Focus)
 | Shortcut | Semantic Intent | Target / Arah | Deskripsi |
@@ -159,9 +194,16 @@ Hanya aksi peluncur berfrekuensi tinggi (reflex) yang dipertahankan di level fla
 | `$MOD + q` | `window:action` | `close` | Tutup window aktif secara aman |
 | `$MOD + f` | `window:action` | `maximize_column` | Maksimalkan lebar kolom aktif |
 | `$MOD + Shift + f` | `window:action` | `fullscreen` | Toggle fullscreen sejati |
+| `$MOD + Ctrl + f` | `window:action` | `expand_column_available` | Perluas kolom mengisi ruang layar yang tersisa (fill available space) |
 | `$MOD + Ctrl + v` | `window:action` | `toggle_float` | Toggle mode floating pada window aktif |
 | `$MOD + Shift + v` | `window:action` | `switch_focus_floating_tiling` | Tukar fokus antara layer floating & tiling |
+| `$MOD + Shift + p` | `window:sticky_float` | `toggle_follow` | Tandai window floating agar ikut pindah ke workspace yang difokuskan (PiP / webcam). Tiled window otomatis difloatkan dulu |
+| `$MOD + Shift + x` | `focus:new_window_guard` | `toggle` | Cegah window baru otomatis mengambil fokus; window yang sudah terbuka tidak berubah |
 | `$MOD + Shift + o` | `canvas:action` | `toggle_overview` | Buka / tutup tampilan overview kanvas |
+
+> *Catatan Focus Guard:* `$MOD + Shift + x` memanggil [`scripts/niri-focus-guard.sh`](file:///home/arundaya/dotfiles/scripts/niri-focus-guard.sh) yang menulis [`niri/focus-guard.kdl`](file:///home/arundaya/dotfiles/niri/focus-guard.kdl), memvalidasi config penuh, lalu meminta Niri reload. Saat OFF file kosong; saat ON berisi `window-rule { open-focused false }`. Ini hanya menahan fokus otomatis saat window dibuka; bukan pembekuan fokus, dan aplikasi masih bisa meminta aktivasi lewat xdg-activation. Window yang sudah terbuka tidak terpengaruh.
+
+> *Catatan Sticky Float:* Niri belum punya pinned/sticky window native ([issue #932](https://github.com/niri-wm/niri/issues/932)); tiap workspace punya floating layer sendiri. `$MOD + Shift + p` memanggil [`scripts/niri-sticky.sh`](file:///home/arundaya/dotfiles/scripts/niri-sticky.sh) yang menyimpan id window dan memindahkannya ke workspace aktif lewat IPC niri (daemon dijalankan via `spawn-sh-at-startup`). Batasan: window hanya diikuti selama tetap floating dan hanya antar-workspace di monitor yang sama; window fullscreen tetap menutupinya di atas floating layer.
 
 ### 3.5. Layout & Sizing Adjustments
 | Shortcut | Semantic Intent | Parameter | Deskripsi |
@@ -192,7 +234,7 @@ Popup switcher berbasis riwayat fokus baru-baru ini:
 | Shortcut | Semantic Intent | Deskripsi |
 | :--- | :--- | :--- |
 | `$MOD + Tab` / `$MOD + n` | `recent_windows:next` | Pilih window berikutnya di daftar recent |
-| `$MOD + Shift + Tab` / `$MOD + p` / `$MOD + c` | `recent_windows:prev` | Pilih window sebelumnya di daftar recent |
+| `$MOD + Shift + Tab` / `$MOD + p` | `recent_windows:prev` | Pilih window sebelumnya di daftar recent (`$MOD + c` kini milik `$MINIMAP`) |
 
 ### 3.8. System, Session, & Hardware Fallbacks
 Hanya aksi level sistem fundamental yang dipertahankan di level flat:
@@ -236,7 +278,10 @@ $LEADER ($MOD + e)
 ├── [e] ➜ Launch (Aplikasi Khusus)
 │   ├── [b] ➜ Web Browser: launch($BROWSER)
 │   ├── [a] ➜ Ask AI: launch($AI_PROMPT)
-│   └── [p] ➜ Productivity: launch_or_focus($TASK_TRACKER)
+│   ├── [p] ➜ Productivity: launch_or_focus($TASK_TRACKER)
+│   ├── [w] ➜ WhatsApp: launch_or_focus($IM_MESSENGER)
+│   ├── [o] ➜ Obsidian: launch_or_focus($NOTE_APP)
+│   └── [v] ➜ Document Viewer: launch_or_focus($DOC_VIEWER)
 │
 ├── [s] ➜ Screenshot
 │   ├── [a] ➜ Area: screenshot:area (seleksi interaktif ke clipboard)
@@ -244,22 +289,31 @@ $LEADER ($MOD + e)
 │   └── [w] ➜ Window: screenshot:window (jendela aktif ke clipboard)
 │
 ├── [f] ➜ Files & Search
-│   ├── [m] ➜ File Manager GUI: launch($FILE_MANAGER)
+│   ├── [m] ➜ File Manager (Yazi): launch($FILE_MANAGER)
+│   ├── [M] ➜ File Manager GUI (Thunar): launch(thunar)
 │   └── [p] ➜ File Picker Fuzzy: launch($FILE_PICKER)
 │
 ├── [r] ➜ Rename
 │   ├── [w] ➜ Rename Window: launch($WINDOW_RENAMER)
-│   └── [s] ➜ Rename Workspace: launch($WORKSPACE_RENAMER)
+│   ├── [s] ➜ Rename Workspace: launch($WORKSPACE_RENAMER)
+│   └── [t] ➜ Rename Tab: launch($TAB_RENAMER)
 │
 ├── [t] ➜ Toggle UI & Layout
 │   ├── [b] ➜ Toggle Status Bar: toggle($BAR_TOGGLER)
+│   ├── [m] ➜ Bar Mode Dock ↔ Float: switch($BAR_MODE)
 │   └── [t] ➜ Toggle Tabbed Column: layout:action(toggle_tabbed_display)
 │
 ├── [d] ➜ Dictation (STT)
 │   ├── [e] ➜ English (Fast): toggle($DICTATION_EN)
-│   └── [i] ➜ Indonesia (Akurat): toggle($DICTATION_ID)
+│   └── [i] ➜ Multilingual Auto (Akurat): toggle($DICTATION)
 │
 ├── [n] ➜ Notification Center: toggle($NOTIFICATION_CENTER)
+│
+├── [c] ➜ Clipboard History: launch($CLIPBOARD)
+│
+├── [u] ➜ Utilities
+│   ├── [k] ➜ Kill Process: launch($PROCESS_KILLER)
+│   └── [t] ➜ Todo List: launch($TODO_MANAGER)
 │
 ├── [p] ➜ Power & Session
 │   ├── [l] ➜ Lock: system:lock

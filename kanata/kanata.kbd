@@ -14,36 +14,42 @@
   caps esc  lmet lalt spc  ralt c lsft
   h j k l
   u o p s
+  w b
 )
 
 (deflayer base
   @cap caps ralt @l-sft spc @r-lmet c lsft
   h j k l
   u o p s
+  w b
 )
 
 (deflayer nav
   _    _    _    _      _   _    _    _
   left down up   right
   C-z  bspc C-bspc _
+  C-right C-left
 )
 
 (deflayer lalt-layer
   _    _    _    _      @th-ret (layer-while-held dual-thumb) _ _
   _    _    _    _
   _    _    _    _
+  _    _
 )
 
 (deflayer ralt-layer
-  _    _    _    (layer-while-held dual-thumb) _ _ @c-esc _
+  _    _    _    (layer-while-held dual-thumb) _ _ @c-act _
   _    _    _    _
   _    @o-act @p-act _
+  _    _
 )
 
 (deflayer dual-thumb
   _    _    _    _      _   _    _    _
   _    _    _    _
   C-z  bspc C-bspc M-ret
+  _    _
 )
 
 (defalias
@@ -52,16 +58,28 @@
   r-lmet (multi lmet (layer-while-held ralt-layer))
   o-act (fork (multi (release-key lmet) bspc) o (lsft))
   p-act (fork (multi (release-key lmet) C-bspc) p (lsft))
-  c-esc (multi (release-key lmet) esc)
+  ;; $MOD + c no longer doubles as Escape: the position is free for NIRIMAP.
+
+  ;; NIRIMAP: $MOD + c (hold) / $MOD + Shift + c (toggle).
+  ;; niri has no key-release bindings, so the press passes through as c (niri
+  ;; binds $MOD+c / $MOD+Shift+c) and the release emits fake key Pause, which
+  ;; niri binds as $MOD+Pause -> hold-end. Pause carries the release instead of
+  ;; a letter so no letter is ever synthesised, and niri's bare Print (screenshot)
+  ;; stays untouched.
+  c-act (multi (on-release-fakekey nm-holdend tap) c)
 
   ;; Simple, repeatable Thumb Enter: unshift lalu kirim normal Enter
   th-ret (unshift ret)
+)
+
+(defvirtualkeys
+  nm-holdend pause
 )
 
 (defchordsv2
   ;; TAHAN KEDUA JEMPOL (lalt + ralt) -> Masuk ke layer dual-thumb mandiri
   (lalt ralt) (layer-while-held dual-thumb) 200 first-release ()
 
-  ;; ESCAPE KANAN: Tahan ralt + c -> Escape
-  (ralt c) esc 200 first-release ()
+  ;; HOME-ROW CHORD JK -> Escape instan saat mengetik teks normal di base layer
+  (j k) esc 45 first-release (nav ralt-layer dual-thumb)
 )

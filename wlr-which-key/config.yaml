@@ -23,6 +23,10 @@ inhibit_compositor_keyboard_shortcuts: true
 # Try to guess the correct keyboard layout to use.
 auto_kbd_layout: true
 
+# Keep matching keys while extra modifiers are still held (e.g. Super still
+# down after Super+E). Requires the forked build (feat/match-extra-modifiers).
+match_extra_modifiers: true
+
 menu:
   - key: "e"
     desc: Launch
@@ -35,7 +39,16 @@ menu:
         cmd: 'vivaldi-stable --remote-debugging-port=9222 --new-window "https://chatgpt.com/?temporary-chat=true"'
       - key: "p"
         desc: SuperProd
-        cmd: '~/scripts/launch-or-focus.sh superProductivity "flatpak run com.super_productivity.SuperProductivity"'
+        cmd: '~/scripts/launch-or-focus.sh superProductivity "/usr/bin/superproductivity"'
+      - key: "w"
+        desc: WhatsApp
+        cmd: '~/scripts/launch-or-focus.sh brave-web.whatsapp.com__-Default "brave-browser --app=https://web.whatsapp.com/"'
+      - key: "o"
+        desc: Obsidian
+        cmd: '~/scripts/launch-or-focus.sh obsidian "/home/arundaya/.local/bin/obsidian"'
+      - key: "v"
+        desc: Doc Viewer
+        cmd: '~/scripts/launch-or-focus.sh lektra "lektra"'
 
   - key: "s"
     desc: Screenshot
@@ -54,7 +67,10 @@ menu:
     desc: Files
     submenu:
       - key: "m"
-        desc: File Manager (Thunar)
+        desc: File Manager (Yazi)
+        cmd: 'kitty -o confirm_os_window_close=0 --class yazi yazi'
+      - key: "M"
+        desc: File Manager GUI (Thunar)
         cmd: 'thunar'
       - key: "p"
         desc: File Picker (Fuzzy)
@@ -69,13 +85,19 @@ menu:
       - key: "s"
         desc: Rename Workspace
         cmd: 'fuzzel-utils rename-workspace-current'
+      - key: "t"
+        desc: Rename Tab
+        cmd: 'fuzzel-utils rename-tab'
 
   - key: "t"
     desc: Toggle UI
     submenu:
       - key: "b"
         desc: Toggle Waybar
-        cmd: 'pkill -x waybar && echo "" || waybar --config ~/.config/waybar/config.niri.jsonc &'
+        cmd: '~/scripts/toggle-waybar.sh'
+      - key: "m"
+        desc: "Bar Mode: Dock / Float"
+        cmd: '~/scripts/waybar-variant.sh toggle'
       - key: "t"
         desc: Toggle Tabbed Column
         cmd: 'niri msg action toggle-column-tabbed-display'
@@ -87,12 +109,26 @@ menu:
         desc: English (Parakeet)
         cmd: 'hyprwhspr record toggle'
       - key: "i"
-        desc: Indonesia (Whisper)
+        desc: Multilingual (Groq Turbo)
         cmd: 'hyprwhspr-id record toggle'
 
   - key: "n"
     desc: Notification
     cmd: 'swaync-client -t'
+
+  - key: "c"
+    desc: Clipboard
+    cmd: 'fuzzel-utils cliphist'
+
+  - key: "u"
+    desc: Utilities
+    submenu:
+      - key: "k"
+        desc: Kill Process
+        cmd: 'fuzzel-utils pkill'
+      - key: "t"
+        desc: Todo List
+        cmd: 'fuzzel-utils todo'
 
   - key: "p"
     desc: Power

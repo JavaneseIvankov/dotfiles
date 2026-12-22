@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=T3 Code
+GenericName=Coding Agent Client
+Comment=T3 Code is an open-source desktop app for coding agents. Work with your existing agent subscriptions, review code changes, and run commands in your projects. Connect from desktop, web, or mobile to continue working remotely.
+Exec=/home/arundaya/.local/bin/app-images/T3Code.AppImage %U
+Icon=t3code
+Terminal=false
+StartupNotify=true
+StartupWMClass=com.t3tools.T3Code
+Categories=Development;IDE;
+Keywords=t3;t3code;agent;ai;coding;code;cli;
+MimeType=x-scheme-handler/t3code;x-scheme-handler/t3code-dev;

@@ -7,3 +7,16 @@ hyprwhspr-id/recording_control
 hyprwhspr-id/recording_status
 # local-markdown issue tracker scratch
 .scratch/
+
+# agent/tooling state -- never versioned (see AGENTS.md artifact conventions)
+.pi/
+.superpowers/
+
+# local shell secrets -- never versioned
+zsh/.zshrc.local
+
+# python bytecode
+__pycache__/
+
+# runtime state written by scripts/niri-focus-guard.sh
+niri/focus-guard.kdl

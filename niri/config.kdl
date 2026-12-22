@@ -64,6 +64,11 @@ input {
     // focus-follows-mouse max-scroll-amount="0%"
 }
 
+cursor {
+    xcursor-theme "breeze_cursors"
+    xcursor-size 24
+}
+
 // You can configure outputs by their name, which you can find
 // by running `niri msg outputs` while inside a niri instance.
 // The built-in laptop monitor is usually called "eDP-1".
@@ -101,10 +106,10 @@ output "HDMI-A-1" {
     // for the resolution.
     // If the mode is omitted altogether or is invalid, niri will pick one automatically.
     // Run `niri msg outputs` while inside a niri instance to list all outputs and their modes.
-    mode "1920x1080@120.030"
+    mode "1920x1080@60.000"
 
     // You can use integer or fractional scale, for example use 1.5 for 150% scale.
-    scale 1.1
+    scale 1.0
 
     // Transform allows to rotate the output counter-clockwise, valid values are:
     // normal, 90, 180, 270, flipped, flipped-90, flipped-180 and flipped-270.
@@ -127,6 +132,7 @@ layout {
     //   together with the previously focused column.
     // center-focused-column "always"
     center-focused-column "never"
+    always-center-single-column
 
     tab-indicator {
       place-within-column
@@ -172,7 +178,7 @@ layout {
         // off
 
         // How many logical pixels the ring extends out from the windows.
-        width 2
+        width 4
 
         // Colors can be set in a variety of ways:
         // - CSS named colors: "red"
@@ -210,7 +216,7 @@ layout {
         // If you enable the border, you probably want to disable the focus ring.
         off
 
-        width 4
+        width 6
         active-color "#5a5a5a"
         inactive-color "#1e1e1e"
 
@@ -279,13 +285,17 @@ layout {
 // Note that running niri as a session supports xdg-desktop-autostart,
 // which may be more convenient to use.
 // See the binds section below for more spawn examples.
-spawn-at-startup "env" "GSK_RENDERER=vulkan" "swaync"
+spawn-at-startup "nirimap"
+spawn-at-startup "env" "GSK_RENDERER=vulkan" "sh" "-c" "exec swaync -c $HOME/dotfiles/swaync/config.json -s $HOME/dotfiles/swaync/style.css"
 
 spawn-sh-at-startup "~/scripts/niri-notify-focus"
+// Sticky floating windows (PiP/webcam): moves a marked floating window to the
+// workspace that gains focus. Toggle with $MOD+Shift+P. See scripts/niri-sticky.sh.
+spawn-sh-at-startup "~/scripts/niri-sticky.sh daemon"
 
 // This line starts waybar, a commonly used bar for Wayland compositors.
 spawn-sh-at-startup "~/scripts/reset-window-alias.sh &"
-spawn-sh-at-startup "waybar --config ~/.config/waybar/config.niri.jsonc &"
+spawn-sh-at-startup "~/scripts/waybar-variant.sh"
 spawn-sh-at-startup "wl-paste --watch cliphist store &"
 spawn-sh-at-startup "swww-daemon &"
 // spawn-sh-at-startup "xremap --watch ~/.config/xremap/config.yml &"
@@ -300,7 +310,7 @@ hotkey-overlay {
 // Additionally, clients will be informed that they are tiled, removing some client-side rounded corners.
 // This option will also fix border/focus ring drawing behind some semitransparent windows.
 // After enabling or disabling this, you need to restart the apps for this to take effect.
-prefer-no-csd
+// prefer-no-csd
 
 // You can change the path where screenshots are saved.
 // A ~ at the front will be expanded to the home directory.
@@ -318,8 +328,25 @@ animations {
     // off
 
     // Slow down all animations by this factor. Values below 1 speed them up instead.
-    slowdown 0.35
+    slowdown 0.1
 }
+
+layer-rule {
+    match namespace="nirimap"
+    // Add any layer-specific rules here, such as opacity
+}
+
+layer-rule {
+    match namespace="^launcher$"
+    opacity 0.96
+    shadow {
+        on
+    }
+}
+
+// Optional runtime focus guard, toggled by Super+Shift+X.
+// Empty file = normal focus; non-empty file contains the catch-all rule.
+include optional=true "focus-guard.kdl"
 
 // Window rules let you adjust behavior for individual windows.
 // Find more information on the wiki:
@@ -349,6 +376,23 @@ window-rule {
   open-floating true
   default-column-width { proportion 0.333; }
   default-window-height { fixed 600; }
+}
+
+// GNOME Calculator: always open floating at a comfortable keypad size.
+window-rule {
+    match app-id=r#"^org\.gnome\.Calculator$"#
+    open-floating true
+    // ~360x520px on a 1080p screen: portrait-ish, fits the default keypad
+    // and scientific mode without stretching to a full tiled column.
+    default-column-width { fixed 380; }
+    default-window-height { fixed 540; }
+}
+
+window-rule {
+    match app-id=r#"^yazi$"#
+    open-floating true
+    default-column-width { proportion 0.6; }
+    default-window-height { proportion 0.7; }
 }
 
 window-rule {
@@ -389,10 +433,22 @@ window-rule {
     clip-to-geometry true
 }
 
+window-rule {
+    match title="^Nusantara UI QA$"
+    open-floating true
+}
+
+// Open wl-mirror fullscreen on the LG TV without stealing keyboard focus
+window-rule {
+    match app-id=r#"^at\.yrlf\.wl_mirror$"#
+    open-on-output "HDMI-A-1"
+    open-fullscreen true
+    open-focused false
+}
+
 recent-windows {
     open-delay-ms 150
     binds {
-      Super+C { previous-window; }
       Super+P { previous-window; }
       Super+N { next-window; }
       Super+Tab { next-window; }
@@ -420,13 +476,32 @@ binds {
     // Suggested binds for running programs: terminal, app launcher, leader menu.
     Super+Return repeat=false hotkey-overlay-title="Open a Terminal: kitty" { spawn "kitty"; }
     Super+Shift+S repeat=false hotkey-overlay-title="Open a Terminal: kitty" { spawn "kitty"; }
+    Super+S repeat=false hotkey-overlay-title="Dropdown Terminal: kitten" { spawn "kitten" "quick-access-terminal"; }
     Super+D repeat=false hotkey-overlay-title="Run an Application: fuzzel" { spawn "fuzzel"; }
-    Super+W repeat=false hotkey-overlay-title="Run Window Switcher: fuzzel" { spawn "fuzzel-utils" "switch"; }
+    Super+W repeat=false hotkey-overlay-title="Run Window Switcher: fuzzel-utils" { spawn "fuzzel-utils" "switch"; }
+    Super+T repeat=false hotkey-overlay-title="Fast Todo: fuzzel-utils" { spawn "fuzzel-utils" "todo"; }
     Super+E repeat=false hotkey-overlay-title="Leader Menu: wlr-which-key" { spawn "wlr-which-key"; }
+
+    // Minimap ($MINIMAP, nirimap fork). manual_only = true: niri events never
+    // surface it, only the control socket does. Hold = $MOD+c, toggle = $MOD+Shift+c.
+    Super+C repeat=false hotkey-overlay-title=null { spawn-sh "~/scripts/nirimap-ctl.sh hold-start"; }
+    Super+Shift+C repeat=false hotkey-overlay-title=null { spawn-sh "~/scripts/nirimap-ctl.sh toggle"; }
+    // c released while $MOD is held: kanata emits fake key Pause, which arrives
+    // as $MOD+Pause. The helper's armed marker keeps the toggle's release (which
+    // emits the same key) harmless.
+    Super+Pause repeat=false hotkey-overlay-title=null { spawn-sh "~/scripts/nirimap-ctl.sh hold-end"; }
+    Pause repeat=false hotkey-overlay-title=null { spawn-sh "~/scripts/nirimap-ctl.sh hold-end"; }
     Super+Grave repeat=false hotkey-overlay-title="Dictation English (Parakeet: Fast)" { spawn "true"; }
-    Super+backslash repeat=false hotkey-overlay-title="Dictation Indonesian (Whisper: Accurate)" { spawn "true"; }
+    Super+Space repeat=false hotkey-overlay-title="Dictation Universal (Groq Whisper Turbo)" { spawn "true"; }
     Super+Alt+D repeat=false hotkey-overlay-title="Toggle Dictation English" { spawn "hyprwhspr" "record" "toggle"; }
-    Super+Alt+I repeat=false hotkey-overlay-title="Toggle Dictation Indonesian" { spawn "hyprwhspr-id" "record" "toggle"; }
+    Super+Alt+I repeat=false hotkey-overlay-title="Toggle Dictation Multilingual" { spawn "hyprwhspr-id" "record" "toggle"; }
+    // Pointer path for dictation. The work happens in dictation-mouse.service,
+    // which reads press *and* release from evdev (tap toggle, hold push-to-talk);
+    // niri has no release binds. These no-ops only keep the click away from
+    // apps, the same way Super+Space/Grave are swallowed above.
+    MouseForward hotkey-overlay-title="Dictation Universal (mouse: tap/hold)" { spawn "true"; }
+    MouseBack hotkey-overlay-title="Dictation English (mouse: tap/hold)" { spawn "true"; }
+    Super+Alt+T repeat=false hotkey-overlay-title="Recalibrate Touchpad" { spawn "restart-touchpad" "--quiet"; }
     // Use spawn-sh to run a shell command. Do this if you need pipes, multiple commands, etc.
     // Note: the entire command goes as a single argument. It's passed verbatim to `sh -c`.
     // For example, this is a standard bind to toggle the screen reader (orca).
@@ -568,7 +643,7 @@ binds {
     // Super+TouchpadScrollDown { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.02+"; }
     // Super+TouchpadScrollUp   { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.02-"; }
 
-    Super+Space { spawn-sh "wl-kbptr -o modes=floating,click -o mode_floating.source=detect"; }
+    Super+G repeat=false hotkey-overlay-title="Mouseless Pointer: wl-kbptr" { spawn-sh "wl-kbptr -o modes=floating,click -o mode_floating.source=detect"; }
 
     // You can refer to workspaces by index. However, keep in mind that
     // niri is a dynamic workspace system, so these commands are kind of
@@ -623,8 +698,8 @@ binds {
     Super+Shift+F { fullscreen-window; }
 
     // Expand the focused column to space not taken up by other fully visible columns.
-    // Makes the olumn "fill the rest of the space".
-    // Super+Ctrl+F { expand-column-to-available-width; }
+    // Makes the column "fill the rest of the space".
+    Super+Ctrl+F repeat=false hotkey-overlay-title="Expand Column: Fill available space" { expand-column-to-available-width; }
 
     // Super+C { center-column; }
 
@@ -642,6 +717,16 @@ binds {
     // Move the focused window between the floating and the tiling layout.
     Super+Ctrl+V       { toggle-window-floating; }
     Super+Shift+V { switch-focus-between-floating-and-tiling; }
+
+    // Sticky floating window: mark a floating window (PiP, webcam, notes) and
+    // follow it to whichever workspace gets focused. niri has no native pinned
+    // windows yet (issue #932), so scripts/niri-sticky.sh does it over IPC.
+    // Toggle also floats a tiled window first. Fullscreen still covers it.
+    Super+Shift+P repeat=false hotkey-overlay-title="Sticky Floating Window: follow Workspaces" { spawn-sh "~/scripts/niri-sticky.sh toggle"; }
+
+    // Focus guard: when on, newly opened windows do not take focus automatically.
+    // The script validates the full config and rolls back on reload failure.
+    Super+Shift+X repeat=false hotkey-overlay-title="Focus Guard: New Windows Do Not Steal Focus" { spawn-sh "~/scripts/niri-focus-guard.sh toggle"; }
 
     // Actions to switch layouts.
     // Note: if you uncomment these, make sure you do NOT have

@@ -11,6 +11,14 @@
     },
     {
       "shortcuts": [
+        "$MOD + s"
+      ],
+      "intent": "toggle",
+      "target": "$DROPDOWN_TERMINAL",
+      "description": "Toggle dropdown quick-access terminal (hide_on_focus_loss=yes)"
+    },
+    {
+      "shortcuts": [
         "$MOD + d"
       ],
       "intent": "launch",
@@ -27,6 +35,14 @@
     },
     {
       "shortcuts": [
+        "$MOD + t"
+      ],
+      "intent": "launch",
+      "target": "$TODO_MANAGER",
+      "description": "Buka fast todo list (fuzzel-utils todo)"
+    },
+    {
+      "shortcuts": [
         "$MOD + e"
       ],
       "intent": "helper",
@@ -35,11 +51,20 @@
     },
     {
       "shortcuts": [
-        "$MOD + Space"
+        "$MOD + g"
       ],
       "intent": "launch",
       "target": "$MOUSELESS_POINTER",
-      "description": "Aktifkan keyboard pointer navigation"
+      "description": "Aktifkan keyboard grid pointer navigation (wl-kbptr)"
+    },
+    {
+      "shortcuts": [
+        "$MOD + Space",
+        "$MOD + Alt + i"
+      ],
+      "intent": "voice:dictate",
+      "target": "$DICTATION",
+      "description": "Dikte suara multi-bahasa (Groq Whisper Turbo, auto-detect Bahasa/English): Tap toggle, Hold push-to-talk"
     },
     {
       "shortcuts": [
@@ -48,16 +73,16 @@
       ],
       "intent": "voice:dictate:en",
       "target": "$DICTATION_EN",
-      "description": "Dikte English instan (Parakeet TDT): Tap toggle, Hold push-to-talk"
+      "description": "Dikte English instan (Parakeet TDT offline): Tap toggle, Hold push-to-talk"
     },
     {
       "shortcuts": [
-        "$MOD + Backslash",
-        "$MOD + Alt + i"
+        "$MOD + c",
+        "$MOD + Shift + c"
       ],
-      "intent": "voice:dictate:id",
-      "target": "$DICTATION_ID",
-      "description": "Dikte Indonesia akurat (Whisper small): Tap toggle, Hold push-to-talk"
+      "intent": "view:minimap:toggle",
+      "target": "$MINIMAP",
+      "description": "**Hold** = tampil selama c ditahan; **toggle** = tetap tampil sampai ditekan lagi. **Manual-only:** tidak muncul sendiri karena aktivitas (fokus, workspace, window baru)"
     },
     {
       "shortcuts": [
@@ -197,6 +222,14 @@
     },
     {
       "shortcuts": [
+        "$MOD + Ctrl + f"
+      ],
+      "intent": "window:action",
+      "target": "expand_column_available",
+      "description": "Perluas kolom mengisi ruang layar yang tersisa (fill available space)"
+    },
+    {
+      "shortcuts": [
         "$MOD + Ctrl + v"
       ],
       "intent": "window:action",
@@ -210,6 +243,22 @@
       "intent": "window:action",
       "target": "switch_focus_floating_tiling",
       "description": "Tukar fokus antara layer floating & tiling"
+    },
+    {
+      "shortcuts": [
+        "$MOD + Shift + p"
+      ],
+      "intent": "window:sticky_float",
+      "target": "toggle_follow",
+      "description": "Tandai window floating agar ikut pindah ke workspace yang difokuskan (PiP / webcam). Tiled window otomatis difloatkan dulu"
+    },
+    {
+      "shortcuts": [
+        "$MOD + Shift + x"
+      ],
+      "intent": "focus:new_window_guard",
+      "target": "toggle",
+      "description": "Cegah window baru otomatis mengambil fokus; window yang sudah terbuka tidak berubah"
     },
     {
       "shortcuts": [

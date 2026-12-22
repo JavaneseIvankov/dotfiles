@@ -1,0 +1,160 @@
+#!/usr/bin/python3 -I
+"""Mouse side buttons -> dictation, with the keyboard's tap/hold "auto" mode.
+
+  BTN_EXTRA (Mouse Forward) -> hyprwhspr-id  (multilingual)
+  BTN_SIDE  (Mouse Back)    -> hyprwhspr     (English)
+
+Why a daemon: niri has no release binds, and hyprwhspr's external control
+(`record start` / `stop`) skips the tap/hold logic it applies to its own
+keyboard shortcut. So the press and release are read from evdev here and the
+same rule is replayed (lib/src/app/shortcuts.py, recording_mode "auto"):
+
+  press:   idle -> start, and remember that this press started it
+  release: held >= 400 ms              -> stop   (push-to-talk)
+           tap, and this press started -> keep   (toggle on)
+           tap, already recording      -> stop   (toggle off)
+
+Devices are read without a grab, so the pointer is untouched; niri binds
+MouseBack/MouseForward to a no-op only to keep the click away from apps
+(browser back/forward). Any mouse that reports side buttons is picked up,
+hotplugged ones included, so no device name is configured anywhere.
+"""
+import errno
+import os
+import select
+import subprocess
+import sys
+import time
+
+import evdev
+from evdev import ecodes
+
+TAP_THRESHOLD = 0.4  # hyprwhspr's default _tap_threshold
+RESCAN_EVERY = 2.0
+SKIP_NAMES = {"kanata", "ydotoold virtual device"}  # virtual: would double events
+
+RUN = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
+INSTANCES = {
+    ecodes.BTN_EXTRA: ("id", os.path.join(RUN, "hyprwhspr-id")),
+    ecodes.BTN_SIDE: ("en", os.path.join(RUN, "hyprwhspr")),
+}
+
+
+def log(msg):
+    print(msg, file=sys.stderr, flush=True)
+
+
+def notify(msg):
+    try:
+        subprocess.Popen(["notify-send", "-a", "dictation", "-t", "2500", "Dictation", msg],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        pass
+
+
+def recording(run_dir):
+    return os.path.exists(os.path.join(run_dir, "recording_status"))
+
+
+def send(run_dir, command):
+    """Write one command to the daemon's control FIFO (what `record` does)."""
+    try:
+        fd = os.open(os.path.join(run_dir, "recording_control"), os.O_WRONLY | os.O_NONBLOCK)
+    except OSError as e:
+        why = "not running" if e.errno in (errno.ENXIO, errno.ENOENT) else e.strerror
+        notify(f"{os.path.basename(run_dir)}: {why}")
+        return
+    try:
+        os.write(fd, (command + "\n").encode())
+    finally:
+        os.close(fd)
+
+
+class Button:
+    def __init__(self, name, run_dir, other_dir):
+        self.name, self.run_dir, self.other_dir = name, run_dir, other_dir
+        self.down_at = None
+        self.started = False
+
+    def press(self):
+        # Two live mics would type two transcripts.
+        if recording(self.other_dir):
+            notify("Stop the other dictation session first")
+            self.down_at = None
+            return
+        self.down_at = time.monotonic()
+        self.started = not recording(self.run_dir)
+        if self.started:
+            send(self.run_dir, "start")
+
+    def release(self):
+        if self.down_at is None:
+            return
+        held = time.monotonic() - self.down_at
+        self.down_at = None
+        if self.started and held < TAP_THRESHOLD:
+            return  # tap that started the session: stays on until the next tap
+        send(self.run_dir, "stop")
+
+
+def wanted(dev):
+    if dev.name in SKIP_NAMES:
+        return False
+    keys = dev.capabilities().get(ecodes.EV_KEY, [])
+    return ecodes.BTN_LEFT in keys and any(k in keys for k in INSTANCES)
+
+
+def main():
+    dirs = {k: d for k, (_, d) in INSTANCES.items()}
+    buttons = {
+        code: Button(name, d, dirs[ecodes.BTN_EXTRA if code == ecodes.BTN_SIDE else ecodes.BTN_SIDE])
+        for code, (name, d) in INSTANCES.items()
+    }
+    devices = {}  # path -> InputDevice
+    next_scan = 0.0
+
+    while True:
+        now = time.monotonic()
+        if now >= next_scan:
+            next_scan = now + RESCAN_EVERY
+            for path in evdev.list_devices():
+                if path in devices:
+                    continue
+                try:
+                    dev = evdev.InputDevice(path)
+                except OSError:
+                    continue
+                if wanted(dev):
+                    devices[path] = dev
+                    log(f"watching {dev.name} ({path})")
+                else:
+                    dev.close()
+
+        if not devices:
+            time.sleep(RESCAN_EVERY)
+            continue
+
+        ready, _, _ = select.select(list(devices.values()), [], [], RESCAN_EVERY)
+        for dev in ready:
+            try:
+                events = list(dev.read())
+            except OSError:  # unplugged
+                log(f"lost {dev.path}")
+                devices.pop(dev.path, None)
+                dev.close()
+                continue
+            for ev in events:
+                if ev.type != ecodes.EV_KEY or ev.code not in buttons:
+                    continue
+                if ev.value == 1:
+                    buttons[ev.code].press()
+                elif ev.value == 0:
+                    buttons[ev.code].release()
+                # value 2 (autorepeat) is ignored
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        pass

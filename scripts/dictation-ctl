@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+# Pointer path for dictation ($DICTATION_CTL in specs/keymaps.md).
+#
+#   dictation-ctl toggle id|en   toggle one hyprwhspr instance
+#   dictation-ctl cancel         discard whichever session is recording
+#   dictation-ctl status         print idle | id | en
+#   dictation-ctl waybar         stream Waybar JSON (custom/dictation, no interval)
+#
+# Two instances run side by side: hyprwhspr-id (Groq Whisper, multilingual) and
+# hyprwhspr (Parakeet, English). Each keeps a `recording_status` file in its
+# runtime dir that exists only while it records, so state is a stat() away.
+#
+# Callers are a Waybar module and niri mouse binds. Neither takes keyboard
+# focus, so the transcript lands in whatever window was focused before the click.
+set -euo pipefail
+
+run_dir="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+
+bin_of() {
+  case "$1" in
+    id) echo hyprwhspr-id ;;
+    en) echo hyprwhspr ;;
+    *) echo "unknown instance: $1 (id|en)" >&2; exit 2 ;;
+  esac
+}
+
+dir_of() {
+  case "$1" in
+    id) echo "$run_dir/hyprwhspr-id" ;;
+    en) echo "$run_dir/hyprwhspr" ;;
+  esac
+}
+
+unit_of() {
+  case "$1" in
+    id) echo hyprwhspr-id.service ;;
+    en) echo hyprwhspr.service ;;
+  esac
+}
+
+is_recording() { [[ -e "$(dir_of "$1")/recording_status" ]]; }
+
+current() {
+  if is_recording id; then echo id
+  elif is_recording en; then echo en
+  else echo idle
+  fi
+}
+
+notify() { notify-send -a dictation -t 2500 "Dictation" "$1" 2>/dev/null || true; }
+
+cmd_toggle() {
+  local want="${1:?usage: dictation-ctl toggle id|en}" other
+  bin_of "$want" >/dev/null
+  [[ "$want" == id ]] && other=en || other=id
+
+  # Two mics at once would type two transcripts; stop the other one first.
+  if is_recording "$other"; then
+    notify "Stop the ${other^^} session first (click again or Esc)"
+    exit 1
+  fi
+  if ! systemctl --user is-active --quiet "$(unit_of "$want")"; then
+    notify "$(unit_of "$want") is not running"
+    exit 1
+  fi
+  exec "$(bin_of "$want")" record toggle
+}
+
+cmd_cancel() {
+  local s
+  s="$(current)"
+  [[ "$s" == idle ]] && exit 0
+  exec "$(bin_of "$s")" record cancel
+}
+
+# Waybar contract: one JSON object per line, emitted only on change. Polling a
+# stat() every 200 ms costs nothing and needs no hook in hyprwhspr itself.
+cmd_waybar() {
+  # nf-md-account_voice: the plain mic glyph already belongs to the mic widget.
+  local mic=$'\U000f05cb' last="" s json fd
+  exec {fd}<> <(:)   # a never-ready fd: `read -t` sleeps without forking sleep(1)
+  while :; do
+    s="$(current)"
+    if [[ "$s" != "$last" ]]; then
+      case "$s" in
+        idle) json="{\"text\":\"$mic\",\"class\":\"idle\",\"alt\":\"idle\",\"tooltip\":\"Dictation · click: multilingual · right: English · middle: cancel\"}" ;;
+        id)   json="{\"text\":\"$mic ID\",\"class\":\"recording\",\"alt\":\"id\",\"tooltip\":\"Recording multilingual · click to stop · middle: cancel\"}" ;;
+        en)   json="{\"text\":\"$mic EN\",\"class\":\"recording\",\"alt\":\"en\",\"tooltip\":\"Recording English · right-click to stop · middle: cancel\"}" ;;
+      esac
+      printf '%s\n' "$json"
+      last="$s"
+    fi
+    read -r -t 0.2 -u "$fd" || true
+  done
+}
+
+case "${1:-}" in
+  toggle) cmd_toggle "${2:-}" ;;
+  cancel) cmd_cancel ;;
+  status) current ;;
+  waybar) cmd_waybar ;;
+  *) echo "usage: $(basename "$0") toggle id|en | cancel | status | waybar" >&2; exit 2 ;;
+esac

@@ -1,0 +1,13 @@
+[Unit]
+Description=Mouse side buttons -> dictation (tap toggle, hold push-to-talk)
+Documentation=file:%h/dotfiles/scripts/dictation-mouse
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=%h/dotfiles/scripts/dictation-mouse
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

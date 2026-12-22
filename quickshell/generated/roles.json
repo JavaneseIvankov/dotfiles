@@ -1,22 +1,36 @@
 {
   "order": [
     "$TERMINAL",
+    "$DROPDOWN_TERMINAL",
     "$APP_LAUNCHER",
     "$CHORD_HELPER",
     "$WINDOW_SWITCHER",
     "$WINDOW_RENAMER",
     "$WORKSPACE_RENAMER",
+    "$TAB_RENAMER",
     "$FILE_MANAGER",
     "$FILE_PICKER",
     "$BROWSER",
     "$MOUSELESS_POINTER",
     "$BAR_TOGGLER",
+    "$TASKBAR",
+    "$BAR_MODE",
+    "$FOCUS_GUARD",
     "$SCREEN_LOCKER",
     "$NOTIFICATION_CENTER",
     "$TASK_TRACKER",
     "$AI_PROMPT",
+    "$IM_MESSENGER",
+    "$MINIMAP",
+    "$NOTE_APP",
+    "$DICTATION",
     "$DICTATION_EN",
-    "$DICTATION_ID"
+    "$DICTATION_CTL",
+    "$DICTATION_MOUSE",
+    "$DOC_VIEWER",
+    "$CLIPBOARD",
+    "$PROCESS_KILLER",
+    "$TODO_MANAGER"
   ],
   "tokens": {
     "$TERMINAL": {
@@ -24,6 +38,12 @@
       "description": "Terminal emulator utama",
       "provider": "kitty",
       "notes": "foot, alacritty, ghostty"
+    },
+    "$DROPDOWN_TERMINAL": {
+      "token": "$DROPDOWN_TERMINAL",
+      "description": "Terminal dropdown quick-access (overlay)",
+      "provider": "kitten quick-access-terminal",
+      "notes": "Konfigurasi: [kitty/quick-access-terminal.conf](file:///home/arundaya/dotfiles/kitty/quick-access-terminal.conf)"
     },
     "$APP_LAUNCHER": {
       "token": "$APP_LAUNCHER",
@@ -55,11 +75,17 @@
       "provider": "fuzzel-utils rename-workspace-current",
       "notes": "Custom script"
     },
+    "$TAB_RENAMER": {
+      "token": "$TAB_RENAMER",
+      "description": "Mengubah alias nama tab browser aktif",
+      "provider": "fuzzel-utils rename-tab",
+      "notes": "Keluar dengan notifikasi jika window fokus bukan browser"
+    },
     "$FILE_MANAGER": {
       "token": "$FILE_MANAGER",
-      "description": "File manager grafis",
-      "provider": "thunar",
-      "notes": "nautilus, dolphin, yazi"
+      "description": "File manager utama",
+      "provider": "yazi (kitty -o confirm_os_window_close=0 --class yazi yazi)",
+      "notes": "thunar, nautilus, dolphin"
     },
     "$FILE_PICKER": {
       "token": "$FILE_PICKER",
@@ -82,8 +108,26 @@
     "$BAR_TOGGLER": {
       "token": "$BAR_TOGGLER",
       "description": "Toggle status bar",
-      "provider": "pkill -x waybar || waybar --config ~/.config/waybar/config.niri.jsonc &",
+      "provider": "~/scripts/toggle-waybar.sh (restart selalu memakai varian yang tersimpan via waybar-variant.sh)",
       "notes": "-"
+    },
+    "$TASKBAR": {
+      "token": "$TASKBAR",
+      "description": "Tombol jendela di status bar untuk jalur pointer (klik = fokus jendela), hanya jendela workspace aktif di masing-masing monitor (`only_current_workspace` aktif)",
+      "provider": "Modul Waybar cffi/niri-taskbar (~/.local/lib/waybar/libniri_taskbar.so, dibangun oleh ~/scripts/build-niri-taskbar.sh)",
+      "notes": "wlr/taskbar"
+    },
+    "$BAR_MODE": {
+      "token": "$BAR_MODE",
+      "description": "Mode geometri status bar: dock (full-bleed) ↔ float (island melayang)",
+      "provider": "~/scripts/waybar-variant.sh toggle — dock / float / status juga tersedia",
+      "notes": "-"
+    },
+    "$FOCUS_GUARD": {
+      "token": "$FOCUS_GUARD",
+      "description": "Guard fokus window baru (anti focus-stealing)",
+      "provider": "~/scripts/niri-focus-guard.sh toggle (on / off / status juga tersedia)",
+      "notes": "Hanya mengatur open-focused; window lama tidak berubah"
     },
     "$SCREEN_LOCKER": {
       "token": "$SCREEN_LOCKER",
@@ -109,17 +153,71 @@
       "provider": "Browser membuka ChatGPT temporary chat",
       "notes": "Web/CLI AI tool"
     },
+    "$IM_MESSENGER": {
+      "token": "$IM_MESSENGER",
+      "description": "Aplikasi pesan instan",
+      "provider": "PWA Brave: brave-browser --app=https://web.whatsapp.com/ (app_id: brave-web.whatsapp.com__-Default)",
+      "notes": "whatsapp-for-linux, native client"
+    },
+    "$MINIMAP": {
+      "token": "$MINIMAP",
+      "description": "Peta mini workspace/window (overlay layer)",
+      "provider": "nirimap (fork lokal + nirimapctl, dikontrol lewat socket)",
+      "notes": "Niri Overview, minimap lain"
+    },
+    "$NOTE_APP": {
+      "token": "$NOTE_APP",
+      "description": "Catatan / knowledge base",
+      "provider": "~/.local/bin/obsidian (AppImage, app_id: obsidian)",
+      "notes": "flatpak run md.obsidian.Obsidian, Logseq"
+    },
+    "$DICTATION": {
+      "token": "$DICTATION",
+      "description": "Speech-to-text multi-bahasa (cloud fast & akurat)",
+      "provider": "hyprwhspr-id record toggle",
+      "notes": "Groq Whisper Large v3 Turbo via hyprwhspr-id (auto-detect ID/EN, language: null)"
+    },
     "$DICTATION_EN": {
       "token": "$DICTATION_EN",
-      "description": "Speech-to-text English (ultra-fast)",
+      "description": "Speech-to-text English (offline ultra-fast)",
       "provider": "hyprwhspr record toggle",
       "notes": "NVIDIA Parakeet TDT via hyprwhspr"
     },
-    "$DICTATION_ID": {
-      "token": "$DICTATION_ID",
-      "description": "Speech-to-text Indonesian (akurat)",
-      "provider": "hyprwhspr-id record toggle",
-      "notes": "Whisper small (Vulkan/greedy) via hyprwhspr-id"
+    "$DICTATION_CTL": {
+      "token": "$DICTATION_CTL",
+      "description": "Kontrol & indikator dikte untuk jalur pointer (toggle / cancel / status bar)",
+      "provider": "~/scripts/dictation-ctl toggle id|en, cancel, waybar",
+      "notes": "Modul Waybar custom/dictation"
+    },
+    "$DICTATION_MOUSE": {
+      "token": "$DICTATION_MOUSE",
+      "description": "Tombol samping mouse untuk dikte dengan tap/hold (mode `auto`)",
+      "provider": "dictation-mouse.service (~/dotfiles/scripts/dictation-mouse, evdev tanpa grab)",
+      "notes": "-"
+    },
+    "$DOC_VIEWER": {
+      "token": "$DOC_VIEWER",
+      "description": "Viewer dokumen & gambar (PDF/EPUB/CBZ/DjVu/XPS)",
+      "provider": "lektra",
+      "notes": "sioyek, zathura; keymap app-level: [lektra/KEYMAPS.md](file:///home/arundaya/dotfiles/lektra/KEYMAPS.md)"
+    },
+    "$CLIPBOARD": {
+      "token": "$CLIPBOARD",
+      "description": "Pengelola riwayat clipboard (teks & gambar)",
+      "provider": "fuzzel-utils cliphist",
+      "notes": "cliphist + wl-copy"
+    },
+    "$PROCESS_KILLER": {
+      "token": "$PROCESS_KILLER",
+      "description": "Pencari & penghenti proses interaktif",
+      "provider": "fuzzel-utils pkill",
+      "notes": "ps + kill"
+    },
+    "$TODO_MANAGER": {
+      "token": "$TODO_MANAGER",
+      "description": "Pengelola daftar tugas cepat",
+      "provider": "fuzzel-utils todo",
+      "notes": "Cache lokal ~/.cache/todo.cache"
     }
   }
 }

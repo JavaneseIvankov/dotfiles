@@ -21,6 +21,22 @@ vim.opt.rtp:prepend(lazypath)
 vim.g.mapleader = " "
 vim.g.maplocalleader = "\\"
 
+-- clipboard-image.nvim (last upstream commit 2022) calls `require "health"` and
+-- uses the pre-0.11 `health.report_*` API. Neovim >= 0.11 only ships
+-- `vim.health` with the new `start/ok/error` names. Shim it so the plugin's
+-- paste path and its `:checkhealth` handler both work.
+if vim.health and not pcall(require, "health") then
+	package.preload["health"] = function()
+		return {
+			report_start = vim.health.start,
+			report_ok = vim.health.ok,
+			report_warn = vim.health.warn,
+			report_error = vim.health.error,
+			report_info = vim.health.info,
+		}
+	end
+end
+
 -- Setup lazy.nvim
 require("lazy").setup({
 	spec = {
@@ -32,6 +48,9 @@ require("lazy").setup({
 	-- install = { colorscheme = { "catppuccin" } },
 	-- automatically check for plugin updates
 	checker = { enabled = true },
+	-- No luarocks/hererocks: image.nvim runs with build = false and the
+	-- magick_cli processor, so the rock is never needed.
+	rocks = { enabled = false },
 })
 
 vim.cmd.colorscheme("flexoki")

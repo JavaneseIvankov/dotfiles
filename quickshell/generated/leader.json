@@ -36,6 +36,33 @@
               "kind": "launch_or_focus",
               "role": "$TASK_TRACKER"
             }
+          },
+          {
+            "kind": "action",
+            "key": "w",
+            "label": "WhatsApp",
+            "action": {
+              "kind": "launch_or_focus",
+              "role": "$IM_MESSENGER"
+            }
+          },
+          {
+            "kind": "action",
+            "key": "o",
+            "label": "Obsidian",
+            "action": {
+              "kind": "launch_or_focus",
+              "role": "$NOTE_APP"
+            }
+          },
+          {
+            "kind": "action",
+            "key": "v",
+            "label": "Document Viewer",
+            "action": {
+              "kind": "launch_or_focus",
+              "role": "$DOC_VIEWER"
+            }
           }
         ]
       },
@@ -81,11 +108,16 @@
           {
             "kind": "action",
             "key": "m",
-            "label": "File Manager GUI",
+            "label": "File Manager (Yazi)",
             "action": {
               "kind": "launch",
               "role": "$FILE_MANAGER"
             }
+          },
+          {
+            "kind": "action",
+            "key": "M",
+            "label": "File Manager GUI (Thunar)"
           },
           {
             "kind": "action",
@@ -120,6 +152,15 @@
               "kind": "launch",
               "role": "$WORKSPACE_RENAMER"
             }
+          },
+          {
+            "kind": "action",
+            "key": "t",
+            "label": "Rename Tab",
+            "action": {
+              "kind": "launch",
+              "role": "$TAB_RENAMER"
+            }
           }
         ]
       },
@@ -135,6 +176,15 @@
             "action": {
               "kind": "toggle",
               "role": "$BAR_TOGGLER"
+            }
+          },
+          {
+            "kind": "action",
+            "key": "m",
+            "label": "Bar Mode Dock ↔ Float",
+            "action": {
+              "kind": "switch",
+              "role": "$BAR_MODE"
             }
           },
           {
@@ -165,10 +215,10 @@
           {
             "kind": "action",
             "key": "i",
-            "label": "Indonesia (Akurat)",
+            "label": "Multilingual Auto (Akurat)",
             "action": {
               "kind": "toggle",
-              "role": "$DICTATION_ID"
+              "role": "$DICTATION"
             }
           }
         ]
@@ -181,6 +231,40 @@
           "kind": "toggle",
           "role": "$NOTIFICATION_CENTER"
         }
+      },
+      {
+        "kind": "action",
+        "key": "c",
+        "label": "Clipboard History",
+        "action": {
+          "kind": "launch",
+          "role": "$CLIPBOARD"
+        }
+      },
+      {
+        "kind": "submenu",
+        "key": "u",
+        "label": "Utilities",
+        "children": [
+          {
+            "kind": "action",
+            "key": "k",
+            "label": "Kill Process",
+            "action": {
+              "kind": "launch",
+              "role": "$PROCESS_KILLER"
+            }
+          },
+          {
+            "kind": "action",
+            "key": "t",
+            "label": "Todo List",
+            "action": {
+              "kind": "launch",
+              "role": "$TODO_MANAGER"
+            }
+          }
+        ]
       },
       {
         "kind": "submenu",
