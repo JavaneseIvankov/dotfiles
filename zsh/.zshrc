@@ -22,6 +22,7 @@ alias task='go-task'
 alias open='xdg-open'
 alias codex='~/.config/nvm/versions/node/v24.18.0/bin/codex'
 alias fm='yazi'
+alias quit='exit'
 
 alias -g H='| head'
 alias -g L='| less'
