@@ -110,6 +110,7 @@ Daftar peran abstrak sistem dan implementasi default pada sistem saat ini (Linux
 | `$BROWSER` | Web browser utama | `vivaldi-stable --remote-debugging-port=9222` | Chromium / Firefox |
 | `$MOUSELESS_POINTER`| Kontrol mouse via keyboard | `wl-kbptr -o modes=floating,click -o mode_floating.source=detect` | - |
 | `$BAR_TOGGLER` | Toggle status bar | `~/scripts/toggle-waybar.sh` (restart selalu memakai varian yang tersimpan via `waybar-variant.sh`) | - |
+| `$TASKBAR` | Tombol jendela di status bar untuk jalur pointer (klik = fokus jendela), hanya jendela workspace aktif di masing-masing monitor (`only_current_workspace` aktif) | Modul Waybar `cffi/niri-taskbar` (`~/.local/lib/waybar/libniri_taskbar.so`, dibangun oleh `~/scripts/build-niri-taskbar.sh`) | `wlr/taskbar` |
 | `$BAR_MODE` | Mode geometri status bar: dock (full-bleed) ↔ float (island melayang) | `~/scripts/waybar-variant.sh toggle` — `dock` / `float` / `status` juga tersedia | - |
 | `$FOCUS_GUARD` | Guard fokus window baru (anti focus-stealing) | `~/scripts/niri-focus-guard.sh toggle` (`on` / `off` / `status` juga tersedia) | Hanya mengatur `open-focused`; window lama tidak berubah |
 | `$SCREEN_LOCKER` | Pengunci layar | `swaylock` | `hyprlock` |
@@ -121,6 +122,8 @@ Daftar peran abstrak sistem dan implementasi default pada sistem saat ini (Linux
 | `$NOTE_APP` | Catatan / knowledge base | `~/.local/bin/obsidian` (AppImage, app_id: `obsidian`) | `flatpak run md.obsidian.Obsidian`, Logseq |
 | `$DICTATION` | Speech-to-text multi-bahasa (cloud fast & akurat) | `hyprwhspr-id record toggle` | Groq Whisper Large v3 Turbo via hyprwhspr-id (auto-detect ID/EN, `language: null`) |
 | `$DICTATION_EN` | Speech-to-text English (offline ultra-fast) | `hyprwhspr record toggle` | NVIDIA Parakeet TDT via hyprwhspr |
+| `$DICTATION_CTL` | Kontrol & indikator dikte untuk jalur pointer (toggle / cancel / status bar) | `~/scripts/dictation-ctl toggle id\|en`, `cancel`, `waybar` | Modul Waybar `custom/dictation` |
+| `$DICTATION_MOUSE` | Tombol samping mouse untuk dikte dengan tap/hold (mode `auto`) | `dictation-mouse.service` (`~/dotfiles/scripts/dictation-mouse`, evdev tanpa grab) | - |
 | `$DOC_VIEWER` | Viewer dokumen & gambar (PDF/EPUB/CBZ/DjVu/XPS) | `lektra` | `sioyek`, `zathura`; keymap app-level: [`lektra/KEYMAPS.md`](file:///home/arundaya/dotfiles/lektra/KEYMAPS.md) |
 | `$CLIPBOARD` | Pengelola riwayat clipboard (teks & gambar) | `fuzzel-utils cliphist` | `cliphist` + `wl-copy` |
 | `$PROCESS_KILLER` | Pencari & penghenti proses interaktif | `fuzzel-utils pkill` | `ps` + `kill` |
@@ -151,6 +154,16 @@ Hanya aksi peluncur berfrekuensi tinggi (reflex) yang dipertahankan di level fla
 >
 > Karena niri tidak punya binding *key-release*, hold diimplementasikan di kanata: penekanan diteruskan sebagai `m` (niri: `$MOD + m` → `hold-start`), dan saat `m` dilepas kanata mengirim fake key `Pause` (niri: `$MOD + Pause` → `hold-end`). Huruf tidak dipakai sebagai carrier; `Pause` dipilih karena `Print` sudah dipakai untuk `screenshot-screen` dan function key tidak dicocokkan niri pada jalur ini. Helper memakai penanda *armed* supaya pelepasan pada combo toggle tidak membatalkan toggle. Proses `nirimap` resident (`spawn-at-startup`) sehingga show/hide ~25 ms, bukan cold start ~250 ms.
 > *Catatan Dikte:* Saat mikrofon sedang aktif merekam, menekan **`Escape`** (atau tap `Caps Lock`) akan membatalkan sesi secara kontekstual (*discard audio & abort* tanpa menyuntikkan teks).
+>
+> *Dikte tanpa keyboard (jalur pointer):* klik dulu text field tujuan, lalu picu dikte dari mouse. Teks masuk ke window yang fokus, dan kedua jalur di bawah tidak mengambil fokus keyboard.
+>
+> | Input pointer | Semantic Intent | Target Role / Command | Deskripsi |
+> | :--- | :--- | :--- | :--- |
+> | Mouse Forward (tombol samping depan) | `voice:dictate` | `$DICTATION_MOUSE` → `$DICTATION` | Dikte multi-bahasa: Tap toggle, Hold push-to-talk (sama dengan `$MOD + Space`) |
+> | Mouse Back (tombol samping belakang) | `voice:dictate:en` | `$DICTATION_MOUSE` → `$DICTATION_EN` | Dikte English: Tap toggle, Hold push-to-talk (sama dengan `$MOD + Grave`) |
+> | Waybar `custom/dictation`: klik kiri / kanan / tengah | `voice:dictate` / `voice:dictate:en` / `voice:cancel` | `$DICTATION_CTL toggle id` / `toggle en` / `cancel` | Indikator status (idle · merekam ID/EN) sekaligus tombol |
+>
+> Tombol samping dibaca oleh `$DICTATION_MOUSE` langsung dari evdev, **tanpa grab** dan dengan hotplug, jadi berlaku untuk **mouse apa pun** yang punya tombol samping tanpa perlu nama device. Daemon ini menjalankan ulang aturan mode `auto` hyprwhspr: ambang 400 ms, tap mematikan rekaman hanya jika rekaman itu tidak dimulai oleh tap yang sama. Aturan ini perlu ditulis ulang karena kontrol eksternal hyprwhspr (`record start/stop`) tidak memakai logika tap/hold. Niri mem-bind `MouseBack`/`MouseForward` ke no-op hanya untuk menelan klik dari aplikasi. Konsekuensinya, Back/Forward di browser tidak lagi lewat tombol mouse (`Alt + Left/Right` tetap berfungsi). Penekanan untuk satu instance ditolak (notifikasi) selama instance lain sedang merekam, supaya dua mic tidak berjalan bersamaan.
 > *Catatan:* Utilitas file manager, file picker, renamer, dan toggle bar telah di-collapse ke dalam **Leader Menu (`$LEADER`)** di Section 5 untuk menghemat namespace tombol.
 >
 > *Catatan Viewer:* `$MOD + o` **tidak** dipakai. Posisi `o` sudah diinhibit kanata `ralt-layer` (`Right Alt + o` → `Backspace`), jadi kombinasi itu tidak pernah sampai ke compositor (lihat §0.2). Peluncuran viewer dokumen (`$DOC_VIEWER`) lewat **Leader Menu** `$LEADER → v`. Di lektra sendiri, `o` = file picker, `Shift+O` = recent files, dan `f` = follow link (paritas sioyek). Forward/reverse search LaTeX memakai lektra `--synctex-forward` (nvim vimtex) dan `[synctex].editor_command` (`kitty nvim +%l %f`).

@@ -495,6 +495,12 @@ binds {
     Super+Space repeat=false hotkey-overlay-title="Dictation Universal (Groq Whisper Turbo)" { spawn "true"; }
     Super+Alt+D repeat=false hotkey-overlay-title="Toggle Dictation English" { spawn "hyprwhspr" "record" "toggle"; }
     Super+Alt+I repeat=false hotkey-overlay-title="Toggle Dictation Multilingual" { spawn "hyprwhspr-id" "record" "toggle"; }
+    // Pointer path for dictation. The work happens in dictation-mouse.service,
+    // which reads press *and* release from evdev (tap toggle, hold push-to-talk);
+    // niri has no release binds. These no-ops only keep the click away from
+    // apps, the same way Super+Space/Grave are swallowed above.
+    MouseForward hotkey-overlay-title="Dictation Universal (mouse: tap/hold)" { spawn "true"; }
+    MouseBack hotkey-overlay-title="Dictation English (mouse: tap/hold)" { spawn "true"; }
     Super+Alt+T repeat=false hotkey-overlay-title="Recalibrate Touchpad" { spawn "restart-touchpad" "--quiet"; }
     // Use spawn-sh to run a shell command. Do this if you need pipes, multiple commands, etc.
     // Note: the entire command goes as a single argument. It's passed verbatim to `sh -c`.

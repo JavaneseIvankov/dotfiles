@@ -6,6 +6,7 @@ config.niri.jsonc, so icons/glyphs are never re-typed by hand.
   B = A + 6px top margin, floating island   (style-b.css)
 """
 import json
+import os
 import re
 import sys
 
@@ -71,6 +72,7 @@ idle_i = orig["idle_inhibitor"]["format-icons"]
 media_i = orig["custom/media"]["format-icons"]
 
 MODULES_RIGHT = [
+    "custom/dictation",
     "custom/media",
     "idle_inhibitor",
     "pulseaudio",
@@ -97,7 +99,7 @@ def build(margins=None):
     # Only margin-top: niri drops a right-hand margin on a surface anchored to
     # both left and right, so B draws its left/right inset in style-b.css.
     c.update(margins or {})
-    c["modules-left"] = ["niri/workspaces", "custom/qat", "niri/window"]
+    c["modules-left"] = ["niri/workspaces", "cffi/niri-taskbar", "custom/qat", "niri/window"]
     c["modules-right"] = list(MODULES_RIGHT)
 
     # {value} = workspace name, or the index when the workspace is unnamed
@@ -116,6 +118,15 @@ def build(margins=None):
     }
 
     c["niri/workspaces"] = {"format": "{value}"}
+    # Window buttons for the pointer path, limited to the active workspace
+    # (CFFI module, built by scripts/build-niri-taskbar.sh). Only this output's
+    # windows. Notification highlighting (.urgent on the sender's button) is on
+    # by default; the README's `"notifications": true` is stale, the code wants
+    # an object ({"enabled", "map_app_ids", ...}) and rejects a bare boolean.
+    c["cffi/niri-taskbar"] = {
+        "module_path": os.path.expanduser("~/.local/lib/waybar/libniri_taskbar.so"),
+        "only_current_workspace": True,
+    }
     c["niri/window"] = {"format": "{title}", "max-length": 50}
 
     c["custom/media"] = {
@@ -163,6 +174,19 @@ def build(margins=None):
         "scroll-step": 2,
         "on-click": "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle",
         "on-click-right": "pavucontrol --tab=4",
+    }
+    # Pointer path for dictation ($DICTATION_CTL): an indicator that is also the
+    # button. Waybar is a layer surface without keyboard interactivity, so the
+    # click leaves focus on the text field and the transcript still lands there.
+    # Continuous exec (no interval): the script prints only on state change.
+    c["custom/dictation"] = {
+        "format": "{text}",
+        "return-type": "json",
+        "tooltip": True,
+        "exec": "$HOME/scripts/dictation-ctl waybar",
+        "on-click": "$HOME/scripts/dictation-ctl toggle id",
+        "on-click-right": "$HOME/scripts/dictation-ctl toggle en",
+        "on-click-middle": "$HOME/scripts/dictation-ctl cancel",
     }
     c["network"] = {
         "format-wifi": MUTED.format(wifi_i) + " {signalStrength:2}%",

@@ -17,7 +17,7 @@
 }
 
 /* Segment dividers: the first module of each group carries the hairline.
- * groups: media | idle volume network | cpu mem temp backlight | power battery | clock | tray */
+ * groups: dictation media | idle volume network | cpu mem temp backlight | power battery | clock | tray */
 #pulseaudio,
 #cpu,
 #power-profiles-daemon,
@@ -57,6 +57,34 @@
     color: @bg;
 }
 
+/* Window buttons (cffi/niri-taskbar): same language as the workspace buttons,
+ * so the focused window reads like the active workspace. Overrides the
+ * module's built-in translucent defaults. */
+.niri-taskbar {
+    padding: 0 4px;
+}
+
+.niri-taskbar button {
+    padding: 0 4px;
+    margin: 5px 1px;
+    background: transparent;
+    border-bottom: 2px solid transparent;
+}
+
+.niri-taskbar button:hover {
+    background: @ui;
+    border-bottom-color: @tx-2;
+}
+
+.niri-taskbar button.focused {
+    background: @ui;
+    border-bottom-color: @blue;
+}
+
+.niri-taskbar button.urgent {
+    border-bottom-color: @orange;
+}
+
 /* Pointer-only entry to the quick access terminal: a launcher, so it reads as
  * chrome until hovered, then as a button. */
 #custom-qat {
@@ -69,6 +97,23 @@
 #custom-qat:hover {
     background: @ui;
     color: @tx;
+}
+
+/* Dictation: chrome while idle, a solid red label while the mic is live. Wide
+ * padding for the same reason as the quick access button: it is a target. */
+#custom-dictation {
+    color: @tx-2;
+    padding: 0 12px;
+}
+
+#custom-dictation:hover {
+    background: @ui;
+    color: @tx;
+}
+
+#custom-dictation.recording {
+    color: @red;
+    font-weight: 600;
 }
 
 #window {

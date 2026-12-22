@@ -91,6 +91,13 @@ if command -v go >/dev/null 2>&1; then
   make -C "$HOME/dotfiles/scripts/fuzzel-utils" install
 fi
 
+# Waybar window taskbar (cffi/niri-taskbar): a Rust cdylib, built from a pinned
+# upstream commit into ~/.local/lib/waybar. Skips itself when already current.
+if command -v cargo >/dev/null 2>&1; then
+  echo "Building niri-taskbar..."
+  "$HOME/dotfiles/scripts/build-niri-taskbar.sh" || echo "niri-taskbar build failed; Waybar will run without it"
+fi
+
 # Systemd user units
 mkdir -p "$HOME/.config/systemd/user"
 for unit in "$HOME/dotfiles/systemd/user"/*.service; do
