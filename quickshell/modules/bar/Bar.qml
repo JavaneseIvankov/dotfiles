@@ -16,6 +16,7 @@ PanelWindow {
   required property var modelData
   required property string output
   required property var leader
+  required property var picker
   required property var sidebar
   readonly property var panelWindow: bar
   readonly property int inset: BarState.floating ? 6 : 0
@@ -53,6 +54,7 @@ PanelWindow {
       room: center.x - Tokens.gap * 2
       output: bar.output
       leader: bar.leader
+      picker: bar.picker
       onTipChanged: (button) => bar.showTip(button)
     }
 
@@ -62,7 +64,7 @@ PanelWindow {
       height: parent.height
       // As wide as the shorter free side allows, so it never moves a button.
       room: surface.width - 2 * Math.max(left.needed, right.width) - Tokens.gap * 4
-      centerBusy: bar.leader.opened
+      centerBusy: bar.leader.opened || bar.picker.opened
       sidebar: bar.sidebar
       onTipChanged: (button) => bar.showTip(button)
     }

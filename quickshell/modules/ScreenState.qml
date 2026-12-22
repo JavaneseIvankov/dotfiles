@@ -10,6 +10,7 @@ Scope {
 
   required property var modelData
   required property var leader
+  required property var picker
   required property var sidebar
   readonly property string output: modelData ? modelData.name : ""
 
@@ -17,6 +18,7 @@ Scope {
     modelData: screenState.modelData
     output: screenState.output
     leader: screenState.leader
+    picker: screenState.picker
     sidebar: screenState.sidebar
   }
 }

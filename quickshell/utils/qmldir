@@ -4,3 +4,5 @@ ShellConfig 1.0 ShellConfig.js
 KeyNames 1.0 KeyNames.js
 Sessions 1.0 Sessions.js
 Notices 1.0 Notices.js
+Match 1.0 Match.js
+PickerKeys 1.0 PickerKeys.js

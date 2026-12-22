@@ -74,20 +74,20 @@ menu:
         cmd: 'thunar'
       - key: "p"
         desc: File Picker (Fuzzy)
-        cmd: 'fuzzel-utils file-explorer'
+        cmd: '~/scripts/menus.sh file-explorer'
 
   - key: "r"
     desc: Rename
     submenu:
       - key: "w"
         desc: Rename Window
-        cmd: 'fuzzel-utils rename-window'
+        cmd: '~/scripts/menus.sh rename-window'
       - key: "s"
         desc: Rename Workspace
-        cmd: 'fuzzel-utils rename-workspace-current'
+        cmd: '~/scripts/menus.sh rename-workspace-current'
       - key: "t"
         desc: Rename Tab
-        cmd: 'fuzzel-utils rename-tab'
+        cmd: '~/scripts/menus.sh rename-tab'
 
   - key: "t"
     desc: Toggle UI
@@ -118,17 +118,17 @@ menu:
 
   - key: "c"
     desc: Clipboard
-    cmd: 'fuzzel-utils cliphist'
+    cmd: '~/scripts/menus.sh cliphist'
 
   - key: "u"
     desc: Utilities
     submenu:
       - key: "k"
         desc: Kill Process
-        cmd: 'fuzzel-utils pkill'
+        cmd: '~/scripts/menus.sh pkill'
       - key: "t"
         desc: Todo List
-        cmd: 'fuzzel-utils todo'
+        cmd: '~/scripts/menus.sh todo'
 
   - key: "p"
     desc: Power

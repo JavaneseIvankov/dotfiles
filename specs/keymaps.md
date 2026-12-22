@@ -99,15 +99,15 @@ Daftar peran abstrak sistem dan implementasi default pada sistem saat ini (Linux
 | :--- | :--- | :--- | :--- |
 | `$TERMINAL` | Terminal emulator utama | `kitty` | `foot`, `alacritty`, `ghostty` |
 | `$DROPDOWN_TERMINAL` | Terminal dropdown quick-access (overlay) | `kitten quick-access-terminal` | Konfigurasi: [`kitty/quick-access-terminal.conf`](file:///home/arundaya/dotfiles/kitty/quick-access-terminal.conf) |
-| `$APP_LAUNCHER` | Application launcher / dmenu | `fuzzel` | `walker`, `rofi`, `wofi` |
+| `$APP_LAUNCHER` | Application launcher | `~/scripts/menus.sh apps` | Quickshell; pindah semua menu: `menus.sh use quickshell\|fuzzel`. fuzzel otomatis dipakai jika shell mati |
 | `$AI_SIDEBAR` | Sesi AI: daftar, status, lompat | `~/scripts/shell-ipc.sh sidebar` (Quickshell) | - |
 | `$CHORD_HELPER` | Multi-step chord / Leader menu | `~/scripts/leader-menu.sh` (Quickshell, cadangan `wlr-which-key`) | Native WM submap / mode |
-| `$WINDOW_SWITCHER` | Pencari & switcher window aktif | `fuzzel-utils switch` | Rofi window, WM native focus |
-| `$WINDOW_RENAMER` | Mengubah alias nama window | `fuzzel-utils rename-window` | Custom script |
-| `$WORKSPACE_RENAMER`| Mengubah nama/label workspace | `fuzzel-utils rename-workspace-current` | Custom script |
-| `$TAB_RENAMER` | Mengubah alias nama tab browser aktif | `fuzzel-utils rename-tab` | Keluar dengan notifikasi jika window fokus bukan browser |
+| `$WINDOW_SWITCHER` | Pencari & switcher window aktif | `~/scripts/menus.sh switch` | Rofi window, WM native focus |
+| `$WINDOW_RENAMER` | Mengubah alias nama window | `~/scripts/menus.sh rename-window` | Custom script |
+| `$WORKSPACE_RENAMER`| Mengubah nama/label workspace | `~/scripts/menus.sh rename-workspace-current` | Custom script |
+| `$TAB_RENAMER` | Mengubah alias nama tab browser aktif | `~/scripts/menus.sh rename-tab` | Keluar dengan notifikasi jika window fokus bukan browser |
 | `$FILE_MANAGER` | File manager utama | `yazi` (`kitty -o confirm_os_window_close=0 --class yazi yazi`) | `thunar`, `nautilus`, `dolphin` |
-| `$FILE_PICKER` | Pencari file cepat berbasis fuzzy | `fuzzel-utils file-explorer` | Fzf picker, Walker |
+| `$FILE_PICKER` | Pencari file cepat berbasis fuzzy | `~/scripts/menus.sh file-explorer` | Fzf picker, Walker |
 | `$BROWSER` | Web browser utama | `vivaldi-stable --remote-debugging-port=9222` | Chromium / Firefox |
 | `$MOUSELESS_POINTER`| Kontrol mouse via keyboard | `wl-kbptr -o modes=floating,click -o mode_floating.source=detect` | - |
 | `$BAR_TOGGLER` | Toggle status bar | `~/scripts/bar.sh toggle` (Quickshell; pindah bar: `bar.sh use quickshell\|waybar`) | Waybar sebagai cadangan, otomatis dipakai jika shell mati |
@@ -126,9 +126,9 @@ Daftar peran abstrak sistem dan implementasi default pada sistem saat ini (Linux
 | `$DICTATION_CTL` | Kontrol & indikator dikte untuk jalur pointer (toggle / cancel / status bar) | `~/scripts/dictation-ctl toggle id\|en`, `cancel`, `waybar` | Modul Waybar `custom/dictation` |
 | `$DICTATION_MOUSE` | Tombol samping mouse untuk dikte dengan tap/hold (mode `auto`) | `dictation-mouse.service` (`~/dotfiles/scripts/dictation-mouse`, evdev tanpa grab) | - |
 | `$DOC_VIEWER` | Viewer dokumen & gambar (PDF/EPUB/CBZ/DjVu/XPS) | `lektra` | `sioyek`, `zathura`; keymap app-level: [`lektra/KEYMAPS.md`](file:///home/arundaya/dotfiles/lektra/KEYMAPS.md) |
-| `$CLIPBOARD` | Pengelola riwayat clipboard (teks & gambar) | `fuzzel-utils cliphist` | `cliphist` + `wl-copy` |
-| `$PROCESS_KILLER` | Pencari & penghenti proses interaktif | `fuzzel-utils pkill` | `ps` + `kill` |
-| `$TODO_MANAGER` | Pengelola daftar tugas cepat | `fuzzel-utils todo` | Cache lokal `~/.cache/todo.cache` |
+| `$CLIPBOARD` | Pengelola riwayat clipboard (teks & gambar) | `~/scripts/menus.sh cliphist` | `cliphist` + `wl-copy` |
+| `$PROCESS_KILLER` | Pencari & penghenti proses interaktif | `~/scripts/menus.sh pkill` | `ps` + `kill` |
+| `$TODO_MANAGER` | Pengelola daftar tugas cepat | `~/scripts/menus.sh todo` | Cache lokal `~/.cache/todo.cache` |
 
 ---
 
@@ -143,7 +143,8 @@ Hanya aksi peluncur berfrekuensi tinggi (reflex) yang dipertahankan di level fla
 | `$MOD + s` | `toggle` | `$DROPDOWN_TERMINAL` | Toggle dropdown quick-access terminal (`hide_on_focus_loss=yes`) |
 | `$MOD + d` | `launch` | `$APP_LAUNCHER` | Buka launcher aplikasi |
 | `$MOD + w` | `launch` | `$WINDOW_SWITCHER` | Buka switcher window aktif |
-| `$MOD + t` | `launch` | `$TODO_MANAGER` | Buka fast todo list (`fuzzel-utils todo`) |
+| `$MOD + v` | `launch` | `$CLIPBOARD` | Buka riwayat clipboard (juga di `$LEADER ➜ c`) |
+| `$MOD + t` | `launch` | `$TODO_MANAGER` | Buka fast todo list (`~/scripts/menus.sh todo`) |
 | `$MOD + e` | `helper` | `$CHORD_HELPER` | Buka leader key menu (`$LEADER`, lihat Section 5) |
 | `$MOD + a` | `toggle` | `$AI_SIDEBAR` `key` | Buka/tutup sidebar sesi AI. Panah memilih, `Enter` lompat ke sesi, `p` pin, `Esc` mengembalikan fokus. Mouse: klik `ai` di Waybar, klik kanan = `jumpToWaiting` |
 | `$MOD + Shift + a` | `focus:session` | `$AI_SIDEBAR` `jumpToWaiting` | Lompat ke sesi AI yang paling lama menunggu jawaban |
@@ -353,19 +354,19 @@ Perintah persis yang dijalankan tiap aksi di tree atas. Kolom *Implementasi Defa
 | `screenshot:window` | `niri msg action screenshot-window` |
 | `launch($FILE_MANAGER)` | `kitty -o confirm_os_window_close=0 --class yazi yazi` |
 | `launch(thunar)` | `thunar` |
-| `launch($FILE_PICKER)` | `fuzzel-utils file-explorer` |
-| `launch($WINDOW_RENAMER)` | `fuzzel-utils rename-window` |
-| `launch($WORKSPACE_RENAMER)` | `fuzzel-utils rename-workspace-current` |
-| `launch($TAB_RENAMER)` | `fuzzel-utils rename-tab` |
+| `launch($FILE_PICKER)` | `~/scripts/menus.sh file-explorer` |
+| `launch($WINDOW_RENAMER)` | `~/scripts/menus.sh rename-window` |
+| `launch($WORKSPACE_RENAMER)` | `~/scripts/menus.sh rename-workspace-current` |
+| `launch($TAB_RENAMER)` | `~/scripts/menus.sh rename-tab` |
 | `toggle($BAR_TOGGLER)` | `~/scripts/bar.sh toggle` |
 | `switch($BAR_MODE)` | `~/scripts/bar.sh mode` |
 | `layout:action(toggle_tabbed_display)` | `niri msg action toggle-column-tabbed-display` |
 | `toggle($DICTATION_EN)` | `hyprwhspr record toggle` |
 | `toggle($DICTATION)` | `hyprwhspr-id record toggle` |
 | `toggle($NOTIFICATION_CENTER)` | `~/scripts/notifications.sh toggle` |
-| `launch($CLIPBOARD)` | `fuzzel-utils cliphist` |
-| `launch($PROCESS_KILLER)` | `fuzzel-utils pkill` |
-| `launch($TODO_MANAGER)` | `fuzzel-utils todo` |
+| `launch($CLIPBOARD)` | `~/scripts/menus.sh cliphist` |
+| `launch($PROCESS_KILLER)` | `~/scripts/menus.sh pkill` |
+| `launch($TODO_MANAGER)` | `~/scripts/menus.sh todo` |
 | `system:lock` | `swaylock --grace 1` |
 | `system:suspend` | `swaylock --grace 0; systemctl suspend` |
 | `system:power(power_off_monitors)` | `niri msg action power-off-monitors` |

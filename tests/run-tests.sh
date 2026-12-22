@@ -101,7 +101,7 @@ if [[ "${1:-}" == "--smoke" ]]; then
   # Each has its own screen, so they can run side by side; more than three at a time
   # only wait for each other's drawing.
   failed=0
-  printf '%s\n' notifications system bar leader sidebar smoke |
+  printf '%s\n' menus notifications system bar leader sidebar smoke |
     xargs -P 3 -I{} sh -c '"$1/tests/$3-nested.sh" > "$2/$3.log" 2>&1' sh "$REPO_ROOT" "$QS_IMPORT_ROOT" {} || failed=1
   cat "$QS_IMPORT_ROOT"/*.log
   [[ "$failed" == 0 ]] || { echo "== nested tests FAILED" >&2; grep -H "FAIL" "$QS_IMPORT_ROOT"/*.log >&2; exit 1; }

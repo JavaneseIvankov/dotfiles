@@ -35,11 +35,19 @@
     },
     {
       "shortcuts": [
+        "$MOD + v"
+      ],
+      "intent": "launch",
+      "target": "$CLIPBOARD",
+      "description": "Buka riwayat clipboard (juga di $LEADER ➜ c)"
+    },
+    {
+      "shortcuts": [
         "$MOD + t"
       ],
       "intent": "launch",
       "target": "$TODO_MANAGER",
-      "description": "Buka fast todo list (fuzzel-utils todo)"
+      "description": "Buka fast todo list (~/scripts/menus.sh todo)"
     },
     {
       "shortcuts": [

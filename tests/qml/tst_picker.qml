@@ -1,0 +1,167 @@
+import QtQuick
+import QtTest
+import "../../quickshell/modules/picker"
+import "../../quickshell/utils/Match.js" as Match
+import "../../quickshell/utils/PickerKeys.js" as PickerKeys
+
+TestCase {
+  id: test
+  name: "Picker"
+  width: 1200
+  height: 700
+  visible: true
+  when: windowShown
+
+  property var did: []
+
+  PickerModel {
+    id: model
+    onPicked: (code, index, text) => test.did.push([code, index, text].join(" "))
+    onCancelled: test.did.push("cancelled")
+    onForgotten: (index) => test.did.push("forget " + index)
+  }
+
+  PickerView {
+    id: view
+    anchors.fill: parent
+    model: model
+  }
+
+  function open(labels, options) {
+    model.items = labels.map((label) => typeof label === "string" ? { label: label, icon: "" } : label);
+    model.request = Object.assign({ name: "test" }, options);
+    view.forceActiveFocus();
+    findChild(view, "input").forceActiveFocus();
+    waitForRendering(view);
+    did = [];
+  }
+
+  function shown() {
+    return model.matches.map((match) => model.items[match.index].label);
+  }
+
+  function find(labels, query, counts) {
+    const items = labels.map((label, i) => ({ label: label, count: counts ? counts[i] : 0 }));
+    return Match.filter(items, query, false).map((match) => labels[match.index]);
+  }
+
+  function init() {
+    model.request = null;
+  }
+
+  function test_order() {
+    compare(find(["Firefox", "Foot"], "oo"), ["Foot"]);
+    compare(find(["b", "a", "c"], "", [1, 5, 1]), ["a", "b", "c"], "most used first, else as given");
+    compare(find(["Notcode", "VS Code", "Code"], "code"), ["Code", "VS Code", "Notcode"], "start of a word, then earlier");
+    compare(find(["Code B", "Code A"], "code", [1, 9]), ["Code A", "Code B"], "then the most used");
+    compare(find(["Terminal emulator", "Terminal"], "term"), ["Terminal", "Terminal emulator"], "then the shorter name");
+    compare(find(["Firefox", "Fire station"], "fire fox"), ["Firefox"], "every word has to match");
+  }
+
+  function test_oneMistake() {
+    compare(find(["Firefox", "Files"], "firfox"), ["Firefox"]);
+    compare(find(["Firefox"], "fierfox"), [], "two are too many");
+    compare(find(["Files"], "fx"), [], "and short words have to be right");
+    compare(find(["Thundar one", "The thunder"], "thunder"), ["The thunder", "Thundar one"], "exact ones first");
+  }
+
+  function test_otherNames() {
+    const items = [{ label: "Loupe", others: ["org.gnome.loupe", "image viewer"], count: 9 }, { label: "Image Tool", others: [], count: 0 }];
+    compare(Match.filter(items, "image", false).map((m) => m.index), [1, 0], "a match in the name comes first");
+    compare(Match.filter(items, "viewer", false).map((m) => m.index), [0]);
+  }
+
+  function test_keepsOrder() {
+    open(["zoom a", "a"], { keepOrder: true });
+    model.text = "a";
+    compare(shown(), ["zoom a", "a"]);
+  }
+
+  function test_markup() {
+    compare(Match.markup("a<b (x)", [{ start: 0, length: 1 }], "red", "grey"), '<font color="red">a</font>&lt;b<font color="grey">&nbsp;(x)</font>');
+    compare(Match.markup("ab (cd)", [{ start: 1, length: 3 }], "red", "grey"), 'a<font color="red">b&nbsp;(</font><font color="grey">cd)</font>');
+  }
+
+  function test_keys() {
+    compare(PickerKeys.action(Qt.Key_Return, Qt.ShiftModifier), "execute-input");
+    compare(PickerKeys.action(Qt.Key_S, Qt.ControlModifier), "execute-input");
+    compare(PickerKeys.action(Qt.Key_Backtab, Qt.ShiftModifier), "previous-wrap");
+    compare(PickerKeys.action(Qt.Key_2, Qt.AltModifier), "custom-2");
+    compare(PickerKeys.action(Qt.Key_0, Qt.AltModifier), "custom-10");
+    compare(PickerKeys.action(Qt.Key_A, 0), "");
+    compare(PickerKeys.edit("one two  ", 9, "delete-left-word"), { text: "one ", cursor: 4 });
+    compare(PickerKeys.edit("one two", 0, "delete-right-word"), { text: " two", cursor: 0 });
+    compare(PickerKeys.edit("one", 1, "delete-before"), { text: "ne", cursor: 0 });
+  }
+
+  function test_typeAndPick() {
+    open(["alpha", "beta", "gamma"]);
+    keyClick(Qt.Key_Down);
+    keyClick(Qt.Key_Down);
+    keyClick(Qt.Key_Down);
+    compare(model.selected, 2, "stops at the last");
+    keyClick(Qt.Key_B);
+    compare([model.text, model.selected], ["b", 0]);
+    keyClick(Qt.Key_Return);
+    compare(did, ["0 1 b"]);
+    keyClick(Qt.Key_W, Qt.ControlModifier);
+    compare(model.text, "");
+    keyClick(Qt.Key_Tab);
+    keyClick(Qt.Key_Backtab);
+    keyClick(Qt.Key_Backtab);
+    compare(model.selected, 2, "Tab goes round");
+    keyClick(Qt.Key_2, Qt.AltModifier);
+    compare(did[1], "11 2 ", "alt+2 leaves with 11");
+    keyClick(Qt.Key_Escape);
+    compare(did[2], "cancelled");
+  }
+
+  function test_typedText() {
+    open(["alpha"]);
+    keyClick(Qt.Key_X);
+    keyClick(Qt.Key_Return);
+    compare(did, ["0 -1 x"], "nothing matches: what was typed");
+    open(["alpha"]);
+    keyClick(Qt.Key_A);
+    keyClick(Qt.Key_Return, Qt.ShiftModifier);
+    compare(did, ["0 -1 a"]);
+    open([]);
+    keyClick(Qt.Key_Return);
+    compare(did, [], "nothing at all does nothing");
+    open([], { lines: 0, search: "old name" });
+    compare(findChild(view, "input").text, "old name");
+    mouseClick(findChild(view, "button-execute"));
+    compare(did, ["0 -1 old name"]);
+  }
+
+  function test_mouse() {
+    open(Array.from({ length: 40 }, (_, i) => "row " + i), { name: "cliphist", index: true });
+    const list = findChild(view, "list");
+    compare(list.height, 15 * 30);
+    mouseMove(list, 50, 75);
+    model.select(0, false);
+    model.request = Object.assign({}, model.request);
+    waitForRendering(view);
+    compare(model.selected, 0, "the pointer was already there");
+    mouseMove(list, 52, 75);
+    compare(model.selected, 2);
+    mouseWheel(list, 50, 75, 0, -120);
+    compare(model.selected, 5, "the row now under the pointer");
+    keyClick(Qt.Key_Down);
+    compare(model.selected, 6, "a resting pointer does not hold it");
+    mouseClick(list, 50, 15);
+    compare(did, ["0 3 "]);
+    mouseClick(findChild(view, "button-custom-1"));
+    compare(did[1], "10 3 ");
+    mouseClick(list, 50, 15, Qt.RightButton);
+    mouseClick(view, 20, 650);
+    compare(did.slice(2), ["cancelled", "cancelled"]);
+  }
+
+  function test_quickEnough() {
+    const items = Array.from({ length: 800 }, (_, i) => ({ label: `${i} some text copied from somewhere, about a hundred characters long, as the clipboard keeps it ${i * 7}` }));
+    const start = Date.now();
+    Match.filter(items, "clipbaord keeps", false);
+    verify(Date.now() - start < 400, `${Date.now() - start} ms`); // about 130 here, and this is the slowest kind
+  }
+}

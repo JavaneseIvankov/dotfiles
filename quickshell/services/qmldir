@@ -18,3 +18,4 @@ singleton Dictation 1.0 Dictation.qml
 singleton SystemControls 1.0 SystemControls.qml
 singleton Apps 1.0 Apps.qml
 singleton Notifications 1.0 Notifications.qml
+singleton MenuRequests 1.0 MenuRequests.qml

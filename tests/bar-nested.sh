@@ -23,7 +23,7 @@ until_ok "the menu button did not open the menu" layer shell-leader
 input click:15,15
 until_ok "the menu button did not close the menu" no_layer shell-leader
 input click:45,15
-until_ok "the apps button did not start the launcher" last_command fuzzel
+until_ok "the apps button did not start the launcher" last_command "~/scripts/menus.sh apps"
 until_ok "the second window is not focused" focused unknown-app
 input click:136,15
 until_ok "clicking the first window's icon did not focus it" focused kitty

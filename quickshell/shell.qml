@@ -2,6 +2,7 @@ import Quickshell
 import qs.modules
 import qs.modules.leader
 import qs.modules.notifications
+import qs.modules.picker
 import qs.modules.sidebar
 import qs.services
 import qs.daemons
@@ -15,12 +16,17 @@ ShellRoot {
     id: sidePanel
   }
 
+  Picker {
+    id: pickMenu
+    leader: leaderMenu
+  }
+
   Popups {
     sidebar: sidePanel.model
   }
 
   Notice {
-    centerBusy: leaderMenu.opened
+    centerBusy: leaderMenu.opened || pickMenu.opened
   }
 
   // After the tools its buttons open.
@@ -29,6 +35,7 @@ ShellRoot {
 
     ScreenState {
       leader: leaderMenu
+      picker: pickMenu
       sidebar: sidePanel.model
     }
   }
@@ -38,4 +45,5 @@ ShellRoot {
   NotificationsIpc {}
   LeaderIpc { menu: leaderMenu }
   SidebarIpc { sidebar: sidePanel }
+  MenusIpc { picker: pickMenu }
 }

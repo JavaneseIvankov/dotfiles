@@ -142,7 +142,7 @@
               "kind": "launch",
               "role": "$FILE_PICKER"
             },
-            "command": "fuzzel-utils file-explorer"
+            "command": "~/scripts/menus.sh file-explorer"
           }
         ]
       },
@@ -159,7 +159,7 @@
               "kind": "launch",
               "role": "$WINDOW_RENAMER"
             },
-            "command": "fuzzel-utils rename-window"
+            "command": "~/scripts/menus.sh rename-window"
           },
           {
             "kind": "action",
@@ -169,7 +169,7 @@
               "kind": "launch",
               "role": "$WORKSPACE_RENAMER"
             },
-            "command": "fuzzel-utils rename-workspace-current"
+            "command": "~/scripts/menus.sh rename-workspace-current"
           },
           {
             "kind": "action",
@@ -179,7 +179,7 @@
               "kind": "launch",
               "role": "$TAB_RENAMER"
             },
-            "command": "fuzzel-utils rename-tab"
+            "command": "~/scripts/menus.sh rename-tab"
           }
         ]
       },
@@ -265,7 +265,7 @@
           "kind": "launch",
           "role": "$CLIPBOARD"
         },
-        "command": "fuzzel-utils cliphist"
+        "command": "~/scripts/menus.sh cliphist"
       },
       {
         "kind": "submenu",
@@ -280,7 +280,7 @@
               "kind": "launch",
               "role": "$PROCESS_KILLER"
             },
-            "command": "fuzzel-utils pkill"
+            "command": "~/scripts/menus.sh pkill"
           },
           {
             "kind": "action",
@@ -290,7 +290,7 @@
               "kind": "launch",
               "role": "$TODO_MANAGER"
             },
-            "command": "fuzzel-utils todo"
+            "command": "~/scripts/menus.sh todo"
           }
         ]
       },

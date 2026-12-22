@@ -48,9 +48,9 @@
     },
     "$APP_LAUNCHER": {
       "token": "$APP_LAUNCHER",
-      "description": "Application launcher / dmenu",
-      "provider": "fuzzel",
-      "notes": "walker, rofi, wofi"
+      "description": "Application launcher",
+      "provider": "~/scripts/menus.sh apps",
+      "notes": "Quickshell; pindah semua menu: menus.sh use quickshell|fuzzel. fuzzel otomatis dipakai jika shell mati"
     },
     "$AI_SIDEBAR": {
       "token": "$AI_SIDEBAR",
@@ -67,25 +67,25 @@
     "$WINDOW_SWITCHER": {
       "token": "$WINDOW_SWITCHER",
       "description": "Pencari & switcher window aktif",
-      "provider": "fuzzel-utils switch",
+      "provider": "~/scripts/menus.sh switch",
       "notes": "Rofi window, WM native focus"
     },
     "$WINDOW_RENAMER": {
       "token": "$WINDOW_RENAMER",
       "description": "Mengubah alias nama window",
-      "provider": "fuzzel-utils rename-window",
+      "provider": "~/scripts/menus.sh rename-window",
       "notes": "Custom script"
     },
     "$WORKSPACE_RENAMER": {
       "token": "$WORKSPACE_RENAMER",
       "description": "Mengubah nama/label workspace",
-      "provider": "fuzzel-utils rename-workspace-current",
+      "provider": "~/scripts/menus.sh rename-workspace-current",
       "notes": "Custom script"
     },
     "$TAB_RENAMER": {
       "token": "$TAB_RENAMER",
       "description": "Mengubah alias nama tab browser aktif",
-      "provider": "fuzzel-utils rename-tab",
+      "provider": "~/scripts/menus.sh rename-tab",
       "notes": "Keluar dengan notifikasi jika window fokus bukan browser"
     },
     "$FILE_MANAGER": {
@@ -97,7 +97,7 @@
     "$FILE_PICKER": {
       "token": "$FILE_PICKER",
       "description": "Pencari file cepat berbasis fuzzy",
-      "provider": "fuzzel-utils file-explorer",
+      "provider": "~/scripts/menus.sh file-explorer",
       "notes": "Fzf picker, Walker"
     },
     "$BROWSER": {
@@ -211,19 +211,19 @@
     "$CLIPBOARD": {
       "token": "$CLIPBOARD",
       "description": "Pengelola riwayat clipboard (teks & gambar)",
-      "provider": "fuzzel-utils cliphist",
+      "provider": "~/scripts/menus.sh cliphist",
       "notes": "cliphist + wl-copy"
     },
     "$PROCESS_KILLER": {
       "token": "$PROCESS_KILLER",
       "description": "Pencari & penghenti proses interaktif",
-      "provider": "fuzzel-utils pkill",
+      "provider": "~/scripts/menus.sh pkill",
       "notes": "ps + kill"
     },
     "$TODO_MANAGER": {
       "token": "$TODO_MANAGER",
       "description": "Pengelola daftar tugas cepat",
-      "provider": "fuzzel-utils todo",
+      "provider": "~/scripts/menus.sh todo",
       "notes": "Cache lokal ~/.cache/todo.cache"
     }
   }

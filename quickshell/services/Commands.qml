@@ -24,6 +24,14 @@ Singleton {
       "sh", namespace].concat(root.start(command)));
   }
 
+  // An installed application: its own words, not a line for a shell.
+  function launch(words, directory, inTerminal) {
+    let all = Array.from(words);
+    if (inTerminal) all = Config.command("$TERMINAL").split(" ").concat(["-e"], all);
+    if (directory) all = ["sh", "-c", 'cd "$1"; shift; exec "$@"', "sh", directory].concat(all);
+    Quickshell.execDetached(root.runner ? [root.runner, all.join(" ")] : ["niri", "msg", "action", "spawn", "--"].concat(all));
+  }
+
   function start(command) {
     return root.runner ? [root.runner, command] : ["niri", "msg", "action", "spawn-sh", "--", command];
   }

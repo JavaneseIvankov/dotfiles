@@ -1,14 +1,68 @@
 pragma Singleton
 
+import QtQuick
 import Quickshell
+import Quickshell.Io
 
-// Installed applications: for now only the icon that belongs to a window.
+// Installed applications: their icons, and the launcher's list and order.
 Singleton {
   id: root
+
+  // How often each was started, shared with fuzzel: "org.gnome.Calendar.desktop|12".
+  readonly property string countsPath: `${Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache"}/fuzzel`
+  readonly property var counts: {
+    const out = {};
+    for (const line of countsFile.text().split("\n")) {
+      const at = line.lastIndexOf("|");
+      if (at > 0) out[line.slice(0, at)] = Number(line.slice(at + 1)) || 0;
+    }
+    return out;
+  }
+
+  // Rows as utils/Match.js wants them, searched by name, file name and generic name.
+  readonly property var rows: DesktopEntries.applications.values
+    .map((entry) => ({
+      id: entry.id, label: entry.name, icon: entry.icon, count: counts[entry.id + ".desktop"] || 0,
+      others: [entry.id.toLowerCase(), (entry.genericName || "").toLowerCase()]
+    }))
+    .sort((a, b) => a.label.toLowerCase() < b.label.toLowerCase() ? -1 : 1)
 
   function iconFor(appId) {
     if (!appId || !DesktopEntries.applications.values.length) return "";
     const entry = DesktopEntries.heuristicLookup(appId);
     return (entry && Quickshell.iconPath(entry.icon, true)) || Quickshell.iconPath(appId, true);
+  }
+
+  // An icon given as a name, an app id or a file.
+  function iconSource(icon) {
+    if (!icon) return "";
+    return icon[0] === "/" ? "file://" + encodeURI(icon) : Quickshell.iconPath(icon, true) || iconFor(icon);
+  }
+
+  function launch(id) {
+    const entry = DesktopEntries.byId(id);
+    if (!entry) return;
+    Commands.launch(entry.command, entry.workingDirectory, entry.runInTerminal);
+    setCount(id, (counts[id + ".desktop"] || 0) + 1);
+  }
+
+  // Back to the end of the list.
+  function forget(id) {
+    setCount(id, 0);
+  }
+
+  function setCount(id, count) {
+    const next = Object.assign({}, counts);
+    next[id + ".desktop"] = count;
+    countsFile.setText(Object.keys(next).filter((name) => next[name] > 0).map((name) => `${name}|${next[name]}\n`).join(""));
+  }
+
+  FileView {
+    id: countsFile
+    path: root.countsPath
+    blockLoading: true
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
   }
 }

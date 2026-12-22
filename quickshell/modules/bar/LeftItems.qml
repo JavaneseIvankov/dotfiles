@@ -11,6 +11,7 @@ Row {
 
   required property string output
   required property var leader
+  required property var picker
   // Width available before the middle of the bar.
   required property real room
   // Width everything would like to have, whatever `room` is.
@@ -35,6 +36,7 @@ Row {
     id: apps
     icon: "\u{f003b}"
     tip: "Apps (Super+D)"
+    active: root.picker.apps
     onClicked: Commands.run(Config.command("$APP_LAUNCHER"))
   }
 

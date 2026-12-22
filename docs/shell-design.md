@@ -56,6 +56,13 @@ Hitungan sesi AI ditulis `2! 1 ✓1`: butuh kamu, berjalan, selesai. Item sement
 - Semua baris tab System dan aksinya ada di `services/SystemControls.qml`: Enter atau klik = aksi utama, kiri/kanan = ubah, `m` atau klik kanan = menu lengkap, Backspace = naik satu menu. Menu tray tampil di tempat yang sama supaya bisa dipakai lewat keyboard.
 - Tes nested memakai pengganti untuk Waybar, suara, layar, tray, dan pemutar musik (`tests/lib/nested.sh`), jadi tidak pernah menyentuh yang asli.
 
+## Apps, Windows, Clipboard, dan menu lain
+
+- Semua menu `fuzzel-utils` memanggil program bernama `fuzzel`. `scripts/menus.sh` menaruh `scripts/menu-bin/fuzzel` di depan `PATH`, dan pengganti ini meminta shell menampilkan daftarnya lewat socket (`services/MenuRequests.qml`). Logika alias, tab browser, clipboard, dan todo tetap satu tempat di `fuzzel-utils`.
+- Hasil cari dan urutannya sama dengan fuzzel 1.14 (`utils/Match.js`), tombolnya juga (`utils/PickerKeys.js`). Jumlah pemakaian aplikasi dipakai bersama lewat `~/.cache/fuzzel`.
+- Jika shell mati, macet, atau tidak kenal opsinya, fuzzel asli yang muncul. Kembali sepenuhnya: `scripts/menus.sh use fuzzel`.
+- Tambahan di luar fuzzel: tombol klik untuk aksi yang punya shortcut, dan gambar clipboard tampil besar di sebelah kanan.
+
 ## Notifikasi
 
 - `scripts/notifications.sh` memilih antara shell dan swaync, dengan pola yang sama seperti `bar.sh`. Hanya satu program bisa memegang nama D-Bus-nya, jadi kembali ke swaync me-restart shell.
@@ -94,4 +101,5 @@ scripts/leader-menu.sh off          # matikan seluruh shell: wlr-which-key dan W
 scripts/bar.sh use quickshell       # bar baru menggantikan Waybar
 scripts/bar.sh use waybar           # kembali ke Waybar
 scripts/notifications.sh use quickshell  # atau: use swaync
+scripts/menus.sh use quickshell          # atau: use fuzzel
 ```

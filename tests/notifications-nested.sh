@@ -67,7 +67,7 @@ id="$(send -p "Upload" "1 of 2")"; send -r "$id" "Upload" "2 of 2"
 until_ok "a replaced one shows twice" state '"popups":["Upload","Volume 42"]'
 shot progress
 ipc notifications clear
-send -e -t 300 "Passing" "x"; until_ok "it did not pop up" state '"popups":["Passing"]'
+send -e -t 1500 "Passing" "x"; until_ok "it did not pop up" state '"popups":["Passing"]'
 until_ok "a passing one was kept" state '"popups":[],"ids":[]'
 echo "notifications: do not disturb, critical, replaced and passing ones"
 

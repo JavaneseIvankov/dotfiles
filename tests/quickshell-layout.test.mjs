@@ -15,6 +15,7 @@ const modules = new Map([
   ['modules/leader', 'qs.modules.leader'],
   ['modules/sidebar', 'qs.modules.sidebar'],
   ['modules/notifications', 'qs.modules.notifications'],
+  ['modules/picker', 'qs.modules.picker'],
   ['services', 'qs.services'],
   ['daemons', 'qs.daemons'],
 ]);
@@ -47,7 +48,7 @@ test('public module declarations resolve to real QML or JavaScript files', () =>
 });
 
 test('services that own external state are singletons and surfaces do not own sources', () => {
-  const singletonNames = ['Apps', 'AiSessions', 'Audio', 'BarState', 'Battery', 'Brightness', 'Commands', 'Config', 'Dictation', 'Idle', 'Media', 'Network', 'Niri', 'Notifications', 'Power', 'Stats', 'SystemControls', 'Time', 'Tray'];
+  const singletonNames = ['Apps', 'AiSessions', 'Audio', 'BarState', 'Battery', 'Brightness', 'Commands', 'Config', 'Dictation', 'Idle', 'Media', 'MenuRequests', 'Network', 'Niri', 'Notifications', 'Power', 'Stats', 'SystemControls', 'Time', 'Tray'];
   const services = readModuleFile('services');
   for (const name of singletonNames) {
     assert.ok(services.split(/\r?\n/).includes(`singleton ${name} 1.0 ${name}.qml`), `services/qmldir must export ${name} as singleton`);
@@ -67,7 +68,7 @@ test('services that own external state are singletons and surfaces do not own so
   for (const path of surfaceFiles.filter((file) => file.includes(`${resolve(root, 'modules')}/`))) {
     const source = readFileSync(path, 'utf8');
     const executableSource = source.replace(/^\s*\/\/.*$/gm, '');
-    assert.doesNotMatch(executableSource, /\bProcess\s*\{|\bTimer\s*\{|\bFileView\s*\{|\bSystemClock\s*\{|\bPowerProfiles\b|\bIdleInhibitor\s*\{|\bSystemTray\b/, `${path} owns an external source`);
+    assert.doesNotMatch(executableSource, /\bProcess\s*\{|\bTimer\s*\{|\bFileView\s*\{|\bSystemClock\s*\{|\bPowerProfiles\b|\bIdleInhibitor\s*\{|\bSystemTray\b|\bSocketServer\s*\{/, `${path} owns an external source`);
   }
 });
 

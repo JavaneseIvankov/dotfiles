@@ -478,9 +478,10 @@ binds {
     Super+Return repeat=false hotkey-overlay-title="Open a Terminal: kitty" { spawn "kitty"; }
     Super+Shift+S repeat=false hotkey-overlay-title="Open a Terminal: kitty" { spawn "kitty"; }
     Super+S repeat=false hotkey-overlay-title="Dropdown Terminal: kitten" { spawn "kitten" "quick-access-terminal"; }
-    Super+D repeat=false hotkey-overlay-title="Run an Application: fuzzel" { spawn "fuzzel"; }
-    Super+W repeat=false hotkey-overlay-title="Run Window Switcher: fuzzel-utils" { spawn "fuzzel-utils" "switch"; }
-    Super+T repeat=false hotkey-overlay-title="Fast Todo: fuzzel-utils" { spawn "fuzzel-utils" "todo"; }
+    Super+D repeat=false hotkey-overlay-title="Run an Application" { spawn-sh "~/scripts/menus.sh apps"; }
+    Super+W repeat=false hotkey-overlay-title="Go to a Window or Browser Tab" { spawn-sh "~/scripts/menus.sh switch"; }
+    Super+V repeat=false hotkey-overlay-title="Clipboard History" { spawn-sh "~/scripts/menus.sh cliphist"; }
+    Super+T repeat=false hotkey-overlay-title="Fast Todo" { spawn-sh "~/scripts/menus.sh todo"; }
     Super+E repeat=false hotkey-overlay-title="Leader Menu" { spawn-sh "~/scripts/leader-menu.sh"; }
     Super+A repeat=false hotkey-overlay-title="AI Sessions" { spawn-sh "~/scripts/shell-ipc.sh sidebar key"; }
     Super+Shift+A repeat=false hotkey-overlay-title="Jump to Waiting AI Session" { spawn-sh "~/scripts/shell-ipc.sh sidebar jumpToWaiting"; }
