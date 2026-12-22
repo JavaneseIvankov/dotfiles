@@ -22,7 +22,12 @@ name_of() { if [[ -L "$1" ]]; then basename "$(readlink "$1")"; else echo none; 
 # Replace a symlink in one step, so there is never a moment without a valid shell.
 point() { ln -sfn "$2" "$1.new"; mv -Tf "$1.new" "$1"; }
 # Load the new version if the shell is in use. Never for a test directory.
-restart_shell() { [[ -n "${SHELL_RELEASE_DIR:-}" ]] || systemctl --user try-restart dotfiles-shell.service; }
+restart_shell() {
+  [[ -z "${SHELL_RELEASE_DIR:-}" ]] || return 0
+  # Not running, or not installed yet: nothing to restart.
+  systemctl --user --quiet is-active dotfiles-shell.service || return 0
+  systemctl --user restart dotfiles-shell.service
+}
 
 promote() {
   local commit release

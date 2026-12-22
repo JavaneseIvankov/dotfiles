@@ -75,3 +75,24 @@ test('rollback without a previous version explains itself', (t) => {
   assert.match(result.stderr, /no previous version/);
   assert.equal(s.daily(), 'only');
 });
+
+test('restarts the shell only when it is running', (t) => {
+  const s = setup(t);
+  const bin = join(s.repo, '../bin');
+  const log = join(s.repo, '../systemctl.log');
+  mkdirSync(bin);
+  // Stands in for systemctl: answers is-active with $ACTIVE, records the rest.
+  writeFileSync(join(bin, 'systemctl'), `#!/bin/sh\ncase "$*" in *is-active*) exit "$ACTIVE";; esac\necho "$*" >> '${log}'\n`);
+  chmodSync(join(bin, 'systemctl'), 0o755);
+  const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, XDG_DATA_HOME: join(s.repo, '../data-home') };
+  delete env.SHELL_RELEASE_DIR;
+  const promote = (active) => spawnSync(join(s.repo, 'scripts/shell-release.sh'), ['promote'], { encoding: 'utf8', env: { ...env, ACTIVE: active } });
+
+  s.commit('one');
+  const first = promote('4'); // what systemctl returns for a unit that does not exist
+  assert.equal(first.status, 0, first.stderr);
+  assert.ok(!existsSync(log));
+  s.commit('two');
+  assert.equal(promote('0').status, 0);
+  assert.equal(readFileSync(log, 'utf8'), '--user restart dotfiles-shell.service\n');
+});
