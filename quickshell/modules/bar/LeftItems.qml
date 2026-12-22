@@ -73,15 +73,16 @@ Row {
     model: ScriptModel { values: windows.entries; objectProp: "id" }
     currentIndex: entries.findIndex((w) => w.is_focused)
     highlightFollowsCurrentItem: false
+    onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
 
-    // A list on its side does not listen to an ordinary wheel.
+    // A list on its side does not listen to an ordinary wheel. Its first place is not
+    // always 0: windows that open before the visible ones get places below that.
     WheelHandler {
       onWheel: (event) => {
-        const end = Math.max(0, windows.contentWidth - windows.width);
-        windows.contentX = Math.max(0, Math.min(end, windows.contentX - event.angleDelta.y / 120 * Tokens.barHeight));
+        const start = windows.originX, end = Math.max(start, start + windows.contentWidth - windows.width);
+        windows.contentX = Math.max(start, Math.min(end, windows.contentX - event.angleDelta.y / 120 * Tokens.barHeight));
       }
     }
-    onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
 
     delegate: TipButton {
       required property var modelData

@@ -63,7 +63,8 @@ CenterPanel {
       objectName: "prompt"
       anchors.left: parent.left
       anchors.leftMargin: Tokens.gap
-      width: Math.min(implicitWidth, (parent.width - close.width) / 2)
+      // "bash (4321) will be killed, are you sure?" has to be readable to the end.
+      width: Math.min(implicitWidth, count.x - x - Tokens.gap * 2 - Tokens.iconLarge)
       height: Tokens.rowHeight
       verticalAlignment: Text.AlignVCenter
       text: root.question ? root.model.request.placeholder : (root.model.request?.prompt || "> ").trim()

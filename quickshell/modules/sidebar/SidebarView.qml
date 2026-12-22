@@ -122,20 +122,16 @@ Item {
     color: root.aiStatus === "failed" ? Tokens.attention : Tokens.tx2
   }
 
-  ListView {
+  SelectionList {
     id: list
+    selection: root.model
     objectName: "list"
     visible: root.model.tab === "ai"
     x: Tokens.border
     anchors.top: header.bottom
     anchors.bottom: footer.top
     width: parent.width - x
-    clip: true
-    boundsBehavior: Flickable.StopAtBounds
     model: root.sessionRows
-    currentIndex: visible ? root.model.selectedIndex : -1
-    highlightFollowsCurrentItem: false
-    onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
 
     delegate: SessionCard {
       required property var modelData
@@ -174,16 +170,12 @@ Item {
     width: parent.width - x
 
     sourceComponent: Item {
-      ListView {
+      SelectionList {
         id: system
+        selection: root.model
         anchors.fill: parent
         objectName: "system"
-        clip: true
-        boundsBehavior: Flickable.StopAtBounds
         model: root.systemRows
-        currentIndex: root.model.selectedIndex
-        highlightFollowsCurrentItem: false
-        onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
 
         delegate: SystemRow {
           required property string modelData

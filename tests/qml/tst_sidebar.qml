@@ -141,6 +141,32 @@ TestCase {
     compare(model.selectedId, "later");
   }
 
+  function test_newRowsLeaveTheListWhereItIs() {
+    const many = (count) => Array.from({ length: count }, (_, i) => session("s" + (100 - count + i), "working", i + 1));
+    rows.clear();
+    many(30).forEach((one) => rows.append({ modelData: one }));
+    model.sessions = many(30);
+    view.sessionRows = rows;
+    model.toggleByKey();
+    const list = item("list");
+    waitForRendering(view);
+    keyClick(Qt.Key_End);
+    tryVerify(() => list.atYEnd);
+    keyClick(Qt.Key_Home);
+    tryVerify(() => list.atYBeginning);
+    list.contentY += 700;
+    waitForRendering(view);
+    const seen = list.indexAt(10, list.contentY + 100), y = list.itemAtIndex(seen).mapToItem(view, 0, 0).y;
+    model.sessions = many(31);
+    rows.insert(0, { modelData: many(31)[0] });
+    wait(50);
+    waitForRendering(view);
+    compare(list.itemAtIndex(seen + 1).mapToItem(view, 0, 0).y, y);
+    view.sessionRows = Qt.binding(() => model.sessions);
+  }
+
+  ListModel { id: rows; dynamicRoles: true }
+
   function test_saysWhenItCannotRead() {
     model.sessions = [];
     model.toggleByClick();

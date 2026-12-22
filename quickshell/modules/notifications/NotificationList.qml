@@ -28,7 +28,7 @@ Item {
 
   // Through a text that is longer than the list, before going on to the next one.
   function scrollInside(step) {
-    const card = list.currentItem;
+    const card = list.itemAtIndex(root.model.selectedIndex);
     if (!card || card.height <= list.height) return false;
     const most = step > 0 ? card.y + card.height - list.height - list.contentY : list.contentY - card.y;
     if (most <= 0) return false;
@@ -81,17 +81,14 @@ Item {
     color: Tokens.tx2
   }
 
-  ListView {
+  SelectionList {
     id: list
+    objectName: "notices"
+    selection: root.model
     anchors.top: tools.bottom
     anchors.bottom: parent.bottom
     width: parent.width
-    clip: true
-    boundsBehavior: Flickable.StopAtBounds
     model: root.entries
-    currentIndex: root.model.selectedIndex
-    highlightFollowsCurrentItem: false
-    onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
 
     delegate: NotificationCard {
       required property var modelData

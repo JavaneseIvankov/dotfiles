@@ -144,6 +144,12 @@ TestCase {
     compare(findChild(view, "prompt").text, "Delete history?");
   }
 
+  function test_questionsAreNotCut() {
+    open(["Yes", "No"], { lines: 2, prompt: "telegram-deskto (1234567) will be killed, are you sure?" });
+    verify(!findChild(view, "prompt").truncated);
+    verify(findChild(view, "input").width > 20);
+  }
+
   function test_letterForWhatCannotBeShown() {
     view.iconSource = () => "file:///nonexistent.svg";
     ignoreWarning(/Cannot open/);

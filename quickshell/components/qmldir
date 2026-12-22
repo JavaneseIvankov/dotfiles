@@ -3,6 +3,7 @@ singleton Tokens 1.0 Tokens.qml
 ShellText 1.0 ShellText.qml
 TextButton 1.0 TextButton.qml
 Divider 1.0 Divider.qml
+SelectionList 1.0 SelectionList.qml
 ScrollMark 1.0 ScrollMark.qml
 CenterPanel 1.0 CenterPanel.qml
 MenuRow 1.0 MenuRow.qml
