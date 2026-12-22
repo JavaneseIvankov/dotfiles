@@ -20,8 +20,8 @@ chosen="${chosen:-waybar}"
 look="${look:-dock}"
 
 say() { echo "bar: $*"; }
-write() { mkdir -p "$(dirname "$state")"; echo "$1 $2" > "$state"; }
 ask() { "$here/shell-ipc.sh" bar "$1" 2>/dev/null; }
+write() { mkdir -p "$(dirname "$state")"; echo "$1 $2" > "$state"; ask reload || true; }
 answers() { ask state | grep -q '"enabled":true'; }
 wait_for_shell() { for _ in $(seq 1 "$1"); do answers && return; sleep 0.1; done; return 1; }
 # niri starts it, so it does not stop together with whatever called this script.

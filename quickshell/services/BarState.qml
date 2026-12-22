@@ -19,6 +19,11 @@ Singleton {
     hidden = !hidden;
   }
 
+  // The first choice also creates the folder, which cannot be watched before that.
+  function reload() {
+    file.reload();
+  }
+
   FileView {
     id: file
     path: `${Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state"}/dotfiles-shell/bar`
