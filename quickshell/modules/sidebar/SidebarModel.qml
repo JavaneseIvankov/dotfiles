@@ -14,7 +14,9 @@ QtObject {
   property bool focused: false
   property bool keyboard: false // typing reaches it; follows `focused` a moment later
   property bool pinned: false
+  // Always a real one, so the selection stays on it when others come or go.
   property string selectedId: ""
+  property int place: 0 // where that is, for when it goes away
   readonly property var itemIds: tab === "ai" ? sessions.map((s) => s.id) : tab === "notif" ? notifIds : systemIds
   readonly property int selectedIndex: {
     const at = itemIds.indexOf(selectedId);
@@ -26,6 +28,7 @@ QtObject {
   // On the Notif tab:
   signal dismissed(string id)
   signal pressed(string id, int index)
+  signal expandToggled(string id)
   signal cleared()
   signal quietToggled()
   // On the System tab:
@@ -33,12 +36,31 @@ QtObject {
   signal menuRequested(string id)
   signal back()
 
-  onTabChanged: selectedId = ""
+  onTabChanged: first()
+  onItemIdsChanged: settle()
+  onSelectedIdChanged: {
+    // Not in the list yet when it is chosen for a list that is on its way.
+    const at = itemIds.indexOf(selectedId);
+    if (at >= 0) place = at;
+  }
+
+  function first() {
+    place = 0;
+    selectedId = "";
+    settle();
+  }
+
+  // What took the place of a selected one that is gone is selected next.
+  function settle() {
+    const at = itemIds.indexOf(selectedId);
+    if (at >= 0) place = at;
+    else if (itemIds.length) selectedId = itemIds[Math.min(place, itemIds.length - 1)];
+  }
 
   function toggleByKey(wanted) {
     const same = tab === (wanted || "ai");
     if (opened && focused && same) return close();
-    if (!opened) selectedId = "";
+    if (!opened) first();
     tab = wanted || "ai";
     opened = true;
     focused = true;
@@ -46,7 +68,7 @@ QtObject {
 
   function toggleByClick(wanted) {
     if (opened && tab === (wanted || "ai")) return close();
-    selectedId = "";
+    first();
     tab = wanted || "ai";
     opened = true;
   }
@@ -104,6 +126,7 @@ QtObject {
     else if (tab === "notif") {
       if (key === "Delete" || key === "Backspace") dismissSelected();
       else if (key === "C") cleared();
+      else if (key === "Space") expandToggled(id);
       else if (key >= "1" && key <= "9") pressed(id, Number(key) - 1);
     }
     else if (tab !== "system") return;

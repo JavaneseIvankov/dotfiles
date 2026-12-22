@@ -1,6 +1,6 @@
 import QtQuick
 import qs.components
-import qs.utils 1.0 as Utils
+import qs.utils as Utils
 
 pragma ComponentBehavior: Bound
 
@@ -13,77 +13,80 @@ Rectangle {
   property bool selected: false
   signal clicked()
 
-  readonly property color stateColor: session.state === "needs" ? Tokens.attention
-    : session.state === "working" ? Tokens.success : Tokens.ui3
+  readonly property bool waiting: session.state === "needs"
+  readonly property bool lit: selected || mouse.containsMouse
+  readonly property color noteColor: lit ? Tokens.tx : Tokens.tx2
 
   implicitHeight: lines.height + Tokens.gap * 2
-  color: selected || mouse.containsMouse ? Tokens.ui : "transparent"
-
-  component Line: Text {
-    width: lines.width
-    textFormat: Text.PlainText
-    elide: Text.ElideRight
-    maximumLineCount: 1
-    color: Tokens.tx2
-    font.family: Tokens.fontFamily
-    font.pixelSize: Tokens.fontSizeSmall
-  }
+  color: lit ? Tokens.ui : "transparent"
+  Accessible.role: Accessible.ListItem
+  Accessible.name: `${session.name}, ${Utils.Sessions.label(session.state)}, ${session.agent}`
+  Accessible.selected: selected
+  Accessible.onPressAction: clicked()
 
   Rectangle {
     visible: root.selected
-    width: 2
+    width: Tokens.mark
     height: parent.height
     color: Tokens.accent
   }
 
   Rectangle {
     id: dot
-    x: Tokens.gap + 2
-    y: lines.y + 5
-    width: 8
-    height: 8
-    color: root.stateColor
+    x: Tokens.gap + Tokens.mark
+    y: lines.y + (name.height - height) / 2
+    width: Tokens.dotSize
+    height: Tokens.dotSize
+    color: root.waiting ? Tokens.attention : root.session.state === "working" ? Tokens.success : Tokens.ui3
   }
 
   Column {
     id: lines
     anchors.left: dot.right
-    anchors.leftMargin: Tokens.gap + 2
+    anchors.leftMargin: Tokens.gap
     anchors.right: parent.right
-    anchors.rightMargin: Tokens.gap + 2
+    anchors.rightMargin: Tokens.gap
     y: Tokens.gap
-    spacing: 2
+    spacing: Tokens.mark
 
     Item {
       width: parent.width
       height: name.height
 
-      Line {
+      ShellText {
         id: name
         objectName: "name"
         width: parent.width - age.width - Tokens.gap
         text: root.session.name
-        color: Tokens.tx
-        font.pixelSize: Tokens.fontSize
       }
 
-      Line {
+      ShellText {
         id: age
-        width: implicitWidth
         anchors.right: parent.right
         anchors.baseline: name.baseline
         text: Utils.Sessions.age(root.session.since, root.now)
+        small: true
+        color: root.noteColor
       }
     }
 
-    Line {
+    ShellText {
+      width: parent.width
       text: `${Utils.Sessions.label(root.session.state)} · ${root.session.agent}`
-      color: root.session.state === "needs" ? Tokens.attention : Tokens.tx2
+      small: true
+      color: root.waiting ? Tokens.attention : root.noteColor
     }
 
-    Line {
+    // A question is worth more than one line.
+    ShellText {
+      objectName: "about"
       visible: text !== ""
-      text: root.session.state === "needs" && root.session.detail || root.session.title
+      width: parent.width
+      text: root.waiting && root.session.detail || root.session.title
+      wrapMode: root.waiting ? Text.Wrap : Text.NoWrap
+      maximumLineCount: root.waiting ? 3 : 1
+      small: true
+      color: root.waiting ? Tokens.tx : root.noteColor
     }
   }
 

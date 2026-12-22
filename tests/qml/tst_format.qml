@@ -16,11 +16,14 @@ TestCase {
 
   function test_month() {
     // December 2026 starts on a Tuesday.
-    var lines = F.monthText(2026, 11, 23).split("\n");
-    compare(lines[0], "Mo  Tu  We  Th  Fr  Sa  Su");
-    compare(lines[1], "      1   2   3   4   5   6 ");
-    compare(lines[4], " 21  22 [23] 24  25  26  27 ");
-    compare(lines.length, 6);
+    compare(F.month(2026, 11), { title: "December 2026", days: [0].concat(Array.from({ length: 31 }, (_, i) => i + 1)) });
+    compare(F.month(2026, 12).title, "January 2027");
+    compare(F.month(2026, -1).title, "December 2025");
+    compare(F.month(2028, 1).days.slice(-1), [29]);
+  }
+
+  function test_fileUrl() {
+    compare(F.fileUrl("/a b/C# 50%?.png"), "file:///a%20b/C%23%2050%25%3F.png");
   }
 
   function test_cpu_and_memory() {

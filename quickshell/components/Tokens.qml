@@ -30,19 +30,35 @@ QtObject {
   readonly property color success: green
 
   readonly property string fontFamily: "JetBrainsMono Nerd Font"
-  readonly property int fontSize: 13
-  readonly property int fontSizeSmall: 12
+  readonly property int fontSize: 15
+  readonly property int fontSizeSmall: 13
 
   readonly property int radius: 0
   readonly property int border: 1
+  readonly property int mark: 2 // the line that says "selected", "active" or "urgent"
+  readonly property int gapTiny: 4
+  readonly property int gapSmall: 6
   readonly property int gap: 8
   readonly property int rowHeight: 30
   readonly property int barHeight: 30
+  readonly property int buttonHeight: 26 // nothing to click is smaller than 24
+  readonly property int trackHeight: 4
+  readonly property int dotSize: 8
   readonly property int iconSize: 16
+  readonly property int iconMedium: 20
+  readonly property int iconLarge: 32
   readonly property int centerWidth: 640
+  readonly property int calendarWidth: 330
   readonly property int sidebarWidth: 380
+  readonly property int noticeNameWidth: 220
+  readonly property int pictureWidth: 200
+  readonly property int pictureHeight: 100
+  readonly property int previewWidth: 360
+  readonly property int previewHeight: 260
+  readonly property real backdrop: 0.45
 
-  // Motion only explains where something came from.
-  readonly property int motionFast: 120
-  readonly property int motionNormal: 170
+  // Motion only explains where something came from. None at all with
+  // SHELL_REDUCED_MOTION=1 (shell.qml passes it on).
+  property bool reducedMotion: false
+  readonly property int motionNormal: reducedMotion ? 0 : 170
 }

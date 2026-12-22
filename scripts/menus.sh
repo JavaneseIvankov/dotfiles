@@ -2,6 +2,7 @@
 # Menus to pick from: shown by the Quickshell shell, or by fuzzel as the fallback.
 #
 #   menus.sh apps                    the app launcher
+#   menus.sh calendar                the month below the clock
 #   menus.sh switch|cliphist|todo|…  any menu of fuzzel-utils
 #   menus.sh use quickshell|fuzzel   choose who shows them
 #   menus.sh status                  show which one is chosen
@@ -28,13 +29,17 @@ case "${1:-status}" in
         fi
         ;;
       fuzzel) ;;
-      *) sed -n '2,8p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
+      *) sed -n '2,9p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
     esac
     mkdir -p "$(dirname "$state")"
     echo "$2" > "$state"
     echo "menus: $2"
     ;;
   status) echo "menus: $chosen" ;;
+  calendar)
+    "$here/shell-ipc.sh" menus calendar 2>/dev/null ||
+      exec kitty --hold cal -3
+    ;;
   apps) if [[ "$chosen" == quickshell ]]; then exec "$stand_in" --apps; else exec fuzzel; fi ;;
   *)
     if [[ "$chosen" == quickshell ]]; then

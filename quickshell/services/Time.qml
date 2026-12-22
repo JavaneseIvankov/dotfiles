@@ -10,6 +10,4 @@ Singleton {
   }
 
   readonly property var date: clock.date
-  readonly property int hours: clock.hours
-  readonly property int minutes: clock.minutes
 }

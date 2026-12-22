@@ -1,5 +1,8 @@
+import QtQuick
 import Quickshell
+import qs.components
 import qs.modules
+import qs.modules.calendar
 import qs.modules.leader
 import qs.modules.notifications
 import qs.modules.picker
@@ -8,6 +11,12 @@ import qs.services
 import qs.daemons
 
 ShellRoot {
+  Binding {
+    target: Tokens
+    property: "reducedMotion"
+    value: Quickshell.env("SHELL_REDUCED_MOTION") === "1"
+  }
+
   LeaderMenu {
     id: leaderMenu
   }
@@ -21,12 +30,14 @@ ShellRoot {
     leader: leaderMenu
   }
 
+  Calendar {}
+
   Popups {
     sidebar: sidePanel.model
   }
 
   Notice {
-    centerBusy: leaderMenu.opened || pickMenu.opened
+    centerBusy: leaderMenu.opened || MenuRequests.current !== null
   }
 
   // After the tools its buttons open.
@@ -39,6 +50,8 @@ ShellRoot {
       sidebar: sidePanel.model
     }
   }
+
+  KeepAwake {}
 
   ShellIpc {}
   BarIpc {}

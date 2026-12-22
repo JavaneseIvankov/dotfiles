@@ -62,8 +62,14 @@ function summary(list) {
   return c.needs + " need you, " + c.working + " working, " + c.finished + " finished";
 }
 
+// What a list without sessions says. `status`: "ok", "starting" or "failed".
+function emptyText(status) {
+  return status === "failed" ? "AI sessions cannot be read. Trying again…" : status === "starting" ? "Looking for AI sessions…" : "No AI sessions";
+}
+
 // The bar's button as styled text: "2! 1 ✓1", or "AI" when nothing is going on.
-function marker(list, attention, success) {
+function marker(list, attention, success, failed) {
+  if (failed) return 'AI <font color="' + attention + '">?</font>';
   var c = counts(list), parts = [];
   if (c.needs) parts.push('<font color="' + attention + '">' + c.needs + "!</font>");
   if (c.working) parts.push(String(c.working));

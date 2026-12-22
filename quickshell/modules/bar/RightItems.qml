@@ -16,11 +16,11 @@ Row {
     sidebar.toggleByClick("system");
   }
 
-  component Item: BarButton {
+  component TipButton: BarButton {
     onTipShownChanged: root.tipChanged(this)
   }
 
-  Item {
+  TipButton {
     visible: Media.playing
     icon: "\uf001"
     text: Media.title.length > 30 ? Media.title.slice(0, 29) + "…" : Media.title
@@ -28,7 +28,7 @@ Row {
     onClicked: (button) => button === Qt.RightButton ? Media.next() : Media.toggle()
   }
 
-  Item {
+  TipButton {
     visible: Notifications.unread > 0 || Notifications.doNotDisturb
     icon: Notifications.doNotDisturb ? "\uf1f6" : "\uf0f3"
     text: Notifications.unread > 0 ? String(Notifications.unread) : ""
@@ -37,7 +37,7 @@ Row {
     onClicked: (button) => button === Qt.RightButton ? Notifications.toggleDoNotDisturb() : root.sidebar.toggleByClick("notif")
   }
 
-  Item {
+  TipButton {
     visible: Network.available && !Network.online
     alert: true
     icon: "\uf1eb"
@@ -46,7 +46,7 @@ Row {
     onClicked: root.openSystem()
   }
 
-  Item {
+  TipButton {
     visible: Stats.cpuHigh
     alert: true
     icon: "\uf2db"
@@ -55,16 +55,16 @@ Row {
     onClicked: root.openSystem()
   }
 
-  Item {
+  TipButton {
     visible: Stats.memoryHigh
     alert: true
-    icon: "\uf0c9"
+    icon: "\u{f035b}"
     text: `${Stats.memory}%`
     tip: "Memory"
     onClicked: root.openSystem()
   }
 
-  Item {
+  TipButton {
     visible: Stats.hot
     alert: true
     icon: "\uf2c9"
@@ -73,7 +73,7 @@ Row {
     onClicked: root.openSystem()
   }
 
-  Item {
+  TipButton {
     visible: Idle.isActive
     icon: "\uf06e"
     tone: Tokens.accent
@@ -81,23 +81,24 @@ Row {
     onClicked: Idle.toggle()
   }
 
-  Item {
+  TipButton {
     icon: "\u{f05cb}"
     tone: Dictation.recording ? Tokens.recording : Tokens.tx2
     tip: "Dictation. Click: multilingual, right click: English, middle click: cancel"
     onClicked: (button) => button === Qt.MiddleButton ? Dictation.cancel() : Dictation.toggle(button === Qt.RightButton ? "en" : "id")
   }
 
-  Item {
+  TipButton {
     icon: Audio.muted ? "\u{f075f}" : "\uf028"
-    text: Audio.muted ? "muted" : `${Audio.volume}%`
-    tip: "Volume. Scroll to change, right click: mixer"
+    text: !Audio.available ? "–" : Audio.muted ? "muted" : `${Audio.volume}%`
+    tip: Audio.available ? "Volume. Scroll to change, right click: mixer" : "No sound device"
     active: root.systemOpen
+    scrollable: true
     onClicked: (button) => button === Qt.RightButton ? SystemControls.menu("volume") : root.openSystem()
     onScrolled: (direction) => SystemControls.adjust("volume", direction)
   }
 
-  Item {
+  TipButton {
     visible: Battery.present
     icon: Battery.charging ? "\u{f0084}" : Battery.plugged ? "\uf1e6" : ["\uf244", "\uf243", "\uf242", "\uf241", "\uf240"][Math.min(4, Math.floor(Battery.percent / 20))]
     text: `${Battery.percent}%`

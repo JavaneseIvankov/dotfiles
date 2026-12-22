@@ -36,14 +36,32 @@ input tap:right
 until_ok "Right did not skip the song" last_command "player next"
 input tap:down tap:enter tap:down tap:down tap:down tap:down tap:enter
 until_ok "Enter did not activate the tray icon" last_command "tray activated"
+until_ok "the sidebar is in the way of what the tray icon opened" has '"open":false'
+input tap:super+a until:sidebar_has_keyboard tap:tab wait:50 tap:tab wait:50 tap:end
 shot awake
-input tap:m
-sleep 0.3; shot tray-menu
-input tap:down tap:down tap:enter wait:300 tap:down tap:enter
+row="$(ipc sidebar state | grep -o '"selected":[0-9]*')"
+input tap:m wait:200 tap:down tap:down
+shot tray-menu
+input tap:enter wait:300 tap:down tap:enter
 until_ok "the tray menu did not work with the keyboard" last_command "tray chose Deep choice"
+until_ok "the selection did not return to the tray icon" has "$row"
 input tap:esc
 until_ok "Esc did not close it" has '"open":false'
 echo "system: the System tab and tray menus work with the keyboard alone"
+
+# The screen stays on, also without the bar.
+"$QS_BIN" -p "$REPO_ROOT/tests/fixtures/idle.qml" > "$TMP/idle.log" 2>&1 & NIRI_PIDS+=("$!")
+idle_says() { [[ "$(grep -o "idle: [a-z]*" "$TMP/idle.log" | tail -1)" == "idle: $1" ]]; }
+until_ok "the test for being idle does not start" idle_says false
+until_ok "keeping the screen on did not turn on" layer shell-awake
+bar toggle
+until_ok "the bar did not hide" no_layer shell-bar
+sleep 2.5; idle_says false || fail "the screen would turn off without the bar"
+bar toggle
+input tap:super+a until:sidebar_has_keyboard tap:tab wait:50 tap:tab wait:50 tap:down tap:down tap:down tap:down tap:enter tap:esc
+until_ok "keeping the screen on did not turn off" no_layer shell-awake
+until_ok "the screen never turns off again" idle_says true
+echo "system: the screen stays on for as long as it was asked, with or without a bar"
 
 # Look, hiding, and what happens without the shell.
 bar mode

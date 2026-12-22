@@ -1,4 +1,5 @@
 .pragma library
+.import "Format.js" as Format
 
 // Pure rules for notifications. They match swaync's behaviour with swaync/config.json:
 // low 5 s, normal 10 s, critical until closed; do not disturb lets critical ones through.
@@ -34,8 +35,10 @@ function bodyMarkup(body) {
 
 // A picture on this machine, from <img src="...">.
 function bodyPicture(body, home) {
-  var found = /<img[^>]* src=["'](?:file:\/\/)?([~\/][^"']*)["']/i.exec(text(body));
-  return found ? "file://" + found[1].replace(/^~\//, home + "/") : "";
+  var found = /<img[^>]* src=["'](file:\/\/)?([~\/][^"']*)["']/i.exec(text(body));
+  if (!found) return "";
+  // An address is already written as one, a bare path is not.
+  return found[1] ? found[1] + found[2] : Format.fileUrl(found[2].replace(/^~\//, home + "/"));
 }
 
 // A sign-in code, for a button that copies it.
@@ -49,6 +52,13 @@ function ago(then, now) {
   if (minutes < 1) return "now";
   if (minutes < 60) return minutes + "m ago";
   return minutes < 1440 ? Math.floor(minutes / 60) + "h ago" : Math.floor(minutes / 1440) + "d ago";
+}
+
+// The oldest ones beyond `most`, critical ones last: what to let go of.
+function surplus(items, most) {
+  return items.slice().sort(function (a, b) {
+    return (a.urgency === CRITICAL ? 1 : 0) - (b.urgency === CRITICAL ? 1 : 0) || a.time - b.time;
+  }).slice(0, Math.max(0, items.length - most));
 }
 
 // What the panel lists. Apps with critical ones first, then the latest; several from

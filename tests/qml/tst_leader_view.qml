@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import "../../quickshell/modules/leader"
+import qs.modules.leader
 
 // Clicks and types in the real menu view, offscreen.
 TestCase {

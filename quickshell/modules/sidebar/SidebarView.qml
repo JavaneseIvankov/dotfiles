@@ -1,6 +1,8 @@
 import QtQuick
 import qs.components
 import qs.modules.notifications
+import qs.modules.sidebar
+import qs.utils as Utils
 
 pragma ComponentBehavior: Bound
 
@@ -10,6 +12,9 @@ Item {
 
   required property var model
   property real now: Date.now()
+  // The sessions as a view model, and what their helper is doing.
+  property var sessionRows: model.sessions
+  property string aiStatus: "ok"
   // What the System tab shows: row(id), set(id, percent).
   property var controls: null
   // What the Notif tab shows: rows, doNotDisturb; and its rows as a view model.
@@ -40,6 +45,7 @@ Item {
         TextButton {
           required property string modelData
           objectName: `tab-${modelData}`
+          framed: false
           text: ({ ai: "AI", notif: "Notif", system: "System" })[modelData]
           active: root.model.tab === modelData
           onClicked: root.model.tab = modelData
@@ -52,34 +58,60 @@ Item {
 
       TextButton {
         objectName: "pin"
-        text: root.model.pinned ? "pinned" : "pin"
+        small: true
+        text: root.model.pinned ? "p unpin" : "p pin"
+        active: root.model.pinned
         onClicked: root.model.togglePin()
       }
 
       TextButton {
         objectName: "close"
-        text: "×"
+        small: true
+        text: "esc ×"
         onClicked: root.model.close()
       }
     }
 
-    Rectangle {
-      anchors.bottom: parent.bottom
-      width: parent.width
-      height: Tokens.border
-      color: Tokens.ui2
+    Divider { anchors.bottom: parent.bottom }
+  }
+
+  // The keys that have no button to be written on. Only while typing gets here.
+  Item {
+    id: footer
+    anchors.bottom: parent.bottom
+    x: Tokens.border
+    width: parent.width - x
+    height: visible ? Tokens.rowHeight : 0
+    visible: root.model.focused
+
+    Divider {}
+
+    ShellText {
+      objectName: "hint"
+      anchors.fill: parent
+      anchors.leftMargin: Tokens.gap
+      anchors.rightMargin: Tokens.gap
+      verticalAlignment: Text.AlignVCenter
+      small: true
+      color: Tokens.tx2
+      text: ({
+        ai: "↑↓ choose   enter go there   tab next",
+        notif: "↑↓ choose   enter open   del close",
+        system: "↑↓ choose   ←→ change   enter use   m more"
+      })[root.model.tab]
     }
   }
 
-  Text {
+  ShellText {
+    objectName: "empty"
     visible: root.model.tab === "ai" && root.model.sessions.length === 0
-    x: Tokens.gap + 3
+    x: Tokens.gap + Tokens.mark
+    width: parent.width - x * 2
     anchors.top: header.bottom
     anchors.topMargin: Tokens.gap
-    text: "No AI sessions"
-    color: Tokens.tx2
-    font.family: Tokens.fontFamily
-    font.pixelSize: Tokens.fontSize
+    wrapMode: Text.Wrap
+    text: Utils.Sessions.emptyText(root.aiStatus)
+    color: root.aiStatus === "failed" ? Tokens.attention : Tokens.tx2
   }
 
   ListView {
@@ -88,11 +120,11 @@ Item {
     visible: root.model.tab === "ai"
     x: Tokens.border
     anchors.top: header.bottom
-    anchors.bottom: parent.bottom
+    anchors.bottom: footer.top
     width: parent.width - x
     clip: true
     boundsBehavior: Flickable.StopAtBounds
-    model: root.model.sessions
+    model: root.sessionRows
     currentIndex: visible ? root.model.selectedIndex : -1
     highlightFollowsCurrentItem: false
     onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
@@ -109,11 +141,13 @@ Item {
     }
   }
 
+  ScrollMark { list: list }
+
   Loader {
     active: root.model.tab === "notif"
     x: Tokens.border
     anchors.top: header.bottom
-    anchors.bottom: parent.bottom
+    anchors.bottom: footer.top
     width: parent.width - x
 
     sourceComponent: NotificationList {
@@ -128,31 +162,36 @@ Item {
     active: root.model.tab === "system"
     x: Tokens.border
     anchors.top: header.bottom
-    anchors.bottom: parent.bottom
+    anchors.bottom: footer.top
     width: parent.width - x
 
-    sourceComponent: ListView {
-      id: system
-      objectName: "system"
-      clip: true
-      boundsBehavior: Flickable.StopAtBounds
-      model: root.model.systemIds
-      currentIndex: root.model.selectedIndex
-      highlightFollowsCurrentItem: false
-      onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
+    sourceComponent: Item {
+      ListView {
+        id: system
+        anchors.fill: parent
+        objectName: "system"
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        model: root.model.systemIds
+        currentIndex: root.model.selectedIndex
+        highlightFollowsCurrentItem: false
+        onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
 
-      delegate: SystemRow {
-        required property string modelData
-        required property int index
-        objectName: `row-${modelData}`
-        width: system.width
-        row: root.controls.row(modelData)
-        selected: root.model.focused && index === root.model.selectedIndex
-        onActivated: root.model.activated(modelData)
-        onMenuRequested: root.model.menuRequested(modelData)
-        onAdjusted: (direction) => root.model.adjusted(modelData, direction)
-        onLevelChosen: (fraction) => root.controls.set(modelData, Math.round(fraction * 100))
+        delegate: SystemRow {
+          required property string modelData
+          required property int index
+          objectName: `row-${modelData}`
+          width: system.width
+          row: root.controls.row(modelData)
+          selected: root.model.focused && index === root.model.selectedIndex
+          onActivated: root.model.activated(modelData)
+          onMenuRequested: root.model.menuRequested(modelData)
+          onAdjusted: (direction) => root.model.adjusted(modelData, direction)
+          onLevelChosen: (fraction) => root.controls.set(modelData, Math.round(fraction * 100))
+        }
       }
+
+      ScrollMark { list: system }
     }
   }
 }

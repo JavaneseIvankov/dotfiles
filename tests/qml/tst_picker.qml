@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import "../../quickshell/modules/picker"
+import qs.modules.picker
 import "../../quickshell/utils/Match.js" as Match
 import "../../quickshell/utils/PickerKeys.js" as PickerKeys
 
@@ -132,6 +132,25 @@ TestCase {
     compare(findChild(view, "input").text, "old name");
     mouseClick(findChild(view, "button-execute"));
     compare(did, ["0 -1 old name"]);
+  }
+
+  function test_nothingFound() {
+    open(["alpha"], { name: "apps", lines: 15 });
+    verify(!findChild(view, "empty").visible);
+    keyClick(Qt.Key_X);
+    compare(findChild(view, "empty").text, "No match. Enter runs “x” as a command");
+    verify(!findChild(view, "button-forget").enabled && findChild(view, "button-execute-input").enabled);
+    open(["Yes", "No"], { placeholder: "Delete history?", lines: 2 });
+    compare(findChild(view, "prompt").text, "Delete history?");
+  }
+
+  function test_letterForWhatCannotBeShown() {
+    view.iconSource = () => "file:///nonexistent.svg";
+    ignoreWarning(/Cannot open/);
+    open([{ label: "obsidian", icon: "x" }]);
+    tryCompare(findChild(view, "letter"), "visible", true);
+    compare(findChild(view, "letter").text, "O");
+    view.iconSource = () => "";
   }
 
   function test_mouse() {

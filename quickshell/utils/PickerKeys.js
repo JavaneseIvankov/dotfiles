@@ -71,7 +71,9 @@ function edit(text, cursor, name) {
 function buttons(request) {
   if (!request) return [];
   if (request.lines === 0) return [{ key: "enter", label: "ok", action: "execute" }];
-  if (request.name === "apps") return [{ key: "shift+enter", label: "run as command", action: "execute-input" }];
+  if (request.name === "apps") {
+    return [{ key: "shift+del", label: "forget", action: "forget" }, { key: "shift+enter", label: "run as command", action: "execute-input" }];
+  }
   if (request.name === "todo") return [{ key: "ctrl+s", label: "add", action: "execute-input" }];
   // Only their main list answers with a row number; the questions after it do not.
   if (request.index && request.name === "switch") return [{ key: "alt+2", label: "rename", action: "custom-2" }];

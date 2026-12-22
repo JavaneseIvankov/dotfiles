@@ -13,6 +13,14 @@ TestCase {
     compare(malformed.root.children.length, 0);
   }
 
+  function test_saysWhy() {
+    var why = [];
+    ShellConfig.parseLeader("<<<<<<< HEAD", (reason) => why.push(reason));
+    ShellConfig.parseRoles("[]", (reason) => why.push(reason));
+    compare(why.length, 2);
+    verify(/SyntaxError/.test(why[0]) && /not a table/.test(why[1]), why.join());
+  }
+
   function test_wrong_shaped_leader_uses_empty_tree() {
     compare(ShellConfig.parseLeader("null").root.children.length, 0);
     compare(ShellConfig.parseLeader("[]").root.children.length, 0);

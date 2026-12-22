@@ -12,9 +12,20 @@ Singleton {
   property int percent: 0
   property bool available: false
 
+  // When it was last changed here, and when the answer on its way was asked for.
+  property real changedAt: 0
+  property real askedAt: 0
+
   function set(value) {
     percent = Math.max(1, Math.min(100, Math.round(value)));
-    writer.restart();
+    changedAt = Date.now();
+    if (!writer.running) writer.start();
+  }
+
+  function read() {
+    if (reader.running) return;
+    askedAt = Date.now();
+    reader.running = true;
   }
 
   // Dragging a slider changes the value many times; write it a few times.
@@ -32,7 +43,8 @@ Singleton {
       onStreamFinished: {
         const match = /,(\d+)%,/.exec(text);
         root.available = !!match;
-        if (match && !writer.running) root.percent = Number(match[1]);
+        // An answer from before the last change, or while it is being written, is old.
+        if (match && root.askedAt >= root.changedAt + 200) root.percent = Number(match[1]);
       }
     }
   }
@@ -42,6 +54,6 @@ Singleton {
     running: root.watched
     repeat: true
     triggeredOnStart: true
-    onTriggered: reader.running = true
+    onTriggered: root.read()
   }
 }

@@ -12,6 +12,7 @@ const modules = new Map([
   ['components', 'qs.components'],
   ['modules', 'qs.modules'],
   ['modules/bar', 'qs.modules.bar'],
+  ['modules/calendar', 'qs.modules.calendar'],
   ['modules/leader', 'qs.modules.leader'],
   ['modules/sidebar', 'qs.modules.sidebar'],
   ['modules/notifications', 'qs.modules.notifications'],
@@ -162,18 +163,24 @@ test('Niri owns sole event stream and output identity flows from ScreenState int
   assert.match(bar, /output:\s*bar\.output/);
 });
 
-test('headless idle state delegates Wayland inhibitor to a panel-bound daemon', () => {
-  const idleService = readFileSync(resolve(root, 'services', 'Idle.qml'), 'utf8');
-  const daemons = readModuleFile('daemons');
-  const bar = readFileSync(resolve(root, 'modules', 'bar', 'Bar.qml'), 'utf8');
-  const binding = readFileSync(resolve(root, 'daemons', 'IdleBinding.qml'), 'utf8');
-  const leaderIpc = readFileSync(resolve(root, 'daemons', 'LeaderIpc.qml'), 'utf8');
-  assert.doesNotMatch(idleService, /IdleInhibitor\s*\{/);
-  assert.ok(daemons.split(/\r?\n/).includes('IdleBinding 1.0 IdleBinding.qml'));
-  assert.match(bar, /  IdleBinding\s*\{[^}]*window:\s*bar\.panelWindow[^}]*enabled:\s*Idle\.isActive/s);
-  assert.match(binding, /IdleInhibitor\s*\{[^}]*window:\s*root\.window[^}]*enabled:\s*root\.enabled/s);
-  assert.match(binding, /pragma ComponentBehavior:\s*Bound/);
-  assert.match(leaderIpc, /pragma ComponentBehavior:\s*Bound/);
+test('what keeps the screen on has its own window, so a hidden bar does not matter', () => {
+  const read = (path) => readFileSync(resolve(root, path), 'utf8');
+  assert.doesNotMatch(read('services/Idle.qml'), /IdleInhibitor\s*\{/);
+  assert.ok(readModuleFile('daemons').split(/\r?\n/).includes('KeepAwake 1.0 KeepAwake.qml'));
+  assert.match(read('daemons/KeepAwake.qml'), /PanelWindow\s*\{[^]*IdleInhibitor\s*\{[^}]*window:\s*window/);
+  assert.match(read('shell.qml'), /^ {2}KeepAwake \{\}/m);
+});
+
+test('sizes come from Tokens, not from numbers in a component', () => {
+  for (const dir of ['components', ...[...modules.keys()].filter((name) => name.startsWith('modules'))]) {
+    for (const file of readdirSync(resolve(root, dir)).filter((name) => name.endsWith('.qml') && name !== 'Tokens.qml')) {
+      const source = readFileSync(resolve(root, dir, file), 'utf8').replace(/\/\/.*$/gm, '');
+      const literals = [...source.matchAll(/\b(?:width|height|implicitWidth|implicitHeight|pixelSize|spacing|padding|margins|\w+Margin|x|y|duration):\s*(\d+)\b(?!\s*\))/g)]
+        .filter(([, number]) => Number(number) > 1).map(([text]) => text);
+      assert.deepEqual(literals, [], `${dir}/${file}`);
+      assert.doesNotMatch(source, /#[0-9A-Fa-f]{6}\b/, `${dir}/${file} has a colour of its own`);
+    }
+  }
 });
 
 test('runtime QML uses qs module imports instead of quoted directory imports', () => {

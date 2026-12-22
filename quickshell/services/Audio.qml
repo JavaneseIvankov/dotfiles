@@ -10,6 +10,8 @@ Singleton {
 
   readonly property var sink: Pipewire.defaultAudioSink
   readonly property var source: Pipewire.defaultAudioSource
+  readonly property bool available: !!sink?.audio
+  readonly property bool micAvailable: !!source?.audio
   readonly property int volume: percent(sink)
   readonly property bool muted: !!sink?.audio?.muted
   readonly property int micVolume: percent(source)

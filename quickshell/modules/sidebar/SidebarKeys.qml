@@ -1,5 +1,7 @@
 import QtQuick
-import qs.utils 1.0 as Utils
+import qs.utils as Utils
+
+pragma ComponentBehavior: Bound
 
 // Turns key presses into sidebar actions.
 Item {

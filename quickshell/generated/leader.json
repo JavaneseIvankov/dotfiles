@@ -8,7 +8,7 @@
       {
         "kind": "submenu",
         "key": "e",
-        "label": "Launch (Aplikasi Khusus)",
+        "label": "Launch (Apps)",
         "children": [
           {
             "kind": "action",
@@ -238,7 +238,7 @@
           {
             "kind": "action",
             "key": "i",
-            "label": "Multilingual Auto (Akurat)",
+            "label": "Multilingual Auto (Accurate)",
             "action": {
               "kind": "toggle",
               "role": "$DICTATION"
@@ -250,7 +250,7 @@
       {
         "kind": "action",
         "key": "n",
-        "label": "Notification Center",
+        "label": "Notifications",
         "action": {
           "kind": "toggle",
           "role": "$NOTIFICATION_CENTER"
@@ -291,6 +291,16 @@
               "role": "$TODO_MANAGER"
             },
             "command": "~/scripts/menus.sh todo"
+          },
+          {
+            "kind": "action",
+            "key": "c",
+            "label": "Calendar",
+            "action": {
+              "kind": "toggle",
+              "role": "$CALENDAR"
+            },
+            "command": "~/scripts/menus.sh calendar"
           }
         ]
       },
@@ -332,7 +342,7 @@
           {
             "kind": "submenu",
             "key": "o",
-            "label": "Danger Layer (Aksi Kritis)",
+            "label": "Danger Layer (Critical)",
             "children": [
               {
                 "kind": "action",

@@ -1,6 +1,6 @@
 import QtQuick
 import qs.components
-import qs.utils 1.0 as Utils
+import qs.utils as Utils
 
 pragma ComponentBehavior: Bound
 
@@ -12,32 +12,33 @@ Rectangle {
   required property var row
   required property real now
   property bool selected: false
+  property bool expanded: false // all of a long text
   readonly property var item: row.item
   readonly property bool hovered: hover.hovered
+  readonly property bool lit: selected || hovered
+  readonly property bool critical: item?.urgency === Utils.Notices.CRITICAL
+  readonly property color noteColor: lit ? Tokens.tx : Tokens.tx2
 
   signal activated()
   signal dismissed()
   signal pressed(int index)
 
-  implicitHeight: (item ? content.height : Tokens.rowHeight - Tokens.gap * 2) + Tokens.gap * 2
-  color: selected || hovered ? Tokens.ui : "transparent"
-
-  component Line: Text {
-    width: parent.width
-    textFormat: Text.PlainText
-    elide: Text.ElideRight
-    color: Tokens.tx2
-    font.family: Tokens.fontFamily
-    font.pixelSize: Tokens.fontSizeSmall
-  }
+  implicitHeight: item ? content.height + Tokens.gap * 2 : Tokens.rowHeight
+  color: lit ? Tokens.ui : "transparent"
+  Accessible.role: Accessible.ListItem
+  Accessible.name: item ? `${item.app}: ${item.summary}` : `${row.app}, ${row.count}`
+  Accessible.description: body.text
+  Accessible.selected: selected
+  Accessible.onPressAction: activated()
 
   HoverHandler { id: hover }
 
   Rectangle {
-    visible: root.selected || root.item?.urgency === Utils.Notices.CRITICAL
-    width: 2
+    objectName: "mark"
+    visible: root.selected || root.critical
+    width: root.critical ? Tokens.mark * 2 : Tokens.mark
     height: parent.height
-    color: root.selected ? Tokens.accent : Tokens.red
+    color: root.critical ? Tokens.red : Tokens.accent
   }
 
   MouseArea {
@@ -48,23 +49,25 @@ Rectangle {
   }
 
   // The name of an opened app, above its notifications.
-  Line {
+  ShellText {
     visible: !root.item
-    x: Tokens.gap + 2
+    x: Tokens.gap + Tokens.mark
     width: parent.width - x * 2
     height: parent.height
     verticalAlignment: Text.AlignVCenter
     text: `${root.row.app}  ${root.row.count}  ‹ less`
+    small: true
+    color: root.noteColor
   }
 
   Image {
     id: picture
     visible: status === Image.Ready
-    x: Tokens.gap + 2
-    y: Tokens.gap + 2
-    width: visible ? 32 : 0
-    height: 32
-    sourceSize: Qt.size(64, 64)
+    x: Tokens.gap + Tokens.mark
+    y: Tokens.gap + Tokens.mark
+    width: visible ? Tokens.iconLarge : 0
+    height: Tokens.iconLarge
+    sourceSize: Qt.size(Tokens.iconLarge * 2, Tokens.iconLarge * 2)
     fillMode: Image.PreserveAspectFit
     asynchronous: true
     source: root.item?.icon ?? ""
@@ -74,62 +77,63 @@ Rectangle {
     id: content
     visible: !!root.item
     anchors.left: picture.visible ? picture.right : parent.left
-    anchors.leftMargin: Tokens.gap + 2
+    anchors.leftMargin: Tokens.gap + Tokens.mark
     anchors.right: parent.right
-    anchors.rightMargin: Tokens.gap + 2
+    anchors.rightMargin: Tokens.gap + Tokens.mark
     y: Tokens.gap
-    spacing: 3
+    spacing: Tokens.mark
 
     Item {
       width: parent.width
       height: summary.height
 
-      Line {
+      ShellText {
         id: summary
         objectName: "summary"
         width: parent.width - Math.max(age.width, close.width) - Tokens.gap
         text: root.item?.summary ?? ""
-        color: Tokens.tx
-        font.pixelSize: Tokens.fontSize
       }
 
-      Line {
+      ShellText {
         id: age
         visible: !root.hovered
-        width: implicitWidth
         anchors.right: parent.right
+        anchors.baseline: summary.baseline
         text: Utils.Notices.ago(root.item?.time ?? 0, root.now)
-      }
-
-      TextButton {
-        id: close
-        objectName: "close"
-        visible: root.hovered
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        implicitHeight: 20
-        text: "×"
-        onClicked: root.dismissed()
+        small: true
+        color: root.noteColor
       }
     }
 
-    Line {
+    ShellText {
+      id: body
       visible: text !== ""
       objectName: "body"
+      width: parent.width
       text: root.item?.body ?? ""
       textFormat: Text.StyledText
       wrapMode: Text.Wrap
-      maximumLineCount: 5
-      color: Tokens.tx
+      maximumLineCount: root.expanded ? 1000 : 5
+      small: true
+    }
+
+    TextButton {
+      objectName: "expand"
+      visible: body.visible && (body.truncated || root.expanded)
+      small: true
+      strong: root.lit
+      implicitHeight: Tokens.buttonHeight
+      text: (root.selected ? "space " : "") + (root.expanded ? "less" : "more")
+      onClicked: root.expanded = !root.expanded
     }
 
     Image {
       visible: status === Image.Ready
-      width: Math.min(200, parent.width)
-      height: 100
+      width: Math.min(Tokens.pictureWidth, parent.width)
+      height: Tokens.pictureHeight
       fillMode: Image.PreserveAspectFit
       horizontalAlignment: Image.AlignLeft
-      sourceSize: Qt.size(400, 200)
+      sourceSize: Qt.size(Tokens.pictureWidth * 2, Tokens.pictureHeight * 2)
       asynchronous: true
       source: root.item?.picture ?? ""
     }
@@ -137,7 +141,7 @@ Rectangle {
     Rectangle {
       visible: (root.item?.progress ?? -1) >= 0
       width: parent.width
-      height: 4
+      height: Tokens.trackHeight
       color: Tokens.ui3
       Rectangle {
         height: parent.height
@@ -146,14 +150,18 @@ Rectangle {
       }
     }
 
-    Line {
-      text: root.item ? root.item.app + (root.row.count > 1 ? `  +${root.row.count - 1} more` : "") : ""
+    ShellText {
+      objectName: "app"
+      width: parent.width
+      text: root.item ? (root.critical ? "critical · " : "") + root.item.app + (root.row.count > 1 ? `  +${root.row.count - 1} more` : "") : ""
+      small: true
+      color: root.noteColor
     }
 
     Flow {
       visible: buttons.count > 0
       width: parent.width
-      spacing: Tokens.gap / 2
+      spacing: Tokens.gapTiny
 
       Repeater {
         id: buttons
@@ -163,13 +171,24 @@ Rectangle {
           required property string modelData
           required property int index
           objectName: `button-${index}`
-          implicitHeight: 24
-          border.width: Tokens.border
-          border.color: Tokens.ui3
-          text: modelData
+          small: true
+          strong: root.lit
+          // The number works on the selected one only.
+          text: (root.selected && index < 9 ? `${index + 1} ` : "") + modelData
           onClicked: root.pressed(index)
         }
       }
     }
+  }
+
+  TextButton {
+    id: close
+    objectName: "close"
+    visible: root.hovered
+    anchors.right: parent.right
+    framed: false
+    strong: true
+    text: "×"
+    onClicked: root.dismissed()
   }
 }

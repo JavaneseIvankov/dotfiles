@@ -3,8 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.utils 1.0 as Utils
-
+import qs.utils as Utils
 
 // Workspace / window state driven by niri's IPC event stream (no polling).
 // niri emits WorkspacesChanged + WindowsChanged immediately on connect, so the
@@ -14,9 +13,6 @@ Singleton {
 
   property var state: Utils.Format.niriInitialState()
   property bool connected: false
-
-  readonly property var workspaces: state.workspaces || []
-  readonly property var windows: state.windows || []
 
   function workspacesOnOutput(output) {
     return Utils.Format.workspacesForOutput(root.state, output);
@@ -48,7 +44,7 @@ Singleton {
   property Process stream: Process {
     id: stream
     command: ["niri", "msg", "--json", "event-stream"]
-    running: true
+    running: !restartTimer.running
     stdout: SplitParser {
       onRead: (line) => {
         var event = Utils.Format.parseNiriLine(line);
@@ -56,7 +52,9 @@ Singleton {
       }
     }
     onStarted: root.connected = true
-    onExited: {
+    // Also when it could not be started at all, which `exited` does not tell.
+    onRunningChanged: {
+      if (running || restartTimer.running) return;
       root.connected = false;
       restartTimer.restart();
     }
@@ -65,7 +63,5 @@ Singleton {
   property Timer restartTimer: Timer {
     id: restartTimer
     interval: 1000
-    repeat: false
-    onTriggered: stream.running = true
   }
 }

@@ -1,5 +1,5 @@
 import QtQuick
-import qs.utils 1.0 as Utils
+import qs.utils as Utils
 
 // A list to choose from: what was typed, what matches, and which row is selected.
 // `request` says what is asked; null while nothing is open.

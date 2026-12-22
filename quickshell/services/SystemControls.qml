@@ -13,17 +13,21 @@ Singleton {
   property var menus: [] // the open tray menu and its submenus
   readonly property var entries: [first, second, third, fourth][menus.length - 1]?.children?.values.filter((entry) => !entry.isSeparator) ?? []
 
-  readonly property var ids: menus.length ? ["back"].concat(entries.map((entry, i) => `entry:${i}`))
+  readonly property var ids: menus.length ? ["back"].concat(entries.map((entry, i) => `entry:${menus.length}:${i}`))
     : ["volume", "microphone"]
     .concat(Brightness.available ? ["brightness"] : [])
     .concat(Media.player ? ["media"] : [])
     .concat(Network.available ? ["network"] : [])
     .concat(Battery.present ? ["battery"] : [])
     .concat(Power.available ? ["profile"] : [])
-    // The bar's window is what keeps the screen on.
-    .concat(BarState.shown ? ["awake"] : [])
-    .concat(["cpu", "memory", "temperature"])
-    .concat(Tray.items.values.map((item) => `tray:${item.id}`))
+    .concat(["awake", "cpu", "memory", "temperature"])
+    .concat(trayIds)
+  // Some apps give all their icons the same name: "tray:x", then "tray:x#2".
+  readonly property var trayIds: Tray.items.values.map((item, i, all) => {
+    const twins = all.slice(0, i).filter((other) => other.id === item.id).length;
+    return `tray:${item.id}${twins ? `#${twins + 1}` : ""}`;
+  })
+  property string menuOwner: "" // the tray icon whose menu was opened last
 
   // A submenu loses its choices when the menu above it is let go, so each level
   // keeps its own. Deeper than four does not open.
@@ -33,42 +37,46 @@ Singleton {
   QsMenuOpener { id: fourth; menu: root.menus[3] ?? null }
 
   function trayItem(id) {
-    return Tray.items.values.find((item) => `tray:${item.id}` === id) ?? null;
+    return Tray.items.values[trayIds.indexOf(id)] ?? null;
   }
 
   function entry(id) {
-    return id.startsWith("entry:") ? entries[Number(id.slice(6))] ?? null : null;
+    return id.startsWith("entry:") ? entries[Number(id.split(":")[2])] ?? null : null;
   }
 
+  // What components/SystemRow.qml draws.
   function row(id) {
     switch (id) {
-    case "volume": return level("Volume", Audio.volume, Audio.muted);
-    case "microphone": return level("Microphone", Audio.micVolume, Audio.micMuted);
-    case "brightness": return level("Brightness", Brightness.percent, false);
-    case "media": return info(Media.playing ? "Playing" : "Paused", Media.title);
-    case "network": return info("Network", Network.label, !Network.online);
-    case "battery": return info("Battery", [`${Battery.percent}%`, Battery.status].filter(Boolean).join(", "), Battery.low);
-    case "profile": return info("Power profile", Power.profileName);
-    case "awake": return info("Keep screen on", Idle.isActive ? "on" : "off");
-    case "cpu": return info("CPU", `${Stats.cpu}%`, Stats.cpuHigh);
-    case "memory": return info("Memory", `${Stats.memory}%`, Stats.memoryHigh);
-    case "temperature": return info("Temperature", `${Stats.temperature}°C`, Stats.hot);
-    case "back": return info("‹ back", "");
+    case "volume": return level("Volume", Audio.available, Audio.volume, Audio.muted, { action: true, more: "mixer" });
+    case "microphone": return level("Microphone", Audio.micAvailable, Audio.micVolume, Audio.micMuted, { action: true, more: "mixer" });
+    case "brightness": return level("Brightness", true, Brightness.percent, false);
+    case "media": return info(Media.playing ? "Playing" : "Paused", Media.title, { action: true });
+    case "network": return info("Network", Network.label, { action: true, alert: !Network.online });
+    case "battery": return info("Battery", [`${Battery.percent}%`, Battery.status].filter(Boolean).join(", "), { alert: Battery.low });
+    case "profile": return info("Power profile", Power.profileName, { action: true });
+    case "awake": return info("Keep screen on", Idle.isActive ? "on" : "off", { action: true });
+    case "cpu": return info("CPU", `${Stats.cpu}%`, { alert: Stats.cpuHigh });
+    case "memory": return info("Memory", `${Stats.memory}%`, { alert: Stats.memoryHigh });
+    case "temperature": return info("Temperature", `${Stats.temperature}°C`, { alert: Stats.hot });
+    case "back": return info("‹ back", "", { action: true });
     }
     const choice = entry(id);
     // An underscore marks the letter to underline.
-    if (choice) return Object.assign(info(choice.text.replace(/_(.)/g, "$1"), choice.hasChildren ? "›" : choice.checkState === Qt.Checked ? "✓" : ""),
-      { icon: choice.icon, enabled: choice.enabled });
+    if (choice) {
+      return info(choice.text.replace(/_(.)/g, "$1"), choice.hasChildren ? "›" : choice.checkState === Qt.Checked ? "✓" : "",
+        { icon: choice.icon, enabled: choice.enabled, action: true });
+    }
     const item = trayItem(id);
-    return Object.assign(info(item ? item.tooltipTitle || item.title || item.id : "", item?.hasMenu ? "›" : ""), { icon: item?.icon ?? "" });
+    return info(item ? item.tooltipTitle || item.title || item.id : "", "", { icon: item?.icon ?? "", action: true, more: item?.hasMenu ? "menu" : "" });
   }
 
-  function level(label, percent, muted) {
-    return { label: label, value: muted ? "muted" : `${percent}%`, fraction: Math.min(1, percent / 100), alert: false, icon: "", enabled: true };
+  function level(label, available, percent, muted, more) {
+    if (!available) return info(label, "no device", { enabled: false });
+    return info(label, muted ? `muted, ${percent}%` : `${percent}%`, Object.assign({ fraction: Math.min(1, percent / 100), muted: muted }, more));
   }
 
-  function info(label, value, alert) {
-    return { label: label, value: value, fraction: -1, alert: !!alert, icon: "", enabled: true };
+  function info(label, value, more) {
+    return Object.assign({ label: label, value: value, fraction: -1, muted: false, alert: false, icon: "", enabled: true, action: false, more: "" }, more);
   }
 
   function set(id, percent) {
@@ -85,17 +93,22 @@ Singleton {
     else if (id === "media" && direction > 0) Media.next();
   }
 
+  // True when it brings another program forward.
   function activate(id) {
+    if (id === "network") return menu(id);
+    if (trayItem(id)?.onlyMenu) return menu(id);
+    if (trayItem(id)) {
+      trayItem(id).activate();
+      return true;
+    }
     if (id === "volume") Audio.toggleMute(Audio.sink);
     else if (id === "microphone") Audio.toggleMute(Audio.source);
     else if (id === "media") Media.toggle();
-    else if (id === "network") Network.openSettings();
     else if (id === "profile") Power.step(1);
     else if (id === "awake") Idle.toggle();
     else if (id === "back") back();
     else if (entry(id)) choose(entry(id));
-    else if (trayItem(id)?.onlyMenu) menu(id);
-    else trayItem(id)?.activate();
+    return false;
   }
 
   function choose(choice) {
@@ -108,12 +121,18 @@ Singleton {
     }
   }
 
-  // Right click, or `m`: the longer list of choices.
+  // Right click, or `m`: the longer list of choices. True as for activate().
   function menu(id) {
     if (id === "volume") Commands.run("pavucontrol");
     else if (id === "microphone") Commands.run("pavucontrol --tab=4");
     else if (id === "network") Network.openSettings();
-    else if (trayItem(id)?.hasMenu) menus = [trayItem(id).menu];
+    else {
+      if (!trayItem(id)?.hasMenu) return false;
+      menuOwner = id;
+      menus = [trayItem(id).menu];
+      return false;
+    }
+    return true;
   }
 
   function back() {
@@ -121,6 +140,6 @@ Singleton {
   }
 
   function closeMenu() {
-    menus = [];
+    if (menus.length) menus = [];
   }
 }

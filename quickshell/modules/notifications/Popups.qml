@@ -4,6 +4,7 @@ import Quickshell.Wayland
 import qs.components
 import qs.modules.notifications
 import qs.services
+import qs.utils as Utils
 
 pragma ComponentBehavior: Bound
 
@@ -46,7 +47,7 @@ Scope {
           height: card.implicitHeight + Tokens.border * 2
           color: Tokens.bg
           border.width: Tokens.border
-          border.color: modelData?.urgency === 2 ? Tokens.red : Tokens.ui3
+          border.color: modelData?.urgency === Utils.Notices.CRITICAL ? Tokens.red : Tokens.ui3
 
           NotificationCard {
             id: card

@@ -1,7 +1,7 @@
 import QtQuick
 import QtTest
-import "../../quickshell/modules/sidebar"
-import "../../quickshell/components"
+import qs.modules.sidebar
+import qs.components
 import "../../quickshell/utils/Sessions.js" as Sessions
 
 TestCase {
@@ -32,7 +32,7 @@ TestCase {
     now: 600000
     notifications: ({ rows: [], doNotDisturb: false })
     controls: ({
-      row: (id) => ({ label: id, value: "50%", fraction: id === "volume" ? 0.5 : -1, alert: false, icon: "", enabled: true }),
+      row: (id) => ({ label: id, value: "50%", fraction: id === "volume" ? 0.5 : -1, alert: false, icon: "", enabled: true, action: id === "volume", more: id === "volume" ? "mixer" : "" }),
       set: (id, percent) => test.did.push(id + "=" + percent)
     })
   }
@@ -129,6 +129,28 @@ TestCase {
     compare(chosen, []);
   }
 
+  function test_selectionStaysWhenOthersArrive() {
+    model.toggleByKey();
+    compare(model.selectedId, "n1", "a real one from the start");
+    model.sessions = [session("new", "needs", 1), session("n1", "needs", 2), session("w", "working", 3)];
+    compare(model.selectedId, "n1");
+    model.sessions = [session("new", "needs", 1), session("w", "working", 3)];
+    compare(model.selectedId, "w", "what took its place");
+    model.sessions = [];
+    model.sessions = [session("later", "needs", 1)];
+    compare(model.selectedId, "later");
+  }
+
+  function test_saysWhenItCannotRead() {
+    model.sessions = [];
+    model.toggleByClick();
+    compare(item("empty").text, "No AI sessions");
+    view.aiStatus = "failed";
+    verify(/cannot be read/.test(item("empty").text));
+    view.aiStatus = "ok";
+    compare(Sessions.marker([], "o", "g", true), 'AI <font color="o">?</font>');
+  }
+
   function test_mouseOnly() {
     model.toggleByClick();
     mouseClick(item("pin"));
@@ -204,6 +226,10 @@ TestCase {
     mouseRelease(slider, slider.width * 2, 6);
     compare(did, ["volume=25", "volume=50", "volume=100"]);
     did = [];
+    mouseClick(findChild(volume, "more"));
+    mouseClick(item("row-cpu"), 20, 10);
+    compare(did, ["menu volume", "activate cpu"]);
+    did = [];
     mouseClick(volume, 20, 10);
     mouseClick(volume, 20, 10, Qt.RightButton);
     mouseWheel(volume, 20, 10, 0, 60);
@@ -220,6 +246,7 @@ TestCase {
     height: 30
     text: "1"
     tip: "name"
+    scrollable: true
     onClicked: (which) => test.did.push("click " + which)
     onScrolled: (direction) => test.did.push("scroll " + direction)
   }
@@ -232,5 +259,8 @@ TestCase {
     tryCompare(button, "tipShown", true);
     mouseClick(button, 6, 6);
     verify(!button.tipShown, "a click hides the name");
+    button.alert = true;
+    verify(findChild(button, "alert").visible, "not only by colour");
+    button.alert = false;
   }
 }

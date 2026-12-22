@@ -9,7 +9,7 @@ NIRI_BIN="${NIRI_BIN:-niri}"
 source "$REPO_ROOT/tests/lib/nested.sh"
 source "$REPO_ROOT/tests/lib/bar.sh"
 
-window kitty; until_ok "the first window did not open" windows 1
+window kitty title; until_ok "the first window did not open" windows 1
 window unknown-app; until_ok "the second window did not open" windows 2
 use_bar "quickshell dock"
 start_shell
@@ -47,6 +47,31 @@ shot tip
 no_layer shell-leader || fail "hovering opened the menu"
 input move:300,400
 
+# A button follows its window: the title in its name changes, the button stays.
+input move:136,15 wait:900
+tip_before="$(grim -g "0,30 700x40" -t ppm - | md5sum)"
+"$NIRI_BIN" msg -j windows | grep -q '"title":"renamed"' && fail "renamed already"
+echo renamed > "$TMP/title"
+until_ok "the title did not change" bash -c '"$0" msg -j windows | grep -q "\"title\":\"renamed\""' "$NIRI_BIN"
+tip_changed() { [[ "$(grim -g "0,30 700x40" -t ppm - | md5sum)" != "$tip_before" ]]; }
+until_ok "the name below the button is still the old one" tip_changed
+shot tip-title
+input move:300,400
+
+# The clock: a calendar, one tool at a time.
+input click:"$((width / 2 - 60)),15"
+until_ok "the clock did not open the calendar" layer shell-calendar
+sleep 0.2; shot calendar
+ipc leader open
+until_ok "the calendar stayed below the menu" no_layer shell-calendar
+until_ok "the menu did not open" leader_has_keyboard
+input tap:u tap:c
+until_ok "the menu has no calendar" last_command "~/scripts/menus.sh calendar"
+ipc menus calendar
+until_ok "no calendar" layer shell-calendar
+input wait:200 tap:esc
+until_ok "Esc did not close the calendar" no_layer shell-calendar
+
 # Middle: AI, the message, dictation.
 input click:"$((width / 2 + 76)),15"
 until_ok "the AI button did not open the sidebar" has '"open":true,"tab":"ai"'
@@ -65,6 +90,14 @@ sleep 0.4; shot dictation
 input click:"$((width / 2 - 20)),15"
 until_ok "clicking the recording did not stop it" last_command "dictation toggle id"
 echo idle >> "$DICTATION_FILE"
+echo "[]" >> "$SESSIONS_FILE"
+# The helper stops: say so, and go on when it is back.
+echo stop >> "$SESSIONS_FILE"
+until_ok "nobody says that sessions cannot be read" has '"ai":"failed"'
+shot ai-failed
+echo "[$(session a needs)]" >> "$SESSIONS_FILE"
+until_ok "sessions did not come back" bash -c 'for _ in $(seq 60); do "$0" ipc -p "$1" call sidebar state | grep -qF "\"ai\":\"ok\"" && exit; sleep 0.1; done; exit 1' "$QS_BIN" "$SHELL_PATH"
+has '"notice":null' || fail "what was waiting all along is news after a restart"
 echo "[]" >> "$SESSIONS_FILE"
 echo "bar: AI, the message and dictation share the middle"
 

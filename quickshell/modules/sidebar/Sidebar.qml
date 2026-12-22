@@ -20,15 +20,15 @@ Scope {
     onChosen: (id) => AiSessions.jump(id)
     notifIds: Notifications.ids
     onActivated: (id) => {
-      if (tab === "system") SystemControls.activate(id);
-      else if (Notifications.activate(id)) leave(); // the app comes forward
+      // Not in the way of what comes forward.
+      if (tab === "system" ? SystemControls.activate(id) : Notifications.activate(id)) leave();
     }
     onDismissed: (id) => Notifications.dismiss(id)
     onPressed: (id, index) => { if (Notifications.press(id, index)) leave(); }
     onCleared: Notifications.clear()
     onQuietToggled: Notifications.toggleDoNotDisturb()
     onAdjusted: (id, direction) => SystemControls.adjust(id, direction)
-    onMenuRequested: (id) => SystemControls.menu(id)
+    onMenuRequested: (id) => { if (SystemControls.menu(id)) leave(); }
     onBack: SystemControls.back()
     onTabChanged: SystemControls.closeMenu()
     onOpenedChanged: {
@@ -36,6 +36,20 @@ Scope {
       if (opened) AiSessions.dismiss();
       SystemControls.closeMenu();
     }
+  }
+
+  // Into a menu: at its top. Out of it: on the icon it belongs to.
+  Connections {
+    target: SystemControls
+    function onMenusChanged() {
+      if (sidebarModel.tab === "system") sidebarModel.selectedId = SystemControls.menus.length ? "back" : SystemControls.menuOwner;
+    }
+  }
+
+  Binding {
+    target: Stats
+    property: "watched"
+    value: sidebarModel.opened && sidebarModel.tab === "system"
   }
 
   Binding {
@@ -96,6 +110,8 @@ Scope {
         model: sidebarModel
         now: Time.date.getTime()
         controls: SystemControls
+        sessionRows: ScriptModel { values: AiSessions.sessions; objectProp: "id" }
+        aiStatus: AiSessions.status
         notifications: Notifications
         notificationRows: ScriptModel { values: Notifications.rows; objectProp: "id" }
 

@@ -129,6 +129,9 @@ menu:
       - key: "t"
         desc: Todo List
         cmd: '~/scripts/menus.sh todo'
+      - key: "c"
+        desc: Calendar
+        cmd: '~/scripts/menus.sh calendar'
 
   - key: "p"
     desc: Power

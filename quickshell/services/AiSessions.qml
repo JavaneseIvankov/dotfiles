@@ -4,7 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.services
-import qs.utils 1.0 as Utils
+import qs.utils as Utils
 
 // AI sessions and the short "needs you" message. Data comes from one helper.
 Singleton {
@@ -15,6 +15,8 @@ Singleton {
 
   property var sessions: []
   property bool loaded: false
+  // "failed" from the moment the helper stops until it reports again.
+  property string status: "starting"
   readonly property var counts: Utils.Sessions.counts(sessions)
 
   // The session the message is about; null when there is no message.
@@ -26,6 +28,7 @@ Singleton {
     const fresh = Utils.Sessions.newlyWaiting(loaded ? sessions : null, next, Niri.focusedWindow());
     sessions = next;
     loaded = true;
+    status = "ok";
     if (fresh) {
       notice = fresh;
       noticeTimer.restart();
@@ -35,6 +38,15 @@ Singleton {
       notice = current && current.state === "needs" ? current : null;
     }
     waybar.setText(Utils.Sessions.waybar(next) + "\n");
+  }
+
+  // Rather no list than an old one. What is waiting when it returns is not news.
+  function lose() {
+    sessions = [];
+    loaded = false;
+    status = "failed";
+    notice = null;
+    restartTimer.restart();
   }
 
   function dismiss() {
@@ -54,17 +66,17 @@ Singleton {
   property Process stream: Process {
     id: stream
     command: [root.helper]
-    running: true
+    running: !restartTimer.running
     stdout: SplitParser {
       onRead: (line) => root.apply(line)
     }
-    onExited: restartTimer.restart()
+    // Also when it could not be started at all, which `exited` does not tell.
+    onRunningChanged: if (!running && !restartTimer.running) root.lose()
   }
 
   property Timer restartTimer: Timer {
     id: restartTimer
     interval: 5000
-    onTriggered: stream.running = true
   }
 
   property Timer noticeTimer: Timer {

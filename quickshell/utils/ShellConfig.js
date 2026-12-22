@@ -21,21 +21,23 @@ function validLeaderNode(node, isRoot) {
     && node.action && typeof node.action === "object" && !Array.isArray(node.action);
 }
 
-function parseLeader(text) {
+// `report` hears why a file could not be used.
+function parseLeader(text, report) {
   try {
     var value = JSON.parse(String(text));
     if (!value || typeof value !== "object" || Array.isArray(value)
       || !value.root || typeof value.root !== "object" || Array.isArray(value.root)
       || !validLeaderNode(value.root, true)) {
-      return emptyLeader();
+      throw new Error("not a menu tree");
     }
     return value;
   } catch (error) {
+    if (report) report(String(error));
     return emptyLeader();
   }
 }
 
-function parseRoles(text) {
+function parseRoles(text, report) {
   try {
     var value = JSON.parse(String(text));
     if (!value || typeof value !== "object" || Array.isArray(value)
@@ -46,10 +48,11 @@ function parseRoles(text) {
         return !entry || typeof entry !== "object" || Array.isArray(entry)
           || typeof entry.token !== "string" || typeof entry.provider !== "string";
       })) {
-      return emptyRoles();
+      throw new Error("not a table of roles");
     }
     return value;
   } catch (error) {
+    if (report) report(String(error));
     return emptyRoles();
   }
 }

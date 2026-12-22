@@ -2,6 +2,8 @@ import Quickshell
 import Quickshell.Io
 import qs.services
 
+pragma ComponentBehavior: Bound
+
 Scope {
   id: root
 
@@ -10,7 +12,8 @@ Scope {
   IpcHandler {
     target: "menus"
 
-    function apps() { MenuRequests.toggleApps(); }
+    function apps() { MenuRequests.toggle("apps"); }
+    function calendar() { MenuRequests.toggle("calendar"); }
     function close() { MenuRequests.cancel(); }
     function state(): string {
       const m = root.picker.model;

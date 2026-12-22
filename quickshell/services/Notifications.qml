@@ -4,7 +4,9 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Notifications
-import qs.utils 1.0 as Utils
+import qs.utils as Utils
+
+pragma ComponentBehavior: Bound
 
 // The notification server: what arrived, which ones pop up, and what is done to them.
 // Only when chosen with scripts/notifications.sh; otherwise swaync has the job.
@@ -16,7 +18,9 @@ Singleton {
   property bool panelOpen: false
   property var items: []
   property var openedApps: []
-  property int unread: 0
+  // An app that floods should not fill the memory; swaync keeps everything.
+  readonly property int mostKept: 500
+  readonly property int unread: items.filter((item) => item.unread).length
   readonly property var popups: items.filter((item) => item.popup)
   readonly property var rows: Utils.Notices.rows(items.filter((item) => !item.passing), openedApps)
   readonly property var ids: rows.map((row) => row.id)
@@ -24,7 +28,7 @@ Singleton {
 
   onPanelOpenChanged: {
     if (!panelOpen) return;
-    unread = 0;
+    items.forEach((item) => item.unread = false);
     popups.forEach((item) => item.hide());
   }
 
@@ -69,20 +73,31 @@ Singleton {
     property real time: Date.now()
     property bool popup: false
     property bool hovered: false // the pointer is on it: it stays
+    property bool unread: false
 
     function show() {
       time = Date.now();
       popup = Utils.Notices.popsUp(urgency, root.doNotDisturb, root.panelOpen, notification.hints["swaync-bypass-dnd"]);
-      if (popup) timer.restart();
+      if (popup && !hovered) timer.restart();
+      // Not from inside the server's own signal.
+      if (!popup && passing) Qt.callLater(item.leave);
     }
 
     // Off the screen; it stays in the list unless the app said not to keep it.
     function hide() {
       popup = false;
-      if (passing) notification.expire();
+      hovered = false;
+      leave();
     }
 
-    onHoveredChanged: hovered ? timer.stop() : timer.restart()
+    function leave() {
+      if (passing && !popup) notification.expire();
+    }
+
+    onHoveredChanged: {
+      if (hovered) timer.stop();
+      else if (popup) timer.restart();
+    }
 
     property Timer timer: Timer {
       interval: Math.max(1, Utils.Notices.popupTime(item.urgency, item.notification.expireTimeout))
@@ -104,7 +119,7 @@ Singleton {
   function iconOf(notification) {
     const name = notification.image || notification.appIcon || DesktopEntries.heuristicLookup(notification.desktopEntry || notification.appName)?.icon || "";
     if (/^(image|file|qrc):/.test(name)) return name;
-    return name.startsWith("/") ? `file://${name}` : name ? Quickshell.iconPath(name, true) : "";
+    return name.startsWith("/") ? Utils.Format.fileUrl(name) : name ? Quickshell.iconPath(name, true) : "";
   }
 
   function add(notification) {
@@ -112,15 +127,15 @@ Singleton {
     const slot = Utils.Notices.sameSlot(notification.hints);
     if (slot) items.filter((item) => Utils.Notices.sameSlot(item.notification.hints) === slot).forEach((item) => item.notification.expire());
     const item = itemComponent.createObject(root, { notification: notification });
+    item.unread = !panelOpen && !item.passing;
     items = [item].concat(items);
     item.show();
-    if (!panelOpen && !item.passing) unread++;
+    Utils.Notices.surplus(items, mostKept).forEach((old) => old.notification.expire());
   }
 
   function forget(item) {
     if (items.indexOf(item) < 0) return;
     items = items.filter((other) => other !== item);
-    unread = Math.min(unread, items.length);
     item.destroy();
   }
 
@@ -148,8 +163,8 @@ Singleton {
 
   // Button number `index`; the copy button, when there is one, is the first.
   function press(id, index) {
-    const item = find(id) ?? ofApp(id)[0];
-    if (!item) return false;
+    const item = find(id);
+    if (!item) return false; // a group: its buttons are not on screen
     if (item.code && index === 0) {
       Quickshell.execDetached(["wl-copy", item.code]);
       item.notification.dismiss();

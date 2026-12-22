@@ -19,19 +19,22 @@ function clock(seconds) {
   return Math.floor(seconds / 60) + ":" + pad2(seconds % 60);
 }
 
-// A month as text, Monday first, today in brackets: for the clock's tooltip.
-function monthText(year, month, today) {
-  var out = "Mo  Tu  We  Th  Fr  Sa  Su\n";
-  var lead = (new Date(year, month, 1).getDay() + 6) % 7;
-  var days = new Date(year, month + 1, 0).getDate();
-  var cells = [];
-  for (var i = 0; i < lead; i++) cells.push("    ");
-  for (var d = 1; d <= days; d++) {
-    var text = d < 10 ? " " + d : "" + d;
-    cells.push(d === today ? "[" + text + "]" : " " + text + " ");
-  }
-  for (var c = 0; c < cells.length; c += 7) out += cells.slice(c, c + 7).join("") + "\n";
-  return out.replace(/\s+$/, "");
+var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+var WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
+
+// A month for the calendar, Monday first: { title, days }, with 0 for the empty
+// places before the 1st. `month` may be below 0 or above 11.
+function month(year, month) {
+  var first = new Date(year, month, 1);
+  var days = [];
+  for (var i = (first.getDay() + 6) % 7; i > 0; i--) days.push(0);
+  for (var d = 1; d <= new Date(year, month + 1, 0).getDate(); d++) days.push(d);
+  return { title: MONTHS[first.getMonth()] + " " + first.getFullYear(), days: days };
+}
+
+// A file as an address. "#" and "?" in a name would otherwise end it.
+function fileUrl(path) {
+  return "file://" + String(path).split("/").map(encodeURIComponent).join("/");
 }
 
 // ----------------------------------------------------------- workspaces
@@ -121,6 +124,14 @@ function findById(list, id) {
   return -1;
 }
 
+// One window has the focus, so all others do not: niri does not repeat that.
+function focusOnly(s, id) {
+  s.focusedWindowId = id === undefined ? null : id;
+  s.windows = s.windows.map(function (w) {
+    return !!w.is_focused === (w.id === s.focusedWindowId) ? w : Object.assign({}, w, { is_focused: w.id === s.focusedWindowId });
+  });
+}
+
 // Pure reducer over niri's IPC event stream (niri msg --json event-stream).
 // Unknown events are ignored so new niri releases cannot break the bar.
 function applyNiriEvent(state, event) {
@@ -140,7 +151,7 @@ function applyNiriEvent(state, event) {
     if (!w) return s;
     var wi = findById(s.windows, w.id);
     if (wi >= 0) s.windows[wi] = w; else s.windows.push(w);
-    if (w.is_focused) s.focusedWindowId = w.id;
+    if (w.is_focused) focusOnly(s, w.id);
     return s;
   }
   if (event.WindowLayoutsChanged) {
@@ -157,12 +168,7 @@ function applyNiriEvent(state, event) {
     return s;
   }
   if (event.WindowFocusChanged) {
-    var id = event.WindowFocusChanged.id;
-    s.focusedWindowId = (id === undefined) ? null : id;
-    for (var k = 0; k < s.windows.length; k++) {
-      var copy = s.windows[k];
-      s.windows[k] = Object.assign({}, copy, { is_focused: copy.id === s.focusedWindowId });
-    }
+    focusOnly(s, event.WindowFocusChanged.id);
     return s;
   }
   if (event.WindowUrgencyChanged) {

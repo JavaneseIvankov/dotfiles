@@ -113,6 +113,14 @@ TestCase {
     compare(s.workspaces[2].active_window_id, 60);
   }
 
+  function test_onlyOneWindowHasTheFocus() {
+    var s = F.applyNiriEvent(F.niriInitialState(), { WindowsChanged: { windows: [{ id: 1, is_focused: true }, { id: 2, is_focused: false }] } });
+    s = F.applyNiriEvent(s, { WindowOpenedOrChanged: { window: { id: 3, is_focused: true } } });
+    compare(s.windows.map(function (w) { return w.is_focused; }), [false, false, true]);
+    s = F.applyNiriEvent(s, { WindowFocusChanged: { id: null } });
+    compare(s.windows.filter(function (w) { return w.is_focused; }), []);
+  }
+
   function test_unknown_events_are_ignored() {
     var s = initialState();
     var before = JSON.stringify(s.workspaces);

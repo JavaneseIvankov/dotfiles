@@ -14,9 +14,12 @@ Rectangle {
 
   implicitWidth: Math.min(Tokens.sidebarWidth, maximumWidth, row.implicitWidth + Tokens.gap * 2 + close.width)
   implicitHeight: Tokens.rowHeight + Tokens.border
-  color: mouse.containsMouse ? Tokens.ui2 : Tokens.ui
-  border.width: Tokens.border
+  color: Tokens.ui
+  border.width: mouse.containsMouse ? Tokens.mark : Tokens.border
   border.color: Tokens.attention
+  Accessible.role: Accessible.AlertMessage
+  Accessible.name: `${name.text} ${needs.text}`
+  Accessible.onPressAction: chosen()
 
   MouseArea {
     id: mouse
@@ -28,34 +31,32 @@ Rectangle {
 
   Row {
     id: row
-    x: Tokens.gap + 2
+    x: Tokens.gap + Tokens.mark
     height: parent.height
     spacing: Tokens.gap
 
     Rectangle {
+      id: dot
       anchors.verticalCenter: parent.verticalCenter
-      width: 8
-      height: 8
+      width: Tokens.dotSize
+      height: Tokens.dotSize
       color: Tokens.attention
     }
 
-    Text {
+    ShellText {
+      id: name
       anchors.verticalCenter: parent.verticalCenter
-      width: Math.max(0, Math.min(implicitWidth, 220, root.maximumWidth - 160))
+      // The name gives way, "needs you" does not.
+      width: Math.max(0, Math.min(implicitWidth, Tokens.noticeNameWidth,
+        root.maximumWidth - dot.width - needs.width - close.width - Tokens.gap * 4))
       text: root.session ? root.session.name : ""
-      textFormat: Text.PlainText
-      elide: Text.ElideRight
-      color: Tokens.tx
-      font.family: Tokens.fontFamily
-      font.pixelSize: Tokens.fontSize
     }
 
-    Text {
+    ShellText {
+      id: needs
       anchors.verticalCenter: parent.verticalCenter
       text: "needs you"
       color: Tokens.attention
-      font.family: Tokens.fontFamily
-      font.pixelSize: Tokens.fontSize
     }
   }
 
@@ -64,6 +65,8 @@ Rectangle {
     objectName: "dismiss"
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
+    framed: false
+    strong: true
     implicitHeight: Tokens.rowHeight - Tokens.border
     text: "×"
     onClicked: root.dismissed()

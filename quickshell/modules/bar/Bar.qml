@@ -4,7 +4,6 @@ import Quickshell.Wayland
 import qs.modules.bar
 import qs.components
 import qs.services
-import qs.daemons
 
 pragma ComponentBehavior: Bound
 
@@ -18,8 +17,7 @@ PanelWindow {
   required property var leader
   required property var picker
   required property var sidebar
-  readonly property var panelWindow: bar
-  readonly property int inset: BarState.floating ? 6 : 0
+  readonly property int inset: BarState.floating ? Tokens.gapSmall : 0
   // The button whose name is shown below it.
   property var tipOwner: null
 
@@ -64,7 +62,7 @@ PanelWindow {
       height: parent.height
       // As wide as the shorter free side allows, so it never moves a button.
       room: surface.width - 2 * Math.max(left.needed, right.width) - Tokens.gap * 4
-      centerBusy: bar.leader.opened || bar.picker.opened
+      centerBusy: bar.leader.opened || MenuRequests.current !== null
       sidebar: bar.sidebar
       onTipChanged: (button) => bar.showTip(button)
     }
@@ -96,7 +94,7 @@ PanelWindow {
       anchor.gravity: Edges.Bottom // qmllint disable missing-type
       visible: true
       color: "transparent"
-      implicitWidth: tip.implicitWidth + Tokens.gap * 2
+      implicitWidth: tip.width + Tokens.gap * 2
       implicitHeight: tip.implicitHeight + Tokens.gap
       mask: Region {}
 
@@ -106,23 +104,14 @@ PanelWindow {
         border.width: Tokens.border
         border.color: Tokens.ui3
 
-        Text {
+        ShellText {
           id: tip
           anchors.centerIn: parent
           width: Math.min(implicitWidth, Tokens.centerWidth)
           text: bar.tipOwner?.tip ?? ""
-          textFormat: Text.PlainText
-          elide: Text.ElideRight
-          color: Tokens.tx
-          font.family: Tokens.fontFamily
-          font.pixelSize: Tokens.fontSizeSmall
+          small: true
         }
       }
     }
-  }
-
-  IdleBinding {
-    window: bar.panelWindow
-    enabled: Idle.isActive
   }
 }

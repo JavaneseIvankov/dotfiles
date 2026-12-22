@@ -2,7 +2,7 @@ pragma Singleton
 
 import Quickshell
 import Quickshell.Services.UPower
-import qs.utils 1.0 as Utils
+import qs.utils as Utils
 
 Singleton {
   id: root

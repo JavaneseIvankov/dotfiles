@@ -129,6 +129,7 @@ Daftar peran abstrak sistem dan implementasi default pada sistem saat ini (Linux
 | `$CLIPBOARD` | Pengelola riwayat clipboard (teks & gambar) | `~/scripts/menus.sh cliphist` | `cliphist` + `wl-copy` |
 | `$PROCESS_KILLER` | Pencari & penghenti proses interaktif | `~/scripts/menus.sh pkill` | `ps` + `kill` |
 | `$TODO_MANAGER` | Pengelola daftar tugas cepat | `~/scripts/menus.sh todo` | Cache lokal `~/.cache/todo.cache` |
+| `$CALENDAR` | Kalender bulan di bawah jam (klik jam juga membukanya) | `~/scripts/menus.sh calendar` | `cal` di terminal jika shell mati |
 
 ---
 
@@ -279,7 +280,7 @@ Hanya aksi level sistem fundamental yang dipertahankan di level flat:
 
 ```
 $LEADER ($MOD + e)
-├── [e] ➜ Launch (Aplikasi Khusus)
+├── [e] ➜ Launch (Apps)
 │   ├── [b] ➜ Web Browser: launch($BROWSER)
 │   ├── [a] ➜ Ask AI: launch($AI_PROMPT)
 │   ├── [p] ➜ Productivity: launch_or_focus($TASK_TRACKER)
@@ -309,21 +310,22 @@ $LEADER ($MOD + e)
 │
 ├── [d] ➜ Dictation (STT)
 │   ├── [e] ➜ English (Fast): toggle($DICTATION_EN)
-│   └── [i] ➜ Multilingual Auto (Akurat): toggle($DICTATION)
+│   └── [i] ➜ Multilingual Auto (Accurate): toggle($DICTATION)
 │
-├── [n] ➜ Notification Center: toggle($NOTIFICATION_CENTER)
+├── [n] ➜ Notifications: toggle($NOTIFICATION_CENTER)
 │
 ├── [c] ➜ Clipboard History: launch($CLIPBOARD)
 │
 ├── [u] ➜ Utilities
 │   ├── [k] ➜ Kill Process: launch($PROCESS_KILLER)
-│   └── [t] ➜ Todo List: launch($TODO_MANAGER)
+│   ├── [t] ➜ Todo List: launch($TODO_MANAGER)
+│   └── [c] ➜ Calendar: toggle($CALENDAR)
 │
 ├── [p] ➜ Power & Session
 │   ├── [l] ➜ Lock: system:lock
 │   ├── [s] ➜ Sleep / Suspend: system:suspend
 │   ├── [m] ➜ Monitors Off: system:power(power_off_monitors)
-│   └── [o] ➜ Danger Layer (Aksi Kritis)
+│   └── [o] ➜ Danger Layer (Critical)
 │       ├── [r] ➜ Reboot: system:reboot
 │       └── [o] ➜ Power Off: system:poweroff
 │
@@ -367,6 +369,7 @@ Perintah persis yang dijalankan tiap aksi di tree atas. Kolom *Implementasi Defa
 | `launch($CLIPBOARD)` | `~/scripts/menus.sh cliphist` |
 | `launch($PROCESS_KILLER)` | `~/scripts/menus.sh pkill` |
 | `launch($TODO_MANAGER)` | `~/scripts/menus.sh todo` |
+| `toggle($CALENDAR)` | `~/scripts/menus.sh calendar` |
 | `system:lock` | `swaylock --grace 1` |
 | `system:suspend` | `swaylock --grace 0; systemctl suspend` |
 | `system:power(power_off_monitors)` | `niri msg action power-off-monitors` |

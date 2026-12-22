@@ -17,64 +17,52 @@ Rectangle {
 
   implicitHeight: Tokens.rowHeight
   color: mouse.containsMouse ? Tokens.ui : "transparent"
+  Accessible.role: Accessible.MenuItem
+  Accessible.name: label
+  Accessible.onPressAction: clicked()
 
   Rectangle {
     id: keyBox
     anchors.left: parent.left
     anchors.leftMargin: Tokens.gap
     anchors.verticalCenter: parent.verticalCenter
-    width: 22
-    height: 22
+    width: height
+    height: Tokens.rowHeight - Tokens.gap
     color: mouse.containsMouse ? Tokens.ui2 : Tokens.ui
 
-    Text {
+    ShellText {
       anchors.centerIn: parent
       text: root.keyName
-      textFormat: Text.PlainText
-      color: Tokens.accent
-      font.family: Tokens.fontFamily
-      font.pixelSize: Tokens.fontSize
     }
   }
 
-  Text {
+  ShellText {
     id: name
     anchors.left: keyBox.right
-    anchors.leftMargin: Tokens.gap + 2
+    anchors.leftMargin: Tokens.gap + Tokens.mark
     anchors.verticalCenter: parent.verticalCenter
     width: Math.min(implicitWidth, mark.x - x - Tokens.gap)
     text: root.parts[1]
-    textFormat: Text.PlainText
-    elide: Text.ElideRight
-    color: Tokens.tx
-    font.family: Tokens.fontFamily
-    font.pixelSize: Tokens.fontSize
   }
 
-  Text {
+  ShellText {
     anchors.left: name.right
     anchors.leftMargin: Tokens.gap
     anchors.right: mark.left
     anchors.rightMargin: Tokens.gap
     anchors.baseline: name.baseline
     text: root.parts[2]
-    textFormat: Text.PlainText
-    elide: Text.ElideRight
-    color: Tokens.tx2
-    font.family: Tokens.fontFamily
-    font.pixelSize: Tokens.fontSizeSmall
+    small: true
+    color: mouse.containsMouse ? Tokens.tx : Tokens.tx2
   }
 
-  Text {
+  ShellText {
     id: mark
     anchors.right: parent.right
     anchors.rightMargin: Tokens.gap
     anchors.verticalCenter: parent.verticalCenter
     text: root.submenu ? "›" : ""
-    textFormat: Text.PlainText
-    color: Tokens.tx2
-    font.family: Tokens.fontFamily
-    font.pixelSize: Tokens.fontSize
+    color: mouse.containsMouse ? Tokens.tx : Tokens.tx2
   }
 
   MouseArea {

@@ -30,10 +30,12 @@ Singleton {
     if (current) answer(2, -1, "");
   }
 
-  function toggleApps() {
-    const open = current && current.name === "apps";
+  // The shell's own ones: "apps", and "calendar", which is not a list but takes the
+  // same place.
+  function toggle(name) {
+    const open = current && current.name === name;
     cancel();
-    if (!open) current = { name: "apps", lines: 15 };
+    if (!open) current = { name: name, lines: name === "apps" ? 15 : 0 };
   }
 
   function send(socket, reply, last) {
@@ -57,7 +59,7 @@ Singleton {
       current = request;
       send(socket, { ok: true }, false);
     } else if (request.op === "apps") {
-      toggleApps();
+      toggle("apps");
       send(socket, { ok: true }, true);
     } else {
       const open = current !== null && current.name === request.name;

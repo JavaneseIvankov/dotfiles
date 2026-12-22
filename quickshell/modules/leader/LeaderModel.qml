@@ -121,10 +121,10 @@ QtObject {
     return hit;
   }
 
-  // Current submenu as JSON: path plus the children the menu renders.
   // Whether typing reaches the menu; its window tells.
   property bool keyboard: false
 
+  // Current submenu as JSON: path plus the children the menu renders.
   function stateJson() {
     return JSON.stringify({
       open: opened,

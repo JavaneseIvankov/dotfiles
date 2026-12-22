@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.utils as Utils
 
 // Installed applications: their icons, and the launcher's list and order.
 Singleton {
@@ -20,13 +21,16 @@ Singleton {
   }
 
   // Rows as utils/Match.js wants them, searched by name, file name and generic name.
-  readonly property var rows: DesktopEntries.applications.values
+  // Apart from the counts: looking up the icons takes long, and starting one app
+  // changes no icon.
+  readonly property var installed: DesktopEntries.applications.values
     .map((entry) => ({
-      id: entry.id, label: entry.name, count: counts[entry.id + ".desktop"] || 0,
+      id: entry.id, label: entry.name,
       // Some name an icon the theme does not have; the app's own name may work.
       icon: iconSource(entry.icon) ? entry.icon : entry.id, others: [entry.id.toLowerCase(), (entry.genericName || "").toLowerCase()]
     }))
     .sort((a, b) => a.label.toLowerCase() < b.label.toLowerCase() ? -1 : 1)
+  readonly property var rows: installed.map((app) => Object.assign({ count: counts[app.id + ".desktop"] || 0 }, app))
 
   function iconFor(appId) {
     if (!appId || !DesktopEntries.applications.values.length) return "";
@@ -37,7 +41,7 @@ Singleton {
   // An icon given as a name, an app id or a file.
   function iconSource(icon) {
     if (!icon) return "";
-    return icon[0] === "/" ? "file://" + encodeURI(icon) : Quickshell.iconPath(icon, true) || iconFor(icon);
+    return icon[0] === "/" ? Utils.Format.fileUrl(icon) : Quickshell.iconPath(icon, true) || iconFor(icon);
   }
 
   function launch(id) {

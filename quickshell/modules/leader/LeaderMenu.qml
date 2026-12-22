@@ -13,7 +13,6 @@ Scope {
 
   readonly property alias opened: leaderModel.opened
   readonly property alias model: leaderModel
-  readonly property alias executor: leaderExecutor
 
   LeaderModel {
     id: leaderModel

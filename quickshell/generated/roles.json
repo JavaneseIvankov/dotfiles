@@ -31,7 +31,8 @@
     "$DOC_VIEWER",
     "$CLIPBOARD",
     "$PROCESS_KILLER",
-    "$TODO_MANAGER"
+    "$TODO_MANAGER",
+    "$CALENDAR"
   ],
   "tokens": {
     "$TERMINAL": {
@@ -225,6 +226,12 @@
       "description": "Pengelola daftar tugas cepat",
       "provider": "~/scripts/menus.sh todo",
       "notes": "Cache lokal ~/.cache/todo.cache"
+    },
+    "$CALENDAR": {
+      "token": "$CALENDAR",
+      "description": "Kalender bulan di bawah jam (klik jam juga membukanya)",
+      "provider": "~/scripts/menus.sh calendar",
+      "notes": "cal di terminal jika shell mati"
     }
   }
 }

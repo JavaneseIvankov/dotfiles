@@ -1,7 +1,7 @@
 import QtQuick
 import QtTest
-import "../../quickshell/modules/notifications"
-import "../../quickshell/modules/sidebar"
+import qs.modules.notifications
+import qs.modules.sidebar
 import "../../quickshell/utils/Notices.js" as N
 
 TestCase {
@@ -18,6 +18,7 @@ TestCase {
     { key: "n:2", app: "Chat", summary: "New", body: "<b>hi</b>", time: 3000, urgency: 1, code: "", buttons: [], icon: "", picture: "", progress: -1 },
     { key: "n:3", app: "Mail", summary: "Code", body: "is 123456", time: 2000, urgency: 1, code: "123456", buttons: [{ text: "Archive" }], icon: "", picture: "", progress: -1 }]
   property var opened: []
+  property var controls: ({ rows: N.rows(items, opened), doNotDisturb: false })
 
   SidebarModel {
     id: model
@@ -35,12 +36,16 @@ TestCase {
     id: view
     anchors.fill: parent
     model: model
-    controls: ({ rows: N.rows(test.items, test.opened), doNotDisturb: false })
+    controls: test.controls
     entries: controls.rows
     now: 4000
   }
 
+  property var original: []
+  Component.onCompleted: original = items.slice()
+
   function init() {
+    items = original;
     opened = [];
     model.close();
     model.toggleByKey("notif");
@@ -68,6 +73,13 @@ TestCase {
     compare(N.bodyPicture("<img src=\"http://x/y.png\"/>", "/h"), "");
     compare(N.bodyPicture("<img alt='' src='~/y.png'/>", "/h"), "file:///h/y.png");
     compare(N.bodyPicture("<img src=\"file:///tmp/y.png\">", "/h"), "file:///tmp/y.png");
+    compare(N.bodyPicture("<img src='/tmp/C# y.png'/>", "/h"), "file:///tmp/C%23%20y.png");
+  }
+
+  function test_tooMany() {
+    const old = [{ time: 1, urgency: 2 }, { time: 3, urgency: 1 }, { time: 2, urgency: 1 }];
+    compare(N.surplus(old, 3), []);
+    compare(N.surplus(old, 1).map((item) => item.time), [2, 3], "critical ones go last");
   }
 
   function test_code() {
@@ -111,6 +123,32 @@ TestCase {
     mouseClick(findChild(view, "clear"));
     mouseClick(findChild(view, "quiet"));
     compare(did, ["press n:3 1", "activate n:3", "dismiss n:3", "dismiss n:3", "clear", "quiet"]);
+  }
+
+  function test_longTextCanBeRead() {
+    items = [Object.assign({}, items[2], { body: "a long story ".repeat(60) })];
+    waitForRendering(view);
+    const card = findChild(view, "n:3"), body = findChild(card, "body");
+    compare(body.lineCount, 5);
+    keyClick(Qt.Key_Space);
+    verify(body.lineCount > 5);
+    mouseClick(findChild(card, "expand"));
+    compare(body.lineCount, 5);
+  }
+
+  function test_critical() {
+    items = [Object.assign({}, items[2], { urgency: 2 })];
+    waitForRendering(view);
+    const card = findChild(view, "n:3");
+    compare(findChild(card, "app").text, "critical · Mail");
+    verify(Qt.colorEqual(findChild(card, "mark").color, "#D14D41"), "also while it is selected");
+  }
+
+  function test_swayncIsInCharge() {
+    view.controls = { rows: [], doNotDisturb: false, enabled: false };
+    verify(/swaync/.test(findChild(view, "empty").text));
+    verify(!findChild(view, "quiet").visible);
+    view.controls = Qt.binding(() => test.controls);
   }
 
   function test_openedGroupShowsAll() {

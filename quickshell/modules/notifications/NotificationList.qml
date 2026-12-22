@@ -1,6 +1,5 @@
 import QtQuick
 import qs.components
-import qs.modules.notifications
 
 pragma ComponentBehavior: Bound
 
@@ -9,17 +8,28 @@ Item {
   id: root
 
   required property var model // SidebarModel
-  required property var controls // rows, doNotDisturb
+  required property var controls // rows, doNotDisturb, enabled
   required property var entries // the rows as a view model
   required property real now
+  readonly property bool elsewhere: root.controls.enabled === false
+
+  Connections {
+    target: root.model
+    function onExpandToggled(id) {
+      const card = list.itemAtIndex(root.model.itemIds.indexOf(id)) as NotificationCard;
+      if (card) card.expanded = !card.expanded;
+    }
+  }
 
   Row {
     id: tools
-    height: Tokens.rowHeight
+    visible: !root.elsewhere
+    height: visible ? Tokens.rowHeight : Tokens.gap
 
     TextButton {
       objectName: "quiet"
-      text: `do not disturb: ${root.controls.doNotDisturb ? "on" : "off"}`
+      small: true
+      text: `D do not disturb: ${root.controls.doNotDisturb ? "on" : "off"}`
       active: root.controls.doNotDisturb
       onClicked: root.model.quietToggled()
     }
@@ -27,19 +37,22 @@ Item {
     TextButton {
       objectName: "clear"
       visible: root.controls.rows.length > 0
-      text: "clear all"
+      small: true
+      text: "C clear all"
       onClicked: root.model.cleared()
     }
   }
 
-  Text {
+  ShellText {
+    objectName: "empty"
     visible: root.controls.rows.length === 0
-    x: Tokens.gap + 2
+    x: Tokens.gap + Tokens.mark
+    width: parent.width - x * 2
     anchors.top: tools.bottom
-    text: "No notifications"
+    anchors.topMargin: Tokens.gapTiny
+    wrapMode: Text.Wrap
+    text: root.elsewhere ? "swaync shows the notifications. Super+E, n opens its list." : "No notifications"
     color: Tokens.tx2
-    font.family: Tokens.fontFamily
-    font.pixelSize: Tokens.fontSize
   }
 
   ListView {
@@ -67,4 +80,6 @@ Item {
       onPressed: (button) => root.model.pressed(modelData.id, button)
     }
   }
+
+  ScrollMark { list: list }
 }

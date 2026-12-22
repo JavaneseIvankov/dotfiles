@@ -3,7 +3,8 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.utils 1.0 as Utils
+import qs.services
+import qs.utils as Utils
 
 // CPU, memory and temperature, read from /proc and /sys without starting anything.
 Singleton {
@@ -13,6 +14,8 @@ Singleton {
   readonly property int highSeconds: 10
   readonly property int hotCelsius: 80
 
+  // Set while the System tab is open. Nobody else looks when there is no bar.
+  property bool watched: false
   property int cpu: 0
   property int memory: 0
   property int temperature: 0
@@ -61,9 +64,15 @@ Singleton {
   Timer {
     // CPU use needs two readings: the first ones come quickly.
     interval: root.samples < 3 ? 400 : 3000
-    running: true
+    running: root.watched || BarState.shown
     repeat: true
     triggeredOnStart: true
+    // Use over a pause says nothing about now.
+    onRunningChanged: {
+      if (!running) return;
+      root.samples = 0;
+      root.lastCpu = null;
+    }
     onTriggered: root.sample()
   }
 }

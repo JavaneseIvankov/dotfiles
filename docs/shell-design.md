@@ -36,6 +36,8 @@ Kontrol cepat atas seluruh desktop, dengan sesi AI sebagai fitur utama. Semua ha
 | Di sidebar System | volume mic, brightness, power profile, tray, dan semua item "saat perlu" |
 | Dibuang | judul window (muncul saat ikon di-hover) |
 
+Klik jam (atau `$LEADER ➜ u ➜ c`) membuka kalender bulan di bawahnya; ia memakai tempat tengah seperti alat lain.
+
 Hitungan sesi AI ditulis `2! 1 ✓1`: butuh kamu, berjalan, selesai. Item sementara muncul di sisi dalam agar tombol tetap tidak bergeser. Status memakai ikon dan angka; nama tombol muncul saat di-hover.
 
 ## Keyboard

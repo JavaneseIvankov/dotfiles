@@ -1,6 +1,10 @@
 module qs.components
 singleton Tokens 1.0 Tokens.qml
-MenuRow 1.0 MenuRow.qml
+ShellText 1.0 ShellText.qml
 TextButton 1.0 TextButton.qml
+Divider 1.0 Divider.qml
+ScrollMark 1.0 ScrollMark.qml
+CenterPanel 1.0 CenterPanel.qml
+MenuRow 1.0 MenuRow.qml
 BarButton 1.0 BarButton.qml
 SystemRow 1.0 SystemRow.qml

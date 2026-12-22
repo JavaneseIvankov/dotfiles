@@ -28,15 +28,24 @@ Singleton {
   Process {
     id: stream
     command: [root.control, "waybar"]
-    running: BarState.enabled
+    running: BarState.enabled && !restart.running
     stdout: SplitParser {
       onRead: (line) => {
-        try { root.state = JSON.parse(line).alt; } catch (error) { }
+        try {
+          root.state = JSON.parse(line).alt || "idle";
+        } catch (error) {
+          console.warn("dictation: not a status: " + error);
+        }
       }
     }
-    onExited: if (BarState.enabled) restart.restart()
+    // Also when it could not be started at all, which `exited` does not tell.
+    onRunningChanged: {
+      if (running || restart.running) return;
+      root.state = "idle";
+      if (BarState.enabled) restart.restart();
+    }
   }
 
-  Timer { id: restart; interval: 5000; onTriggered: stream.running = true }
+  Timer { id: restart; interval: 5000 }
   Timer { interval: 1000; repeat: true; running: root.recording; onTriggered: root.seconds++ }
 }

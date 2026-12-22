@@ -19,4 +19,5 @@ shorter_by() { (( before - $(window_height) == $1 )); }
 shot() { [[ -z "${SHOTS:-}" ]] || { sleep 0.4; grim "$SHOTS/$1.png"; }; }
 session() { printf '{"id":"%s","name":"%s","title":"Chat","agent":"claude","state":"%s","detail":"Which?","since":%s,"unread":true,"app":"orca-ide","active":false,"pids":[]}' "$1" "$1" "$2" "$(($(date +%s) * 1000))"; }
 
-window() { kitty --config NONE --class "$1" -o confirm_os_window_close=0 sh -c "stty -echo; exec cat >> '$TMP/typed'" > /dev/null 2>&1 & NIRI_PIDS+=("$!"); }
+# window <class> [title]: with "title" it takes the name written to $TMP/title.
+window() { kitty --config NONE --class "$1" -o confirm_os_window_close=0 sh -c "stty -echo; [ -z '${2:-}' ] || (until [ -s '$TMP/title' ]; do sleep 0.1; done; printf '\\033]2;%s\\007' \"\$(cat '$TMP/title')\" > /dev/tty) & exec cat >> '$TMP/typed'" > /dev/null 2>&1 & NIRI_PIDS+=("$!"); }

@@ -12,14 +12,14 @@ Scope {
   id: root
 
   required property var leader
-  readonly property bool opened: MenuRequests.current !== null
+  readonly property bool opened: MenuRequests.current !== null && MenuRequests.current.name !== "calendar"
   readonly property alias model: pickerModel
   // Installed apps come from the shell itself, everything else with the request.
   readonly property bool apps: opened && MenuRequests.current.name === "apps"
 
   PickerModel {
     id: pickerModel
-    request: MenuRequests.current
+    request: root.opened ? MenuRequests.current : null
     items: root.apps ? Apps.rows
       : (request?.items || []).map((item) => ({ label: item[0], icon: item[1] || "" }))
     onCancelled: MenuRequests.cancel()
@@ -37,6 +37,7 @@ Scope {
   }
 
   // The centre belongs to one tool at a time.
+  onOpenedChanged: if (opened) leader.close()
   Connections {
     target: root.leader
     function onOpenedChanged() { if (root.leader.opened) MenuRequests.cancel(); }

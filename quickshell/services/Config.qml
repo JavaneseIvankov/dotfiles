@@ -3,7 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.utils 1.0 as Utils
+import qs.utils as Utils
 
 Singleton {
   id: root
@@ -41,15 +41,7 @@ Singleton {
   }
 
   Component.onCompleted: {
-    try {
-      leaderState.value = Utils.ShellConfig.parseLeader(leaderFile.text());
-    } catch (error) {
-      console.warn("config: failed to parse generated/leader.json: " + error);
-    }
-    try {
-      rolesState.value = Utils.ShellConfig.parseRoles(rolesFile.text());
-    } catch (error) {
-      console.warn("config: failed to parse generated/roles.json: " + error);
-    }
+    leaderState.value = Utils.ShellConfig.parseLeader(leaderFile.text(), (why) => console.warn("config: generated/leader.json: " + why));
+    rolesState.value = Utils.ShellConfig.parseRoles(rolesFile.text(), (why) => console.warn("config: generated/roles.json: " + why));
   }
 }
