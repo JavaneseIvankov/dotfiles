@@ -70,6 +70,10 @@ shot progress
 ipc notifications clear
 send -e -t 1500 "Passing" "x"; until_ok "it did not pop up" state '"popups":["Passing"]'
 until_ok "a passing one was kept" state '"popups":[],"ids":[]'
+send -e -u critical "Passing but critical" "x"
+until_ok "a critical passing one is not in the list" state '"popups":["Passing but critical"],"ids":["n:'
+ipc notifications clear
+until_ok "it cannot be closed" state '"popups":[],"ids":[]'
 echo "notifications: do not disturb, critical, replaced and passing ones"
 
 # The list by keyboard, as the leader menu opens it.

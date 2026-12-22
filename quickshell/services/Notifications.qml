@@ -82,7 +82,9 @@ Singleton {
     readonly property string picture: Utils.Notices.bodyPicture(notification.body, Quickshell.env("HOME"))
     readonly property string code: Utils.Notices.code(notification.body)
     readonly property int urgency: notification.urgency
-    readonly property bool passing: notification["transient"] // the app does not want it kept
+    // The app does not want it kept. A critical one stays on screen until it is closed,
+    // and is in the list so that the keyboard can do that too.
+    readonly property bool passing: notification["transient"] && urgency !== Utils.Notices.CRITICAL
     readonly property int progress: notification.hints["value"] ?? -1
     readonly property string icon: root.iconOf(notification)
     readonly property var buttons: notification.actions.filter((action) => action.identifier !== "default")
