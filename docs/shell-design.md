@@ -1,0 +1,76 @@
+# Desain Shell Quickshell
+
+Keputusan yang sudah disetujui dan aturan kerja untuk siapa pun (termasuk AI agent) yang mengubah `quickshell/`. Struktur kode ada di [ADR-0001](adr/0001-quickshell-module-layout.md), cara pindah dan rollback di [ADR-0002](adr/0002-quickshell-provider-migration.md). Jika urutan kerjanya berbeda, dokumen ini yang berlaku.
+
+## Tujuan
+
+Kontrol cepat atas seluruh desktop, dengan sesi AI sebagai fitur utama. Semua hal bisa dilakukan **hanya dengan keyboard** dan juga **hanya dengan mouse**. Ini berlaku khusus untuk shell dan melengkapi prinsip keyboard-first di `AGENTS.md`.
+
+## Aturan yang tidak boleh dilanggar
+
+1. **Samakan dulu, baru tambah.** Pengganti sebuah tool harus punya perilaku bawaan yang sama persis dengan tool lama. Tambahan boleh, mengubah bawaan tidak.
+2. **`specs/keymaps.md` satu-satunya sumber tombol dan perintah.** QML membaca `generated/*.json`, tidak pernah menebak perintah. Ubah spec, lalu jalankan `node scripts/gen-shell-model.mjs`.
+3. **Warna, ukuran, dan durasi hanya dari `components/Tokens.qml`.**
+4. **Tes harus membuktikan yang terlihat dan yang terjadi.** State IPC yang benar tidak cukup: menu leader pernah lolos semua tes padahal tidak punya window. Setiap surface butuh screenshot dan input asli di niri nested.
+5. **Desktop aktif tidak disentuh.** Kembangkan dan uji di niri nested. Versi harian hanya berubah lewat `scripts/shell-release.sh promote`.
+
+## Bentuk
+
+- **Bar** penuh di atas dan tidak bergeser saat ada yang dibuka.
+- **Tengah = pilih lalu tutup:** menu leader, Apps, Windows, Clipboard. Panel turun dari tengah bar.
+- **Kanan = pantau dan atur:** satu sidebar dengan tab AI, Notif, System. Bawaannya menutupi window; saat di-pin, window ikut menyempit.
+- Satu tool punya satu tempat.
+- Panel dibuka lewat klik atau tombol, tidak pernah lewat hover.
+
+**Siapa yang memakai tengah bar:**
+1. Tool yang terbuka selalu menang. Pesan baru hanya memberi warna pada penanda AI.
+2. Dikte yang sedang merekam mengalahkan pesan sesi AI.
+3. Pesan "sesi butuh kamu" hanya melebar ke ruang kosong, tidak mengambil fokus keyboard, dan tidak muncul jika sesi itu sedang dilihat. Sesi yang selesai hanya mengubah hitungan.
+
+## Isi bar
+
+| Kelompok | Item |
+| :--- | :--- |
+| Selalu | menu, apps, workspace, ikon window, terminal cepat, jam, hitungan sesi AI, dikte, volume, baterai |
+| Saat perlu | media (diputar), notifikasi (belum dibaca), network (putus), CPU atau memori (di atas 85% selama 10 detik), suhu (80°C ke atas), pencegah layar mati (aktif) |
+| Di sidebar System | volume mic, brightness, power profile, tray, dan semua item "saat perlu" |
+| Dibuang | judul window (muncul saat ikon di-hover) |
+
+Hitungan sesi AI ditulis `2! 1 ✓1`: butuh kamu, berjalan, selesai. Item sementara muncul di sisi dalam agar tombol tetap tidak bergeser. Status memakai ikon dan angka; nama tombol muncul saat di-hover.
+
+## Keyboard
+
+- **Menu leader:** satu huruf langsung jalan. Esc menutup dari level mana pun, Backspace naik satu level. `Super` yang masih ditahan diabaikan, jadi `Super+E` lalu `e` tetap membuka Launch.
+- **Apps, Windows, Clipboard:** huruf untuk mencari. Panah (atau Caps + h/j/k/l) bergerak, Enter memilih, Esc langsung menutup.
+- **Shortcut yang sama** menutup tool; shortcut lain langsung berpindah. Tidak berlaku saat menu leader terbuka.
+- **Sidebar:** dibuka lewat shortcut mengambil fokus, lewat klik tidak. Tab mengganti tab, `p` untuk pin, Esc mengembalikan fokus tanpa menutup sidebar yang di-pin.
+- **Shortcut baru** (masuk ke `keymaps.md` saat fiturnya dibuat): `Super+A` sidebar AI, `Super+Shift+A` lompat ke sesi yang paling lama menunggu, `Super+V` clipboard.
+
+**App launcher mengikuti fuzzel:** Enter selalu membuka baru, Shift+Enter menjalankan teks sebagai perintah, pencarian fuzzy. Tambahannya: window yang sudah terbuka muncul sebagai baris sendiri di bawah "buka baru" *(usulan, menunggu persetujuan)*.
+
+**Windows** harus mendukung alias dan tab browser seperti `fuzzel-utils switch`.
+
+## Sesi AI
+
+Mencakup Claude Code dan Pi, di Orca maupun terminal biasa, dimulai dari Orca. Memilih sesi berarti pindah ke sana. Menjawab atau memberi izin langsung dari panel belum dibuat, karena terlalu mudah menyetujui sesuatu yang belum dibaca.
+
+## Urutan kerja
+
+1. Fondasi
+2. Menu leader, dipakai bersama Waybar
+3. Sidebar AI dan pesan "sesi butuh kamu"
+4. Bar baru, lalu Waybar dimatikan
+5. Notifikasi dan System, menggantikan swaync
+6. Apps, Windows, Clipboard, menggantikan fuzzel
+
+swaylock dan nirimap tetap dipakai.
+
+**Bagian baru boleh menggantikan yang lama jika:** semua fungsi lama jalan lewat keyboard dan mouse, sudah dipakai 3 hari tanpa masalah yang mengganggu, rollback satu perintah sudah diuji, total RAM di bawah 200 MB, dan CPU saat diam tidak lebih tinggi dari Waybar. Tool lama tetap disimpan sebagai cadangan.
+
+## Perintah
+
+```sh
+bash tests/run-tests.sh --smoke     # semua tes, termasuk niri nested
+scripts/shell-release.sh promote    # uji commit ini, lalu jadikan versi harian
+scripts/shell-release.sh rollback   # kembali ke versi sebelumnya
+```

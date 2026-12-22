@@ -99,6 +99,10 @@ flowchart TD
 - **Tautan Markdown Absolut:** Selalu sediakan tautan file yang dapat diklik ke file lokal menggunakan format markdown absolut `[label](file:///absolute/path)` atau tautan simbol `[`Symbol`](file:///absolute/path#L10-L20)`.
 - **Git Commit Hygiene:** Gunakan format *Conventional Commits* (`feat:`, `fix:`, `docs:`, `refactor:`, `chore:`) dengan deskripsi yang jelas dan lingkup (*scope*) yang terisolasi.
 
+## Shell Quickshell
+
+Sebelum mengubah `quickshell/`, baca [`docs/shell-design.md`](docs/shell-design.md): keputusan desain, aturan, dan urutan kerja yang sudah disetujui.
+
 ## Agent skills
 
 ### Issue tracker
