@@ -100,6 +100,7 @@ Daftar peran abstrak sistem dan implementasi default pada sistem saat ini (Linux
 | `$TERMINAL` | Terminal emulator utama | `kitty` | `foot`, `alacritty`, `ghostty` |
 | `$DROPDOWN_TERMINAL` | Terminal dropdown quick-access (overlay) | `kitten quick-access-terminal` | Konfigurasi: [`kitty/quick-access-terminal.conf`](file:///home/arundaya/dotfiles/kitty/quick-access-terminal.conf) |
 | `$APP_LAUNCHER` | Application launcher / dmenu | `fuzzel` | `walker`, `rofi`, `wofi` |
+| `$AI_SIDEBAR` | Sesi AI: daftar, status, lompat | `~/scripts/shell-ipc.sh sidebar` (Quickshell) | - |
 | `$CHORD_HELPER` | Multi-step chord / Leader menu | `~/scripts/leader-menu.sh` (Quickshell, cadangan `wlr-which-key`) | Native WM submap / mode |
 | `$WINDOW_SWITCHER` | Pencari & switcher window aktif | `fuzzel-utils switch` | Rofi window, WM native focus |
 | `$WINDOW_RENAMER` | Mengubah alias nama window | `fuzzel-utils rename-window` | Custom script |
@@ -144,6 +145,8 @@ Hanya aksi peluncur berfrekuensi tinggi (reflex) yang dipertahankan di level fla
 | `$MOD + w` | `launch` | `$WINDOW_SWITCHER` | Buka switcher window aktif |
 | `$MOD + t` | `launch` | `$TODO_MANAGER` | Buka fast todo list (`fuzzel-utils todo`) |
 | `$MOD + e` | `helper` | `$CHORD_HELPER` | Buka leader key menu (`$LEADER`, lihat Section 5) |
+| `$MOD + a` | `toggle` | `$AI_SIDEBAR` `key` | Buka/tutup sidebar sesi AI. Panah memilih, `Enter` lompat ke sesi, `p` pin, `Esc` mengembalikan fokus. Mouse: klik `ai` di Waybar, klik kanan = `jumpToWaiting` |
+| `$MOD + Shift + a` | `focus:session` | `$AI_SIDEBAR` `jumpToWaiting` | Lompat ke sesi AI yang paling lama menunggu jawaban |
 | `$MOD + g` | `launch` | `$MOUSELESS_POINTER` | Aktifkan keyboard grid pointer navigation (`wl-kbptr`) |
 | `$MOD + Space` / `$MOD + Alt + i` | `voice:dictate` | `$DICTATION` | Dikte suara multi-bahasa (Groq Whisper Turbo, auto-detect Bahasa/English): Tap toggle, Hold push-to-talk |
 | `$MOD + Grave` / `$MOD + Alt + d` | `voice:dictate:en` | `$DICTATION_EN` | Dikte English instan (Parakeet TDT offline): Tap toggle, Hold push-to-talk |

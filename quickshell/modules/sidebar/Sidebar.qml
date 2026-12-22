@@ -1,0 +1,105 @@
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import qs.components
+import qs.modules.sidebar
+import qs.services
+
+pragma ComponentBehavior: Bound
+
+// The right sidebar, over the focused output. Exists only while open.
+Scope {
+  id: root
+
+  readonly property alias model: sidebarModel
+
+  SidebarModel {
+    id: sidebarModel
+    sessions: AiSessions.sessions
+    onChosen: (id) => AiSessions.jump(id)
+    // The list answers the message, so it need not stay.
+    onOpenedChanged: if (opened) AiSessions.dismiss()
+  }
+
+  // Not pinned: a click anywhere else closes it.
+  LazyLoader {
+    active: sidebarModel.opened && !sidebarModel.pinned
+
+    PanelWindow {
+      anchors.top: true
+      anchors.bottom: true
+      anchors.left: true
+      anchors.right: true
+      exclusiveZone: 0
+      color: "transparent"
+      WlrLayershell.namespace: "shell-sidebar-outside"
+      WlrLayershell.layer: WlrLayer.Top
+
+      MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+        onClicked: sidebarModel.close()
+      }
+    }
+  }
+
+  LazyLoader {
+    active: sidebarModel.opened
+
+    PanelWindow {
+      id: window
+
+      anchors.top: true
+      anchors.bottom: true
+      anchors.right: true
+      implicitWidth: Tokens.sidebarWidth
+      // Pinned: windows make room for it.
+      exclusiveZone: sidebarModel.pinned ? Tokens.sidebarWidth : 0
+      color: "transparent"
+      WlrLayershell.namespace: "shell-sidebar"
+      WlrLayershell.layer: WlrLayer.Overlay
+      WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+
+      SidebarView {
+        id: view
+        width: parent.width
+        height: parent.height
+        model: sidebarModel
+        now: Time.date.getTime()
+
+        NumberAnimation on x {
+          from: Tokens.sidebarWidth
+          to: 0
+          duration: Tokens.motionNormal
+          easing.type: Easing.OutCubic
+        }
+      }
+    }
+  }
+
+  // Holds the keyboard while the sidebar has it. niri gives the keyboard to a new
+  // on-demand surface, and takes it back when something else is clicked; the
+  // sidebar itself could only get it by being closed and opened again.
+  LazyLoader {
+    active: sidebarModel.focused
+
+    PanelWindow {
+      anchors.top: true
+      anchors.right: true
+      implicitWidth: 1
+      implicitHeight: 1
+      exclusiveZone: 0
+      color: "transparent"
+      mask: Region {}
+      WlrLayershell.namespace: "shell-sidebar-keys"
+      WlrLayershell.layer: WlrLayer.Overlay
+      WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+
+      SidebarKeys {
+        model: sidebarModel
+        property bool held: Window.active
+        onHeldChanged: if (!held) sidebarModel.focused = false
+      }
+    }
+  }
+}

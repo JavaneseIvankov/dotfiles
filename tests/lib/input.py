@@ -12,7 +12,7 @@ import ctypes, os, socket, struct, sys, time
 CODES = {name: code + 1 for code, name in enumerate(
     "esc 1 2 3 4 5 6 7 8 9 0 minus equal backspace tab q w e r t y u i o p lbracket rbracket "
     "enter ctrl a s d f g h j k l semicolon quote grave shift backslash z x c v b n m".split())}
-CODES["super"] = 125
+CODES.update({"super": 125, "up": 103, "down": 108})
 MODIFIERS = {"shift": 1, "ctrl": 4, "super": 64}
 
 

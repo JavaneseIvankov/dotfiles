@@ -52,6 +52,8 @@ Hitungan sesi AI ditulis `2! 1 ✓1`: butuh kamu, berjalan, selesai. Item sement
 
 ## Sesi AI
 
+Datanya dari `quickshell/bin/ai-sessions.py`: Orca lewat `orca worktree ps`, Claude Code di terminal lewat `~/.claude/sessions`. Pi di terminal biasa belum terbaca. Jika helper mati, shell menyalakannya lagi.
+
 Mencakup Claude Code dan Pi, di Orca maupun terminal biasa, dimulai dari Orca. Memilih sesi berarti pindah ke sana. Menjawab atau memberi izin langsung dari panel belum dibuat, karena terlalu mudah menyetujui sesuatu yang belum dibaca.
 
 ## Urutan kerja

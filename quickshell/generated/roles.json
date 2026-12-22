@@ -3,6 +3,7 @@
     "$TERMINAL",
     "$DROPDOWN_TERMINAL",
     "$APP_LAUNCHER",
+    "$AI_SIDEBAR",
     "$CHORD_HELPER",
     "$WINDOW_SWITCHER",
     "$WINDOW_RENAMER",
@@ -50,6 +51,12 @@
       "description": "Application launcher / dmenu",
       "provider": "fuzzel",
       "notes": "walker, rofi, wofi"
+    },
+    "$AI_SIDEBAR": {
+      "token": "$AI_SIDEBAR",
+      "description": "Sesi AI: daftar, status, lompat",
+      "provider": "~/scripts/shell-ipc.sh sidebar (Quickshell)",
+      "notes": "-"
     },
     "$CHORD_HELPER": {
       "token": "$CHORD_HELPER",

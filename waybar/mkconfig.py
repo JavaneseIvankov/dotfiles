@@ -72,6 +72,7 @@ idle_i = orig["idle_inhibitor"]["format-icons"]
 media_i = orig["custom/media"]["format-icons"]
 
 MODULES_RIGHT = [
+    "custom/ai",
     "custom/dictation",
     "custom/media",
     "idle_inhibitor",
@@ -174,6 +175,16 @@ def build(margins=None):
         "scroll-step": 2,
         "on-click": "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle",
         "on-click-right": "pavucontrol --tab=4",
+    }
+    # AI sessions ($AI_SIDEBAR). The Quickshell shell writes the counts; tail follows
+    # the file, so there is nothing to poll.
+    c["custom/ai"] = {
+        "format": "{text}",
+        "return-type": "json",
+        "tooltip": True,
+        "exec": "exec tail -n 1 -F $XDG_RUNTIME_DIR/ai-sessions.waybar 2>/dev/null",
+        "on-click": "$HOME/scripts/shell-ipc.sh sidebar click",
+        "on-click-right": "$HOME/scripts/shell-ipc.sh sidebar jumpToWaiting",
     }
     # Pointer path for dictation ($DICTATION_CTL): an indicator that is also the
     # button. Waybar is a layer surface without keyboard interactivity, so the

@@ -84,6 +84,9 @@ trap 'rm -rf "$QS_IMPORT_ROOT"' EXIT
 ln -s "$REPO_ROOT/quickshell" "$QS_IMPORT_ROOT/qs"
 export QML_IMPORT_PATH="$QS_IMPORT_ROOT${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
 
+echo "== AI session helper"
+python3 "$REPO_ROOT/tests/ai-sessions.test.py"
+
 echo "== QML logic tests"
 (cd "$REPO_ROOT/tests/qml" && "$QMLTESTRUNNER" -platform offscreen -input .)
 
@@ -95,8 +98,16 @@ echo "== qmllint"
 
 if [[ "${1:-}" == "--smoke" ]]; then
   echo "== nested-niri smoke"
-  "$REPO_ROOT/tests/smoke-nested.sh"
-  "$REPO_ROOT/tests/leader-nested.sh"
+  # Each has its own compositor, so they can run side by side.
+  pids=()
+  for name in smoke leader sidebar; do
+    "$REPO_ROOT/tests/$name-nested.sh" > "$QS_IMPORT_ROOT/$name.log" 2>&1 &
+    pids+=("$!")
+  done
+  failed=0
+  for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
+  cat "$QS_IMPORT_ROOT"/*.log
+  [[ "$failed" == 0 ]] || { echo "== nested tests FAILED" >&2; exit 1; }
 fi
 
 echo "== all green"

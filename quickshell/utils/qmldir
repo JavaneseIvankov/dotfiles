@@ -2,3 +2,4 @@ module qs.utils
 Format 1.0 Format.js
 ShellConfig 1.0 ShellConfig.js
 KeyNames 1.0 KeyNames.js
+Sessions 1.0 Sessions.js

@@ -9,6 +9,8 @@ NIRI_PIDS=()
 export COMMAND_LOG="$TMP/commands.log"
 export SHELL_COMMAND_RUNNER="$REPO_ROOT/tests/lib/record-command.sh"
 : > "$COMMAND_LOG"
+export SHELL_AI_SESSIONS="$REPO_ROOT/tests/lib/fake-sessions.sh" SESSIONS_FILE="$TMP/sessions"
+echo "[]" > "$SESSIONS_FILE"
 
 cleanup() {
   set +e
@@ -47,3 +49,31 @@ start_niri() {
   WAYLAND_DISPLAY="$(basename "$NIRI_SOCKET" | sed -E 's/^niri\.(wayland-[0-9]+)\..*$/\1/')"
   export NIRI_SOCKET WAYLAND_DISPLAY XDG_RUNTIME_DIR="$runtime" QT_QPA_PLATFORM=wayland
 }
+
+# Input goes into an outer niri, so the one under test gets it like real input.
+start_nested_pair() {
+  start_niri outer "$REPO_ROOT/tests/fixtures/outer.kdl"
+  OUTER_RUNTIME="$XDG_RUNTIME_DIR" OUTER_DISPLAY="$WAYLAND_DISPLAY"
+  start_niri niri "$1"
+  export SCREEN_SIZE="$("$NIRI_BIN" msg -j outputs | python3 -c 'import json,sys; o=list(json.load(sys.stdin).values())[0]["logical"]; print("%dx%d" % (o["width"], o["height"]))')"
+}
+
+# The wrappers in scripts/ then talk to this checkout instead of the daily version.
+use_checkout_as_daily() {
+  export SHELL_RELEASE_DIR="$TMP/release"
+  SHELL_PATH="$SHELL_RELEASE_DIR/current"
+  mkdir "$SHELL_RELEASE_DIR"
+  ln -s "$REPO_ROOT/quickshell" "$SHELL_PATH"
+}
+
+start_shell() {
+  "$QS_BIN" -p "$SHELL_PATH" >> "$TMP/qs.log" 2>&1 &
+  SHELL_PID=$!
+  until_ok "shell did not start" ipc shell ping >/dev/null
+}
+
+input() { XDG_RUNTIME_DIR="$OUTER_RUNTIME" WAYLAND_DISPLAY="$OUTER_DISPLAY" "$REPO_ROOT/tests/lib/input.py" "$@"; }
+fail() { echo "FAIL: $*" >&2; tail -n 20 "$TMP/qs.log" >&2; exit 1; }
+ipc() { "$QS_BIN" ipc -p "$SHELL_PATH" call "$@" 2>/dev/null; }
+# Wait for a condition instead of guessing how long it takes.
+until_ok() { local what="$1"; shift; for _ in $(seq 1 60); do "$@" && return; sleep 0.05; done; fail "$what (leader: $(ipc leader state | cut -c1-60), sidebar: $(ipc sidebar state), typed: $(tr "\n" "/" < "$TMP/typed" 2>/dev/null))"; }

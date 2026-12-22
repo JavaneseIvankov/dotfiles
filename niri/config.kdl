@@ -481,6 +481,8 @@ binds {
     Super+W repeat=false hotkey-overlay-title="Run Window Switcher: fuzzel-utils" { spawn "fuzzel-utils" "switch"; }
     Super+T repeat=false hotkey-overlay-title="Fast Todo: fuzzel-utils" { spawn "fuzzel-utils" "todo"; }
     Super+E repeat=false hotkey-overlay-title="Leader Menu" { spawn-sh "~/scripts/leader-menu.sh"; }
+    Super+A repeat=false hotkey-overlay-title="AI Sessions" { spawn-sh "~/scripts/shell-ipc.sh sidebar key"; }
+    Super+Shift+A repeat=false hotkey-overlay-title="Jump to Waiting AI Session" { spawn-sh "~/scripts/shell-ipc.sh sidebar jumpToWaiting"; }
 
     // Minimap ($MINIMAP, nirimap fork). manual_only = true: niri events never
     // surface it, only the control socket does. Hold = $MOD+c, toggle = $MOD+Shift+c.

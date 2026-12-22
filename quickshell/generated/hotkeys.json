@@ -51,6 +51,22 @@
     },
     {
       "shortcuts": [
+        "$MOD + a"
+      ],
+      "intent": "toggle",
+      "target": "$AI_SIDEBAR key",
+      "description": "Buka/tutup sidebar sesi AI. Panah memilih, Enter lompat ke sesi, p pin, Esc mengembalikan fokus. Mouse: klik ai di Waybar, klik kanan = jumpToWaiting"
+    },
+    {
+      "shortcuts": [
+        "$MOD + Shift + a"
+      ],
+      "intent": "focus:session",
+      "target": "$AI_SIDEBAR jumpToWaiting",
+      "description": "Lompat ke sesi AI yang paling lama menunggu jawaban"
+    },
+    {
+      "shortcuts": [
         "$MOD + g"
       ],
       "intent": "launch",

@@ -1,4 +1,6 @@
 // The compositor tests type and click into. The niri under test fills it, and
 // receives that input the way it would from a real keyboard and mouse.
+// A busy machine must not turn one key press into many.
+input { keyboard { repeat-delay 10000; repeat-rate 1; }; }
 hotkey-overlay { skip-at-startup; }
 window-rule { open-fullscreen true; }

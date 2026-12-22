@@ -99,6 +99,17 @@
     color: @tx;
 }
 
+/* AI sessions: "ai 2! 1 ✓1" = need you, working, finished. */
+#custom-ai {
+    color: @tx-2;
+    padding: 0 12px;
+}
+
+#custom-ai:hover {
+    background: @ui;
+    color: @tx;
+}
+
 /* Dictation: chrome while idle, a solid red label while the mic is live. Wide
  * padding for the same reason as the quick access button: it is a target. */
 #custom-dictation {

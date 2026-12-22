@@ -5,6 +5,10 @@
 // often still on Super when the next letter arrives, and that must still count.
 var ESCAPE = 0x01000000;
 var BACKSPACE = 0x01000003;
+var NAMED = {
+  0x01000004: "Enter", 0x01000005: "Enter", // main and keypad
+  0x01000013: "Up", 0x01000015: "Down"
+};
 var SHIFT = 0x02000000;
 var CTRL = 0x04000000;
 
@@ -12,6 +16,7 @@ function fromEvent(key, modifiers) {
   if (key === ESCAPE) return "Escape";
   // Ctrl+Backspace is what kanata sends for Right Alt + p; it is not "go back".
   if (key === BACKSPACE) return modifiers & CTRL ? "" : "Backspace";
+  if (NAMED[key]) return NAMED[key];
   if (key < 0x21 || key > 0x7e) return "";
   var character = String.fromCharCode(key);
   return modifiers & SHIFT ? character : character.toLowerCase();

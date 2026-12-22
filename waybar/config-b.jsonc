@@ -18,6 +18,7 @@
         "niri/window"
     ],
     "modules-right": [
+        "custom/ai",
         "custom/dictation",
         "custom/media",
         "idle_inhibitor",
@@ -98,6 +99,14 @@
         "scroll-step": 2,
         "on-click": "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle",
         "on-click-right": "pavucontrol --tab=4"
+    },
+    "custom/ai": {
+        "format": "{text}",
+        "return-type": "json",
+        "tooltip": true,
+        "exec": "exec tail -n 1 -F $XDG_RUNTIME_DIR/ai-sessions.waybar 2>/dev/null",
+        "on-click": "$HOME/scripts/shell-ipc.sh sidebar click",
+        "on-click-right": "$HOME/scripts/shell-ipc.sh sidebar jumpToWaiting"
     },
     "custom/dictation": {
         "format": "{text}",

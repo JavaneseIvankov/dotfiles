@@ -10,36 +10,24 @@ NIRI_BIN="${NIRI_BIN:-niri}"
 FIXTURE="$REPO_ROOT/tests/fixtures/leader.kdl"
 source "$REPO_ROOT/tests/lib/nested.sh"
 
-# Super+E goes through the real wrapper, pointed at this checkout as the daily
-# version, with a stand-in for the old menu it falls back to.
-export SHELL_RELEASE_DIR="$TMP/release"
-SHELL_PATH="$SHELL_RELEASE_DIR/current"
-mkdir "$SHELL_RELEASE_DIR" "$TMP/bin"
-ln -s "$REPO_ROOT/quickshell" "$SHELL_PATH"
+# Super+E goes through the real wrapper, with a stand-in for the old menu it
+# falls back to.
+use_checkout_as_daily
+mkdir "$TMP/bin"
 printf '#!/bin/sh\necho old-menu >> "$COMMAND_LOG"\n' > "$TMP/bin/wlr-which-key"
 chmod +x "$TMP/bin/wlr-which-key"
 export PATH="$TMP/bin:$PATH"
 
-start_niri outer "$REPO_ROOT/tests/fixtures/outer.kdl"
-OUTER_RUNTIME="$XDG_RUNTIME_DIR" OUTER_DISPLAY="$WAYLAND_DISPLAY"
-start_niri niri "$FIXTURE"
+start_nested_pair "$FIXTURE"
 
-input() { XDG_RUNTIME_DIR="$OUTER_RUNTIME" WAYLAND_DISPLAY="$OUTER_DISPLAY" "$REPO_ROOT/tests/lib/input.py" "$@"; }
-fail() { echo "FAIL: $*" >&2; tail -n 20 "$TMP/qs.log" >&2; exit 1; }
-ipc() { "$QS_BIN" ipc -p "$SHELL_PATH" call "$@" 2>/dev/null; }
-# Wait for a condition instead of guessing how long it takes.
-until_ok() { local what="$1"; shift; for _ in $(seq 1 60); do "$@" && return; sleep 0.05; done; fail "$what (state: $(ipc leader state))"; }
 state_has() { ipc leader state | grep -qF -- "$1"; }
 last_command() { [[ "$(tail -n 1 "$COMMAND_LOG")" == "$1" ]]; }
 on_screen() { "$NIRI_BIN" msg layers | grep -qF 'Namespace: "shell-leader"'; }
 off_screen() { ! on_screen; }
 open_menu() { input tap:super+e; until_ok "Super+E did not open the menu" state_has '"open":true'; until_ok "menu is open but not on screen" on_screen; sleep 0.15; }
 
-"$QS_BIN" -p "$SHELL_PATH" > "$TMP/qs.log" 2>&1 &
-SHELL_PID=$!
-until_ok "shell did not start" ipc shell ping >/dev/null
+start_shell
 off_screen || fail "menu is on screen before it is opened"
-export SCREEN_SIZE="$("$NIRI_BIN" msg -j outputs | python3 -c 'import json,sys; o=list(json.load(sys.stdin).values())[0]["logical"]; print("%dx%d" % (o["width"], o["height"]))')"
 sleep 0.3
 grim "$TMP/before.png"
 
