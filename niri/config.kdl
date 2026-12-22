@@ -344,6 +344,10 @@ layer-rule {
     }
 }
 
+// Optional runtime focus guard, toggled by Super+Shift+X.
+// Empty file = normal focus; non-empty file contains the catch-all rule.
+include optional=true "focus-guard.kdl"
+
 // Window rules let you adjust behavior for individual windows.
 // Find more information on the wiki:
 // https://yalter.github.io/niri/Configuration:-Window-Rules
@@ -713,6 +717,10 @@ binds {
     // windows yet (issue #932), so scripts/niri-sticky.sh does it over IPC.
     // Toggle also floats a tiled window first. Fullscreen still covers it.
     Super+Shift+P repeat=false hotkey-overlay-title="Sticky Floating Window: follow Workspaces" { spawn-sh "~/scripts/niri-sticky.sh toggle"; }
+
+    // Focus guard: when on, newly opened windows do not take focus automatically.
+    // The script validates the full config and rolls back on reload failure.
+    Super+Shift+X repeat=false hotkey-overlay-title="Focus Guard: New Windows Do Not Steal Focus" { spawn-sh "~/scripts/niri-focus-guard.sh toggle"; }
 
     // Actions to switch layouts.
     // Note: if you uncomment these, make sure you do NOT have

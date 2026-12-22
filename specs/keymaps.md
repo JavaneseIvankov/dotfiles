@@ -111,6 +111,7 @@ Daftar peran abstrak sistem dan implementasi default pada sistem saat ini (Linux
 | `$MOUSELESS_POINTER`| Kontrol mouse via keyboard | `wl-kbptr -o modes=floating,click -o mode_floating.source=detect` | - |
 | `$BAR_TOGGLER` | Toggle status bar | `~/scripts/toggle-waybar.sh` (restart selalu memakai varian yang tersimpan via `waybar-variant.sh`) | - |
 | `$BAR_MODE` | Mode geometri status bar: dock (full-bleed) ↔ float (island melayang) | `~/scripts/waybar-variant.sh toggle` — `dock` / `float` / `status` juga tersedia | - |
+| `$FOCUS_GUARD` | Guard fokus window baru (anti focus-stealing) | `~/scripts/niri-focus-guard.sh toggle` (`on` / `off` / `status` juga tersedia) | Hanya mengatur `open-focused`; window lama tidak berubah |
 | `$SCREEN_LOCKER` | Pengunci layar | `swaylock` | `hyprlock` |
 | `$NOTIFICATION_CENTER`| Panel notifikasi sistem | `swaync-client -t` | Dunst, Mako |
 | `$TASK_TRACKER` | Manajemen tugas & waktu | `flatpak run com.super_productivity.SuperProductivity` | SuperProductivity |
@@ -184,7 +185,10 @@ Hanya aksi peluncur berfrekuensi tinggi (reflex) yang dipertahankan di level fla
 | `$MOD + Ctrl + v` | `window:action` | `toggle_float` | Toggle mode floating pada window aktif |
 | `$MOD + Shift + v` | `window:action` | `switch_focus_floating_tiling` | Tukar fokus antara layer floating & tiling |
 | `$MOD + Shift + p` | `window:sticky_float` | `toggle_follow` | Tandai window floating agar ikut pindah ke workspace yang difokuskan (PiP / webcam). Tiled window otomatis difloatkan dulu |
+| `$MOD + Shift + x` | `focus:new_window_guard` | `toggle` | Cegah window baru otomatis mengambil fokus; window yang sudah terbuka tidak berubah |
 | `$MOD + Shift + o` | `canvas:action` | `toggle_overview` | Buka / tutup tampilan overview kanvas |
+
+> *Catatan Focus Guard:* `$MOD + Shift + x` memanggil [`scripts/niri-focus-guard.sh`](file:///home/arundaya/dotfiles/scripts/niri-focus-guard.sh) yang menulis [`niri/focus-guard.kdl`](file:///home/arundaya/dotfiles/niri/focus-guard.kdl), memvalidasi config penuh, lalu meminta Niri reload. Saat OFF file kosong; saat ON berisi `window-rule { open-focused false }`. Ini hanya menahan fokus otomatis saat window dibuka; bukan pembekuan fokus, dan aplikasi masih bisa meminta aktivasi lewat xdg-activation. Window yang sudah terbuka tidak terpengaruh.
 
 > *Catatan Sticky Float:* Niri belum punya pinned/sticky window native ([issue #932](https://github.com/niri-wm/niri/issues/932)); tiap workspace punya floating layer sendiri. `$MOD + Shift + p` memanggil [`scripts/niri-sticky.sh`](file:///home/arundaya/dotfiles/scripts/niri-sticky.sh) yang menyimpan id window dan memindahkannya ke workspace aktif lewat IPC niri (daemon dijalankan via `spawn-sh-at-startup`). Batasan: window hanya diikuti selama tetap floating dan hanya antar-workspace di monitor yang sama; window fullscreen tetap menutupinya di atas floating layer.
 
