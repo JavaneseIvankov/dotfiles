@@ -22,7 +22,8 @@ Scope {
 
   LeaderExecutor {
     id: leaderExecutor
-    onExecuted: (action, resolvedCommand) => Commands.run(resolvedCommand)
+    // Not while the menu can still be in a screenshot taken from it.
+    onExecuted: (action, resolvedCommand) => Commands.runWithout("shell-leader", resolvedCommand)
   }
 
   LazyLoader {
@@ -52,6 +53,9 @@ Scope {
       LeaderView {
         anchors.fill: parent
         model: leaderModel
+        property bool held: Window.active
+        onHeldChanged: leaderModel.keyboard = held
+        Component.onDestruction: leaderModel.keyboard = false
         onKeyChosen: (key) => root.pressKey(key)
       }
     }
@@ -71,7 +75,6 @@ Scope {
 
   function pressKey(key) {
     var hit = leaderModel.handleKey(key);
-    // The model has closed by now, so the menu is not in screenshots taken from it.
     if (hit) leaderExecutor.execute(hit.action, hit.command);
     return hit;
   }

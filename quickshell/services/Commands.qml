@@ -12,9 +12,19 @@ Singleton {
   // niri starts it, exactly as for a shortcut: apps get the variables from its
   // `environment` block and keep running when the shell restarts.
   function run(command) {
+    if (command) Quickshell.execDetached(root.start(command));
+  }
+
+  // First wait until niri has taken the shell's surface off the screen: closing it
+  // here is not yet that. After a second it runs anyway.
+  function runWithout(namespace, command) {
     if (!command) return;
-    Quickshell.execDetached(root.runner
-      ? [root.runner, command]
-      : ["niri", "msg", "action", "spawn-sh", "--", command]);
+    Quickshell.execDetached(["sh", "-c",
+      'n=0; while [ $n -lt 50 ] && niri msg layers | grep -qF "\"$1\""; do sleep 0.02; n=$((n + 1)); done; shift; exec "$@"',
+      "sh", namespace].concat(root.start(command)));
+  }
+
+  function start(command) {
+    return root.runner ? [root.runner, command] : ["niri", "msg", "action", "spawn-sh", "--", command];
   }
 }
