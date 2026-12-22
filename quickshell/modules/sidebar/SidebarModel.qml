@@ -21,7 +21,10 @@ QtObject {
   // and scrolling inside a row taller than the list, true when it did.
   property var follow: (id) => ""
   property var scrollInside: (step) => false
-  property bool newestInView: true // of the notifications, while their list is open
+  // Whether the two places where a new notification can appear are on screen, while
+  // their list is open.
+  property bool topInView: true
+  property bool restInView: true
   property var expanded: [] // notifications of which all text is shown
   readonly property var itemIds: tab === "ai" ? sessions.map((s) => s.id) : tab === "notif" ? notifIds : systemIds
   readonly property int selectedIndex: {
@@ -29,6 +32,7 @@ QtObject {
     return at >= 0 ? at : itemIds.length ? 0 : -1;
   }
 
+  signal unreadAsked() // scroll to it
   signal moved() // to another row, by the user
   signal chosen(string id) // a session
   signal activated(string id) // on the other tabs
@@ -82,8 +86,8 @@ QtObject {
     focused = true;
   }
 
-  function toggleByClick(wanted) {
-    if (opened && tab === (wanted || "ai")) return close();
+  function toggleByClick(wanted, unread) {
+    if (opened && tab === (wanted || "ai")) return unread ? unreadAsked() : close();
     first();
     tab = wanted || "ai";
     opened = true;

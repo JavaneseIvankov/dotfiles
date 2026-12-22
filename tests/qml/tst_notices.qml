@@ -188,9 +188,9 @@ TestCase {
     const list = findChild(view, "notices");
     tryCompare(list, "count", 30);
     wait(50);
-    verify(model.newestInView);
+    verify(model.topInView && model.restInView);
     list.contentY = 700;
-    verify(!model.newestInView, "a new one then has to pop up");
+    verify(!model.topInView && !model.restInView, "a new one then has to pop up");
     items = [Object.assign({}, items[0], { key: "n:new", time: 200 })].concat(items);
     compare(model.selectedId, "app:App 0");
     wait(50);
@@ -198,6 +198,20 @@ TestCase {
     keyClick(Qt.Key_Down);
     tryVerify(() => list.contentY < 300, 1000, "the keys do bring it back");
     view.entries = Qt.binding(() => view.controls.rows);
+  }
+
+  function test_whereNewOnesAppear() {
+    const critical = Array.from({ length: 12 }, (_, i) => Object.assign({}, items[2], { key: "c:" + i, app: "Bad " + i, urgency: 2 }));
+    items = critical.slice(0, 2).concat(items);
+    tryVerify(() => model.topInView && model.restInView);
+    items = critical.concat(items.slice(2));
+    tryVerify(() => model.topInView && !model.restInView, 1000, "an ordinary one lands below the screen");
+    model.unreadAsked();
+    tryVerify(() => model.restInView && !model.topInView);
+    model.unreadAsked();
+    tryVerify(() => model.topInView);
+    items = [];
+    tryVerify(() => model.topInView && model.restInView);
   }
 
   function test_critical() {

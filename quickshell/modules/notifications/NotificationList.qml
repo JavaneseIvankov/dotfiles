@@ -39,17 +39,34 @@ Item {
   Component.onCompleted: root.model.scrollInside = scrollInside
   Component.onDestruction: {
     root.model.scrollInside = () => false;
-    root.model.newestInView = true;
+    root.model.topInView = root.model.restInView = true;
+  }
+
+  // New ones go to two places: those of an app with a critical one to the top, the
+  // others below all of these.
+  readonly property int rest: controls.rows.findIndex((row) => !row.urgent)
+  readonly property bool restInView: {
+    if (rest <= 0) return controls.rows.length ? list.contentHeight + Tokens.rowHeight <= list.height || rest === 0 && list.atYBeginning : true;
+    list.contentHeight; // rows were made or moved
+    const y = list.itemAtIndex(rest)?.y ?? NaN;
+    return y >= list.contentY && y + Tokens.rowHeight <= list.contentY + list.height;
   }
 
   Binding {
     target: root.model
-    property: "newestInView"
+    property: "topInView"
     value: list.atYBeginning
+  }
+
+  Binding {
+    target: root.model
+    property: "restInView"
+    value: root.restInView
   }
 
   Connections {
     target: root.model
+    function onUnreadAsked() { root.model.topInView ? list.positionViewAtIndex(root.rest, ListView.Beginning) : list.positionViewAtBeginning(); }
     function onExpandAsked(id) {
       const card = list.itemAtIndex(root.model.itemIds.indexOf(id)) as NotificationCard;
       if (card?.expandable) root.toggle(id);

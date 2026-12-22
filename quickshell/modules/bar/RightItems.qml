@@ -34,7 +34,7 @@ Row {
     text: Notifications.unread > 0 ? String(Notifications.unread) : ""
     tip: `Notifications${Notifications.doNotDisturb ? " (do not disturb)" : ""}. Right click: do not disturb`
     active: root.sidebar.opened && root.sidebar.tab === "notif"
-    onClicked: (button) => button === Qt.RightButton ? Notifications.toggleDoNotDisturb() : root.sidebar.toggleByClick("notif")
+    onClicked: (button) => button === Qt.RightButton ? Notifications.toggleDoNotDisturb() : root.sidebar.toggleByClick("notif", Notifications.unread > 0)
   }
 
   TipButton {

@@ -90,11 +90,10 @@ Rectangle {
     }
   }
 
-  MouseArea {
+  ClickArea {
     id: mouse
     anchors.fill: parent
     hoverEnabled: true
-    cursorShape: Qt.PointingHandCursor
-    onClicked: root.clicked()
+    onChosen: root.clicked()
   }
 }

@@ -1,16 +1,44 @@
 import QtQuick
 
 // A list with one selected row, which it brings into view when the user chooses another.
-// Not when rows come, go or join: that must not take away what is being read.
+// Rows that come, go or change places leave alone what is being read.
 ListView {
   id: root
 
-  required property var selection // focused, selectedIndex, moved()
+  required property var selection // itemIds, selectedIndex, focused, moved()
+  readonly property var ids: selection?.itemIds ?? []
+  property var shown: [] // the ids of the rows that are laid out: they follow a moment later
+  property var held: null // [{ id, y }] from the top of the view, until the new rows are there
+  property bool moved: false
+
+  onIdsChanged: {
+    const top = visible && !atYBeginning && !held ? indexAt(0, contentY) : -1;
+    if (top >= 0) {
+      held = shown.slice(top).map((id, i) => ({ id: id, y: (itemAtIndex(top + i)?.y ?? NaN) - contentY })).filter((row) => !isNaN(row.y));
+    }
+    shown = ids;
+    Qt.callLater(root.settle);
+  }
+
+  function settle() {
+    if (visible && (held || moved)) forceLayout();
+    if (visible && held) putBack(held.find((row) => ids.indexOf(row.id) >= 0));
+    held = null;
+    if (moved && visible && selection?.focused && selection.selectedIndex >= 0) positionViewAtIndex(selection.selectedIndex, ListView.Contain);
+    moved = false;
+  }
+
+  function putBack(row) {
+    if (!row) return;
+    const at = ids.indexOf(row.id);
+    if (!itemAtIndex(at)) positionViewAtIndex(at, ListView.Beginning);
+    const y = itemAtIndex(at)?.y ?? contentY + row.y;
+    contentY = Math.max(originY, Math.min(originY + Math.max(0, contentHeight - height), y - row.y));
+  }
 
   function reveal() {
-    if (!visible || !selection || !selection.focused || selection.selectedIndex < 0) return;
-    forceLayout();
-    positionViewAtIndex(selection.selectedIndex, ListView.Contain);
+    moved = true;
+    Qt.callLater(root.settle);
   }
 
   clip: true
@@ -19,8 +47,7 @@ ListView {
 
   Connections {
     target: root.selection
-    // Later: the rows arrive after the ids.
-    function onMoved() { Qt.callLater(root.reveal); }
-    function onFocusedChanged() { Qt.callLater(root.reveal); }
+    function onMoved() { root.reveal(); }
+    function onFocusedChanged() { root.reveal(); }
   }
 }

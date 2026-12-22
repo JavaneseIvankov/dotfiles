@@ -63,6 +63,20 @@ until_ok "keeping the screen on did not turn off" no_layer shell-awake
 until_ok "the screen never turns off again" idle_says true
 echo "system: the screen stays on for as long as it was asked, with or without a bar"
 
+# Keyboard and mouse together: the slider follows the first drag, the keyboard stays,
+# and a click on the bar counts although it takes the keyboard away.
+input tap:super+a until:sidebar_has_keyboard tap:tab wait:50 tap:tab wait:200
+input drag:"$((width - 280)),155,$((width - 100)),155"
+dimmed() { [[ "$(tail -n 1 "$COMMAND_LOG")" == "brightness 7"?% ]]; }
+until_ok "the slider did not follow the pointer" dimmed
+until_ok "dragging took the keyboard away" sidebar_has_keyboard
+input tap:tab
+until_ok "keys do nothing after a click in the sidebar" has '"tab":"ai","focused":true'
+input click:15,15
+until_ok "the first click on the bar is lost" layer shell-leader
+input tap:esc
+ipc sidebar close
+
 # Look, hiding, and what happens without the shell.
 bar mode
 until_ok "floating did not take the extra 6 px" shorter_by 36

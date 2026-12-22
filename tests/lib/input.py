@@ -136,6 +136,17 @@ def main(steps):
                 wayland.send(pointer, 4)
                 wayland.sync()
                 time.sleep(0.02)
+        elif action == "drag":  # from and to: x,y,x,y
+            x, y, to_x, to_y = (int(part) for part in value.split(","))
+            width, height = (int(part) for part in os.environ["SCREEN_SIZE"].split("x"))
+            for i, pressed in ((0, None), (0, 1), (1, None), (2, None), (3, None), (4, None), (4, 0)):
+                at = (x + (to_x - x) * i // 4, y + (to_y - y) * i // 4)
+                wayland.send(pointer, 1, struct.pack("IIIII", now(), *at, width, height))
+                if pressed is not None:
+                    wayland.send(pointer, 2, struct.pack("III", now(), 0x110, pressed))
+                wayland.send(pointer, 4)
+                wayland.sync()
+                time.sleep(0.05)
         else:
             sys.exit(f"input: unknown step {step}")
 

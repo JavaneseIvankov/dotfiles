@@ -90,9 +90,9 @@ function rows(items, opened) {
   var out = [];
   order.forEach(function (group) {
     var id = "app:" + group.name, many = group.items.length > 1, open = many && opened.indexOf(group.name) >= 0;
-    if (open) out.push({ id: id, app: group.name, item: null, count: group.items.length });
-    else if (many) out.push({ id: id, app: group.name, item: group.items[0], count: group.items.length });
-    if (open || !many) group.items.forEach(function (item) { out.push({ id: item.key, app: group.name, item: item, count: 1 }); });
+    if (open) out.push({ id: id, app: group.name, item: null, count: group.items.length, urgent: group.urgent });
+    else if (many) out.push({ id: id, app: group.name, item: group.items[0], count: group.items.length, urgent: group.urgent });
+    if (open || !many) group.items.forEach(function (item) { out.push({ id: item.key, app: group.name, item: item, count: 1, urgent: group.urgent }); });
   });
   return out;
 }

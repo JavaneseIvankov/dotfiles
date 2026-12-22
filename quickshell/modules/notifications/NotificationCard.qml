@@ -52,11 +52,10 @@ Rectangle {
     color: Tokens.red
   }
 
-  MouseArea {
+  ClickArea {
     anchors.fill: parent
     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-    cursorShape: Qt.PointingHandCursor
-    onClicked: (event) => event.button === Qt.LeftButton ? root.activated() : root.dismissed()
+    onChosen: (button) => button === Qt.LeftButton ? root.activated() : root.dismissed()
   }
 
   // The name of an opened app, above its notifications.

@@ -65,6 +65,7 @@ send -h string:x-canonical-private-synchronous:volume "Volume 42" -h int:value:4
 until_ok "the second did not replace the first" state '"popups":["Volume 42"]'
 id="$(send -p "Upload" "1 of 2")"; send -r "$id" "Upload" "2 of 2"
 until_ok "a replaced one shows twice" state '"popups":["Upload","Volume 42"]'
+state '"unread":2' || fail "the replaced one is counted twice"
 shot progress
 ipc notifications clear
 send -e -t 1500 "Passing" "x"; until_ok "it did not pop up" state '"popups":["Passing"]'
@@ -101,10 +102,22 @@ input tap:end wait:200
 send -u critical -a Disk "Disk full" "x"
 until_ok "a critical one out of view says nothing" state '"unread":1,"popups":["Disk full"]'
 shot scrolled
+input click:"$((width - 105)),15"
+until_ok "the bell closes the list instead of going to the new one" state '"unread":0,"popups":[]'
+has '"open":true' || fail "the bell closed the list"
+part toggle; until_ok "the list did not get the keyboard back" sidebar_has_keyboard
+input tap:end wait:200
+id="$(send -p -a Talk "One" "x")"
+until_ok "an ordinary one out of view says nothing" state '"unread":1'
 input tap:home
 until_ok "it is still new after the list went to it" state '"unread":0,"popups":[]'
 send -a Disk2 "In view" "x"; sleep 0.3
 state '"unread":0,"popups":[]' || fail "one that is in view pops up"
+input tap:end wait:200
+send -r "$id" -a Talk "Two" "x"
+until_ok "a second message in place of the first is not counted" state '"unread":1,"popups":["Two"]'
+input tap:home
+until_ok "the second message stays unread" state '"unread":0'
 input tap:shift+c
 until_ok "C did not clear the list" state '"ids":[]'
 part toggle; until_ok "the same key did not close the list" has '"open":false'

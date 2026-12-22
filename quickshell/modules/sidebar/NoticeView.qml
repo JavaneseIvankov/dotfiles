@@ -21,12 +21,11 @@ Rectangle {
   Accessible.name: `${name.text} ${needs.text}`
   Accessible.onPressAction: chosen()
 
-  MouseArea {
+  ClickArea {
     id: mouse
     anchors.fill: parent
     hoverEnabled: true
-    cursorShape: Qt.PointingHandCursor
-    onClicked: root.chosen()
+    onChosen: root.chosen()
   }
 
   Row {

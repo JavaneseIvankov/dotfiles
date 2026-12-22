@@ -39,6 +39,18 @@ Scope {
     }
   }
 
+  // Which of the two windows below has the keyboard. It may go from one to the other;
+  // when neither has it, something else was clicked.
+  property bool keysHeld: false
+  property bool viewHeld: false
+  onKeysHeldChanged: Qt.callLater(root.followKeyboard)
+  onViewHeldChanged: Qt.callLater(root.followKeyboard)
+
+  function followKeyboard() {
+    if (sidebarModel.keyboard && !keysHeld && !viewHeld) sidebarModel.focused = false;
+    sidebarModel.keyboard = keysHeld || viewHeld;
+  }
+
   // Into a menu: at its top. Out of it: on the icon it belongs to.
   Connections {
     target: SystemControls
@@ -61,8 +73,14 @@ Scope {
 
   Binding {
     target: Notifications
-    property: "listSeen"
-    value: sidebarModel.opened && sidebarModel.tab === "notif" && sidebarModel.newestInView
+    property: "topSeen"
+    value: sidebarModel.opened && sidebarModel.tab === "notif" && sidebarModel.topInView
+  }
+
+  Binding {
+    target: Notifications
+    property: "restSeen"
+    value: sidebarModel.opened && sidebarModel.tab === "notif" && sidebarModel.restInView
   }
 
   // Not pinned: a click anywhere else closes it.
@@ -79,10 +97,11 @@ Scope {
       WlrLayershell.namespace: "shell-sidebar-outside"
       WlrLayershell.layer: WlrLayer.Top
 
-      MouseArea {
+      ClickArea {
         anchors.fill: parent
+        cursorShape: Qt.ArrowCursor
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-        onClicked: sidebarModel.close()
+        onChosen: sidebarModel.close()
       }
     }
   }
@@ -102,7 +121,15 @@ Scope {
       color: "transparent"
       WlrLayershell.namespace: "shell-sidebar"
       WlrLayershell.layer: WlrLayer.Overlay
-      WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+      // Clicking here takes no keyboard, but does not take it away either.
+      WlrLayershell.keyboardFocus: sidebarModel.focused ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+
+      SidebarKeys {
+        model: sidebarModel
+        property bool held: Window.active
+        onHeldChanged: root.viewHeld = held
+        Component.onDestruction: root.viewHeld = false
+      }
 
       SidebarView {
         id: view
@@ -148,11 +175,8 @@ Scope {
       SidebarKeys {
         model: sidebarModel
         property bool held: Window.active
-        onHeldChanged: {
-          sidebarModel.keyboard = held;
-          if (!held) sidebarModel.focused = false;
-        }
-        Component.onDestruction: sidebarModel.keyboard = false
+        onHeldChanged: root.keysHeld = held
+        Component.onDestruction: root.keysHeld = false
       }
     }
   }

@@ -156,8 +156,15 @@ TestCase {
     tryVerify(() => list.atYBeginning);
     list.contentY += 700;
     wait(50);
+    // A session that is done goes to the end: the model then moves up all others.
+    const top = () => { const at = list.indexAt(10, list.contentY + 5); return [model.sessions[at].id, list.itemAtIndex(at).y - list.contentY].join(); };
+    const before = top(), moved = model.sessions.slice(1).concat([Object.assign({}, model.sessions[0], { state: "done" })]);
+    model.sessions = moved;
+    rows.move(1, 0, 29);
+    wait(50);
+    compare(top(), before);
     const seen = list.indexAt(10, list.contentY + 100), y = list.itemAtIndex(seen).mapToItem(view, 0, 0).y;
-    model.sessions = many(31);
+    model.sessions = [many(31)[0]].concat(moved);
     rows.insert(0, { modelData: many(31)[0] });
     wait(50);
     compare(list.itemAtIndex(seen + 1).mapToItem(view, 0, 0).y, y);

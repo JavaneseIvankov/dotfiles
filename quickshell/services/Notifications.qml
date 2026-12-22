@@ -15,8 +15,10 @@ Singleton {
 
   readonly property bool enabled: file.text().trim() === "quickshell"
   readonly property bool doNotDisturb: enabled && quiet.text().trim() === "on"
-  // The list is open at its newest end: no popup needed, and nothing is unread.
-  property bool listSeen: false
+  // The list is open and shows the place where a new one appears, which then needs no
+  // popup and is not unread: the top for an app with a critical one, else below those.
+  property bool topSeen: false
+  property bool restSeen: false
   property var items: []
   property var openedApps: []
   // An app that floods should not fill the memory; swaync keeps everything.
@@ -27,10 +29,18 @@ Singleton {
   readonly property var ids: rows.map((row) => row.id)
   readonly property string folder: `${Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state"}/dotfiles-shell`
 
-  onListSeenChanged: {
-    if (!listSeen) return;
-    items.forEach((item) => item.unread = false);
-    popups.forEach((item) => item.hide());
+  onTopSeenChanged: markRead()
+  onRestSeenChanged: markRead()
+
+  function seen(item) {
+    return items.some((other) => other.app === item.app && other.urgency === Utils.Notices.CRITICAL) ? topSeen : restSeen;
+  }
+
+  function markRead() {
+    items.filter((item) => seen(item)).forEach((item) => {
+      item.unread = false;
+      if (item.popup) item.hide();
+    });
   }
 
   function reload() {
@@ -78,9 +88,15 @@ Singleton {
     property bool hovered: false // the pointer is on it: it stays
     property bool unread: false
 
+    // It is news: a new one, or one the app has written anew.
+    function arrive() {
+      unread = !passing && !root.seen(item);
+      show();
+    }
+
     function show() {
       time = Date.now();
-      popup = Utils.Notices.popsUp(urgency, root.doNotDisturb, root.listSeen, notification.hints["swaync-bypass-dnd"]);
+      popup = Utils.Notices.popsUp(urgency, root.doNotDisturb, root.seen(item), notification.hints["swaync-bypass-dnd"]);
       if (popup && !hovered) timer.restart();
       // Not from inside the server's own signal.
       if (!popup && passing) Qt.callLater(item.leave);
@@ -110,8 +126,8 @@ Singleton {
     // The app changed it, or it is gone: closed by the user, the app or its own time.
     property Connections changes: Connections {
       target: item.notification
-      function onSummaryChanged() { Qt.callLater(item.show); }
-      function onBodyChanged() { Qt.callLater(item.show); }
+      function onSummaryChanged() { Qt.callLater(item.arrive); }
+      function onBodyChanged() { Qt.callLater(item.arrive); }
       function onHintsChanged() { Qt.callLater(item.show); }
       function onClosed() { root.forget(item); }
     }
@@ -130,9 +146,8 @@ Singleton {
     const slot = Utils.Notices.sameSlot(notification.hints);
     if (slot) items.filter((item) => Utils.Notices.sameSlot(item.notification.hints) === slot).forEach((item) => item.notification.expire());
     const item = itemComponent.createObject(root, { notification: notification });
-    item.unread = !listSeen && !item.passing;
     items = [item].concat(items);
-    item.show();
+    item.arrive();
     Qt.callLater(root.trim); // not from inside the server's own signal
   }
 

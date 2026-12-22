@@ -98,17 +98,16 @@ Rectangle {
     onTriggered: root.tipShown = true
   }
 
-  MouseArea {
+  ClickArea {
     id: mouse
     property int turned: 0
     anchors.fill: parent
     hoverEnabled: true
     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-    cursorShape: Qt.PointingHandCursor
     onExited: root.tipShown = false
-    onClicked: (event) => {
+    onChosen: (button) => {
       root.tipShown = false;
-      root.clicked(event.button);
+      root.clicked(button);
     }
     // Touchpads send many small steps; a wheel sends 120 per notch.
     onWheel: (event) => {

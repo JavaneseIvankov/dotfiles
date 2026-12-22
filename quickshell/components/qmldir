@@ -1,6 +1,7 @@
 module qs.components
 singleton Tokens 1.0 Tokens.qml
 ShellText 1.0 ShellText.qml
+ClickArea 1.0 ClickArea.qml
 TextButton 1.0 TextButton.qml
 Divider 1.0 Divider.qml
 SelectionList 1.0 SelectionList.qml

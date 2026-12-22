@@ -46,11 +46,11 @@ Item {
     color: !root.enabled ? Tokens.tx3 : root.active || root.strong || mouse.containsMouse ? Tokens.tx : Tokens.tx2
   }
 
-  MouseArea {
+  ClickArea {
     id: mouse
     anchors.fill: parent
     hoverEnabled: true
     cursorShape: root.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-    onClicked: root.clicked()
+    onChosen: root.clicked()
   }
 }
