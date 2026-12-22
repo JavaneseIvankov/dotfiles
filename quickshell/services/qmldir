@@ -13,3 +13,4 @@ singleton Time 1.0 Time.qml
 singleton Tray 1.0 Tray.qml
 singleton Screens 1.0 Screens.qml
 singleton ShellState 1.0 ShellState.qml
+singleton Commands 1.0 Commands.qml

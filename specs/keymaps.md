@@ -100,7 +100,7 @@ Daftar peran abstrak sistem dan implementasi default pada sistem saat ini (Linux
 | `$TERMINAL` | Terminal emulator utama | `kitty` | `foot`, `alacritty`, `ghostty` |
 | `$DROPDOWN_TERMINAL` | Terminal dropdown quick-access (overlay) | `kitten quick-access-terminal` | Konfigurasi: [`kitty/quick-access-terminal.conf`](file:///home/arundaya/dotfiles/kitty/quick-access-terminal.conf) |
 | `$APP_LAUNCHER` | Application launcher / dmenu | `fuzzel` | `walker`, `rofi`, `wofi` |
-| `$CHORD_HELPER` | Multi-step chord / Leader menu | `wlr-which-key` | Native WM submap / mode |
+| `$CHORD_HELPER` | Multi-step chord / Leader menu | `~/scripts/leader-menu.sh` (Quickshell, cadangan `wlr-which-key`) | Native WM submap / mode |
 | `$WINDOW_SWITCHER` | Pencari & switcher window aktif | `fuzzel-utils switch` | Rofi window, WM native focus |
 | `$WINDOW_RENAMER` | Mengubah alias nama window | `fuzzel-utils rename-window` | Custom script |
 | `$WORKSPACE_RENAMER`| Mengubah nama/label workspace | `fuzzel-utils rename-workspace-current` | Custom script |

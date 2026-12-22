@@ -73,4 +73,6 @@ swaylock dan nirimap tetap dipakai.
 bash tests/run-tests.sh --smoke     # semua tes, termasuk niri nested
 scripts/shell-release.sh promote    # uji commit ini, lalu jadikan versi harian
 scripts/shell-release.sh rollback   # kembali ke versi sebelumnya
+scripts/leader-menu.sh on           # Super+E memakai menu Quickshell
+scripts/leader-menu.sh off          # kembali ke wlr-which-key
 ```

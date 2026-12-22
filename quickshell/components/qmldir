@@ -2,3 +2,5 @@ module qs.components
 BarModule 1.0 BarModule.qml
 BarSeparator 1.0 BarSeparator.qml
 singleton Tokens 1.0 Tokens.qml
+MenuRow 1.0 MenuRow.qml
+TextButton 1.0 TextButton.qml

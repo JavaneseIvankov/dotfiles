@@ -6,7 +6,7 @@ import qs.daemons
 
 ShellRoot {
   Variants {
-    model: ShellState.screens
+    model: ShellState.barScreens
 
     ScreenState {}
   }

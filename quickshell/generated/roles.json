@@ -54,7 +54,7 @@
     "$CHORD_HELPER": {
       "token": "$CHORD_HELPER",
       "description": "Multi-step chord / Leader menu",
-      "provider": "wlr-which-key",
+      "provider": "~/scripts/leader-menu.sh (Quickshell, cadangan wlr-which-key)",
       "notes": "Native WM submap / mode"
     },
     "$WINDOW_SWITCHER": {

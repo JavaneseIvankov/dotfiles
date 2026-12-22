@@ -176,6 +176,19 @@ TestCase {
     compare(model.childKeys().length, 9);
   }
 
+  function test_backspaceGoesUpOneLevel() {
+    model.open();
+    model.handleKey("p");
+    model.handleKey("o");
+    compare(model.titles, ["Leader", "Power & Session", "Danger Layer"]);
+    compare(model.handleKey("Backspace"), null);
+    compare(model.path, ["p"]);
+    model.handleKey("Backspace");
+    model.handleKey("Backspace");
+    compare(model.path, []);
+    verify(model.opened);
+  }
+
   function test_toggleAndStateJson() {
     model.toggle();
     verify(model.opened);

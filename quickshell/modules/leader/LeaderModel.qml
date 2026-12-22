@@ -17,6 +17,15 @@ QtObject {
   readonly property var current: nodeFor(path)
   readonly property var children: current && current.children ? current.children : []
   readonly property bool atRoot: path.length === 0
+  // Names of the levels passed through, without their notes: ["Leader", "Launch"].
+  readonly property var titles: {
+    var out = [rootNode ? rootNode.label : ""];
+    for (var i = 1; i <= path.length; i++) {
+      var node = nodeFor(path.slice(0, i));
+      if (node) out.push(node.label.replace(/\s*\(.*\)$/, ""));
+    }
+    return out;
+  }
 
   function setModel(leaderData) {
     leader = leaderData;
@@ -70,6 +79,7 @@ QtObject {
   }
 
   function open() {
+    if (!opened) path = [];
     opened = true;
   }
 
@@ -83,12 +93,18 @@ QtObject {
     else open();
   }
 
+  // One level up; stays put at the top level.
+  function back() {
+    if (!atRoot) path = path.slice(0, -1);
+  }
+
   // Escape at any depth returns to the default state.
   function reset() {
     path = [];
   }
 
-  // Menu-level key handling: Escape closes at any depth, keys are ignored
+  // Menu-level key handling: Escape closes at any depth, Backspace goes up one
+  // level, keys are ignored
   // while closed, leaves resolve to { action, command } for the executor.
   function handleKey(key) {
     if (key === "Escape") {
@@ -96,6 +112,10 @@ QtObject {
       return null;
     }
     if (!opened) return null;
+    if (key === "Backspace") {
+      back();
+      return null;
+    }
     var hit = pressKey(key);
     if (hit) close();
     return hit;

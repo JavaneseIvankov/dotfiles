@@ -480,7 +480,7 @@ binds {
     Super+D repeat=false hotkey-overlay-title="Run an Application: fuzzel" { spawn "fuzzel"; }
     Super+W repeat=false hotkey-overlay-title="Run Window Switcher: fuzzel-utils" { spawn "fuzzel-utils" "switch"; }
     Super+T repeat=false hotkey-overlay-title="Fast Todo: fuzzel-utils" { spawn "fuzzel-utils" "todo"; }
-    Super+E repeat=false hotkey-overlay-title="Leader Menu: wlr-which-key" { spawn "wlr-which-key"; }
+    Super+E repeat=false hotkey-overlay-title="Leader Menu" { spawn-sh "~/scripts/leader-menu.sh"; }
 
     // Minimap ($MINIMAP, nirimap fork). manual_only = true: niri events never
     // surface it, only the control socket does. Hold = $MOD+c, toggle = $MOD+Shift+c.

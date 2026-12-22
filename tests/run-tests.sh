@@ -96,6 +96,7 @@ echo "== qmllint"
 if [[ "${1:-}" == "--smoke" ]]; then
   echo "== nested-niri smoke"
   "$REPO_ROOT/tests/smoke-nested.sh"
+  "$REPO_ROOT/tests/leader-nested.sh"
 fi
 
 echo "== all green"

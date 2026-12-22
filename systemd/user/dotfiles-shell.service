@@ -1,0 +1,14 @@
+[Unit]
+Description=Quickshell desktop shell (daily version)
+Documentation=file:%h/dotfiles/docs/shell-design.md
+PartOf=graphical-session.target
+After=graphical-session.target
+ConditionPathExists=%h/.local/share/dotfiles-shell/current/shell.qml
+
+[Service]
+ExecStart=/usr/bin/qs -p %h/.local/share/dotfiles-shell/current
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

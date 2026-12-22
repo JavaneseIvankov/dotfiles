@@ -23,3 +23,7 @@ The SSOT (Law 1) separates capability (`$CHORD_HELPER`) from provider, so the sw
 - `niri/config.kdl` diff is two lines, both wrapper calls; `niri validate` still gates it.
 - `waybar/` and `wlr-which-key/` stay in the repo as the fallback provider.
 - The live session can be reverted in one command if the shell misbehaves.
+
+## Amendment (2026-12-22)
+
+The bar and the leader menu move at different times, so they do not share one switch. `scripts/leader-menu.sh {on|off|status}` replaces `shell-provider.sh` for the leader menu, and the `dotfiles-shell.service` user unit replaces the state file: enabled means Quickshell. When the shell is off, broken or stuck, `Super+E` opens `wlr-which-key` by itself. The bar gets its own switch when it is ready; until then it shows only with `SHELL_BAR=1`.

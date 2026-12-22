@@ -1,0 +1,4 @@
+// The compositor tests type and click into. The niri under test fills it, and
+// receives that input the way it would from a real keyboard and mouse.
+hotkey-overlay { skip-at-startup; }
+window-rule { open-fullscreen true; }

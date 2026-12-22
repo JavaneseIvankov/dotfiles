@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Real key presses and clicks for a nested compositor.
+
+Speaks to $WAYLAND_DISPLAY through the virtual keyboard and pointer protocols.
+wtype is not enough: it invents its own key codes, which a compositor running
+inside another one reads as the wrong keys.
+
+    input.py down:super tap:e wait:300 tap:e up:super tap:shift+m click:400,81
+"""
+import ctypes, os, socket, struct, sys, time
+
+CODES = {name: code + 1 for code, name in enumerate(
+    "esc 1 2 3 4 5 6 7 8 9 0 minus equal backspace tab q w e r t y u i o p lbracket rbracket "
+    "enter ctrl a s d f g h j k l semicolon quote grave shift backslash z x c v b n m".split())}
+CODES["super"] = 125
+MODIFIERS = {"shift": 1, "ctrl": 4, "super": 64}
+
+
+def keymap():
+    """The plain US layout, so key codes mean what they do on a real keyboard."""
+    xkb = ctypes.CDLL("libxkbcommon.so.0")
+    for name in ("xkb_context_new", "xkb_keymap_new_from_names", "xkb_keymap_get_as_string"):
+        getattr(xkb, name).restype = ctypes.c_void_p
+    context = ctypes.c_void_p(xkb.xkb_context_new(0))
+    names = (ctypes.c_char_p * 5)(b"evdev", b"pc105", b"us", b"", b"")
+    compiled = ctypes.c_void_p(xkb.xkb_keymap_new_from_names(context, names, 0))
+    return ctypes.string_at(xkb.xkb_keymap_get_as_string(compiled, 1)) + b"\0"
+
+
+class Wayland:
+    def __init__(self):
+        self.socket = socket.socket(socket.AF_UNIX)
+        self.socket.settimeout(5)
+        self.socket.connect(os.path.join(os.environ["XDG_RUNTIME_DIR"], os.environ["WAYLAND_DISPLAY"]))
+        self.last_id, self.buffer, self.globals = 1, b"", {}
+        self.registry = self.new_id()
+        self.send(1, 1, struct.pack("I", self.registry))
+        self.sync()
+
+    def new_id(self):
+        self.last_id += 1
+        return self.last_id
+
+    def send(self, target, opcode, body=b"", fds=()):
+        socket.send_fds(self.socket, [struct.pack("II", target, (len(body) + 8) << 16 | opcode) + body], fds)
+
+    def sync(self):
+        """Return once the compositor has handled everything sent so far."""
+        done = self.new_id()
+        self.send(1, 0, struct.pack("I", done))
+        while True:
+            while len(self.buffer) < 8 or len(self.buffer) < struct.unpack_from("I", self.buffer, 4)[0] >> 16:
+                data = self.socket.recv(65536)
+                if not data:
+                    sys.exit("input: the compositor closed the connection")
+                self.buffer += data
+            target, word = struct.unpack_from("II", self.buffer)
+            body, self.buffer = self.buffer[8:word >> 16], self.buffer[word >> 16:]
+            if target == 1 and word & 0xFFFF == 0:
+                sys.exit(f"input: protocol error {body!r}")
+            if target == self.registry and word & 0xFFFF == 0:
+                name, length = struct.unpack_from("II", body)
+                self.globals[body[8:8 + length - 1].decode()] = name
+            if target == done:
+                return
+
+    def bind(self, interface):
+        new = self.new_id()
+        text = interface.encode() + b"\0"
+        self.send(self.registry, 0, struct.pack("II", self.globals[interface], len(text))
+                  + text.ljust(-(-len(text) // 4) * 4, b"\0") + struct.pack("II", 1, new))
+        return new
+
+
+def now():
+    return int(time.monotonic() * 1000) & 0xFFFFFFFF
+
+
+def main(steps):
+    wayland = Wayland()
+    seat = wayland.bind("wl_seat")
+    keyboards = wayland.bind("zwp_virtual_keyboard_manager_v1")
+    pointers = wayland.bind("zwlr_virtual_pointer_manager_v1")
+    # Wayland wants new ids in the order they are used.
+    keyboard = wayland.new_id()
+    wayland.send(keyboards, 0, struct.pack("II", seat, keyboard))
+    pointer = wayland.new_id()
+    wayland.send(pointers, 0, struct.pack("II", seat, pointer))
+    text = keymap()
+    memory = os.memfd_create("keymap")
+    os.write(memory, text)
+    wayland.send(keyboard, 0, struct.pack("II", 1, len(text)), [memory])
+    wayland.sync()
+    held = 0
+
+    def press(name, state):
+        nonlocal held
+        wayland.send(keyboard, 1, struct.pack("III", now(), CODES[name], state))
+        if name in MODIFIERS:
+            held = held | MODIFIERS[name] if state else held & ~MODIFIERS[name]
+            wayland.send(keyboard, 2, struct.pack("IIII", held, 0, 0, 0))
+        wayland.sync()
+        time.sleep(0.01)
+
+    for step in steps:
+        action, _, value = step.partition(":")
+        if action == "wait":
+            time.sleep(int(value) / 1000)
+        elif action in ("down", "up"):
+            press(value, int(action == "down"))
+        elif action == "tap":
+            names = value.split("+")
+            for name in names:
+                press(name, 1)
+            for name in reversed(names):
+                press(name, 0)
+        elif action == "click":
+            x, y = (int(part) for part in value.split(","))
+            width, height = (int(part) for part in os.environ["SCREEN_SIZE"].split("x"))
+            wayland.send(pointer, 1, struct.pack("IIIII", now(), x, y, width, height))
+            wayland.send(pointer, 4)
+            wayland.sync()
+            time.sleep(0.05)
+            for state in (1, 0):
+                wayland.send(pointer, 2, struct.pack("III", now(), 0x110, state))
+                wayland.send(pointer, 4)
+                wayland.sync()
+                time.sleep(0.02)
+        else:
+            sys.exit(f"input: unknown step {step}")
+
+
+main(sys.argv[1:])

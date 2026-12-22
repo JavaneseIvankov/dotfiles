@@ -45,7 +45,7 @@ test('public module declarations resolve to real QML or JavaScript files', () =>
 });
 
 test('services that own external state are singletons and surfaces do not own sources', () => {
-  const singletonNames = ['Config', 'Niri', 'Audio', 'Power', 'Mpd', 'Cpu', 'Memory', 'Temperature', 'Battery', 'Idle', 'Time', 'Tray', 'Screens', 'ShellState'];
+  const singletonNames = ['Config', 'Niri', 'Audio', 'Power', 'Mpd', 'Cpu', 'Memory', 'Temperature', 'Battery', 'Idle', 'Commands', 'Time', 'Tray', 'Screens', 'ShellState'];
   const services = readModuleFile('services');
   for (const name of singletonNames) {
     assert.ok(services.split(/\r?\n/).includes(`singleton ${name} 1.0 ${name}.qml`), `services/qmldir must export ${name} as singleton`);
@@ -127,7 +127,7 @@ test('shell root only composes screen states, surfaces, and daemon boundaries', 
   const shell = readFileSync(resolve(root, 'shell.qml'), 'utf8');
   assert.doesNotMatch(shell, /\bIpcHandler\s*\{/);
   assert.match(shell, /ScreenState\s*\{/);
-  assert.match(shell, /model:\s*ShellState\.screens/);
+  assert.match(shell, /model:\s*ShellState\.barScreens/);
   assert.match(shell, /ShellIpc\s*\{/);
   assert.match(shell, /LeaderIpc\s*\{/);
 });

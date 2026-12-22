@@ -38,7 +38,7 @@ Seluruh konfigurasi dalam repositori ini dibangun di atas prinsip-prinsip inti b
 ├── kanata/            # Low-level input remapper (evdev / kernel-level transforms)
 ├── niri/              # Konfigurasi primary Wayland compositor (scrollable tiling)
 ├── hypr/              # Konfigurasi fallback Wayland compositor (dynamic tiling)
-├── wlr-which-key/     # Hierarchical leader menu helper ($MOD + e)
+├── wlr-which-key/     # Cadangan menu leader ($MOD + e) jika Quickshell mati
 ├── fuzzel/            # Application launcher & fuzzy UI
 ├── scripts/           # Modular automation, switcher, renamer, & system utilities
 ├── waybar/            # Status bar Wayland (konfigurasi per-compositor)
