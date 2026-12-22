@@ -106,6 +106,10 @@ ipc() { "$QS_BIN" ipc -p "$SHELL_PATH" call "$@" 2>/dev/null; }
 # Typing right after a panel appears would be faster than any hand.
 sidebar_has_keyboard() { ipc sidebar state | grep -qF '"keyboard":true'; }
 leader_has_keyboard() { ipc leader state | grep -qF '"keyboard":true'; }
+# The whole answer first: grep -q hangs up at the first match, and with pipefail that
+# makes "it is there" look like "it is not".
+layer() { local all; all="$("$NIRI_BIN" msg layers)" || fail "niri does not answer"; [[ "$all" == *"Namespace: \"$1\""* ]]; }
+no_layer() { ! layer "$1"; }
 # shows <x> <y> <rrggbb>: the colour on screen, for clicking only what is drawn.
 shows() { [[ "$(grim -g "$1,$2 1x1" -t ppm - | tail -c 3 | od -An -tx1 | tr -d ' ')" == "$3" ]]; }
 # Wait for a condition instead of guessing how long it takes.

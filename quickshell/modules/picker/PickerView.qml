@@ -29,7 +29,7 @@ CenterPanel {
     objectName: "picture"
     width: Math.min(Tokens.previewWidth, parent.width)
     height: Tokens.previewHeight
-    visible: root.pictured && width > Tokens.previewWidth / 3
+    visible: root.pictured && width >= Tokens.pictureWidth
     source: visible ? root.iconSource(root.model.item.icon) : ""
   }
 
@@ -63,7 +63,7 @@ CenterPanel {
       objectName: "prompt"
       anchors.left: parent.left
       anchors.leftMargin: Tokens.gap
-      width: Math.min(implicitWidth, parent.width * 0.6)
+      width: Math.min(implicitWidth, (parent.width - close.width) / 2)
       height: Tokens.rowHeight
       verticalAlignment: Text.AlignVCenter
       text: root.question ? root.model.request.placeholder : (root.model.request?.prompt || "> ").trim()

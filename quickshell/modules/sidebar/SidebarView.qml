@@ -20,6 +20,18 @@ Item {
   // What the Notif tab shows: rows, doNotDisturb; and its rows as a view model.
   property var notifications: null
   property var notificationRows: notifications?.rows ?? []
+  property var systemRows: model.systemIds
+
+  // What the keys do to the selected row.
+  readonly property string hint: {
+    const id = model.itemIds[model.selectedIndex];
+    if (id === undefined) return "tab next tab";
+    if (model.tab === "ai") return "↑↓ choose   enter go there   tab next tab";
+    if (model.tab === "notif") return `↑↓ choose   ${Utils.Notices.hint(notifications?.rows.find((row) => row.id === id))}`;
+    if (model.itemIds[0] === "back") return "↑↓ choose   enter use   backspace back";
+    const row = controls?.row(id);
+    return ["↑↓ choose", row?.steps ? "←→ change" : "", row?.action ? "enter use" : "", row?.more ? `m ${row.more}` : ""].filter(Boolean).join("   ");
+  }
 
   Rectangle {
     anchors.fill: parent
@@ -94,11 +106,7 @@ Item {
       verticalAlignment: Text.AlignVCenter
       small: true
       color: Tokens.tx2
-      text: ({
-        ai: "↑↓ choose   enter go there   tab next",
-        notif: "↑↓ choose   enter open   del close",
-        system: "↑↓ choose   ←→ change   enter use   m more"
-      })[root.model.tab]
+      text: root.hint
     }
   }
 
@@ -172,7 +180,7 @@ Item {
         objectName: "system"
         clip: true
         boundsBehavior: Flickable.StopAtBounds
-        model: root.model.systemIds
+        model: root.systemRows
         currentIndex: root.model.selectedIndex
         highlightFollowsCurrentItem: false
         onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)

@@ -13,11 +13,37 @@ Item {
   required property real now
   readonly property bool elsewhere: root.controls.enabled === false
 
+  property string toggled: "" // until its card has its new height
+
+  function toggle(id) {
+    toggled = id;
+    root.model.toggleExpanded(id);
+  }
+
+  function reveal() {
+    list.forceLayout();
+    list.positionViewAtIndex(root.model.itemIds.indexOf(toggled), ListView.Contain);
+    toggled = "";
+  }
+
+  // Through a text that is longer than the list, before going on to the next one.
+  function scrollInside(step) {
+    const card = list.currentItem;
+    if (!card || card.height <= list.height) return false;
+    const most = step > 0 ? card.y + card.height - list.height - list.contentY : list.contentY - card.y;
+    if (most <= 0) return false;
+    list.contentY += step * Math.min(most, Tokens.rowHeight * 3);
+    return true;
+  }
+
+  Component.onCompleted: root.model.scrollInside = scrollInside
+  Component.onDestruction: root.model.scrollInside = () => false
+
   Connections {
     target: root.model
-    function onExpandToggled(id) {
+    function onExpandAsked(id) {
       const card = list.itemAtIndex(root.model.itemIds.indexOf(id)) as NotificationCard;
-      if (card) card.expanded = !card.expanded;
+      if (card?.expandable) root.toggle(id);
     }
   }
 
@@ -75,6 +101,9 @@ Item {
       row: modelData
       now: root.now
       selected: root.model.focused && index === root.model.selectedIndex
+      expanded: root.model.expanded.includes(modelData.id)
+      onExpandToggled: root.toggle(modelData.id)
+      onHeightChanged: if (modelData.id === root.toggled) Qt.callLater(root.reveal)
       onActivated: root.model.activated(modelData.id)
       onDismissed: root.model.dismissed(modelData.id)
       onPressed: (button) => root.model.pressed(modelData.id, button)

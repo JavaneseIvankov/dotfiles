@@ -44,7 +44,7 @@ Singleton {
         const match = /,(\d+)%,/.exec(text);
         root.available = !!match;
         // An answer from before the last change, or while it is being written, is old.
-        if (match && root.askedAt >= root.changedAt + 200) root.percent = Number(match[1]);
+        if (match && (!root.changedAt || root.askedAt >= root.changedAt + 200)) root.percent = Number(match[1]);
       }
     }
   }

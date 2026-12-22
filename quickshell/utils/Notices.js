@@ -61,6 +61,21 @@ function surplus(items, most) {
   }).slice(0, Math.max(0, items.length - most));
 }
 
+// Where a row went: one notification into its app's row when a second one arrives,
+// and the app's row into the only one left. "" when it is really gone.
+function follow(items, id) {
+  var left = items.filter(function (item) { return id.indexOf("app:") === 0 ? id === "app:" + item.app : id === item.key; })[0];
+  return !left ? "" : id === left.key ? "app:" + left.app : left.key;
+}
+
+// The keys that do something to a row.
+function hint(row) {
+  if (!row) return "";
+  if (!row.item) return "enter fold   del close all";
+  if (row.count > 1) return "enter show all   del close all";
+  return row.item.opens ? "enter open   del close" : row.item.stays ? "del close" : "enter or del close";
+}
+
 // What the panel lists. Apps with critical ones first, then the latest; several from
 // one app are one row until it is opened. Items: { key, app, time, urgency }.
 function rows(items, opened) {

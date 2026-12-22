@@ -72,6 +72,11 @@ Singleton {
       if (!running) return;
       root.samples = 0;
       root.lastCpu = null;
+      root.cpu = 0;
+      root.cpuSince = 0;
+      root.memorySince = 0;
+      root.cpuHigh = false;
+      root.memoryHigh = false;
     }
     onTriggered: root.sample()
   }

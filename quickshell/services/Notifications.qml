@@ -70,6 +70,8 @@ Singleton {
     readonly property int progress: notification.hints["value"] ?? -1
     readonly property string icon: root.iconOf(notification)
     readonly property var buttons: notification.actions.filter((action) => action.identifier !== "default")
+    readonly property bool opens: notification.actions.some((action) => action.identifier === "default")
+    readonly property bool stays: notification.resident
     property real time: Date.now()
     property bool popup: false
     property bool hovered: false // the pointer is on it: it stays
@@ -130,7 +132,16 @@ Singleton {
     item.unread = !panelOpen && !item.passing;
     items = [item].concat(items);
     item.show();
+    Qt.callLater(root.trim); // not from inside the server's own signal
+  }
+
+  function trim() {
     Utils.Notices.surplus(items, mostKept).forEach((old) => old.notification.expire());
+  }
+
+  // The row that shows it now, when its own is gone but it is not.
+  function follow(id) {
+    return Utils.Notices.follow(items, id);
   }
 
   function forget(item) {
@@ -184,6 +195,6 @@ Singleton {
   }
 
   function toggleDoNotDisturb() {
-    quiet.setText(doNotDisturb ? "off\n" : "on\n");
+    if (enabled) quiet.setText(doNotDisturb ? "off\n" : "on\n");
   }
 }

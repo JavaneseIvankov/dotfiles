@@ -37,6 +37,7 @@ Row {
     visible: !root.noticed && !Dictation.recording
     text: Qt.locale("en_US").toString(Time.date, "ddd d MMM  HH:mm")
     tip: "Calendar (Super+E, u, c)"
+    active: MenuRequests.current?.name === "calendar"
     onClicked: MenuRequests.toggle("calendar")
   }
 

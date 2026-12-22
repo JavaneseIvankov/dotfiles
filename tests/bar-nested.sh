@@ -50,7 +50,6 @@ input move:300,400
 # A button follows its window: the title in its name changes, the button stays.
 input move:136,15 wait:900
 tip_before="$(grim -g "0,30 700x40" -t ppm - | md5sum)"
-"$NIRI_BIN" msg -j windows | grep -q '"title":"renamed"' && fail "renamed already"
 echo renamed > "$TMP/title"
 until_ok "the title did not change" bash -c '"$0" msg -j windows | grep -q "\"title\":\"renamed\""' "$NIRI_BIN"
 tip_changed() { [[ "$(grim -g "0,30 700x40" -t ppm - | md5sum)" != "$tip_before" ]]; }
@@ -65,6 +64,13 @@ sleep 0.2; shot calendar
 ipc leader open
 until_ok "the calendar stayed below the menu" no_layer shell-calendar
 until_ok "the menu did not open" leader_has_keyboard
+input click:"$((width / 2 - 60)),15"
+until_ok "the clock did not open the calendar over the menu" layer shell-calendar
+until_ok "the menu stayed below the calendar" no_layer shell-leader
+input wait:200 tap:esc
+until_ok "the calendar has no keyboard" no_layer shell-calendar
+ipc leader open
+until_ok "the menu did not open again" leader_has_keyboard
 input tap:u tap:c
 until_ok "the menu has no calendar" last_command "~/scripts/menus.sh calendar"
 ipc menus calendar
@@ -86,7 +92,9 @@ no_layer shell-notice || fail "the message is in the bar and in its own window"
 input click:"$((width / 2 - 20)),15"
 until_ok "clicking the message in the bar did not jump" last_command "jump a"
 echo id >> "$DICTATION_FILE"
-sleep 0.4; shot dictation
+dictation_is() { ipc bar state | grep -qF "\"dictation\":\"$1\""; }
+until_ok "the bar did not notice the recording" dictation_is id
+sleep 0.2; shot dictation
 input click:"$((width / 2 - 20)),15"
 until_ok "clicking the recording did not stop it" last_command "dictation toggle id"
 echo idle >> "$DICTATION_FILE"

@@ -113,6 +113,8 @@ until_ok "swaync did not come back" in_charge python3
 start_shell
 sleep 0.3
 in_charge python3 || fail "the shell took the job although swaync is chosen"
+ipc notifications quiet
+[[ "$(cat "$XDG_STATE_HOME/dotfiles-shell/do-not-disturb")" == off ]] || fail "do not disturb changed while swaync has the job"
 part toggle
 until_ok "toggle did not reach swaync" last_command "swaync-client -t"
 echo "notifications: one command back to swaync"

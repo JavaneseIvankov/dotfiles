@@ -20,7 +20,7 @@ start_nested_pair "$FIXTURE"
 
 state_has() { ipc leader state | grep -qF -- "$1"; }
 last_command() { [[ "$(tail -n 1 "$COMMAND_LOG")" == "$1" ]]; }
-on_screen() { "$NIRI_BIN" msg layers | grep -qF 'Namespace: "shell-leader"'; }
+on_screen() { layer shell-leader; }
 off_screen() { ! on_screen; }
 open_menu() { input tap:super+e; until_ok "Super+E did not open the menu" state_has '"open":true'; until_ok "menu is open but not on screen" on_screen; until_ok "the menu does not get the keyboard" leader_has_keyboard; }
 

@@ -50,10 +50,10 @@ Singleton {
     case "volume": return level("Volume", Audio.available, Audio.volume, Audio.muted, { action: true, more: "mixer" });
     case "microphone": return level("Microphone", Audio.micAvailable, Audio.micVolume, Audio.micMuted, { action: true, more: "mixer" });
     case "brightness": return level("Brightness", true, Brightness.percent, false);
-    case "media": return info(Media.playing ? "Playing" : "Paused", Media.title, { action: true });
+    case "media": return info(Media.playing ? "Playing" : "Paused", Media.title, { action: true, steps: true });
     case "network": return info("Network", Network.label, { action: true, alert: !Network.online });
     case "battery": return info("Battery", [`${Battery.percent}%`, Battery.status].filter(Boolean).join(", "), { alert: Battery.low });
-    case "profile": return info("Power profile", Power.profileName, { action: true });
+    case "profile": return info("Power profile", Power.profileName, { action: true, steps: true });
     case "awake": return info("Keep screen on", Idle.isActive ? "on" : "off", { action: true });
     case "cpu": return info("CPU", `${Stats.cpu}%`, { alert: Stats.cpuHigh });
     case "memory": return info("Memory", `${Stats.memory}%`, { alert: Stats.memoryHigh });
@@ -72,11 +72,11 @@ Singleton {
 
   function level(label, available, percent, muted, more) {
     if (!available) return info(label, "no device", { enabled: false });
-    return info(label, muted ? `muted, ${percent}%` : `${percent}%`, Object.assign({ fraction: Math.min(1, percent / 100), muted: muted }, more));
+    return info(label, muted ? `muted, ${percent}%` : `${percent}%`, Object.assign({ fraction: Math.min(1, percent / 100), muted: muted, steps: true }, more));
   }
 
   function info(label, value, more) {
-    return Object.assign({ label: label, value: value, fraction: -1, muted: false, alert: false, icon: "", enabled: true, action: false, more: "" }, more);
+    return Object.assign({ label: label, value: value, fraction: -1, muted: false, alert: false, icon: "", enabled: true, action: false, more: "", steps: false }, more);
   }
 
   function set(id, percent) {

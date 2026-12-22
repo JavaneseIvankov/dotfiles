@@ -371,7 +371,7 @@
       {
         "kind": "submenu",
         "key": "l",
-        "label": "Laptop Display Controls (Internal eDP-1)",
+        "label": "Laptop Display Controls (eDP-1)",
         "children": [
           {
             "kind": "submenu",

@@ -17,6 +17,11 @@ QtObject {
   // Always a real one, so the selection stays on it when others come or go.
   property string selectedId: ""
   property int place: 0 // where that is, for when it goes away
+  // Set from outside: the row an id is in now, when it has none of its own any more;
+  // and scrolling inside a row taller than the list, true when it did.
+  property var follow: (id) => ""
+  property var scrollInside: (step) => false
+  property var expanded: [] // notifications of which all text is shown
   readonly property var itemIds: tab === "ai" ? sessions.map((s) => s.id) : tab === "notif" ? notifIds : systemIds
   readonly property int selectedIndex: {
     const at = itemIds.indexOf(selectedId);
@@ -28,7 +33,7 @@ QtObject {
   // On the Notif tab:
   signal dismissed(string id)
   signal pressed(string id, int index)
-  signal expandToggled(string id)
+  signal expandAsked(string id)
   signal cleared()
   signal quietToggled()
   // On the System tab:
@@ -50,11 +55,14 @@ QtObject {
     settle();
   }
 
-  // What took the place of a selected one that is gone is selected next.
+  // The selected one is gone: go with it into another row, or take what is now there.
   function settle() {
     const at = itemIds.indexOf(selectedId);
     if (at >= 0) place = at;
-    else if (itemIds.length) selectedId = itemIds[Math.min(place, itemIds.length - 1)];
+    else if (itemIds.length) {
+      const heir = follow(selectedId);
+      selectedId = itemIds.indexOf(heir) >= 0 ? heir : itemIds[Math.min(place, itemIds.length - 1)];
+    }
   }
 
   function toggleByKey(wanted) {
@@ -90,6 +98,10 @@ QtObject {
     else close();
   }
 
+  function toggleExpanded(id) {
+    expanded = expanded.includes(id) ? expanded.filter((other) => other !== id) : expanded.concat([id]);
+  }
+
   function togglePin() {
     pinned = !pinned;
   }
@@ -116,8 +128,8 @@ QtObject {
     else if (key === "Tab") switchTab(1);
     else if (key === "BackTab") switchTab(-1);
     else if (key === "p") togglePin();
-    else if (key === "Up") move(-1);
-    else if (key === "Down") move(1);
+    else if (key === "Up") { if (!scrollInside(-1)) move(-1); }
+    else if (key === "Down") { if (!scrollInside(1)) move(1); }
     else if (key === "Home") move(-itemIds.length);
     else if (key === "End") move(itemIds.length);
     else if (key === "D" && tab === "notif") quietToggled();
@@ -126,7 +138,7 @@ QtObject {
     else if (tab === "notif") {
       if (key === "Delete" || key === "Backspace") dismissSelected();
       else if (key === "C") cleared();
-      else if (key === "Space") expandToggled(id);
+      else if (key === "Space") expandAsked(id);
       else if (key >= "1" && key <= "9") pressed(id, Number(key) - 1);
     }
     else if (tab !== "system") return;

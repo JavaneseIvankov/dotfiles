@@ -12,7 +12,7 @@ Scope {
     function reload() { BarState.reload(); }
     function reveal() { BarState.hidden = false; }
     function state(): string {
-      return JSON.stringify({ enabled: BarState.enabled, shown: BarState.shown, floating: BarState.floating });
+      return JSON.stringify({ enabled: BarState.enabled, shown: BarState.shown, floating: BarState.floating, dictation: Dictation.state });
     }
   }
 }

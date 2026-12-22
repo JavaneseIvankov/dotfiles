@@ -48,6 +48,8 @@ TestCase {
     mouseClick(findChild(view, "previous"));
     mouseWheel(findChild(view, "panel"), 100, 100, 0, 120);
     compare(title(), "November 2026");
+    mouseClick(findChild(view, "back"));
+    compare(title(), "December 2026");
     mouseClick(findChild(view, "close"));
     mouseClick(view, 5, 500);
     compare(closed.count, 2);

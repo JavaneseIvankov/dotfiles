@@ -226,7 +226,8 @@ TestCase {
     mouseRelease(slider, slider.width * 2, 6);
     compare(did, ["volume=25", "volume=50", "volume=100"]);
     did = [];
-    mouseClick(findChild(volume, "more"));
+    const more = findChild(volume, "more");
+    mouseClick(more, 10, more.height - 1);
     mouseClick(item("row-cpu"), 20, 10);
     compare(did, ["menu volume", "activate cpu"]);
     did = [];

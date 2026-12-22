@@ -329,7 +329,7 @@ $LEADER ($MOD + e)
 │       ├── [r] ➜ Reboot: system:reboot
 │       └── [o] ➜ Power Off: system:poweroff
 │
-└── [l] ➜ Laptop Display Controls (Internal eDP-1)
+└── [l] ➜ Laptop Display Controls (eDP-1)
     └── [s] ➜ Display Scale
         ├── [1] ➜ Scale 1.0 (100%)
         ├── [2] ➜ Scale 1.1 (110%)

@@ -50,6 +50,7 @@ QtObject {
   readonly property int centerWidth: 640
   readonly property int calendarWidth: 330
   readonly property int sidebarWidth: 380
+  readonly property int barSideWidth: 700 // left of the clock at most, when there are many windows
   readonly property int noticeNameWidth: 220
   readonly property int pictureWidth: 200
   readonly property int pictureHeight: 100
@@ -60,5 +61,6 @@ QtObject {
   // Motion only explains where something came from. None at all with
   // SHELL_REDUCED_MOTION=1 (shell.qml passes it on).
   property bool reducedMotion: false
+  readonly property int tipDelay: 500
   readonly property int motionNormal: reducedMotion ? 0 : 170
 }

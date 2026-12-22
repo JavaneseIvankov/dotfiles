@@ -12,7 +12,6 @@ Singleton {
   id: root
 
   property var state: Utils.Format.niriInitialState()
-  property bool connected: false
 
   function workspacesOnOutput(output) {
     return Utils.Format.workspacesForOutput(root.state, output);
@@ -51,13 +50,8 @@ Singleton {
         if (event) root.applyEvent(event);
       }
     }
-    onStarted: root.connected = true
     // Also when it could not be started at all, which `exited` does not tell.
-    onRunningChanged: {
-      if (running || restartTimer.running) return;
-      root.connected = false;
-      restartTimer.restart();
-    }
+    onRunningChanged: if (!running && !restartTimer.running) restartTimer.restart()
   }
 
   property Timer restartTimer: Timer {

@@ -27,7 +27,7 @@ Scope {
       margins.top: Tokens.gap // qmllint disable
       exclusiveZone: 0
       implicitWidth: Tokens.sidebarWidth
-      implicitHeight: Math.max(1, Math.min(list.contentHeight, (screen?.height ?? 800) - Tokens.barHeight * 2))
+      implicitHeight: Math.max(1, screen ? Math.min(list.contentHeight, screen.height - Tokens.barHeight * 2) : list.contentHeight)
       color: "transparent"
       WlrLayershell.namespace: "shell-popups"
       WlrLayershell.layer: WlrLayer.Overlay
@@ -58,6 +58,7 @@ Scope {
             row: ({ item: frame.modelData, app: "", count: 1 })
             now: Time.date.getTime()
             onHoveredChanged: if (frame.modelData) frame.modelData.hovered = hovered
+            onExpandToggled: expanded = !expanded
             onActivated: Notifications.activate(frame.modelData.key)
             onDismissed: Notifications.dismiss(frame.modelData.key)
             onPressed: (index) => Notifications.press(frame.modelData.key, index)

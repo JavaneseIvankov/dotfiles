@@ -45,7 +45,7 @@ menus() { "$REPO_ROOT/scripts/menus.sh" "$@"; }
 has() { ipc menus state | grep -qF -- "$1"; }
 menu_has_keyboard() { has '"keyboard":true'; }
 last_command() { [[ "$(tail -n 1 "$COMMAND_LOG")" == "$1" ]]; }
-on_screen() { "$NIRI_BIN" msg layers | grep -qF 'Namespace: "shell-picker"'; }
+on_screen() { layer shell-picker; }
 off_screen() { ! on_screen; }
 closed() { has '"open":false' && off_screen; }
 focused() { "$NIRI_BIN" msg -j focused-window | grep -qF "\"app_id\":\"$1\""; }

@@ -16,12 +16,14 @@ Rectangle {
   readonly property var item: row.item
   readonly property bool hovered: hover.hovered
   readonly property bool lit: selected || hovered
+  readonly property bool expandable: body.visible && (body.truncated || expanded)
   readonly property bool critical: item?.urgency === Utils.Notices.CRITICAL
   readonly property color noteColor: lit ? Tokens.tx : Tokens.tx2
 
   signal activated()
   signal dismissed()
   signal pressed(int index)
+  signal expandToggled()
 
   implicitHeight: item ? content.height + Tokens.gap * 2 : Tokens.rowHeight
   color: lit ? Tokens.ui : "transparent"
@@ -34,11 +36,20 @@ Rectangle {
   HoverHandler { id: hover }
 
   Rectangle {
-    objectName: "mark"
-    visible: root.selected || root.critical
-    width: root.critical ? Tokens.mark * 2 : Tokens.mark
+    objectName: "selection"
+    visible: root.selected
+    width: Tokens.mark
     height: parent.height
-    color: root.critical ? Tokens.red : Tokens.accent
+    color: Tokens.accent
+  }
+
+  Rectangle {
+    objectName: "critical"
+    visible: root.critical
+    x: Tokens.mark
+    width: Tokens.mark * 2
+    height: parent.height
+    color: Tokens.red
   }
 
   MouseArea {
@@ -119,12 +130,12 @@ Rectangle {
 
     TextButton {
       objectName: "expand"
-      visible: body.visible && (body.truncated || root.expanded)
+      visible: root.expandable
       small: true
       strong: root.lit
       implicitHeight: Tokens.buttonHeight
       text: (root.selected ? "space " : "") + (root.expanded ? "less" : "more")
-      onClicked: root.expanded = !root.expanded
+      onClicked: root.expandToggled()
     }
 
     Image {

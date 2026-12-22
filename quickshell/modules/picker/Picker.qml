@@ -37,7 +37,10 @@ Scope {
   }
 
   // The centre belongs to one tool at a time.
-  onOpenedChanged: if (opened) leader.close()
+  Connections {
+    target: MenuRequests
+    function onCurrentChanged() { if (MenuRequests.current) root.leader.close(); }
+  }
   Connections {
     target: root.leader
     function onOpenedChanged() { if (root.leader.opened) MenuRequests.cancel(); }

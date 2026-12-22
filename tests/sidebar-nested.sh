@@ -13,8 +13,6 @@ width=${SCREEN_SIZE%x*} height=${SCREEN_SIZE#*x}
 
 has() { ipc sidebar state | grep -qF -- "$1"; }
 last_command() { [[ "$(tail -n 1 "$COMMAND_LOG")" == "$1" ]]; }
-layer() { "$NIRI_BIN" msg layers | grep -qF "Namespace: \"$1\""; }
-no_layer() { ! layer "$1"; }
 window_width() { "$NIRI_BIN" msg -j windows | python3 -c 'import json,sys; print(int(json.load(sys.stdin)[0]["layout"]["tile_size"][0]))'; }
 narrower() { (( $(window_width) <= full - 370 )); }
 full_width() { [[ "$(window_width)" == "$full" ]]; }
@@ -54,7 +52,7 @@ until_ok "the message stayed after it was answered" no_layer shell-notice
 ACTIVE=true
 sessions "$(session w needs 0)"
 until_ok "session did not update" has '"needs":1'
-no_layer shell-notice || fail "a message about the session being looked at"
+no_layer shell-notice || fail "a message about the session being looked at ($(ipc sidebar state); $("$NIRI_BIN" msg -j focused-window))"
 ACTIVE=false
 echo "sidebar: the message appears, jumps, goes away, and never takes the keyboard"
 
@@ -85,7 +83,7 @@ until_ok "Esc did not give up the keyboard" has '"focused":false,"pinned":true'
 input tap:a tap:enter
 until_ok "the keyboard did not return to the window beside a pinned sidebar" typed $'hi\nok\na'
 input tap:super+a
-until_ok "Super+A did not focus the pinned sidebar" has '"focused":true'
+until_ok "Super+A did not focus the pinned sidebar" sidebar_has_keyboard
 input click:"200,$((height - 60))"
 until_ok "clicking the window did not take the keyboard back" has '"focused":false,"pinned":true'
 input tap:b tap:enter

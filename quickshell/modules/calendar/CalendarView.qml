@@ -42,11 +42,21 @@ CenterPanel {
       onClicked: root.offset++
     }
 
+    TextButton {
+      id: back
+      objectName: "back"
+      visible: root.offset !== 0
+      anchors.right: close.left
+      small: true
+      text: "t today"
+      onClicked: root.offset = 0
+    }
+
     ShellText {
       objectName: "title"
       anchors.left: next.right
       anchors.leftMargin: Tokens.gap
-      anchors.right: close.left
+      anchors.right: back.left
       height: parent.height
       verticalAlignment: Text.AlignVCenter
       text: root.month.title

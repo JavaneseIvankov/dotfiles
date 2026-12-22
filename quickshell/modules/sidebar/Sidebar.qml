@@ -19,6 +19,7 @@ Scope {
     systemIds: SystemControls.ids
     onChosen: (id) => AiSessions.jump(id)
     notifIds: Notifications.ids
+    follow: (id) => Notifications.follow(id)
     onActivated: (id) => {
       // Not in the way of what comes forward.
       if (tab === "system" ? SystemControls.activate(id) : Notifications.activate(id)) leave();
@@ -112,6 +113,7 @@ Scope {
         controls: SystemControls
         sessionRows: ScriptModel { values: AiSessions.sessions; objectProp: "id" }
         aiStatus: AiSessions.status
+        systemRows: ScriptModel { values: SystemControls.ids }
         notifications: Notifications
         notificationRows: ScriptModel { values: Notifications.rows; objectProp: "id" }
 

@@ -28,6 +28,7 @@ TestCase {
     onPressed: (id, index) => test.did.push("press " + id + " " + index)
     onCleared: test.did.push("clear")
     onQuietToggled: test.did.push("quiet")
+    follow: (id) => N.follow(test.items, id)
   }
 
   SidebarKeys { id: keys; model: model }
@@ -136,12 +137,56 @@ TestCase {
     compare(body.lineCount, 5);
   }
 
+  function test_textLongerThanTheList() {
+    items = [Object.assign({}, items[2], { body: "a long story ".repeat(400) }), items[0]];
+    waitForRendering(view);
+    model.selectedId = "n:3";
+    keyClick(Qt.Key_Space);
+    const card = findChild(view, "n:3");
+    tryVerify(() => card.height > view.height);
+    const y = () => card.mapToItem(view, 0, 0).y;
+    tryVerify(() => y() >= 0 && y() < 40, 1000, "its start is in view");
+    for (let i = 0; i < 100 && model.selectedId === "n:3"; i++) keyClick(Qt.Key_Down);
+    compare(model.selectedId, "n:1", "the next one after the end of the text");
+    compare(N.hint({ item: items[0], count: 1 }), "enter or del close");
+    model.expanded = [];
+  }
+
+  function test_expandedTextIsBroughtIntoView() {
+    items = Array.from({ length: 9 }, (_, i) => Object.assign({}, items[2], { key: "n:" + i, app: "App " + i, time: i, body: "a long story ".repeat(60) }));
+    waitForRendering(view);
+    keyClick(Qt.Key_End);
+    waitForRendering(view);
+    keyClick(Qt.Key_Space);
+    const card = findChild(view, "n:0");
+    tryVerify(() => card.height > 200);
+    tryVerify(() => card.mapToItem(view, 0, card.height).y <= view.height + 1);
+    model.expanded = [];
+  }
+
+  function test_shortTextHasNothingToExpand() {
+    keyClick(Qt.Key_Space);
+    compare(model.expanded, []);
+  }
+
+  function test_selectionGoesIntoTheGroup() {
+    const [old, second, mail] = items;
+    items = [Object.assign({}, mail, { time: 5000 }), old];
+    model.selectedId = "n:1";
+    items = [Object.assign({}, mail, { time: 5000 }), old, Object.assign({}, second, { time: 6000 })];
+    compare(model.selectedId, "app:Chat", "not on to another app's");
+    items = [Object.assign({}, mail, { time: 7000 }), old];
+    compare(model.selectedId, "n:1", "and out again");
+    items = [mail];
+    compare(model.selectedId, "n:3");
+  }
+
   function test_critical() {
     items = [Object.assign({}, items[2], { urgency: 2 })];
     waitForRendering(view);
     const card = findChild(view, "n:3");
     compare(findChild(card, "app").text, "critical · Mail");
-    verify(Qt.colorEqual(findChild(card, "mark").color, "#D14D41"), "also while it is selected");
+    verify(findChild(card, "critical").visible && findChild(card, "selection").visible, "both can be seen");
   }
 
   function test_swayncIsInCharge() {

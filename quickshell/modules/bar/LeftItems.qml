@@ -16,7 +16,7 @@ Row {
   // Width available before the middle of the bar.
   required property real room
   // Width everything would like to have, whatever `room` is.
-  readonly property real needed: Math.min(fixed + windows.contentWidth, 700)
+  readonly property real needed: Math.min(fixed + windows.contentWidth, Tokens.barSideWidth)
   readonly property real fixed: menu.width + apps.width + spaces.width + terminal.width
   signal tipChanged(var button)
 
@@ -73,6 +73,14 @@ Row {
     model: ScriptModel { values: windows.entries; objectProp: "id" }
     currentIndex: entries.findIndex((w) => w.is_focused)
     highlightFollowsCurrentItem: false
+
+    // A list on its side does not listen to an ordinary wheel.
+    WheelHandler {
+      onWheel: (event) => {
+        const end = Math.max(0, windows.contentWidth - windows.width);
+        windows.contentX = Math.max(0, Math.min(end, windows.contentX - event.angleDelta.y / 120 * Tokens.barHeight));
+      }
+    }
     onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
 
     delegate: TipButton {

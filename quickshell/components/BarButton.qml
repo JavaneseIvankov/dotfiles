@@ -16,7 +16,6 @@ Rectangle {
   property string tip: ""
   property bool active: false
   property bool alert: false
-  property bool clickable: true
   property bool scrollable: false
   property color tone: alert ? Tokens.attention : Tokens.tx
   // True after the pointer has rested here for a moment.
@@ -31,7 +30,7 @@ Rectangle {
   implicitWidth: Math.max(content.implicitWidth + Tokens.gap * 2, Tokens.barHeight)
   implicitHeight: parent ? parent.height : Tokens.barHeight
   color: mouse.containsMouse ? Tokens.ui : "transparent"
-  Accessible.role: clickable ? Accessible.Button : Accessible.StaticText
+  Accessible.role: Accessible.Button
   Accessible.name: tip.split("\n")[0] || text
   Accessible.onPressAction: clicked(Qt.LeftButton)
 
@@ -94,7 +93,7 @@ Rectangle {
   }
 
   Timer {
-    interval: 500
+    interval: Tokens.tipDelay
     running: mouse.containsMouse && root.tip !== ""
     onTriggered: root.tipShown = true
   }
@@ -104,8 +103,8 @@ Rectangle {
     property int turned: 0
     anchors.fill: parent
     hoverEnabled: true
-    acceptedButtons: root.clickable ? Qt.LeftButton | Qt.RightButton | Qt.MiddleButton : Qt.NoButton
-    cursorShape: root.clickable ? Qt.PointingHandCursor : Qt.ArrowCursor
+    acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+    cursorShape: Qt.PointingHandCursor
     onExited: root.tipShown = false
     onClicked: (event) => {
       root.tipShown = false;

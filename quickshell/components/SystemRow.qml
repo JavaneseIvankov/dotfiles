@@ -8,7 +8,8 @@ Rectangle {
   id: root
 
   // { label, value, fraction (-1: no slider), muted, alert, icon, enabled,
-  //   action: a click does something, more: name of its longer list of choices }
+  //   action: a click does something, more: name of its longer list of choices,
+  //   steps: the arrows do something }
   required property var row
   property bool selected: false
 
@@ -86,12 +87,13 @@ Rectangle {
     verticalAlignment: Text.AlignVCenter
     horizontalAlignment: Text.AlignRight
     text: root.row.value
-    color: !root.usable ? Tokens.tx3 : root.row.alert ? Tokens.attention : root.lit ? Tokens.tx : Tokens.tx2
+    color: root.row.alert ? Tokens.attention : root.lit ? Tokens.tx : Tokens.tx2
   }
 
   TextButton {
     id: more
     objectName: "more"
+    z: 1 // its lower edge reaches the slider
     visible: !!root.row.more
     anchors.right: parent.right
     anchors.rightMargin: visible ? Tokens.gapTiny : 0
