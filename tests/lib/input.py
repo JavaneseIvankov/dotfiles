@@ -5,9 +5,9 @@ Speaks to $WAYLAND_DISPLAY through the virtual keyboard and pointer protocols.
 wtype is not enough: it invents its own key codes, which a compositor running
 inside another one reads as the wrong keys.
 
-    input.py down:super tap:e wait:300 tap:e up:super tap:shift+m click:400,81 rclick:400,81 mclick:400,81 move:9,9
+    input.py down:super tap:e until:"test -e file" tap:e up:super tap:shift+m click:400,81 rclick:400,81 mclick:400,81 move:9,9
 """
-import ctypes, os, socket, struct, sys, time
+import ctypes, os, socket, struct, subprocess, sys, time
 
 CODES = {name: code + 1 for code, name in enumerate(
     "esc 1 2 3 4 5 6 7 8 9 0 minus equal backspace tab q w e r t y u i o p lbracket rbracket "
@@ -77,6 +77,8 @@ def now():
 
 
 def main(steps):
+    # What `until` commands see: the compositor under test, not the one typed into.
+    own = {name: os.environ[f"INNER_{name}"] for name in ("XDG_RUNTIME_DIR", "WAYLAND_DISPLAY") if f"INNER_{name}" in os.environ}
     wayland = Wayland()
     seat = wayland.bind("wl_seat")
     keyboards = wayland.bind("zwp_virtual_keyboard_manager_v1")
@@ -106,6 +108,13 @@ def main(steps):
         action, _, value = step.partition(":")
         if action == "wait":
             time.sleep(int(value) / 1000)
+        elif action == "until":  # a shell command that has to succeed first
+            for _ in range(100):
+                if subprocess.run(["bash", "-c", value], env={**os.environ, **own}).returncode == 0:
+                    break
+                time.sleep(0.05)
+            else:
+                sys.exit(f"input: still waiting for {value}")
         elif action in ("down", "up"):
             press(value, int(action == "down"))
         elif action == "tap":

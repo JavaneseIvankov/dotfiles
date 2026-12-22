@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Nested-niri smoke test for the quickshell shell.
 #
-# Runs a private niri (nested in the live session) with its own runtime dir and
+# Runs a private niri (on a virtual screen) with its own runtime dir and
 # IPC socket, launches quickshell against that display, and asserts:
 #   1. quickshell loads the config (no QML errors)
 #   2. a quickshell layer surface exists on the nested output

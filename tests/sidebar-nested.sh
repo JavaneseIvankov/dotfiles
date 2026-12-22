@@ -65,6 +65,7 @@ input tap:super+shift+a
 until_ok "Super+Shift+A did not go to the longest wait" last_command "jump n1"
 input tap:super+a
 until_ok "Super+A did not open the sidebar" layer shell-sidebar
+until_ok "the sidebar has no keyboard" sidebar_has_keyboard
 shot sidebar
 input tap:down tap:enter
 until_ok "Down, Enter did not jump to the second session" last_command "jump n2"
@@ -75,7 +76,7 @@ echo "sidebar: usable with the keyboard alone"
 
 # Pin: the window makes room; Esc returns the keyboard and it stays.
 input tap:super+a
-until_ok "Super+A did not open the sidebar again" layer shell-sidebar
+until_ok "Super+A did not open the sidebar again" sidebar_has_keyboard
 input tap:p
 until_ok "the window did not make room for the pinned sidebar" narrower
 shot pinned
@@ -98,10 +99,12 @@ until_ok "the window did not get its width back" full_width
 ipc sidebar click
 until_ok "a click did not open the sidebar" layer shell-sidebar
 has '"focused":false' || fail "opening by click took the keyboard"
-input wait:250 click:"$((width - 190)),60"
+until_ok "the sidebar is not drawn" shows "$((width - 370))" 400 100f0f
+input click:"$((width - 190)),60"
 until_ok "clicking the first session did not jump" last_command "jump n1"
 ipc sidebar click
 until_ok "a click did not open the sidebar again" layer shell-sidebar
+until_ok "the sidebar is not drawn again" shows "$((width - 370))" 400 100f0f
 input click:"200,$((height - 60))"
 until_ok "clicking outside did not close it" no_layer shell-sidebar
 echo "sidebar: usable with the mouse alone"

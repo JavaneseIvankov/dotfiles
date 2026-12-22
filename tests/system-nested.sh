@@ -18,7 +18,7 @@ bar sync
 until_ok "sync did not start Waybar" waybar_runs
 no_layer shell-bar || fail "the bar is there although Waybar is chosen"
 bar use quickshell
-layer shell-bar || fail "the bar is not on screen"
+until_ok "the bar is not on screen" layer shell-bar
 no_waybar || fail "two bars"
 until_ok "windows did not make room for the bar" shorter_by 30
 echo "system: the bar replaces Waybar"
@@ -26,7 +26,7 @@ echo "system: the bar replaces Waybar"
 # System tab by keyboard: volume, microphone, brightness, media, awake, cpu, memory, temperature, tray.
 "$REPO_ROOT/tests/lib/fake-desktop.py" > "$TMP/desktop.log" 2>&1 & NIRI_PIDS+=("$!")
 sleep 0.8
-input tap:super+a wait:150 tap:tab wait:50 tap:tab
+input tap:super+a until:sidebar_has_keyboard tap:tab wait:50 tap:tab
 until_ok "Tab did not switch to System" has '"tab":"system","focused":true'
 input tap:down tap:down tap:right
 until_ok "Right did not raise the brightness" last_command "brightness 55%"
@@ -72,7 +72,7 @@ bar fallback
 start_shell
 bar sync
 until_ok "both bars after the shell came back" no_waybar
-layer shell-bar || fail "the bar did not come back"
+until_ok "the bar did not come back" layer shell-bar
 bar use waybar
 until_ok "going back did not start Waybar" waybar_runs
 until_ok "going back left this bar on screen" no_layer shell-bar

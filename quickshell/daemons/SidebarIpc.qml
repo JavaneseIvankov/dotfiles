@@ -18,7 +18,7 @@ Scope {
     function close() { sidebar.model.close(); }
     function state(): string {
       const m = sidebar.model;
-      return JSON.stringify({ open: m.opened, tab: m.tab, focused: m.focused, pinned: m.pinned, selected: m.selectedIndex,
+      return JSON.stringify({ open: m.opened, tab: m.tab, focused: m.focused, pinned: m.pinned, keyboard: m.keyboard, selected: m.selectedIndex,
         counts: AiSessions.counts, notice: AiSessions.notice ? AiSessions.notice.id : null });
     }
     function jumpToWaiting() { AiSessions.jumpToWaiting(); }

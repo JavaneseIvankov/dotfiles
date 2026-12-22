@@ -13,6 +13,7 @@ part() { "$REPO_ROOT/scripts/notifications.sh" "$@"; }
 in_charge() { part status | grep -qF "in charge: $1"; }
 state() { ipc notifications state | grep -qF -- "$1"; }
 send() { /usr/bin/notify-send "$@"; }
+drawn() { until_ok "the popups are not drawn" shows "$((width - 384))" 42 100f0f; }
 no_popups() { state '"popups":[]'; }
 
 window kitty; until_ok "the window did not open" windows 1
@@ -39,12 +40,13 @@ state '"unread":2' || fail "a popup that timed out was not kept"
 # Left click: what the app offers. The sender prints the chosen action.
 send -a Chat -A default=Open -A later="Remind me" "Message" "Your code is 482913" > "$TMP/action" &
 until_ok "no popup with actions" state '"popups":["Message","Copy finished"]'
-sleep 0.3; shot actions
+drawn; shot actions
 input click:"$((width - 200)),58"
 until_ok "clicking did not run the default action" grep -qx default "$TMP/action"
 until_ok "it stayed after its action" state '"popups":["Copy finished"]'
 input rclick:"$((width - 200)),58"
 until_ok "right click did not close it" no_popups
+input move:300,400 # a popup under the pointer stays
 until_ok "the popup window stayed" no_layer shell-popups
 state '"unread":1' || fail "closed ones are still counted"
 echo "notifications: popups come, go, and act on clicks"
@@ -77,7 +79,7 @@ part toggle
 until_ok "the list did not open with the keyboard" has '"open":true,"tab":"notif","focused":true'
 until_ok "popups stayed beside the list" no_popups
 state '"unread":0' || fail "still unread while the list is open"
-sleep 0.3; shot list
+until_ok "the list has no keyboard" sidebar_has_keyboard; shot list
 input tap:1
 until_ok "1 did not copy the code" last_command "wl-copy 1234"
 until_ok "copying did not close it" state '"ids":["app:Chat"]'
@@ -91,7 +93,7 @@ until_ok "it is not in the open list" bash -c '"$0" ipc -p "$1" call notificatio
 input tap:up tap:up tap:enter
 until_ok "Enter did not run the action" grep -qx default "$TMP/mail"
 until_ok "the list stayed after an action" has '"open":false'
-part toggle; until_ok "the list did not open again" has '"open":true'
+part toggle; until_ok "the list did not open again" sidebar_has_keyboard
 input tap:shift+c
 until_ok "C did not clear the list" state '"ids":[]'
 part toggle; until_ok "the same key did not close the list" has '"open":false'

@@ -130,7 +130,11 @@ Scope {
       SidebarKeys {
         model: sidebarModel
         property bool held: Window.active
-        onHeldChanged: if (!held) sidebarModel.focused = false
+        onHeldChanged: {
+          sidebarModel.keyboard = held;
+          if (!held) sidebarModel.focused = false;
+        }
+        Component.onDestruction: sidebarModel.keyboard = false
       }
     }
   }

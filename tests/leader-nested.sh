@@ -22,7 +22,7 @@ state_has() { ipc leader state | grep -qF -- "$1"; }
 last_command() { [[ "$(tail -n 1 "$COMMAND_LOG")" == "$1" ]]; }
 on_screen() { "$NIRI_BIN" msg layers | grep -qF 'Namespace: "shell-leader"'; }
 off_screen() { ! on_screen; }
-open_menu() { input tap:super+e; until_ok "Super+E did not open the menu" state_has '"open":true'; until_ok "menu is open but not on screen" on_screen; sleep 0.15; }
+open_menu() { input tap:super+e; until_ok "Super+E did not open the menu" state_has '"open":true'; until_ok "menu is open but not on screen" on_screen; until_ok "the menu does not get the keyboard" leader_has_keyboard; }
 
 start_shell
 off_screen || fail "menu is on screen before it is opened"
@@ -40,7 +40,7 @@ until_ok "Escape did not close the menu" state_has '"open":false'
 until_ok "menu stayed on screen after Escape" off_screen
 
 # Super held down across both keys, the way a fast Super+E, e is typed.
-input down:super tap:e wait:300 tap:e wait:50 up:super
+input down:super tap:e until:leader_has_keyboard tap:e wait:50 up:super
 until_ok "Super+E then e with Super held did not reach Launch" state_has '"path":["e"]'
 [[ -z "${LEADER_SHOTS:-}" ]] || { sleep 0.1; grim "$LEADER_SHOTS/launch.png"; }
 input tap:backspace

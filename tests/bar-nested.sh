@@ -14,7 +14,7 @@ window unknown-app; until_ok "the second window did not open" windows 2
 use_bar "quickshell dock"
 start_shell
 until_ok "the bar is not on screen" layer shell-bar
-sleep 0.4 # until it is drawn; nobody clicks faster
+until_ok "the bar is not drawn" shows 25 8 100f0f
 shot bar
 
 # Left: menu, apps, workspaces 1 and 2, the two windows, terminal; 30 px each.

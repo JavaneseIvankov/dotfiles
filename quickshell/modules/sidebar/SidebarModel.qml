@@ -12,6 +12,7 @@ QtObject {
   property var notifIds: []
   property bool opened: false
   property bool focused: false
+  property bool keyboard: false // typing reaches it; follows `focused` a moment later
   property bool pinned: false
   property string selectedId: ""
   readonly property var itemIds: tab === "ai" ? sessions.map((s) => s.id) : tab === "notif" ? notifIds : systemIds
