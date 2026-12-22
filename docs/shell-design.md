@@ -46,7 +46,7 @@ Hitungan sesi AI ditulis `2! 1 ✓1`: butuh kamu, berjalan, selesai. Item sement
 - **Sidebar:** dibuka lewat shortcut mengambil fokus, lewat klik tidak. Tab mengganti tab, `p` untuk pin, Esc mengembalikan fokus tanpa menutup sidebar yang di-pin.
 - **Shortcut baru** (masuk ke `keymaps.md` saat fiturnya dibuat): `Super+A` sidebar AI, `Super+Shift+A` lompat ke sesi yang paling lama menunggu, `Super+V` clipboard.
 
-**App launcher mengikuti fuzzel:** Enter selalu membuka baru, Shift+Enter menjalankan teks sebagai perintah, pencarian fuzzy. Tambahannya: window yang sudah terbuka muncul sebagai baris sendiri di bawah "buka baru" *(usulan, menunggu persetujuan)*.
+**App launcher mengikuti fuzzel:** Enter selalu membuka baru, Shift+Enter menjalankan teks sebagai perintah, pencarian fuzzy. Hasil pencarian hanya berisi app, tanpa baris window, supaya tidak ambigu. Ide tambahan dibahas lagi menjelang implementasi.
 
 **Windows** harus mendukung alias dan tab browser seperti `fuzzel-utils switch`.
 
