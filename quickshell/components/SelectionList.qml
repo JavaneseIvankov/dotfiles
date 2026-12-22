@@ -1,14 +1,14 @@
 import QtQuick
 
-// A list with one selected row, which it keeps in view. Only when the selection itself
-// changes: a row that arrives above it must not take away what is being read.
+// A list with one selected row, which it brings into view when the user chooses another.
+// Not when rows come, go or join: that must not take away what is being read.
 ListView {
   id: root
 
-  required property var selection // focused, selectedId, selectedIndex
+  required property var selection // focused, selectedIndex, moved()
 
   function reveal() {
-    if (!selection || !selection.focused || selection.selectedIndex < 0) return;
+    if (!visible || !selection || !selection.focused || selection.selectedIndex < 0) return;
     forceLayout();
     positionViewAtIndex(selection.selectedIndex, ListView.Contain);
   }
@@ -20,7 +20,7 @@ ListView {
   Connections {
     target: root.selection
     // Later: the rows arrive after the ids.
-    function onSelectedIdChanged() { Qt.callLater(root.reveal); }
+    function onMoved() { Qt.callLater(root.reveal); }
     function onFocusedChanged() { Qt.callLater(root.reveal); }
   }
 }

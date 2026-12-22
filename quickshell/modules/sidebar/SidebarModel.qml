@@ -21,6 +21,7 @@ QtObject {
   // and scrolling inside a row taller than the list, true when it did.
   property var follow: (id) => ""
   property var scrollInside: (step) => false
+  property bool newestInView: true // of the notifications, while their list is open
   property var expanded: [] // notifications of which all text is shown
   readonly property var itemIds: tab === "ai" ? sessions.map((s) => s.id) : tab === "notif" ? notifIds : systemIds
   readonly property int selectedIndex: {
@@ -28,6 +29,7 @@ QtObject {
     return at >= 0 ? at : itemIds.length ? 0 : -1;
   }
 
+  signal moved() // to another row, by the user
   signal chosen(string id) // a session
   signal activated(string id) // on the other tabs
   // On the Notif tab:
@@ -53,6 +55,12 @@ QtObject {
     place = 0;
     selectedId = "";
     settle();
+    moved();
+  }
+
+  function select(id) {
+    selectedId = id;
+    moved();
   }
 
   // The selected one is gone: go with it into another row, or take what is now there.
@@ -112,13 +120,13 @@ QtObject {
 
   function move(step) {
     if (!itemIds.length) return;
-    selectedId = itemIds[Math.max(0, Math.min(itemIds.length - 1, selectedIndex + step))];
+    select(itemIds[Math.max(0, Math.min(itemIds.length - 1, selectedIndex + step))]);
   }
 
   // The next one takes its place, so holding the key down clears the list.
   function dismissSelected() {
     const at = selectedIndex, id = itemIds[at];
-    selectedId = itemIds[at + 1] ?? itemIds[at - 1] ?? "";
+    select(itemIds[at + 1] ?? itemIds[at - 1] ?? "");
     dismissed(id);
   }
 

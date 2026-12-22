@@ -149,23 +149,35 @@ TestCase {
     view.sessionRows = rows;
     model.toggleByKey();
     const list = item("list");
-    waitForRendering(view);
+    tryVerify(() => list.count === 30);
     keyClick(Qt.Key_End);
     tryVerify(() => list.atYEnd);
     keyClick(Qt.Key_Home);
     tryVerify(() => list.atYBeginning);
     list.contentY += 700;
-    waitForRendering(view);
+    wait(50);
     const seen = list.indexAt(10, list.contentY + 100), y = list.itemAtIndex(seen).mapToItem(view, 0, 0).y;
     model.sessions = many(31);
     rows.insert(0, { modelData: many(31)[0] });
     wait(50);
-    waitForRendering(view);
     compare(list.itemAtIndex(seen + 1).mapToItem(view, 0, 0).y, y);
     view.sessionRows = Qt.binding(() => model.sessions);
   }
 
   ListModel { id: rows; dynamicRoles: true }
+
+  function test_keysOnAnotherTabLeaveTheSessionsAlone() {
+    model.sessions = Array.from({ length: 30 }, (_, i) => session("s" + i, "working", i + 1));
+    model.notifIds = Array.from({ length: 30 }, (_, i) => "n:" + i);
+    model.toggleByKey("notif");
+    for (let i = 0; i < 25; i++) keyClick(Qt.Key_Down);
+    wait(50);
+    model.focused = false;
+    model.tab = "ai";
+    wait(50);
+    verify(item("list").atYBeginning);
+    model.notifIds = [];
+  }
 
   function test_saysWhenItCannotRead() {
     model.sessions = [];

@@ -181,6 +181,25 @@ TestCase {
     compare(model.selectedId, "n:3");
   }
 
+  function test_foldingLeavesTheListWhereItIs() {
+    items = Array.from({ length: 30 }, (_, i) => Object.assign({}, items[2], { key: "n:" + i, app: "App " + i, time: 100 - i }));
+    view.entries = controls.rows; // the rows themselves come later, and would start the list anew here
+    model.select("n:0");
+    const list = findChild(view, "notices");
+    tryCompare(list, "count", 30);
+    wait(50);
+    verify(model.newestInView);
+    list.contentY = 700;
+    verify(!model.newestInView, "a new one then has to pop up");
+    items = [Object.assign({}, items[0], { key: "n:new", time: 200 })].concat(items);
+    compare(model.selectedId, "app:App 0");
+    wait(50);
+    verify(list.contentY > 600, `it went to ${list.contentY}`);
+    keyClick(Qt.Key_Down);
+    tryVerify(() => list.contentY < 300, 1000, "the keys do bring it back");
+    view.entries = Qt.binding(() => view.controls.rows);
+  }
+
   function test_critical() {
     items = [Object.assign({}, items[2], { urgency: 2 })];
     waitForRendering(view);

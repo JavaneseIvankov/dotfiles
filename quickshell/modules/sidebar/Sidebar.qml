@@ -43,7 +43,7 @@ Scope {
   Connections {
     target: SystemControls
     function onMenusChanged() {
-      if (sidebarModel.tab === "system") sidebarModel.selectedId = SystemControls.menus.length ? "back" : SystemControls.menuOwner;
+      if (sidebarModel.tab === "system") sidebarModel.select(SystemControls.menus.length ? "back" : SystemControls.menuOwner);
     }
   }
 
@@ -61,8 +61,8 @@ Scope {
 
   Binding {
     target: Notifications
-    property: "panelOpen"
-    value: sidebarModel.opened && sidebarModel.tab === "notif"
+    property: "listSeen"
+    value: sidebarModel.opened && sidebarModel.tab === "notif" && sidebarModel.newestInView
   }
 
   // Not pinned: a click anywhere else closes it.

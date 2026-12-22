@@ -15,7 +15,8 @@ Singleton {
 
   readonly property bool enabled: file.text().trim() === "quickshell"
   readonly property bool doNotDisturb: enabled && quiet.text().trim() === "on"
-  property bool panelOpen: false
+  // The list is open at its newest end: no popup needed, and nothing is unread.
+  property bool listSeen: false
   property var items: []
   property var openedApps: []
   // An app that floods should not fill the memory; swaync keeps everything.
@@ -26,8 +27,8 @@ Singleton {
   readonly property var ids: rows.map((row) => row.id)
   readonly property string folder: `${Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state"}/dotfiles-shell`
 
-  onPanelOpenChanged: {
-    if (!panelOpen) return;
+  onListSeenChanged: {
+    if (!listSeen) return;
     items.forEach((item) => item.unread = false);
     popups.forEach((item) => item.hide());
   }
@@ -79,7 +80,7 @@ Singleton {
 
     function show() {
       time = Date.now();
-      popup = Utils.Notices.popsUp(urgency, root.doNotDisturb, root.panelOpen, notification.hints["swaync-bypass-dnd"]);
+      popup = Utils.Notices.popsUp(urgency, root.doNotDisturb, root.listSeen, notification.hints["swaync-bypass-dnd"]);
       if (popup && !hovered) timer.restart();
       // Not from inside the server's own signal.
       if (!popup && passing) Qt.callLater(item.leave);
@@ -129,7 +130,7 @@ Singleton {
     const slot = Utils.Notices.sameSlot(notification.hints);
     if (slot) items.filter((item) => Utils.Notices.sameSlot(item.notification.hints) === slot).forEach((item) => item.notification.expire());
     const item = itemComponent.createObject(root, { notification: notification });
-    item.unread = !panelOpen && !item.passing;
+    item.unread = !listSeen && !item.passing;
     items = [item].concat(items);
     item.show();
     Qt.callLater(root.trim); // not from inside the server's own signal

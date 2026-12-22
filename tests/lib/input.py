@@ -12,7 +12,7 @@ import ctypes, os, socket, struct, subprocess, sys, time
 CODES = {name: code + 1 for code, name in enumerate(
     "esc 1 2 3 4 5 6 7 8 9 0 minus equal backspace tab q w e r t y u i o p lbracket rbracket "
     "enter ctrl a s d f g h j k l semicolon quote grave shift backslash z x c v b n m".split())}
-CODES.update({"alt": 56, "super": 125, "up": 103, "down": 108, "left": 105, "right": 106, "end": 107})
+CODES.update({"alt": 56, "super": 125, "up": 103, "down": 108, "left": 105, "right": 106, "end": 107, "home": 102})
 MODIFIERS = {"shift": 1, "ctrl": 4, "alt": 8, "super": 64}
 
 

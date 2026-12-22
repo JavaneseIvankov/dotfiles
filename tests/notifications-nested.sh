@@ -94,6 +94,17 @@ input tap:up tap:up tap:enter
 until_ok "Enter did not run the action" grep -qx default "$TMP/mail"
 until_ok "the list stayed after an action" has '"open":false'
 part toggle; until_ok "the list did not open again" sidebar_has_keyboard
+# Scrolled down, a new one is out of view: it pops up after all.
+for i in $(seq 14); do send -a "App $i" "Number $i" "x"; done
+until_ok "they did not arrive in the list" state '"unread":0,"popups":[],"ids":["n:'
+input tap:end wait:200
+send -u critical -a Disk "Disk full" "x"
+until_ok "a critical one out of view says nothing" state '"unread":1,"popups":["Disk full"]'
+shot scrolled
+input tap:home
+until_ok "it is still new after the list went to it" state '"unread":0,"popups":[]'
+send -a Disk2 "In view" "x"; sleep 0.3
+state '"unread":0,"popups":[]' || fail "one that is in view pops up"
 input tap:shift+c
 until_ok "C did not clear the list" state '"ids":[]'
 part toggle; until_ok "the same key did not close the list" has '"open":false'

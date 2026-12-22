@@ -37,7 +37,16 @@ Item {
   }
 
   Component.onCompleted: root.model.scrollInside = scrollInside
-  Component.onDestruction: root.model.scrollInside = () => false
+  Component.onDestruction: {
+    root.model.scrollInside = () => false;
+    root.model.newestInView = true;
+  }
+
+  Binding {
+    target: root.model
+    property: "newestInView"
+    value: list.atYBeginning
+  }
 
   Connections {
     target: root.model
