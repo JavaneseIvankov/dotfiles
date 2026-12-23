@@ -17,6 +17,8 @@ Rectangle {
   property bool active: false
   property bool alert: false
   property bool scrollable: false
+  property real maximumTextWidth: Infinity // what does not fit is cut off
+  readonly property real textWidth: label.implicitWidth // without that
   property color tone: alert ? Tokens.attention : Tokens.tx
   // True after the pointer has rested here for a moment.
   property bool tipShown: false
@@ -66,7 +68,9 @@ Rectangle {
     }
 
     ShellText {
+      id: label
       visible: root.text !== ""
+      width: Math.min(implicitWidth, root.maximumTextWidth)
       anchors.verticalCenter: parent.verticalCenter
       text: root.text
       textFormat: root.markup ? Text.StyledText : Text.PlainText

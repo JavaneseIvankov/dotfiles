@@ -5,8 +5,9 @@ import QtQuick
 QtObject {
   id: root
 
-  readonly property var tabs: ["ai", "notif", "system"]
-  property string tab: "ai"
+  readonly property var tabs: ["now", "ai", "notif", "system"]
+  property string tab: "now"
+  property var nowRows: [] // utils/Overview.js
   property var sessions: []
   property var systemIds: []
   property var notifIds: []
@@ -25,8 +26,9 @@ QtObject {
   // their list is open.
   property bool topInView: true
   property bool restInView: true
+  property var noticesInView: [] // on the Now tab
   property var expanded: [] // notifications of which all text is shown
-  readonly property var itemIds: tab === "ai" ? sessions.map((s) => s.id) : tab === "notif" ? notifIds : systemIds
+  readonly property var itemIds: tab === "now" ? nowRows.map((row) => row.id) : tab === "ai" ? sessions.map((s) => s.id) : tab === "notif" ? notifIds : systemIds
   readonly property bool inMenu: tab === "system" && itemIds[0] === "back" // of a tray icon
   readonly property int selectedIndex: {
     const at = itemIds.indexOf(selectedId);
@@ -36,14 +38,15 @@ QtObject {
   signal unreadAsked() // scroll to it
   signal moved() // to another row, by the user
   signal chosen(string id) // a session
-  signal activated(string id) // on the other tabs
-  // On the Notif tab:
+  signal activated(string id) // anything else
+  signal groupAsked(string id) // all notifications of an app, on the Notif tab
+  // For a notification:
   signal dismissed(string id)
   signal pressed(string id, int index)
   signal expandAsked(string id)
   signal cleared()
   signal quietToggled()
-  // On the System tab:
+  // For a control:
   signal adjusted(string id, int direction)
   signal menuRequested(string id)
   signal back()
@@ -79,18 +82,18 @@ QtObject {
   }
 
   function toggleByKey(wanted) {
-    const same = tab === (wanted || "ai");
+    const same = tab === (wanted || "now");
     if (opened && focused && same) return close();
     if (!opened) first();
-    tab = wanted || "ai";
+    tab = wanted || "now";
     opened = true;
     focused = true;
   }
 
   function toggleByClick(wanted, unread) {
-    if (opened && tab === (wanted || "ai")) return unread ? unreadAsked() : close();
+    if (opened && tab === (wanted || "now")) return unread ? unreadAsked() : close();
     first();
-    tab = wanted || "ai";
+    tab = wanted || "now";
     opened = true;
   }
 
@@ -128,8 +131,30 @@ QtObject {
     select(itemIds[Math.max(0, Math.min(itemIds.length - 1, selectedIndex + step))]);
   }
 
+  // "session", "notice", "system" or, on the Now tab, "more".
+  function kindOf(id) {
+    return tab === "now" ? nowRows.find((row) => row.id === id)?.kind ?? "" : { ai: "session", notif: "notice", system: "system" }[tab];
+  }
+
+  // Enter or a click.
+  function use(id) {
+    const kind = kindOf(id);
+    if (kind === "session") return choose(id);
+    if (kind === "more") {
+      const rest = nowRows.find((row) => row.id === id).data;
+      tab = rest.tab;
+      if (rest.target) select(rest.target);
+    } else if (tab === "now" && id.startsWith("app:")) {
+      groupAsked(id);
+      tab = "notif";
+      select(id);
+    } else activated(id);
+  }
+
   // The next one takes its place, so holding the key down clears the list.
   function dismissSelected() {
+    // On the Now tab one that was not shown yet may come up in its place.
+    if (tab === "now") return dismissed(selectedId);
     const at = selectedIndex, id = itemIds[at];
     select(itemIds[at + 1] ?? itemIds[at - 1] ?? "");
     dismissed(id);
@@ -149,14 +174,15 @@ QtObject {
     else if (key === "End") move(itemIds.length);
     else if (key === "D" && tab === "notif") quietToggled();
     else if (!id) return;
-    else if (key === "Enter") { if (tab === "ai") choose(id); else activated(id); }
-    else if (tab === "notif") {
+    else if (key === "Enter") use(id);
+    else if (kindOf(id) === "more") { if (key === "Right") use(id); }
+    else if (kindOf(id) === "notice") {
       if (key === "Delete" || key === "Backspace") dismissSelected();
-      else if (key === "C") cleared();
+      else if (key === "C" && tab === "notif") cleared();
       else if (key === "Space") expandAsked(id);
       else if (key >= "1" && key <= "9") pressed(id, Number(key) - 1);
     }
-    else if (tab !== "system") return;
+    else if (kindOf(id) !== "system") return;
     else if (inMenu && key === "Left") back();
     else if (inMenu && key === "Right") { if (id !== "back") activated(id); }
     else if (key === "Left") adjusted(id, -1);

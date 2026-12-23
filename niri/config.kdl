@@ -483,7 +483,7 @@ binds {
     Super+V repeat=false hotkey-overlay-title="Clipboard History" { spawn-sh "~/scripts/menus.sh cliphist"; }
     Super+T repeat=false hotkey-overlay-title="Fast Todo" { spawn-sh "~/scripts/menus.sh todo"; }
     Super+E repeat=false hotkey-overlay-title="Leader Menu" { spawn-sh "~/scripts/leader-menu.sh"; }
-    Super+A repeat=false hotkey-overlay-title="AI Sessions" { spawn-sh "~/scripts/shell-ipc.sh sidebar key"; }
+    Super+A repeat=false hotkey-overlay-title="Sidebar: AI, Notifications, System" { spawn-sh "~/scripts/shell-ipc.sh sidebar key"; }
     Super+Shift+A repeat=false hotkey-overlay-title="Jump to Waiting AI Session" { spawn-sh "~/scripts/shell-ipc.sh sidebar jumpToWaiting"; }
 
     // Minimap ($MINIMAP, nirimap fork). manual_only = true: niri events never

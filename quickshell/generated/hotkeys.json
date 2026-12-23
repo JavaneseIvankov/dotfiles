@@ -63,7 +63,7 @@
       ],
       "intent": "toggle",
       "target": "$AI_SIDEBAR key",
-      "description": "Buka/tutup sidebar sesi AI. Panah memilih, Enter lompat ke sesi, p pin, Esc mengembalikan fokus. Mouse: klik ai di Waybar, klik kanan = jumpToWaiting"
+      "description": "Buka/tutup sidebar di tab Now: sesi AI yang aktif, notifikasi terbaru, dan kontrol yang sering dipakai. Panah memilih, Enter lompat ke sesi, p pin, Esc mengembalikan fokus. Mouse: klik hitungan AI di bar membuka tab AI, klik kanan = jumpToWaiting"
     },
     {
       "shortcuts": [

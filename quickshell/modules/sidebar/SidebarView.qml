@@ -21,13 +21,19 @@ Item {
   property var notifications: null
   property var notificationRows: notifications?.rows ?? []
   property var systemRows: model.systemIds
+  property var nowRows: model.nowRows
 
   // What the keys do to the selected row. The arrows do the same as hjkl, Tab as L.
   readonly property string hint: {
     const id = model.itemIds[model.selectedIndex];
     if (id === undefined) return "HL other tab";
-    if (model.tab === "ai") return "jk choose   enter go there   HL other tab";
-    if (model.tab === "notif") return `jk choose   ${Utils.Notices.hint(notifications?.rows.find((row) => row.id === id))}`;
+    const kind = model.kindOf(id);
+    if (kind === "session") return "jk choose   enter go there   HL other tab";
+    if (kind === "more") return "jk choose   enter show all   HL other tab";
+    if (kind === "notice") {
+      const rows = model.tab === "now" ? model.nowRows.map((row) => row.data) : notifications?.rows;
+      return `jk choose   ${Utils.Notices.hint(rows?.find((row) => row?.id === id))}`;
+    }
     if (model.inMenu) return "jk choose   l use   h back";
     const row = controls?.row(id);
     return ["jk choose", row?.steps ? "hl change" : "", row?.action ? "enter use" : "", row?.more ? `m ${row.more}` : ""].filter(Boolean).join("   ");
@@ -58,7 +64,7 @@ Item {
           required property string modelData
           objectName: `tab-${modelData}`
           framed: false
-          text: ({ ai: "AI", notif: "Notif", system: "System" })[modelData]
+          text: ({ now: "Now", ai: "AI", notif: "Notif", system: "System" })[modelData]
           active: root.model.tab === modelData
           onClicked: root.model.tab = modelData
         }
@@ -146,6 +152,21 @@ Item {
   }
 
   ScrollMark { list: list }
+
+  Loader {
+    active: root.model.tab === "now"
+    x: Tokens.border
+    anchors.top: header.bottom
+    anchors.bottom: footer.top
+    width: parent.width - x
+
+    sourceComponent: NowList {
+      model: root.model
+      controls: root.controls
+      entries: root.nowRows
+      now: root.now
+    }
+  }
 
   Loader {
     active: root.model.tab === "notif"

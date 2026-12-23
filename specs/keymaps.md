@@ -147,7 +147,7 @@ Hanya aksi peluncur berfrekuensi tinggi (reflex) yang dipertahankan di level fla
 | `$MOD + v` | `launch` | `$CLIPBOARD` | Buka riwayat clipboard (juga di `$LEADER ➜ c`) |
 | `$MOD + t` | `launch` | `$TODO_MANAGER` | Buka fast todo list (`~/scripts/menus.sh todo`) |
 | `$MOD + e` | `helper` | `$CHORD_HELPER` | Buka leader key menu (`$LEADER`, lihat Section 5) |
-| `$MOD + a` | `toggle` | `$AI_SIDEBAR` `key` | Buka/tutup sidebar sesi AI. Panah memilih, `Enter` lompat ke sesi, `p` pin, `Esc` mengembalikan fokus. Mouse: klik `ai` di Waybar, klik kanan = `jumpToWaiting` |
+| `$MOD + a` | `toggle` | `$AI_SIDEBAR` `key` | Buka/tutup sidebar di tab Now: sesi AI yang aktif, notifikasi terbaru, dan kontrol yang sering dipakai. Panah memilih, `Enter` lompat ke sesi, `p` pin, `Esc` mengembalikan fokus. Mouse: klik hitungan AI di bar membuka tab AI, klik kanan = `jumpToWaiting` |
 | `$MOD + Shift + a` | `focus:session` | `$AI_SIDEBAR` `jumpToWaiting` | Lompat ke sesi AI yang paling lama menunggu jawaban |
 | `$MOD + g` | `launch` | `$MOUSELESS_POINTER` | Aktifkan keyboard grid pointer navigation (`wl-kbptr`) |
 | `$MOD + Space` / `$MOD + Alt + i` | `voice:dictate` | `$DICTATION` | Dikte suara multi-bahasa (Groq Whisper Turbo, auto-detect Bahasa/English): Tap toggle, Hold push-to-talk |
@@ -389,7 +389,8 @@ Berlaku saat permukaan itu memegang keyboard. Tombol panah, `Tab`, `Home`/`End`,
 | Sidebar | `j` / `k` | Baris berikutnya / sebelumnya |
 | Sidebar | `gg` / `G` | Baris pertama / terakhir |
 | Sidebar | `Ctrl + d` / `Ctrl + u` | Lima baris turun / naik (juga `Page_Down` / `Page_Up`) |
-| Sidebar | `H` / `L` | Tab sebelumnya / berikutnya |
+| Sidebar | `H` / `L` | Tab sebelumnya / berikutnya: Now, AI, Notif, System |
+| Sidebar, tab Now | sama seperti di tab asalnya | Sesi: `Enter` lompat. Notifikasi: `x`, `1`–`9`, `Enter`. Kontrol: `h` / `l`, `m`. Baris `›`: `Enter` atau `l` membuka tab lengkapnya |
 | Sidebar, tab System | `h` / `l` | Kecilkan / besarkan nilai; di menu tray: kembali / pilih |
 | Sidebar, tab Notif | `x` | Tutup notifikasi (juga `Delete` / `Backspace`) |
 | Kalender | `h` / `l` atau `k` / `j` | Bulan sebelumnya / berikutnya; `gg` atau `t` = bulan ini |

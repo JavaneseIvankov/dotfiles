@@ -76,6 +76,25 @@ ipc notifications clear
 until_ok "it cannot be closed" state '"popups":[],"ids":[]'
 echo "notifications: do not disturb, critical, replaced and passing ones"
 
+# The Now tab: what is on screen there has been read, a new one still pops up.
+send -a Files "Copied" "x"; send -a Team "First" "x"; send -a Team "Second" "y"
+until_ok "they did not arrive" state '"unread":3'
+input tap:super+a
+until_ok "Super+A did not open Now" has '"open":true,"tab":"now","focused":true'
+until_ok "Now has no keyboard" sidebar_has_keyboard
+until_ok "still unread although Now shows them" state '"unread":0'
+send -a Mail "While looking" "x"
+until_ok "a new one does not pop up" state '"unread":0,"popups":["While looking"'
+shot now
+input tap:j tap:x
+until_ok "x did not close the first one" bash -c '! "$0" ipc -p "$1" call notifications state | grep -q "While looking"' "$QS_BIN" "$SHELL_PATH"
+input tap:enter
+until_ok "Enter did not open the app's notifications" has '"tab":"notif"'
+until_ok "the group is not open" state '"ids":["app:Team","n:'
+input tap:esc; until_ok "Esc did not close it" has '"open":false'
+ipc notifications clear; until_ok "clear left something" state '"ids":[]'
+echo "notifications: the Now tab shows, closes and opens them"
+
 # The list by keyboard, as the leader menu opens it.
 send -a Chat "First" "x"; send -a Chat "Second" "y"
 send -a Mail -A default=Open -A archive=Archive "Mail" "code 1234" > "$TMP/mail" &
@@ -109,7 +128,7 @@ input tap:end wait:200
 send -u critical -a Disk "Disk full" "x"
 until_ok "a critical one out of view says nothing" state '"unread":1,"popups":["Disk full"]'
 shot scrolled
-input click:"$((width - 105)),15"
+input click:"$((width - 221)),15"
 until_ok "the bell closes the list instead of going to the new one" state '"unread":0,"popups":[]'
 has '"open":true' || fail "the bell closed the list"
 part toggle; until_ok "the list did not get the keyboard back" sidebar_has_keyboard
@@ -131,7 +150,7 @@ until_ok "C did not clear the list" state '"ids":[]'
 part toggle; until_ok "the list did not close" has '"open":false'
 send -u critical -a Disk "Disk full" "x"; for i in 1 2 3; do send -a "App $i" "Number $i" "x"; done
 until_ok "they were not counted" state '"unread":4'
-input click:"$((width - 105)),15"
+input click:"$((width - 221)),15"
 until_ok "the others stay unread below a critical one" state '"unread":0,"popups":[]'
 part toggle; until_ok "the list did not take the keyboard" sidebar_has_keyboard
 # Scrolled down, one message is waiting; another app replaces its own: both are new.

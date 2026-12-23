@@ -3,6 +3,7 @@ import QtTest
 import qs.modules.sidebar
 import qs.components
 import "../../quickshell/utils/Sessions.js" as Sessions
+import "../../quickshell/utils/Overview.js" as Overview
 
 TestCase {
   id: test
@@ -23,6 +24,8 @@ TestCase {
     onAdjusted: (id, direction) => test.did.push(id + " " + direction)
     onMenuRequested: (id) => test.did.push("menu " + id)
     onBack: test.did.push("back")
+    onGroupAsked: (id) => test.did.push("group " + id)
+    onPressed: (id, index) => test.did.push("button " + id + " " + index)
     onDismissed: (id) => test.did.push("close " + id)
   }
 
@@ -83,7 +86,7 @@ TestCase {
   // The bar said "0 finished" above a list full of finished ones.
   function test_barAndListAgree() {
     model.sessions = [session("w", "working", 1), session("new", "done", 3, { unread: true }), session("old", "done", 2)];
-    model.toggleByClick();
+    model.toggleByClick("ai");
     const shown = model.sessions.map((s) => findChild(item("card-" + s.id), "status").text);
     compare(shown, ["working · claude", "✓ finished, new · claude", "finished · claude"]);
     compare(Sessions.summary(model.sessions), "0 need you, 1 working, 2 finished (1 new)");
@@ -94,7 +97,7 @@ TestCase {
 
   function test_vimKeys() {
     model.sessions = Array.from({ length: 12 }, (_, i) => session("s" + i, "working", i + 1));
-    model.toggleByKey();
+    model.toggleByKey("ai");
     const at = [];
     const press = (key, modifiers) => { keyClick(key, modifiers || Qt.NoModifier); at.push(model.selectedIndex); };
     press(Qt.Key_J);
@@ -111,10 +114,13 @@ TestCase {
     keyClick(Qt.Key_L);
     compare([model.tab, model.selectedIndex, chosen.length], ["ai", 5, 0], "nothing to change or close here");
     keyClick(Qt.Key_H, Qt.ShiftModifier);
+    compare(model.tab, "now");
+    keyClick(Qt.Key_H, Qt.ShiftModifier);
     compare(model.tab, "system");
     keyClick(Qt.Key_L);
     keyClick(Qt.Key_H);
     compare(did, ["volume 1", "volume -1"]);
+    keyClick(Qt.Key_L, Qt.ShiftModifier);
     keyClick(Qt.Key_L, Qt.ShiftModifier);
     compare(model.tab, "ai");
   }
@@ -154,16 +160,16 @@ TestCase {
   }
 
   function test_shortcutTakesTheKeyboardAndClickDoesNot() {
-    model.toggleByClick();
+    model.toggleByClick("ai");
     verify(model.opened && !model.focused);
-    model.toggleByKey();
+    model.toggleByKey("ai");
     verify(model.opened && model.focused, "the shortcut then moves the keyboard there");
-    model.toggleByKey();
+    model.toggleByKey("ai");
     verify(!model.opened);
   }
 
   function test_keyboardOnly() {
-    model.toggleByKey();
+    model.toggleByKey("ai");
     keyClick(Qt.Key_Down, Qt.MetaModifier);
     keyClick(Qt.Key_Down);
     compare(model.selectedIndex, 2);
@@ -171,7 +177,7 @@ TestCase {
     keyClick(Qt.Key_Return);
     compare(chosen, ["n2"]);
     verify(!model.opened);
-    model.toggleByKey();
+    model.toggleByKey("ai");
     compare(model.selectedIndex, 0, "starts at the longest wait again");
     keyClick(Qt.Key_P);
     keyClick(Qt.Key_Escape);
@@ -179,7 +185,7 @@ TestCase {
   }
 
   function test_selectionFollowsTheSession() {
-    model.toggleByKey();
+    model.toggleByKey("ai");
     model.move(1);
     compare(model.selectedId, "n2");
     model.sessions = [session("new", "needs", 1), session("n1", "needs", 2), session("n2", "needs", 3)];
@@ -191,7 +197,7 @@ TestCase {
   }
 
   function test_selectionStaysWhenOthersArrive() {
-    model.toggleByKey();
+    model.toggleByKey("ai");
     compare(model.selectedId, "n1", "a real one from the start");
     model.sessions = [session("new", "needs", 1), session("n1", "needs", 2), session("w", "working", 3)];
     compare(model.selectedId, "n1");
@@ -208,7 +214,7 @@ TestCase {
     many(30).forEach((one) => rows.append({ modelData: one }));
     model.sessions = many(30);
     view.sessionRows = rows;
-    model.toggleByKey();
+    model.toggleByKey("ai");
     const list = item("list");
     tryVerify(() => list.count === 30);
     keyClick(Qt.Key_End);
@@ -249,7 +255,7 @@ TestCase {
 
   function test_saysWhenItCannotRead() {
     model.sessions = [];
-    model.toggleByClick();
+    model.toggleByClick("ai");
     compare(item("empty").text, "No AI sessions");
     view.aiStatus = "failed";
     verify(/cannot be read/.test(item("empty").text));
@@ -258,7 +264,7 @@ TestCase {
   }
 
   function test_mouseOnly() {
-    model.toggleByClick();
+    model.toggleByClick("ai");
     mouseClick(item("pin"));
     verify(model.pinned);
     mouseClick(item("card-w"));
@@ -283,8 +289,114 @@ TestCase {
       'AI <font color="o">1!</font> 1 <font color="g">✓1</font>');
   }
 
-  function openSystem(shown) {
+  function message(id, app, count, more) {
+    const item = Object.assign({ key: "n:" + id, app: app, summary: "About " + app, body: "one two three four five ".repeat(20), picture: "", icon: "", code: "",
+      urgency: 1, progress: -1, buttons: [{ text: "Later" }], opens: false, stays: false, time: 0 }, more || {});
+    return { id: count > 1 ? "app:" + app : item.key, app: app, item: item, count: count, urgent: false };
+  }
+
+  // What the shell gives the Now tab. `count` notifications from as many apps.
+  function now(sessions, count, more) {
+    const notices = Array.from({ length: count }, (_, i) => message(i, "App " + i, 1)).concat(more || []);
+    model.nowRows = Overview.rows({ sessions: Sessions.order(sessions), status: "ok", notices: notices, system: ["volume", "cpu"] });
+  }
+
+  function test_nowListsOnlyWhatMatters() {
+    const ids = (from) => Overview.rows(from).map((row) => row.id);
+    const old = [1, 2, 3].map((i) => session("old" + i, "done", i));
+    const from = { sessions: Sessions.order(old.concat([session("w", "working", 1), session("new", "done", 9, { unread: true }), session("n", "needs", 5)])),
+      status: "ok", notices: [], system: ["volume"] };
+    compare(ids(from), ["n", "w", "new", "more:ai", "more:notif", "volume", "more:system"]);
+    const label = (from, id) => Overview.rows(from).find((row) => row.id === id).data.label;
+    compare([label(from, "more:ai"), label(from, "more:notif")], ["3 finished", "No notifications"]);
+    compare(Overview.rows(from).map((row) => row.section), ["AI", "", "", "", "Notifications", "System", ""]);
+    from.sessions = Array.from({ length: 6 }, (_, i) => session("s" + i, "working", i + 1));
+    from.notices = [0, 1, 2, 3, 4].map((i) => message(i, "App " + i, 1));
+    compare(ids(from), ["s0", "s1", "s2", "s3", "more:ai", "n:0", "n:1", "n:2", "more:notif", "volume", "more:system"]);
+    compare([label(from, "more:ai"), label(from, "more:notif")], ["2 more", "2 more"]);
+    from.sessions = [];
+    from.status = "failed";
+    from.notices = null;
+    compare(ids(from), ["more:ai", "volume", "more:system"], "swaync has the notifications");
+    verify(/cannot be read/.test(label(from, "more:ai")));
+  }
+
+  function test_nowByKeyboard() {
+    now([session("n", "needs", 1), session("w", "working", 1), session("old1", "done", 9), session("old2", "done", 5)], 2, [message(7, "Chat", 3)]);
     model.toggleByKey();
+    compare([model.tab, model.selectedId], ["now", "n"]);
+    keyClick(Qt.Key_X);
+    keyClick(Qt.Key_L);
+    keyClick(Qt.Key_C, Qt.ShiftModifier);
+    compare(did, [], "nothing of the kind for a session");
+    keyClick(Qt.Key_J);
+    keyClick(Qt.Key_J);
+    keyClick(Qt.Key_J);
+    keyClick(Qt.Key_1);
+    keyClick(Qt.Key_X);
+    keyClick(Qt.Key_Return);
+    compare(did, ["button n:0 0", "close n:0", "activate n:0"]);
+    did = [];
+    keyClick(Qt.Key_G, Qt.ShiftModifier);
+    keyClick(Qt.Key_K);
+    keyClick(Qt.Key_K);
+    compare(model.selectedId, "volume");
+    keyClick(Qt.Key_L);
+    keyClick(Qt.Key_H);
+    keyClick(Qt.Key_M);
+    keyClick(Qt.Key_Return);
+    compare(did, ["volume 1", "volume -1", "menu volume", "activate volume"]);
+    did = [];
+    model.select("app:Chat");
+    model.notifIds = ["n:0", "app:Chat"];
+    keyClick(Qt.Key_Return);
+    compare([model.tab, model.selectedId, did.join()], ["notif", "app:Chat", "group app:Chat"]);
+    model.notifIds = [];
+    model.toggleByKey();
+    model.sessions = Sessions.order([session("n", "needs", 1), session("w", "working", 1), session("old1", "done", 9), session("old2", "done", 5)]);
+    model.select("more:ai");
+    keyClick(Qt.Key_Return);
+    compare([model.tab, model.selectedId], ["ai", "old1"], "at the first one that was not shown");
+    model.toggleByKey();
+    keyClick(Qt.Key_Return);
+    compare([chosen.join(), model.opened], ["n", false]);
+  }
+
+  function test_nowByMouse() {
+    now([session("n", "needs", 1), session("old", "done", 1)], 1);
+    model.toggleByClick("now");
+    verify(!model.focused);
+    const row = (id) => { let found; tryVerify(() => (found = findChild(view, "now-" + id)) !== null); return found; };
+    const last = (id, button) => mouseClick(row(id), 60, row(id).height - 6, button || Qt.LeftButton);
+    last("n:0", Qt.RightButton);
+    mouseClick(row("volume"), 60, Tokens.rowHeight + 10);
+    const slider = findChild(row("volume"), "slider");
+    mouseClick(slider, slider.width / 2, 6);
+    compare(did, ["close n:0", "activate volume", "volume=50"]);
+    verify(findChild(row("n:0"), "body").lineCount <= 2, "only the start");
+    last("more:system");
+    compare(model.tab, "system");
+    model.tab = "now";
+    last("n");
+    compare(chosen, ["n"]);
+  }
+
+  function test_nowKnowsWhatWasSeen() {
+    now([1, 2, 3, 4].map((i) => session("s" + i, "needs", i, { detail: "a long question ".repeat(20) })), 3);
+    model.toggleByKey();
+    const list = item("now");
+    tryVerify(() => list.count === model.nowRows.length);
+    verify(list.contentHeight > list.height);
+    tryVerify(() => model.noticesInView.length < 3);
+    verify(!model.noticesInView.includes("n:2"), "below the edge");
+    keyClick(Qt.Key_G, Qt.ShiftModifier);
+    tryVerify(() => model.noticesInView.includes("n:2"));
+    model.tab = "ai";
+    tryVerify(() => model.noticesInView.length === 0);
+  }
+
+  function openSystem(shown) {
+    model.toggleByKey("ai");
     keyClick(Qt.Key_Tab);
     compare(model.tab, "notif");
     keyClick(Qt.Key_Tab);
@@ -303,7 +415,7 @@ TestCase {
     compare(did, ["volume 1", "volume -1", "activate cpu", "menu cpu", "back"]);
     verify(model.opened, "stays open to change more");
     keyClick(Qt.Key_Tab);
-    compare(model.tab, "ai");
+    compare(model.tab, "now");
     keyClick(Qt.Key_Backtab);
     compare(model.tab, "system");
     model.tab = "ai";
@@ -312,9 +424,9 @@ TestCase {
 
   function test_shortcutOfAnotherTabSwitches() {
     openSystem();
-    model.toggleByKey();
+    model.toggleByKey("ai");
     verify(model.opened && model.tab === "ai");
-    model.toggleByKey();
+    model.toggleByKey("ai");
     verify(!model.opened);
     model.toggleByClick("system");
     model.toggleByClick("ai");
@@ -322,7 +434,7 @@ TestCase {
   }
 
   function test_systemByMouse() {
-    model.toggleByClick();
+    model.toggleByClick("ai");
     mouseClick(item("tab-system"));
     tryVerify(() => findChild(view, "row-cpu") !== null);
     var volume = item("row-volume"), slider = findChild(volume, "slider");
@@ -366,6 +478,14 @@ TestCase {
     compare(did, ["click " + Qt.MiddleButton, "scroll -1", "scroll -1"]);
     wait(700);
     verify(!button.tipShown, "a click hides the name, for as long as the pointer stays");
+    const full = button.implicitWidth;
+    button.text = "a long title that does not fit";
+    tryVerify(() => button.implicitWidth > full);
+    button.maximumTextWidth = 20;
+    tryVerify(() => button.implicitWidth <= 20 + Tokens.gap * 2);
+    verify(button.textWidth > 100, "it knows how much there is");
+    button.maximumTextWidth = Infinity;
+    button.text = "1";
     button.alert = true;
     verify(findChild(button, "alert").visible, "not only by colour");
     button.alert = false;

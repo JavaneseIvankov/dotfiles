@@ -4,6 +4,7 @@ import Quickshell.Wayland
 import qs.components
 import qs.modules.sidebar
 import qs.services
+import qs.utils as Utils
 
 pragma ComponentBehavior: Bound
 
@@ -17,13 +18,16 @@ Scope {
     id: sidebarModel
     sessions: AiSessions.sessions
     systemIds: SystemControls.ids
+    nowRows: Utils.Overview.rows({ sessions: AiSessions.sessions, status: AiSessions.status,
+      notices: Notifications.enabled ? Notifications.latest : null, system: SystemControls.nowIds })
     onChosen: (id) => AiSessions.jump(id)
     notifIds: Notifications.ids
     follow: (id) => Notifications.follow(id)
     onActivated: (id) => {
       // Not in the way of what comes forward.
-      if (tab === "system" ? SystemControls.activate(id) : Notifications.activate(id)) leave();
+      if (kindOf(id) === "system" ? SystemControls.activate(id) : Notifications.activate(id)) leave();
     }
+    onGroupAsked: (id) => Notifications.open(id)
     onDismissed: (id) => Notifications.dismiss(id)
     onPressed: (id, index) => { if (Notifications.press(id, index)) leave(); }
     onCleared: Notifications.clear()
@@ -62,13 +66,19 @@ Scope {
   Binding {
     target: Stats
     property: "watched"
-    value: sidebarModel.opened && sidebarModel.tab === "system"
+    value: sidebarModel.opened && ["now", "system"].includes(sidebarModel.tab)
   }
 
   Binding {
     target: Brightness
     property: "watched"
-    value: sidebarModel.opened && sidebarModel.tab === "system"
+    value: sidebarModel.opened && ["now", "system"].includes(sidebarModel.tab)
+  }
+
+  Binding {
+    target: Notifications
+    property: "glimpsed"
+    value: sidebarModel.noticesInView
   }
 
   Binding {
@@ -141,6 +151,7 @@ Scope {
         sessionRows: ScriptModel { values: AiSessions.sessions; objectProp: "id" }
         aiStatus: AiSessions.status
         systemRows: ScriptModel { values: SystemControls.ids }
+        nowRows: ScriptModel { values: sidebarModel.nowRows; objectProp: "id" }
         notifications: Notifications
         notificationRows: ScriptModel { values: Notifications.rows; objectProp: "id" }
 

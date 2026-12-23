@@ -116,15 +116,29 @@ has '"notice":null' || fail "what was waiting all along is news after a restart"
 echo "[]" >> "$SESSIONS_FILE"
 echo "bar: AI, the message and dictation share the middle"
 
-# Right: dictation and volume (there is no battery here).
+# Right: CPU, memory, dictation and volume (there is no battery here).
 input click:"$((width - 68)),15"
 until_ok "the microphone did not start dictation" last_command "dictation toggle id"
 input rclick:"$((width - 68)),15"
 until_ok "right click did not start English dictation" last_command "dictation toggle en"
 input rclick:"$((width - 25)),15"
 until_ok "right click on the volume did not open the mixer" last_command pavucontrol
+for x in 180 120; do
+  input click:"$((width - x)),15"
+  until_ok "the button $x px from the right did not open the System tab" has '"open":true,"tab":"system"'
+  ipc sidebar close
+done
 "$REPO_ROOT/tests/lib/fake-desktop.py" > "$TMP/desktop.log" 2>&1 & NIRI_PIDS+=("$!")
 sleep 0.8; shot media
+# A long title gives way to the counts in the middle.
+many() { for i in $(seq 100); do session "$1$i" "$1"; printf ,; done; }
+echo "[$(many needs)$(many working)$(many done)$(session last done)]" >> "$SESSIONS_FILE"
+until_ok "the sessions did not arrive" has '"needs":100,"working":100'
+ipc sidebar click; ipc sidebar close # they have been seen: no message
+sleep 0.4; shot long-title
+input click:"$((width / 2 + 156)),15"
+until_ok "the title covers the AI button" has '"open":true,"tab":"ai"'
+ipc sidebar close; echo "[]" >> "$SESSIONS_FILE"
 input click:"$((width - 25)),15"
 until_ok "the volume did not open the System tab" has '"open":true,"tab":"system"'
 shot system

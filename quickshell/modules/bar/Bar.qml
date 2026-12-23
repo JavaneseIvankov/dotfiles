@@ -61,7 +61,7 @@ PanelWindow {
       anchors.horizontalCenter: parent.horizontalCenter
       height: parent.height
       // As wide as the shorter free side allows, so it never moves a button.
-      room: surface.width - 2 * Math.max(left.needed, right.width) - Tokens.gap * 4
+      room: surface.width - 2 * Math.max(left.needed, right.needed) - Tokens.gap * 4
       centerBusy: bar.leader.opened || MenuRequests.current !== null
       sidebar: bar.sidebar
       onTipChanged: (button) => bar.showTip(button)
@@ -71,6 +71,7 @@ PanelWindow {
       id: right
       anchors.right: parent.right
       height: parent.height
+      room: surface.width - center.x - center.width - Tokens.gap * 2
       sidebar: bar.sidebar
       onTipChanged: (button) => bar.showTip(button)
     }

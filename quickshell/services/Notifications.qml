@@ -19,6 +19,8 @@ Singleton {
   // popup and is not unread: the top for an app with a critical one, else below those.
   property bool topSeen: false
   property bool restSeen: false
+  // Rows that are on screen on the Now tab. Read by that, but a new one still pops up.
+  property var glimpsed: []
   property var items: []
   property var openedApps: []
   // An app that floods should not fill the memory; swaync keeps everything.
@@ -27,11 +29,13 @@ Singleton {
   readonly property var popups: items.filter((item) => item.popup)
   readonly property var rows: Utils.Notices.rows(items.filter((item) => !item.passing), openedApps)
   readonly property var ids: rows.map((row) => row.id)
+  readonly property var latest: Utils.Notices.rows(items.filter((item) => !item.passing), []) // each app one row
   readonly property string folder: `${Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state"}/dotfiles-shell`
 
   // Not at once: while the list moves its rows they are in the wrong places for a moment.
   onTopSeenChanged: Qt.callLater(root.markRead)
   onRestSeenChanged: Qt.callLater(root.markRead)
+  onGlimpsedChanged: Qt.callLater(root.markRead)
 
   // Apps with a critical one in the list: all of theirs are at the top.
   readonly property var loud: new Set(items.filter((item) => item.urgency === Utils.Notices.CRITICAL && !item.passing).map((item) => item.app))
@@ -46,6 +50,7 @@ Singleton {
       item.unread = false;
       if (item.popup) item.hide();
     });
+    items.filter((item) => item.unread && (glimpsed.includes(item.key) || glimpsed.includes(`app:${item.app}`))).forEach((item) => item.unread = false);
   }
 
   function reload() {
@@ -194,6 +199,11 @@ Singleton {
     if (action) action.invoke();
     else if (item && !item.notification.resident) item.notification.dismiss();
     return !!action;
+  }
+
+  // All of one app, each in its own row.
+  function open(id) {
+    if (!openedApps.includes(id.slice(4))) activate(id);
   }
 
   // Button number `index`; the copy button, when there is one, is the first.

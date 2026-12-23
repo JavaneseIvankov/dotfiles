@@ -26,8 +26,8 @@ echo "system: the bar replaces Waybar"
 # System tab by keyboard: volume, microphone, brightness, media, awake, cpu, memory, temperature, tray.
 "$REPO_ROOT/tests/lib/fake-desktop.py" > "$TMP/desktop.log" 2>&1 & NIRI_PIDS+=("$!")
 sleep 0.8
-input tap:super+a until:sidebar_has_keyboard tap:tab wait:50 tap:tab
-until_ok "Tab did not switch to System" has '"tab":"system","focused":true'
+input tap:super+a until:sidebar_has_keyboard tap:shift+h
+until_ok "H did not switch to System" has '"tab":"system","focused":true'
 input tap:down tap:down tap:right
 until_ok "Right did not raise the brightness" last_command "brightness 55%"
 input tap:down tap:enter
@@ -37,7 +37,7 @@ until_ok "Right did not skip the song" last_command "player next"
 input tap:down tap:enter tap:down tap:down tap:down tap:down tap:enter
 until_ok "Enter did not activate the tray icon" last_command "tray activated"
 until_ok "the sidebar is in the way of what the tray icon opened" has '"open":false'
-input tap:super+a until:sidebar_has_keyboard tap:tab wait:50 tap:tab wait:50 tap:end
+input tap:super+a until:sidebar_has_keyboard tap:shift+h wait:50 tap:end
 shot awake
 row="$(ipc sidebar state | grep -o '"selected":[0-9]*')"
 input tap:m wait:200 tap:down tap:down
@@ -58,20 +58,20 @@ bar toggle
 until_ok "the bar did not hide" no_layer shell-bar
 sleep 2.5; idle_says false || fail "the screen would turn off without the bar"
 bar toggle
-input tap:super+a until:sidebar_has_keyboard tap:tab wait:50 tap:tab wait:50 tap:down tap:down tap:down tap:down tap:enter tap:esc
+input tap:super+a until:sidebar_has_keyboard tap:shift+h wait:50 tap:down tap:down tap:down tap:down tap:enter tap:esc
 until_ok "keeping the screen on did not turn off" no_layer shell-awake
 until_ok "the screen never turns off again" idle_says true
 echo "system: the screen stays on for as long as it was asked, with or without a bar"
 
 # Keyboard and mouse together: the slider follows the first drag, the keyboard stays,
 # and a click on the bar counts although it takes the keyboard away.
-input tap:super+a until:sidebar_has_keyboard tap:tab wait:50 tap:tab wait:200
+input tap:super+a until:sidebar_has_keyboard tap:shift+h wait:200
 input drag:"$((width - 280)),155,$((width - 100)),155"
 dimmed() { [[ "$(tail -n 1 "$COMMAND_LOG")" == "brightness 7"?% ]]; }
 until_ok "the slider did not follow the pointer" dimmed
 until_ok "dragging took the keyboard away" sidebar_has_keyboard
 input tap:tab
-until_ok "keys do nothing after a click in the sidebar" has '"tab":"ai","focused":true'
+until_ok "keys do nothing after a click in the sidebar" has '"tab":"now","focused":true'
 input click:15,15
 until_ok "the first click on the bar is lost" layer shell-leader
 input tap:esc

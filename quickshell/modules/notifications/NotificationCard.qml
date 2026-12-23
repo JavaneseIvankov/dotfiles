@@ -13,10 +13,11 @@ Rectangle {
   required property real now
   property bool selected: false
   property bool expanded: false // all of a long text
+  property bool brief: false // only the start of a text, and no picture
   readonly property var item: row.item
   readonly property bool hovered: hover.hovered
   readonly property bool lit: selected || hovered
-  readonly property bool expandable: body.visible && (body.truncated || expanded)
+  readonly property bool expandable: !brief && body.visible && (body.truncated || expanded)
   readonly property bool critical: item?.urgency === Utils.Notices.CRITICAL
   readonly property color noteColor: lit ? Tokens.tx : Tokens.tx2
 
@@ -123,7 +124,7 @@ Rectangle {
       text: root.item?.body ?? ""
       textFormat: Text.StyledText
       wrapMode: Text.Wrap
-      maximumLineCount: root.expanded ? 1000 : 5
+      maximumLineCount: root.brief ? 2 : root.expanded ? 1000 : 5
       small: true
     }
 
@@ -145,7 +146,7 @@ Rectangle {
       horizontalAlignment: Image.AlignLeft
       sourceSize: Qt.size(Tokens.pictureWidth * 2, Tokens.pictureHeight * 2)
       asynchronous: true
-      source: root.item?.picture ?? ""
+      source: root.brief ? "" : root.item?.picture ?? ""
     }
 
     Rectangle {

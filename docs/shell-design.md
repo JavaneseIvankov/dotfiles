@@ -18,7 +18,7 @@ Kontrol cepat atas seluruh desktop, dengan sesi AI sebagai fitur utama. Semua ha
 
 - **Bar** penuh di atas dan tidak bergeser saat ada yang dibuka.
 - **Tengah = pilih lalu tutup:** menu leader, Apps, Windows, Clipboard. Panel turun dari tengah bar.
-- **Kanan = pantau dan atur:** satu sidebar dengan tab AI, Notif, System. Bawaannya menutupi window; saat di-pin, window ikut menyempit.
+- **Kanan = pantau dan atur:** satu sidebar dengan tab Now, AI, Notif, System. Bawaannya menutupi window; saat di-pin, window ikut menyempit.
 - Satu tool punya satu tempat.
 - Panel dibuka lewat klik atau tombol, tidak pernah lewat hover.
 
@@ -31,14 +31,14 @@ Kontrol cepat atas seluruh desktop, dengan sesi AI sebagai fitur utama. Semua ha
 
 | Kelompok | Item |
 | :--- | :--- |
-| Selalu | menu, apps, workspace, ikon window, terminal cepat, jam, hitungan sesi AI, dikte, volume, baterai |
-| Saat perlu | media (diputar), notifikasi (belum dibaca), network (putus), CPU atau memori (di atas 85% selama 10 detik), suhu (80°C ke atas), pencegah layar mati (aktif) |
+| Selalu | menu, apps, workspace, ikon window, terminal cepat, jam, hitungan sesi AI, CPU, memori, dikte, volume, baterai |
+| Saat perlu | media (diputar), notifikasi (belum dibaca), network (putus), suhu (80°C ke atas), pencegah layar mati (aktif) |
 | Di sidebar System | volume mic, brightness, power profile, tray, dan semua item "saat perlu" |
 | Dibuang | judul window (muncul saat ikon di-hover) |
 
 Klik jam (atau `$LEADER ➜ u ➜ c`) membuka kalender bulan di bawahnya; ia memakai tempat tengah seperti alat lain.
 
-Hitungan sesi AI ditulis `2! 1 ✓1`: butuh kamu, berjalan, selesai **dan belum dilihat**. Sesi selesai yang sudah dilihat tetap ada di daftar tanpa ✓; tooltip menyebut keduanya ("6 finished (0 new)"). Kartu di sidebar memakai tanda ✓ yang sama. Item sementara muncul di sisi dalam agar tombol tetap tidak bergeser. Status memakai ikon dan angka; nama tombol muncul saat di-hover.
+Hitungan sesi AI ditulis `2! 1 ✓1`: butuh kamu, berjalan, selesai **dan belum dilihat**. Sesi selesai yang sudah dilihat tetap ada di daftar tanpa ✓; tooltip menyebut keduanya ("6 finished (0 new)"). Kartu di sidebar memakai tanda ✓ yang sama. CPU dan memori berwarna oranye jika di atas 85% selama 10 detik. Judul lagu mengecil jika tempatnya kurang. Item sementara muncul di sisi dalam agar tombol tetap tidak bergeser. Status memakai ikon dan angka; nama tombol muncul saat di-hover.
 
 ## Keyboard
 
@@ -47,11 +47,18 @@ Hitungan sesi AI ditulis `2! 1 ✓1`: butuh kamu, berjalan, selesai **dan belum 
 - **Shortcut yang sama** menutup tool; shortcut lain langsung berpindah. Tidak berlaku saat menu leader terbuka.
 - **Sidebar:** dibuka lewat shortcut mengambil fokus, lewat klik tidak. Tab mengganti tab, `p` untuk pin, Esc mengembalikan fokus tanpa menutup sidebar yang di-pin.
 - **Tombol Vim** (`keymaps.md` §5.2) selalu tambahan: panah dan tombol lama tetap jalan. Di daftar yang memakai huruf untuk mencari, geraknya `Ctrl+j`/`Ctrl+k`.
-- **Shortcut baru** (masuk ke `keymaps.md` saat fiturnya dibuat): `Super+A` sidebar AI, `Super+Shift+A` lompat ke sesi yang paling lama menunggu, `Super+V` clipboard.
+- **Shortcut baru** (masuk ke `keymaps.md` saat fiturnya dibuat): `Super+A` sidebar (tab Now), `Super+Shift+A` lompat ke sesi yang paling lama menunggu, `Super+V` clipboard.
 
 **App launcher mengikuti fuzzel:** Enter selalu membuka baru, Shift+Enter menjalankan teks sebagai perintah, pencarian fuzzy. Hasil pencarian hanya berisi app, tanpa baris window, supaya tidak ambigu. Ide tambahan dibahas lagi menjelang implementasi.
 
 **Windows** harus mendukung alias dan tab browser seperti `fuzzel-utils switch`.
+
+## Tab Now
+
+- Isinya hanya yang penting saat ini, dari tab lain (`utils/Overview.js`): sesi yang butuh kamu, berjalan, atau baru selesai (paling banyak 4), 3 notifikasi terbaru (satu baris per aplikasi), volume, brightness, musik, dan item sistem yang sedang bermasalah.
+- Bukan salinan hitungan di bar: tiap baris bisa langsung dipakai, dengan tombol yang sama seperti di tab asalnya. Sisanya satu baris `›` yang membuka tab lengkapnya.
+- `Super+A` membuka Now. Tombol di bar tetap membuka tabnya sendiri, jadi tidak ada langkah tambahan.
+- Notifikasi yang terlihat utuh di Now dianggap sudah dibaca. Yang baru datang tetap muncul sebagai popup.
 
 ## Bar dan sidebar System
 

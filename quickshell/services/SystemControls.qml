@@ -22,6 +22,15 @@ Singleton {
     .concat(Power.available ? ["profile"] : [])
     .concat(["awake", "cpu", "memory", "temperature"])
     .concat(trayIds)
+  // Those for the Now tab: what is changed often, and what is not as it should be.
+  readonly property var nowIds: ["volume"]
+    .concat(Brightness.available ? ["brightness"] : [])
+    .concat(Media.player ? ["media"] : [])
+    .concat(Network.available && !Network.online ? ["network"] : [])
+    .concat(Battery.present && Battery.low ? ["battery"] : [])
+    .concat(Stats.cpuHigh ? ["cpu"] : [])
+    .concat(Stats.memoryHigh ? ["memory"] : [])
+    .concat(Stats.hot ? ["temperature"] : [])
   // Some apps give all their icons the same name: "tray:x", then "tray:x#2".
   readonly property var trayIds: Tray.items.values.map((item, i, all) => {
     const twins = all.slice(0, i).filter((other) => other.id === item.id).length;

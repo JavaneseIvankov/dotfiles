@@ -4,11 +4,17 @@ import qs.services
 
 pragma ComponentBehavior: Bound
 
-// Status: what is only there when it matters, then dictation, volume and battery.
+// Status: what is only there when it matters, then CPU, memory,
+// dictation, volume and battery.
 Row {
   id: root
 
   required property var sidebar
+  required property real room
+  // The title of a song gets what the others leave.
+  readonly property real least: [...children].reduce((sum, item) => sum + (item !== song && item.visible ? item.width : 0), 0)
+  readonly property real songIcon: Tokens.gap * 2 + Tokens.gapSmall + Tokens.iconMedium
+  readonly property real needed: least + (song.visible ? songIcon + song.textWidth : 0)
   readonly property bool systemOpen: sidebar.opened && sidebar.tab === "system"
   signal tipChanged(var button)
 
@@ -21,7 +27,9 @@ Row {
   }
 
   TipButton {
+    id: song
     visible: Media.playing
+    maximumTextWidth: Math.max(0, root.room - root.least - root.songIcon)
     icon: "\uf001"
     text: Media.title.length > 30 ? Media.title.slice(0, 29) + "…" : Media.title
     tip: `${Media.title}\nClick: pause, right click: next`
@@ -47,24 +55,6 @@ Row {
   }
 
   TipButton {
-    visible: Stats.cpuHigh
-    alert: true
-    icon: "\uf2db"
-    text: `${Stats.cpu}%`
-    tip: "CPU"
-    onClicked: root.openSystem()
-  }
-
-  TipButton {
-    visible: Stats.memoryHigh
-    alert: true
-    icon: "\u{f035b}"
-    text: `${Stats.memory}%`
-    tip: "Memory"
-    onClicked: root.openSystem()
-  }
-
-  TipButton {
     visible: Stats.hot
     alert: true
     icon: "\uf2c9"
@@ -79,6 +69,23 @@ Row {
     tone: Tokens.accent
     tip: "Screen stays on. Click to turn off"
     onClicked: Idle.toggle()
+  }
+
+  // As wide with one digit as with two, so nothing beside them moves.
+  TipButton {
+    alert: Stats.cpuHigh
+    icon: "\uf2db"
+    text: `${Stats.cpu}%`.padStart(3)
+    tip: "CPU"
+    onClicked: root.openSystem()
+  }
+
+  TipButton {
+    alert: Stats.memoryHigh
+    icon: "\uefc5"
+    text: `${Stats.memory}%`.padStart(3)
+    tip: "Memory"
+    onClicked: root.openSystem()
   }
 
   TipButton {
