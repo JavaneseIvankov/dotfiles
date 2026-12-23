@@ -51,6 +51,31 @@ TestCase {
     compare(D.kept("a"), null, "not forever");
   }
 
+  Component {
+    id: pictures
+    DotPicture {
+      y: 100
+      width: 100
+      height: 100
+      source: Qt.resolvedUrl("../fixtures/white.png")
+    }
+  }
+
+  // Painting takes longer than the sidebar needs to slide in.
+  function test_aPictureIsPaintedOnce() {
+    const first = createTemporaryObject(pictures, test);
+    compare(first.finished, null, "not while it slides in");
+    tryVerify(() => first.finished !== null, 3000);
+    const again = createTemporaryObject(pictures, test, { x: 200 });
+    compare(again.finished, first.finished, "there at once");
+    tryVerify(() => grabImage(again).equals(grabImage(first)));
+    const empty = createTemporaryObject(pictures, test, { x: 200, y: 250, source: "" });
+    verify(!grabImage(empty).equals(grabImage(first)), "it is not empty");
+    again.width = 90;
+    compare(again.finished, null, "another size is another picture");
+    tryVerify(() => again.finished !== null, 3000);
+  }
+
   Mark {
     id: mark
     state: "working"

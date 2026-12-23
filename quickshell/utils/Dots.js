@@ -65,16 +65,16 @@ function picture(width, height, pitch, light) {
   return out;
 }
 
-// The last pictures, by what they were made from: working one out takes a moment.
+// The last finished pictures, by what they were made from: painting one takes a moment.
 var MOST_KEPT = 4;
 var pictures = [];
 
-function keep(name, dots) {
-  pictures = [{ name: name, dots: dots }].concat(pictures.filter(function (one) { return one.name !== name; })).slice(0, MOST_KEPT);
-  return dots;
+function keep(name, picture) {
+  pictures = [{ name: name, picture: picture }].concat(pictures.filter(function (one) { return one.name !== name; })).slice(0, MOST_KEPT);
+  return picture;
 }
 
 function kept(name) {
   var found = pictures.filter(function (one) { return one.name === name; })[0];
-  return found ? found.dots : null;
+  return found ? found.picture : null;
 }
