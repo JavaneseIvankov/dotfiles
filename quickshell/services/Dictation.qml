@@ -10,8 +10,10 @@ Singleton {
   id: root
 
   readonly property string control: Quickshell.env("SHELL_DICTATION") || `${Quickshell.env("HOME")}/scripts/dictation-ctl`
-  property string state: "idle" // idle | id | en
-  readonly property bool recording: state !== "idle"
+  property string state: "idle" // idle | id | en | transcribing
+  readonly property bool recording: state === "id" || state === "en"
+  readonly property bool transcribing: state === "transcribing"
+  readonly property bool busy: recording || transcribing
   readonly property string language: state === "en" ? "English" : state === "id" ? "Multilingual" : ""
   property int seconds: 0
 

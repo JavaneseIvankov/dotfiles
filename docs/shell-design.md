@@ -24,7 +24,7 @@ Kontrol cepat atas seluruh desktop, dengan sesi AI sebagai fitur utama. Semua ha
 
 **Siapa yang memakai tengah bar:**
 1. Tool yang terbuka selalu menang. Pesan baru hanya memberi warna pada penanda AI.
-2. Dikte yang sedang merekam mengalahkan pesan sesi AI.
+2. Dikte mengalahkan pesan sesi AI, dari mulai merekam sampai teksnya diketik ("Transcribing").
 3. Pesan "sesi butuh kamu" hanya melebar ke ruang kosong, tidak mengambil fokus keyboard, dan tidak muncul jika sesi itu sedang dilihat. Sesi yang selesai hanya mengubah hitungan.
 
 ## Gaya

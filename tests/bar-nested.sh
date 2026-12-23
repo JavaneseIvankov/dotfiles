@@ -115,7 +115,13 @@ until_ok "the bar did not notice the recording" dictation_is id
 sleep 0.2; shot dictation
 input click:"$((width / 2 + 120)),15"
 until_ok "clicking the recording did not stop it" last_command "dictation toggle id"
+echo transcribing >> "$DICTATION_FILE"
+until_ok "the bar did not notice the transcribing" dictation_is transcribing
+sleep 0.2; shot transcribing
+input click:"$((width / 2 + 57)),15" wait:200
+has '"open":false' || fail "the AI button is still there while it transcribes"
 echo idle >> "$DICTATION_FILE"
+until_ok "the transcribing stayed" dictation_is idle
 echo "[]" >> "$SESSIONS_FILE"
 # The helper stops: say so, and go on when it is back.
 echo stop >> "$SESSIONS_FILE"

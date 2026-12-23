@@ -8,7 +8,8 @@
 #
 # Two instances run side by side: hyprwhspr-id (Groq Whisper, multilingual) and
 # hyprwhspr (Parakeet, English). Each keeps a `recording_status` file in its
-# runtime dir that exists only while it records, so state is a stat() away.
+# runtime dir that exists only while it records, so state is a stat() away. After
+# that its `visualizer_state` says "processing" until the text is typed.
 #
 # Callers are a Waybar module and niri mouse binds. Neither takes keyboard
 # focus, so the transcript lands in whatever window was focused before the click.
@@ -47,6 +48,20 @@ current() {
   fi
 }
 
+is_transcribing() {
+  local now=""
+  { read -r now < "$(dir_of "$1")/visualizer_state"; } 2>/dev/null || true
+  [[ "$now" == processing ]]
+}
+
+# What the bars show. Recording first: a new one can start while the last is transcribed.
+shown() {
+  local s
+  s="$(current)"
+  if [[ "$s" == idle ]] && { is_transcribing id || is_transcribing en; }; then s=transcribing; fi
+  echo "$s"
+}
+
 notify() { notify-send -a dictation -t 2500 "Dictation" "$1" 2>/dev/null || true; }
 
 cmd_toggle() {
@@ -80,12 +95,13 @@ cmd_waybar() {
   local mic=$'\U000f05cb' last="" s json fd
   exec {fd}<> <(:)   # a never-ready fd: `read -t` sleeps without forking sleep(1)
   while :; do
-    s="$(current)"
+    s="$(shown)"
     if [[ "$s" != "$last" ]]; then
       case "$s" in
         idle) json="{\"text\":\"$mic\",\"class\":\"idle\",\"alt\":\"idle\",\"tooltip\":\"Dictation · click: multilingual · right: English · middle: cancel\"}" ;;
         id)   json="{\"text\":\"$mic ID\",\"class\":\"recording\",\"alt\":\"id\",\"tooltip\":\"Recording multilingual · click to stop · middle: cancel\"}" ;;
         en)   json="{\"text\":\"$mic EN\",\"class\":\"recording\",\"alt\":\"en\",\"tooltip\":\"Recording English · right-click to stop · middle: cancel\"}" ;;
+        transcribing) json="{\"text\":\"$mic …\",\"class\":\"transcribing\",\"alt\":\"transcribing\",\"tooltip\":\"Transcribing · the text is typed when it is ready\"}" ;;
       esac
       printf '%s\n' "$json"
       last="$s"

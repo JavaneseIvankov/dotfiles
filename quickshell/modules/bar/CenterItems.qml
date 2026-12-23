@@ -7,7 +7,7 @@ import qs.utils as Utils
 pragma ComponentBehavior: Bound
 
 // The time, always in the very middle, and beside it the AI sessions: how many, or the
-// one that needs you. Dictation takes their place while it records. Fills the bar, but only its
+// one that needs you. Dictation takes their place until its text is typed. Fills the bar, but only its
 // items take clicks.
 Item {
   id: root
@@ -17,7 +17,7 @@ Item {
   required property real rightNeeds // what the right side cannot do without
   readonly property real leftEdge: clock.x
   readonly property real rightEdge: after.x + after.width
-  readonly property bool noticed: AiSessions.notice !== null && !centerBusy && !Dictation.recording
+  readonly property bool noticed: AiSessions.notice !== null && !centerBusy && !Dictation.busy
   signal tipChanged(var button)
 
   component TipButton: BarButton {
@@ -55,7 +55,7 @@ Item {
     }
 
     TipButton {
-      visible: !root.noticed && !Dictation.recording
+      visible: !root.noticed && !Dictation.busy
       marks: Utils.Sessions.marks(AiSessions.sessions)
       label: AiSessions.status === "failed" ? "AI ?" : marks.length ? "" : "AI"
       tip: AiSessions.status === "ok" ? `${Utils.Sessions.summary(AiSessions.sessions)}\nRight click: go to the one waiting longest`
@@ -87,6 +87,12 @@ Item {
       filled: false
       text: "discard"
       onClicked: Dictation.cancel()
+    }
+
+    TipButton {
+      visible: Dictation.transcribing
+      marks: [{ state: "working", count: "Transcribing" }]
+      tip: "Dictation: the text is typed when it is ready"
     }
   }
 }
