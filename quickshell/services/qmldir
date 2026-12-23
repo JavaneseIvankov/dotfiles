@@ -20,3 +20,4 @@ singleton Apps 1.0 Apps.qml
 singleton Notifications 1.0 Notifications.qml
 singleton MenuRequests 1.0 MenuRequests.qml
 singleton Themes 1.0 Themes.qml
+singleton Modes 1.0 Modes.qml

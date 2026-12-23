@@ -404,6 +404,27 @@ Berlaku saat permukaan itu memegang keyboard. Tombol panah, `Tab`, `Home`/`End`,
 
 Menu leader tidak punya tombol gerak: tiap huruf langsung menjalankan pilihannya.
 
+### 5.3. Awalan di App Launcher (eksperimen, bawaannya mati)
+
+Diketik di awal kotak pencarian `$APP_LAUNCHER`. Hidupkan dengan `~/scripts/menus.sh modes inline` (awalan tetap berupa teks) atau `modes chips` (awalan menjadi label); matikan dengan `modes off`. Implementasi: `quickshell/services/Modes.qml`; `tests/modes.test.mjs` gagal jika tabel ini berbeda.
+
+| Awalan | Yang dicari | Enter | Tombol lain |
+| :--- | :--- | :--- | :--- |
+| `.` | Daftar awalan ini | Masuk ke pilihan itu | - |
+| `..` | Everything: sesi AI, window, app, perintah (4 per kelompok) | Sesuai barisnya | Sesuai barisnya |
+| `.a` | Agents: sesi AI. `.a!` menunggu kamu, `.a>` berjalan, `.a+` selesai | Lompat ke sesi | `Alt+1` salin nama |
+| `.w` | Windows, yang terakhir dipakai di atas | Pindah ke window | `Alt+1` bawa ke sini, `Alt+2` tutup |
+| `.t` | Tabs: tab browser | Pindah ke tab | `Alt+2` ganti nama |
+| `.v` | Clipboard | Salin lagi | `Alt+1` hapus |
+| `.e` | Commands: semua isi `$LEADER` beserta tombolnya | Jalankan; yang berbahaya butuh Enter dua kali | - |
+| `.s` | System: suara, layar, daya. `volume 40` mengatur nilainya | Fungsi baris itu | - |
+| `.f` | Folders: dari zoxide | Terminal di situ | `Alt+1` yazi, `Alt+2` salin path |
+| `.o` | Todo | Selesai | `Ctrl+S` tambah |
+| `.x` | Kill: proses, bertanya dulu | Hentikan | - |
+| `=` | Calculate: `=80+10%` | Salin hasilnya | - |
+
+Awalan hanya berlaku jika setelah hurufnya ada spasi atau tidak ada apa-apa, jadi `.config` tetap pencarian biasa. Spasi di depan juga mematikannya. `Backspace` di label yang kosong keluar dari mode, `Esc` selalu menutup semuanya.
+
 ---
 
 ## 6. Paradigm Translation Matrix for AI

@@ -13,10 +13,28 @@ QtObject {
   // Whether typing reaches the list; its window tells.
   property bool keyboard: false
 
+  // What a prefix can switch to (services/Modes.qml); without any this is a plain list.
+  property var modes: []
+  property bool chips: false // a finished prefix leaves the text and becomes a label
+  property string locked: "" // that prefix
+  readonly property var scope: modes.length ? Utils.Modes.parse(text, modes, locked) : { key: "", filter: "", query: text }
+  readonly property string key: scope.key
+  readonly property string filter: scope.filter
+  readonly property string query: scope.query
+  readonly property var mode: key ? Utils.Modes.find(modes, key) : null
+  property string armed: "" // the dangerous row that Enter was pressed on once
+
   readonly property int lines: request ? (request.lines ?? 15) : 0
-  readonly property var matches: request ? Utils.Match.filter(items, text, !!request.keepOrder) : []
+  readonly property var matches: {
+    if (!request) return [];
+    if (!mode) return Utils.Match.filter(items, text, !!request.keepOrder);
+    const found = Utils.Match.filter(items, mode.search(query), mode.keepOrder);
+    return mode.most ? Utils.Modes.grouped(found, items, mode.most) : mode.keepOrder ? Utils.Modes.exactFirst(found) : found;
+  }
   readonly property var item: matches.length ? items[matches[selected]?.index] : undefined
-  readonly property var buttons: Utils.PickerKeys.buttons(request)
+  readonly property var actions: mode ? mode.actions(item, query) : []
+  readonly property var buttons: mode ? actions.map((one) => ({ key: one.key, label: one.label, action: `press:${one.key}`, always: !!one.always }))
+    : Utils.PickerKeys.buttons(request)
 
   // `index` is -1 when it is the typed text that counts.
   signal picked(int code, int index, string text)
@@ -26,11 +44,77 @@ QtObject {
 
   onRequestChanged: {
     selected = 0;
+    locked = "";
     text = request ? request.search || "" : "";
   }
 
-  // fuzzel keeps the place in the list, not the entry, while typing.
-  onMatchesChanged: selected = Math.max(0, Math.min(selected, matches.length - 1))
+  onKeyChanged: selected = 0
+  onTextChanged: {
+    armed = "";
+    if (chips && modes.length) lock(Utils.Modes.finished(text, modes));
+  }
+
+  // Out of the text and into the label.
+  function lock(prefix) {
+    if (!prefix) return;
+    const left = Utils.Modes.parse(text, modes, "").query;
+    locked = prefix;
+    textReplaced(left);
+  }
+
+  // fuzzel keeps the place in the list, not the entry, while typing. The rows of a mode
+  // also change by themselves, and then Enter has to mean the same one as before.
+  property var held: ({ text: "", id: "" })
+  onMatchesChanged: {
+    const same = mode && held.id && held.text === text ? matches.findIndex((match) => items[match.index]?.id === held.id) : -1;
+    selected = same >= 0 ? same : Math.max(0, Math.min(selected, matches.length - 1));
+    hold();
+  }
+  onSelectedChanged: hold()
+
+  function hold() {
+    held = { text: text, id: items[matches[selected]?.index]?.id ?? "" }; // `item` may still be the one before
+    if (armed !== held.id) armed = "";
+  }
+
+  // Does what `key` stands for in this mode.
+  function press(key) {
+    const action = actions.find((one) => one.key === key);
+    const row = item;
+    if (!action || !row && !action.always) return;
+    if (action.type) {
+      textReplaced(action.type(row));
+      return;
+    }
+    if (row?.danger && armed !== row.id) {
+      armed = row.id;
+      return;
+    }
+    action.run(row);
+    if (!action.stay) cancelled();
+  }
+
+  // The same keys as elsewhere, for whatever the mode does with them.
+  function actInMode(action) {
+    const custom = /^custom-(\d+)$/.exec(action);
+    if (custom) press(`alt+${Number(custom[1]) % 10}`);
+    else if (action.startsWith("press:")) press(action.slice(6));
+    else if (action === "execute") press("enter");
+    else if (action === "execute-input") press("ctrl+s");
+    else if (action === "execute-or-next") {
+      if (key === "." ) press("enter");
+      else if (chips && !locked) lock(key + filter);
+      else select(selected + 1, true); // Tab never runs anything here
+    } else if (action !== "insert-selected" && action !== "forget") return false;
+    return true;
+  }
+
+  // Backspace before the first letter takes the label away.
+  function leave() {
+    if (!locked) return false;
+    locked = "";
+    return true;
+  }
 
   function select(row, wrap) {
     if (!matches.length) return;
@@ -45,6 +129,7 @@ QtObject {
   // True when the action was one for the list; the others edit the text.
   function act(action) {
     if (!request) return false;
+    if (mode && actInMode(action)) return true;
     const custom = /^custom-(\d+)$/.exec(action);
     if (custom) {
       pick(9 + Number(custom[1]), false);

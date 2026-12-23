@@ -5,6 +5,7 @@
 #   menus.sh calendar                the month below the clock
 #   menus.sh switch|cliphist|todo|…  any menu of fuzzel-utils
 #   menus.sh use quickshell|fuzzel   choose who shows them
+#   menus.sh modes inline|chips|off  prefixes in the launcher (experiment)
 #   menus.sh status                  show which one is chosen
 #
 # The same menu again closes it, another one takes its place. fuzzel-utils does not
@@ -29,11 +30,26 @@ case "${1:-status}" in
         fi
         ;;
       fuzzel) ;;
-      *) sed -n '2,9p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
+      *) sed -n '2,10p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
     esac
     mkdir -p "$(dirname "$state")"
     echo "$2" > "$state"
     echo "menus: $2"
+    ;;
+  modes)
+    case "${2:-}" in
+      inline|chips|off) ;;
+      *) sed -n '2,10p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
+    esac
+    mkdir -p "$(dirname "$state")"
+    echo "$2" > "$(dirname "$state")/picker-modes"
+    "$here/shell-ipc.sh" menus modes 2>/dev/null || true
+    echo "modes: $2"
+    ;;
+  mode)
+    # Asked by the shell: a list of fuzzel-utils inside the launcher, named "$3" there.
+    export MENU_NAME="$3" PATH="$here/menu-bin:$PATH"
+    exec fuzzel-utils "$2"
     ;;
   status) echo "menus: $chosen" ;;
   calendar)

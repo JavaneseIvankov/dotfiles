@@ -25,6 +25,19 @@ Singleton {
     Quickshell.execDetached(["niri", "msg", "action", "focus-window", "--id", String(id)]);
   }
 
+  function closeWindow(id) {
+    Quickshell.execDetached(["niri", "msg", "action", "close-window", "--id", String(id)]);
+  }
+
+  // To the workspace that has the focus, also from another output, and focus it.
+  function bringWindow(id) {
+    const here = root.state.workspaces.find((one) => one.is_focused);
+    if (!here) return;
+    Quickshell.execDetached(["sh", "-c",
+      'niri msg action move-window-to-monitor --id "$1" "$2"; niri msg action move-window-to-workspace --window-id "$1" --focus false "$3" && niri msg action focus-window --id "$1"',
+      "sh", String(id), here.output, String(here.idx)]);
+  }
+
   // niri has no "focus workspace by id": go to its output first, then by number.
   function focusWorkspace(workspace) {
     Quickshell.execDetached(["sh", "-c", 'niri msg action focus-monitor "$1" && niri msg action focus-workspace "$2"', "sh",

@@ -20,6 +20,61 @@ Singleton {
   property var asker: null
   signal leaderAsked()
 
+  // A list of fuzzel-utils shown inside the launcher, as one of its modes. Its name on
+  // the socket is "cliphist@3": one that comes after the mode was left is refused, and
+  // a question asked after the choice is a menu of its own.
+  property var borrowed: null
+  property string borrowState: "" // while there are no rows
+  property var lender: null
+  property string awaited: ""
+  property string answered: ""
+  property int turn: 0
+
+  function borrow(name) {
+    giveBack();
+    answered = "";
+    turn++;
+    awaited = `${name}@${turn}`;
+    borrowState = "Looking…";
+    patience.restart();
+    Quickshell.execDetached([Modes.menus, "mode", name, awaited]);
+  }
+
+  function giveBack() {
+    answerBorrowed(2, -1, "");
+    awaited = "";
+    patience.stop();
+  }
+
+  function answerBorrowed(code, index, text) {
+    const socket = lender;
+    lender = null;
+    borrowed = null;
+    if (!socket) return;
+    answered = code === 2 ? "" : awaited;
+    awaited = "";
+    send(socket, { code: code, index: index, text: text }, true);
+  }
+
+  function lend(socket, request) {
+    if (request.name !== awaited || lender) {
+      send(socket, { ok: true }, false);
+      send(socket, { code: 2, index: -1, text: "" }, true);
+      return;
+    }
+    patience.stop();
+    borrowState = "Nothing here";
+    lender = socket;
+    borrowed = request;
+    send(socket, { ok: true }, false);
+  }
+
+  Timer {
+    id: patience
+    interval: 3000
+    onTriggered: root.borrowState = "No answer from fuzzel-utils"
+  }
+
   function answer(code, index, text) {
     const socket = asker;
     asker = null;
@@ -34,10 +89,11 @@ Singleton {
 
   // The shell's own ones: "apps", and "calendar", which is not a list but takes the
   // same place.
-  function toggle(name) {
+  // `search` is what is typed already, such as ".a " for one mode.
+  function toggle(name, search) {
     const open = current && current.name === name;
     cancel();
-    if (!open) current = { name: name, lines: name === "apps" ? 15 : 0 };
+    if (!open) current = { name: name, lines: name === "apps" ? 15 : 0, search: search || "" };
   }
 
   function send(socket, reply, last) {
@@ -55,6 +111,14 @@ Singleton {
       socket.connected = false;
       return;
     }
+    if (request.op === "list" && (request.name || "").includes("@")) {
+      const follows = request.name === answered;
+      request.name = follows ? request.name.split("@")[0] : request.name;
+      if (!follows) {
+        lend(socket, request);
+        return;
+      }
+    }
     if (request.op === "list") {
       cancel();
       asker = socket;
@@ -64,7 +128,7 @@ Singleton {
       leaderAsked();
       send(socket, { leader: true }, true);
     } else if (request.op === "apps") {
-      toggle("apps");
+      toggle("apps", request.search);
       send(socket, { ok: true }, true);
     } else {
       const open = current !== null && current.name === request.name;
@@ -81,6 +145,10 @@ Singleton {
         id: socket
         parser: SplitParser { onRead: (line) => root.receive(socket, line) }
         onConnectedChanged: {
+          if (!connected && root.lender === socket) {
+            root.lender = null;
+            root.borrowed = null;
+          }
           if (connected || root.asker !== socket) return;
           root.asker = null;
           root.current = null;

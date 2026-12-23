@@ -15,23 +15,33 @@ CenterPanel {
   property var iconSource: (icon) => ""
 
   readonly property int rows: model.lines > 0 ? Math.max(1, Math.min(model.lines, model.items.length)) : 0
-  readonly property bool icons: model.items.some((item) => !!item.icon) // then all texts line up
+  readonly property bool icons: model.items.some((item) => !!item.icon || !!item.mark) // then all texts line up
   readonly property bool pictured: !!model.item && (model.item.icon || "")[0] === "/" && model.request.name !== "apps"
   // "Delete history?" is a question, "Search clipboard..." a hint about typing.
   readonly property bool question: !model.request?.prompt && /\?\s*$/.test(model.request?.placeholder ?? "")
   readonly property string emptyText: {
     if (!model.request || model.matches.length) return "";
-    if (!model.items.length) return "Nothing here";
+    if (!model.items.length) return model.mode?.empty ?? "Nothing here";
+    if (model.mode) return "No match";
     return model.request.name === "apps" ? `No match. Enter runs “${model.text}” as a command` : "No match";
   }
 
-  beside: PicturePreview {
-    objectName: "picture"
-    width: Math.min(Tokens.previewWidth, parent.width)
-    height: Tokens.previewHeight
-    visible: root.pictured && width >= Tokens.pictureWidth
-    source: visible ? root.iconSource(root.model.item.icon) : ""
-  }
+  beside: [
+    PicturePreview {
+      objectName: "picture"
+      width: Math.min(Tokens.previewWidth, parent.width)
+      height: Tokens.previewHeight
+      visible: root.pictured && width >= Tokens.pictureWidth
+      source: visible ? root.iconSource(root.model.item.icon) : ""
+    },
+    TextPreview {
+      objectName: "preview"
+      width: Math.min(Tokens.previewWidth, parent.width)
+      height: implicitHeight
+      visible: text !== "" && width >= Tokens.pictureWidth
+      text: root.model.mode ? root.model.item?.preview ?? "" : ""
+    }
+  ]
 
   rightClickCloses: true
   onDismissed: model.act("cancel")
@@ -58,6 +68,18 @@ CenterPanel {
     width: parent.width
     height: Tokens.headHeight
 
+    // The label a prefix has become.
+    Rectangle {
+      objectName: "chip"
+      visible: root.model.locked !== ""
+      x: prompt.x - Tokens.gap
+      width: prompt.width + Tokens.gap * 2
+      height: Tokens.buttonHeight
+      anchors.verticalCenter: parent.verticalCenter
+      radius: Tokens.radiusSmall
+      color: Tokens.ui2
+    }
+
     ShellText {
       id: prompt
       objectName: "prompt"
@@ -66,9 +88,9 @@ CenterPanel {
       width: Math.min(implicitWidth, count.x - x - Tokens.gap * 2 - Tokens.rowHeight)
       height: parent.height
       verticalAlignment: Text.AlignVCenter
-      text: Utils.PickerKeys.title(root.model.request)
+      text: root.model.mode ? [root.model.mode.name, root.model.mode.filters[root.model.filter]].filter(Boolean).join(" · ") : Utils.PickerKeys.title(root.model.request)
       small: !root.question
-      color: root.question ? Tokens.tx : Tokens.tx2
+      color: root.question || root.model.mode ? Tokens.tx : Tokens.tx2
     }
 
     TextInput {
@@ -93,6 +115,10 @@ CenterPanel {
       onTextChanged: root.model.text = text
 
       Keys.onPressed: (event) => {
+        if (event.key === Qt.Key_Backspace && cursorPosition === 0 && root.model.leave()) {
+          event.accepted = true;
+          return;
+        }
         const action = Utils.PickerKeys.action(event.key, event.modifiers, cursorPosition === text.length);
         if (!action) return;
         event.accepted = true;
@@ -102,10 +128,12 @@ CenterPanel {
       }
 
       ShellText {
+        objectName: "hint"
         anchors.fill: parent
+        anchors.leftMargin: input.text ? input.contentWidth + Tokens.gap * 2 : 0
         verticalAlignment: Text.AlignVCenter
-        visible: input.text === "" && !root.question
-        text: root.model.request?.placeholder || ""
+        visible: root.model.mode ? root.model.query === "" : input.text === "" && !root.question
+        text: root.model.mode?.hint ?? root.model.request?.placeholder ?? ""
         color: Tokens.tx2
       }
     }
@@ -129,6 +157,28 @@ CenterPanel {
       anchors.verticalCenter: parent.verticalCenter
       key: "esc"
       onClicked: root.model.act("cancel")
+    }
+  }
+
+  // All modes at once, to click or to learn the letters.
+  Flow {
+    objectName: "strip"
+    visible: root.model.chips && root.model.modes.length > 0
+    x: Tokens.margin - Tokens.gapSmall
+    width: parent.width - x * 2
+    bottomPadding: Tokens.gap
+
+    Repeater {
+      model: root.model.chips ? root.model.modes.filter((mode) => mode.key !== ".") : []
+
+      KeyButton {
+        required property var modelData
+        objectName: "mode-" + modelData.key
+        key: modelData.key
+        label: modelData.name
+        active: modelData.key === root.model.key
+        onClicked: root.type({ text: modelData.key + " ", cursor: modelData.key.length + 1 })
+      }
     }
   }
 
@@ -185,7 +235,9 @@ CenterPanel {
         current: index === root.model.selected
         withIcon: root.icons
         // A window's app name is a note; in copied text brackets are just text.
-        withNote: root.model.request?.name === "switch"
+        withNote: root.model.request?.name === "switch" || root.model.key === ".w"
+        heading: modelData.heading ?? ""
+        armed: root.model.armed !== "" && entry.id === root.model.armed
         iconSource: root.iconSource
       }
     }
@@ -207,6 +259,17 @@ CenterPanel {
     width: parent.width
     height: root.model.buttons.length > 0 ? Tokens.footHeight : Tokens.gap * 2
 
+    // Where the modes are, for who does not know yet.
+    KeyButton {
+      objectName: "modes"
+      visible: root.model.modes.length > 0 && !root.model.mode && !root.model.chips
+      x: Tokens.margin - Tokens.gapSmall
+      anchors.verticalCenter: parent.verticalCenter
+      key: "."
+      label: "more to search"
+      onClicked: root.type({ text: ".", cursor: 1 })
+    }
+
     Row {
       anchors.right: parent.right
       anchors.rightMargin: Tokens.margin - Tokens.gapSmall
@@ -220,7 +283,7 @@ CenterPanel {
           required property var modelData
           objectName: "button-" + modelData.action
           // Running the text needs text, everything else a row or the text field itself.
-          enabled: modelData.action === "execute-input" ? root.model.text !== "" : modelData.action === "execute" || !!root.model.item
+          enabled: modelData.always || (modelData.action === "execute-input" ? root.model.text !== "" : modelData.action === "execute" || !!root.model.item)
           key: modelData.key
           label: modelData.label
           onClicked: root.model.act(modelData.action)

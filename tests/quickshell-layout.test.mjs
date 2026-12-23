@@ -49,7 +49,7 @@ test('public module declarations resolve to real QML or JavaScript files', () =>
 });
 
 test('services that own external state are singletons and surfaces do not own sources', () => {
-  const singletonNames = ['Apps', 'AiSessions', 'Audio', 'BarState', 'Battery', 'Brightness', 'Commands', 'Config', 'Dictation', 'Idle', 'Media', 'MenuRequests', 'Network', 'Niri', 'Notifications', 'Power', 'Stats', 'SystemControls', 'Themes', 'Time', 'Tray'];
+  const singletonNames = ['Apps', 'AiSessions', 'Audio', 'BarState', 'Battery', 'Brightness', 'Commands', 'Config', 'Dictation', 'Idle', 'Media', 'MenuRequests', 'Modes', 'Network', 'Niri', 'Notifications', 'Power', 'Stats', 'SystemControls', 'Themes', 'Time', 'Tray'];
   const services = readModuleFile('services');
   for (const name of singletonNames) {
     assert.ok(services.split(/\r?\n/).includes(`singleton ${name} 1.0 ${name}.qml`), `services/qmldir must export ${name} as singleton`);

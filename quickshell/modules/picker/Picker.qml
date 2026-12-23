@@ -20,7 +20,9 @@ Scope {
   PickerModel {
     id: pickerModel
     request: root.opened ? MenuRequests.current : null
-    items: root.apps ? Apps.rows
+    modes: root.apps ? Modes.all : []
+    chips: Modes.style === "chips"
+    items: mode ? mode.rows(filter, mode.asks ? query : "") : root.apps ? Apps.rows
       : (request?.items || []).map((item) => ({ label: item[0], icon: item[1] || "" }))
     onCancelled: MenuRequests.cancel()
     onForgotten: (index) => { if (root.apps) Apps.forget(items[index].id); }
@@ -35,6 +37,10 @@ Scope {
       else Commands.run(text);
     }
   }
+
+  // Also when the launcher closes: then it is "" again.
+  readonly property string mode: apps ? pickerModel.key : ""
+  onModeChanged: Modes.enter(mode)
 
   // The centre belongs to one tool at a time.
   Connections {

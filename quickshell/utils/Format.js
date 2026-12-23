@@ -171,6 +171,11 @@ function applyNiriEvent(state, event) {
     focusOnly(s, event.WindowFocusChanged.id);
     return s;
   }
+  if (event.WindowFocusTimestampChanged) {
+    var ti = findById(s.windows, event.WindowFocusTimestampChanged.id);
+    if (ti >= 0) s.windows[ti] = Object.assign({}, s.windows[ti], { focus_timestamp: event.WindowFocusTimestampChanged.focus_timestamp });
+    return s;
+  }
   if (event.WindowUrgencyChanged) {
     var ui = findById(s.windows, event.WindowUrgencyChanged.id);
     if (ui >= 0) s.windows[ui] = Object.assign({}, s.windows[ui], { is_urgent: !!event.WindowUrgencyChanged.urgent });
