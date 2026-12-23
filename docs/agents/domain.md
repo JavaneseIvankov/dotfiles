@@ -10,7 +10,7 @@ How the engineering skills should consume this repo's domain documentation when 
 
 If any of these files don't exist, **proceed silently**. Don't flag their absence; don't suggest creating them upfront. The `/domain-modeling` skill (reached via `/grill-with-docs` and `/improve-codebase-architecture`) creates them lazily when terms or decisions actually get resolved.
 
-Note: this repo's semantic SSOT is [`specs/keymaps.md`](file:///home/arundaya/dotfiles/specs/keymaps.md). Read it before touching any keybinding, role token, or leader-tree entry — see `AGENTS.md` Law 1.
+Note: this repo's semantic SSOT is [`specs/keymaps.md`](../../specs/keymaps.md). Read it before touching any keybinding, role token, or leader-tree entry — see `AGENTS.md` Law 1.
 
 ## File structure
 

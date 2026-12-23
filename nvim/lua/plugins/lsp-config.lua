@@ -35,7 +35,7 @@ return {
     })
 
     enable_server("gopls", {
-      cmd = { "/home/arundaya/go/bin/gopls" },
+      cmd = { vim.fn.expand("~/go/bin/gopls") },
     })
 
     -- 4. Setup Server Standar

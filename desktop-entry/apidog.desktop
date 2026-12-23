@@ -1,6 +1,6 @@
 [Desktop Entry]
 Name=ApiDog
-Exec=/home/arundaya/.local/bin/apidog
+Exec=apidog
 Type=Application
 Categories=Development;
 Terminal=false

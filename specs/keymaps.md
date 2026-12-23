@@ -98,7 +98,7 @@ Daftar peran abstrak sistem dan implementasi default pada sistem saat ini (Linux
 | Role Token | Kebutuhan / Peran | Implementasi Default | Catatan & Alternatif Umum |
 | :--- | :--- | :--- | :--- |
 | `$TERMINAL` | Terminal emulator utama | `kitty` | `foot`, `alacritty`, `ghostty` |
-| `$DROPDOWN_TERMINAL` | Terminal dropdown quick-access (overlay) | `kitten quick-access-terminal` | Konfigurasi: [`kitty/quick-access-terminal.conf`](file:///home/arundaya/dotfiles/kitty/quick-access-terminal.conf) |
+| `$DROPDOWN_TERMINAL` | Terminal dropdown quick-access (overlay) | `kitten quick-access-terminal` | Konfigurasi: [`kitty/quick-access-terminal.conf`](../kitty/quick-access-terminal.conf) |
 | `$APP_LAUNCHER` | Application launcher | `~/scripts/menus.sh apps` | Quickshell; pindah semua menu: `menus.sh use quickshell\|fuzzel`. fuzzel otomatis dipakai jika shell mati |
 | `$AI_SIDEBAR` | Sesi AI: daftar, status, lompat | `~/scripts/shell-ipc.sh sidebar` (Quickshell) | - |
 | `$CHORD_HELPER` | Multi-step chord / Leader menu | `~/scripts/leader-menu.sh` (Quickshell, cadangan `wlr-which-key`) | Native WM submap / mode |
@@ -126,7 +126,7 @@ Daftar peran abstrak sistem dan implementasi default pada sistem saat ini (Linux
 | `$DICTATION_EN` | Speech-to-text English (offline ultra-fast) | `hyprwhspr record toggle` | NVIDIA Parakeet TDT via hyprwhspr |
 | `$DICTATION_CTL` | Kontrol & indikator dikte untuk jalur pointer (toggle / cancel / status bar) | `~/scripts/dictation-ctl toggle id\|en`, `cancel`, `waybar` | Modul Waybar `custom/dictation` |
 | `$DICTATION_MOUSE` | Tombol samping mouse untuk dikte dengan tap/hold (mode `auto`) | `dictation-mouse.service` (`~/dotfiles/scripts/dictation-mouse`, evdev tanpa grab) | - |
-| `$DOC_VIEWER` | Viewer dokumen & gambar (PDF/EPUB/CBZ/DjVu/XPS) | `lektra` | `sioyek`, `zathura`; keymap app-level: [`lektra/KEYMAPS.md`](file:///home/arundaya/dotfiles/lektra/KEYMAPS.md) |
+| `$DOC_VIEWER` | Viewer dokumen & gambar (PDF/EPUB/CBZ/DjVu/XPS) | `lektra` | `sioyek`, `zathura`; keymap app-level: [`lektra/KEYMAPS.md`](../lektra/KEYMAPS.md) |
 | `$CLIPBOARD` | Pengelola riwayat clipboard (teks & gambar) | `~/scripts/menus.sh cliphist` | `cliphist` + `wl-copy` |
 | `$PROCESS_KILLER` | Pencari & penghenti proses interaktif | `~/scripts/menus.sh pkill` | `ps` + `kill` |
 | `$TODO_MANAGER` | Pengelola daftar tugas cepat | `~/scripts/menus.sh todo` | Cache lokal `~/.cache/todo.cache` |
@@ -207,9 +207,9 @@ Hanya aksi peluncur berfrekuensi tinggi (reflex) yang dipertahankan di level fla
 | `$MOD + Shift + x` | `focus:new_window_guard` | `toggle` | Cegah window baru otomatis mengambil fokus; window yang sudah terbuka tidak berubah |
 | `$MOD + Shift + o` | `canvas:action` | `toggle_overview` | Buka / tutup tampilan overview kanvas |
 
-> *Catatan Focus Guard:* `$MOD + Shift + x` memanggil [`scripts/niri-focus-guard.sh`](file:///home/arundaya/dotfiles/scripts/niri-focus-guard.sh) yang menulis [`niri/focus-guard.kdl`](file:///home/arundaya/dotfiles/niri/focus-guard.kdl), memvalidasi config penuh, lalu meminta Niri reload. Saat OFF file kosong; saat ON berisi `window-rule { open-focused false }`. Ini hanya menahan fokus otomatis saat window dibuka; bukan pembekuan fokus, dan aplikasi masih bisa meminta aktivasi lewat xdg-activation. Window yang sudah terbuka tidak terpengaruh.
+> *Catatan Focus Guard:* `$MOD + Shift + x` memanggil [`scripts/niri-focus-guard.sh`](../scripts/niri-focus-guard.sh) yang menulis [`niri/focus-guard.kdl`](../niri/focus-guard.kdl), memvalidasi config penuh, lalu meminta Niri reload. Saat OFF file kosong; saat ON berisi `window-rule { open-focused false }`. Ini hanya menahan fokus otomatis saat window dibuka; bukan pembekuan fokus, dan aplikasi masih bisa meminta aktivasi lewat xdg-activation. Window yang sudah terbuka tidak terpengaruh.
 
-> *Catatan Sticky Float:* Niri belum punya pinned/sticky window native ([issue #932](https://github.com/niri-wm/niri/issues/932)); tiap workspace punya floating layer sendiri. `$MOD + Shift + p` memanggil [`scripts/niri-sticky.sh`](file:///home/arundaya/dotfiles/scripts/niri-sticky.sh) yang menyimpan id window dan memindahkannya ke workspace aktif lewat IPC niri (daemon dijalankan via `spawn-sh-at-startup`). Batasan: window hanya diikuti selama tetap floating dan hanya antar-workspace di monitor yang sama; window fullscreen tetap menutupinya di atas floating layer.
+> *Catatan Sticky Float:* Niri belum punya pinned/sticky window native ([issue #932](https://github.com/niri-wm/niri/issues/932)); tiap workspace punya floating layer sendiri. `$MOD + Shift + p` memanggil [`scripts/niri-sticky.sh`](../scripts/niri-sticky.sh) yang menyimpan id window dan memindahkannya ke workspace aktif lewat IPC niri (daemon dijalankan via `spawn-sh-at-startup`). Batasan: window hanya diikuti selama tetap floating dan hanya antar-workspace di monitor yang sama; window fullscreen tetap menutupinya di atas floating layer.
 
 ### 3.5. Layout & Sizing Adjustments
 | Shortcut | Semantic Intent | Parameter | Deskripsi |
@@ -351,7 +351,7 @@ Perintah persis yang dijalankan tiap aksi di tree atas. Kolom *Implementasi Defa
 | `launch($AI_PROMPT)` | `vivaldi-stable --remote-debugging-port=9222 --new-window "https://chatgpt.com/?temporary-chat=true"` |
 | `launch_or_focus($TASK_TRACKER)` | `~/scripts/launch-or-focus.sh superProductivity "/usr/bin/superproductivity"` |
 | `launch_or_focus($IM_MESSENGER)` | `~/scripts/launch-or-focus.sh brave-web.whatsapp.com__-Default "brave-browser --app=https://web.whatsapp.com/"` |
-| `launch_or_focus($NOTE_APP)` | `~/scripts/launch-or-focus.sh obsidian "/home/arundaya/.local/bin/obsidian"` |
+| `launch_or_focus($NOTE_APP)` | `~/scripts/launch-or-focus.sh obsidian "$HOME/.local/bin/obsidian"` |
 | `launch_or_focus($DOC_VIEWER)` | `~/scripts/launch-or-focus.sh lektra "lektra"` |
 | `screenshot:area` | `~/scripts/area-screenshot.sh` |
 | `screenshot:screen` | `sh -c "grim - \| wl-copy && notify-send \"Full screenshot copied to clipboard\""` |

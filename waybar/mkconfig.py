@@ -10,8 +10,9 @@ import os
 import re
 import sys
 
-SRC = "/home/arundaya/dotfiles/waybar/config.niri.jsonc"
-DST = "/home/arundaya/dotfiles/waybar/config-%s.jsonc"
+HERE = os.path.dirname(os.path.abspath(__file__))
+SRC = os.path.join(HERE, "config.niri.jsonc")
+DST = os.path.join(HERE, "config-%s.jsonc")
 MUTED = "<span foreground='#87857F'>{}</span>"
 RED = "#D14D41"
 
@@ -124,8 +125,10 @@ def build(margins=None):
     # windows. Notification highlighting (.urgent on the sender's button) is on
     # by default; the README's `"notifications": true` is stale, the code wants
     # an object ({"enabled", "map_app_ids", ...}) and rejects a bare boolean.
+    # Waybar does not expand ~ or $HOME here, so this is only the file name:
+    # scripts/waybar-variant.sh adds ~/.local/lib/waybar to the library path.
     c["cffi/niri-taskbar"] = {
-        "module_path": os.path.expanduser("~/.local/lib/waybar/libniri_taskbar.so"),
+        "module_path": "libniri_taskbar.so",
         "only_current_workspace": True,
     }
     c["niri/window"] = {"format": "{title}", "max-length": 50}

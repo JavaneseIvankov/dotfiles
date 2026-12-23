@@ -18,7 +18,7 @@
     "npm:pi-vim",
     "npm:pi-rtk-optimizer",
     "npm:pi-web-access",
-    "/home/arundaya/.pi/agent/pi-agy-fabric-runner",
+    "~/.pi/agent/pi-agy-fabric-runner",
     "npm:@avifen/computer-use-linux",
     "npm:pi-notify",
     "git:github.com/JavaneseIvankov/better-pi-voice@v0.2.1-gesture.1",
@@ -26,7 +26,7 @@
   ],
   "extensions": [
     "-builtin:mcp",
-    "/home/arundaya/.pi/agent/extensions/agy-external-job.ts"
+    "~/.pi/agent/extensions/agy-external-job.ts"
   ],
   "hideThinkingBlock": false,
   "compaction": {

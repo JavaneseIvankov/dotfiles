@@ -98,7 +98,9 @@ fi
 # niri), so no exec here -- otherwise closing the terminal would kill the bar.
 log="${state_dir}/waybar.log"
 mkdir -p "${state_dir}"
-setsid env GSK_RENDERER=vulkan waybar "${args[@]}" >"${log}" 2>&1 </dev/null &
+# The window taskbar is a library in the home folder; its config can only name the file.
+libs="$HOME/.local/lib/waybar${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+setsid env GSK_RENDERER=vulkan LD_LIBRARY_PATH="$libs" waybar "${args[@]}" >"${log}" 2>&1 </dev/null &
 disown 2>/dev/null || true
 
 for _ in $(seq 1 30); do

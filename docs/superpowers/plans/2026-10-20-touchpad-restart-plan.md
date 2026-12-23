@@ -168,11 +168,11 @@ main "$@"
 
 - [ ] **Step 2: Make the script executable**
 
-Run: `chmod +x /home/arundaya/dotfiles/scripts/restart-touchpad.sh`
+Run: `chmod +x ~/dotfiles/scripts/restart-touchpad.sh`
 
 - [ ] **Step 3: Syntax check the script with sh -n**
 
-Run: `sh -n /home/arundaya/dotfiles/scripts/restart-touchpad.sh`
+Run: `sh -n ~/dotfiles/scripts/restart-touchpad.sh`
 Expected: Return 0 with no syntax errors.
 
 ---
@@ -184,7 +184,7 @@ Expected: Return 0 with no syntax errors.
 
 - [ ] **Step 1: Create symlink in ~/.local/bin**
 
-Run: `ln -sf /home/arundaya/dotfiles/scripts/restart-touchpad.sh /home/arundaya/.local/bin/restart-touchpad`
+Run: `ln -sf ~/dotfiles/scripts/restart-touchpad.sh ~/.local/bin/restart-touchpad`
 
 - [ ] **Step 2: Verify symlink target and help command**
 
@@ -203,8 +203,8 @@ Expected: Output showing the usage and explanation without error.
 
 Run:
 ```bash
-git -C /home/arundaya/dotfiles add scripts/restart-touchpad.sh docs/superpowers/plans/2026-10-20-touchpad-restart-plan.md
-git -C /home/arundaya/dotfiles commit -m "feat: add touchpad electrical noise recalibration script"
+git -C ~/dotfiles add scripts/restart-touchpad.sh docs/superpowers/plans/2026-10-20-touchpad-restart-plan.md
+git -C ~/dotfiles commit -m "feat: add touchpad electrical noise recalibration script"
 ```
 
 - [ ] **Step 2: End-to-end verification**

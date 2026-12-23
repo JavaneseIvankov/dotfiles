@@ -23,6 +23,7 @@ seen before the timeout, 1 resolution or launch failure.
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -80,7 +81,8 @@ class Entry:
                 if "=" not in token:
                     word = token
                     break
-        return os.path.basename(word)
+        inner = re.match(r'sh -c "exec ([^\s"]+)', line)
+        return os.path.basename(inner.group(1) if inner else word)
 
     def app_ids(self):
         """Candidate window app_id / wm_class values, lowercased."""

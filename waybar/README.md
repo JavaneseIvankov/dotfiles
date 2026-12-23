@@ -85,6 +85,7 @@ differs.
 Launching one by hand:
 
 ```sh
+export LD_LIBRARY_PATH=~/.local/lib/waybar   # where the window taskbar is
 waybar -c ~/.config/waybar/config-a.jsonc -s ~/.config/waybar/style-a.css
 waybar -c ~/.config/waybar/config-b.jsonc -s ~/.config/waybar/style-b.css
 ```

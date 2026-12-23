@@ -56,7 +56,7 @@ This design specifies a utility script `restart-touchpad.sh` to trigger hardware
 - For seamless shortcut execution in Niri without an interactive terminal:
   - `--install-sudoers` creates `/etc/sudoers.d/restart-touchpad` containing:
     ```
-    arundaya ALL=(ALL) NOPASSWD: /home/arundaya/dotfiles/scripts/restart-touchpad.sh
+    <user> ALL=(ALL) NOPASSWD: /home/<user>/dotfiles/scripts/restart-touchpad.sh
     ```
   - Validated with `visudo -cf` before activating to prevent syntax errors.
 

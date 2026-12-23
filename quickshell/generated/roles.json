@@ -46,7 +46,7 @@
       "token": "$DROPDOWN_TERMINAL",
       "description": "Terminal dropdown quick-access (overlay)",
       "provider": "kitten quick-access-terminal",
-      "notes": "Konfigurasi: [kitty/quick-access-terminal.conf](file:///home/arundaya/dotfiles/kitty/quick-access-terminal.conf)"
+      "notes": "Konfigurasi: [kitty/quick-access-terminal.conf](../kitty/quick-access-terminal.conf)"
     },
     "$APP_LAUNCHER": {
       "token": "$APP_LAUNCHER",
@@ -214,7 +214,7 @@
       "token": "$DOC_VIEWER",
       "description": "Viewer dokumen & gambar (PDF/EPUB/CBZ/DjVu/XPS)",
       "provider": "lektra",
-      "notes": "sioyek, zathura; keymap app-level: [lektra/KEYMAPS.md](file:///home/arundaya/dotfiles/lektra/KEYMAPS.md)"
+      "notes": "sioyek, zathura; keymap app-level: [lektra/KEYMAPS.md](../lektra/KEYMAPS.md)"
     },
     "$CLIPBOARD": {
       "token": "$CLIPBOARD",
