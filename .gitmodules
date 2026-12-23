@@ -1,0 +1,4 @@
+[submodule "scripts/fuzzel-utils"]
+	path = scripts/fuzzel-utils
+	url = https://github.com/JavaneseIvankov/fuzzel-utils.git
+	branch = main

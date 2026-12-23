@@ -25,6 +25,7 @@ link() {
   fi
 
   echo "Linking $dest -> $src"
+  [ "$sudo_flag" = "sudo" ] || mkdir -p "$(dirname "$dest")"
   if [ "$sudo_flag" = "sudo" ]; then
     sudo ln -s "$src" "$dest"
   else
@@ -88,9 +89,17 @@ link "$HOME/dotfiles/scripts/ub-tunnel.sh" "$HOME/.local/bin/ub-tunnel"
 link "$HOME/dotfiles/scripts/piw" "$HOME/.local/bin/piw"
 link "$HOME/dotfiles/scripts/piw" "$HOME/.local/bin/pi-assistant"
 
-if command -v go >/dev/null 2>&1; then
+# Menus: fuzzel-utils, a private repo and a submodule here. Fetched only when the folder is
+# empty, because an update would take a folder in use off its branch.
+menus="$HOME/dotfiles/scripts/fuzzel-utils"
+if [ ! -f "$menus/Makefile" ]; then
+  echo "Fetching fuzzel-utils..."
+  GIT_TERMINAL_PROMPT=0 git -C "$HOME/dotfiles" submodule update --init scripts/fuzzel-utils ||
+    echo "fuzzel-utils not fetched. It is private: run 'gh auth login' and 'gh auth setup-git', then install.sh again"
+fi
+if [ -f "$menus/Makefile" ] && command -v go >/dev/null 2>&1; then
   echo "Building fuzzel-utils..."
-  make -C "$HOME/dotfiles/scripts/fuzzel-utils" install
+  make -C "$menus" install || echo "fuzzel-utils build failed; its menus will not open"
 fi
 
 # Waybar window taskbar (cffi/niri-taskbar): a Rust cdylib, built from a pinned
