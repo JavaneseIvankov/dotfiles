@@ -105,7 +105,7 @@ Baris yang selebar panel sengaja tetap lurus. Batas nilainya ada di `utils/Theme
 
 Datanya dari `quickshell/bin/ai-sessions.py`: Orca lewat socket lokalnya (daftar metode di `OrcaLink.METHODS`, tidak didokumentasikan; memakai kunci di `orca-runtime.json`; cadangannya perintah `orca`), Claude Code di terminal lewat `~/.claude/sessions`. Pi di terminal biasa belum terbaca. Jika helper mati, shell menyalakannya lagi.
 
-Mencakup Claude Code dan Pi, di Orca maupun terminal biasa, dimulai dari Orca. Memilih sesi berarti pindah ke sana. Orca menjawab "ok" tetapi mengabaikan permintaan chat di workspace yang tidak tampil, jadi workspace-nya dibuka dulu; uji lompatan selalu ke chat **lain**. Menjawab atau memberi izin langsung dari panel belum dibuat, karena terlalu mudah menyetujui sesuatu yang belum dibaca.
+Mencakup Claude Code dan Pi, di Orca maupun terminal biasa, dimulai dari Orca. Memilih sesi berarti pindah ke sana. Orca menjawab "ok" tetapi mengabaikan permintaan chat di workspace yang tidak tampil, jadi workspace-nya dibuka dulu; uji lompatan selalu ke chat **lain**. Workspace folder dibuka dengan `terminal.reveal`, karena `worktree.activate` menolaknya. Menjawab atau memberi izin langsung dari panel belum dibuat, karena terlalu mudah menyetujui sesuatu yang belum dibaca.
 
 ## Urutan kerja
 

@@ -32,7 +32,7 @@ class OrcaLink:
     documented interface: when an update changes it, `broken` is set and the caller
     uses the command line instead.
     """
-    METHODS = ("worktree.ps", "worktree.activate", "agentSession.reveal",
+    METHODS = ("worktree.ps", "worktree.activate", "agentSession.reveal", "terminal.reveal",
                "session.tabs.list", "session.tabs.activate")
 
     def __init__(self, runtime=ORCA_RUNTIME):
@@ -201,11 +201,18 @@ def show_in_orca(link, wanted, wait=3):
     place = f"id:{found['worktree']}"
     if not found["active"]:
         if found["worktree"].startswith("folder:"):
-            # worktree.activate refuses folders, but showing a file or page in one opens it.
-            other = next((t for t in tabs() if t["type"] not in ("agent-session", "terminal")), None)
-            if not other:
-                return False
-            link.call("session.tabs.activate", {"worktree": place, "tabId": other["id"]})
+            # worktree.activate refuses folders. Despite its name, terminal.reveal brings
+            # the workspace of any tab forward; a closed chat first needs its tab again.
+            if not tabs():
+                link.call("agentSession.reveal", {"sessionId": wanted.removeprefix("orca:")})
+            there = tabs()
+            answer = there and link.call("terminal.reveal", {"worktreeId": found["worktree"], "tabId": there[0]["id"]})
+            if not (answer or {}).get("reveal", {}).get("navigated"):
+                # Showing a file or page in it opens it too, when there is one.
+                other = next((t for t in there if t["type"] not in ("agent-session", "terminal")), None)
+                if not other:
+                    return False
+                link.call("session.tabs.activate", {"worktree": place, "tabId": other["id"]})
         else:
             link.call("worktree.activate", {"worktree": place})
         end = time.monotonic() + wait
@@ -231,7 +238,7 @@ def jump(wanted):
                 break
         if show_in_orca(OrcaLink(), wanted):
             return
-        # The socket changed, or a folder with only chats in it: go as near as possible.
+        # The socket changed, or it refuses: go as near as possible.
         for session in orca_sessions(orca("worktree", "ps")):
             if session["id"] == wanted and session["worktree"]:
                 if not orca("worktree", "activate", "--worktree", f"id:{session['worktree']}"):

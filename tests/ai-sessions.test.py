@@ -98,8 +98,8 @@ class Socket(unittest.TestCase):
 
 class FakeOrca:
     """Behaves as Orca does: it says ok to a chat of a hidden workspace and does nothing."""
-    def __init__(self, shown, tabs):
-        self.shown, self.tabs, self.chat, self.late = shown, tabs, {}, 0
+    def __init__(self, shown, tabs, reveals=True):
+        self.shown, self.tabs, self.chat, self.late, self.reveals = shown, tabs, {}, 0, reveals
 
     def call(self, method, params):
         place = params.get("worktree", "").removeprefix("id:")
@@ -112,6 +112,11 @@ class FakeOrca:
             if place.startswith("folder:"):
                 return None
             self.shown, self.late = place, 2
+        if method == "terminal.reveal":
+            if not self.reveals or "leafId" in params:  # an older Orca; an empty leafId is refused
+                return None
+            self.shown, self.late = params["worktreeId"], 2
+            return {"reveal": {"navigated": True}}
         if method == "agentSession.reveal":
             self.tabs[params["sessionId"][0]].append(params["sessionId"])
         if method == "session.tabs.list":
@@ -127,8 +132,8 @@ class FakeOrca:
 
 
 class Show(unittest.TestCase):
-    def check(self, wanted, place, **tabs):
-        orca = FakeOrca("a", {"a": ["a1", "a2"], "b": ["b1", "b2"], "f": ["f1", "page"], **tabs})
+    def check(self, wanted, place, reveals=True, **tabs):
+        orca = FakeOrca("a", {"a": ["a1", "a2"], "b": ["b1", "b2"], "f": ["f1", "page"], **tabs}, reveals)
         shown = ai.show_in_orca(orca, f"orca:{wanted}", wait=0.5)
         if shown:
             self.assertEqual((orca.shown, orca.chat.get(place)), (place, f"tab-{wanted}"))
@@ -145,9 +150,12 @@ class Show(unittest.TestCase):
 
     def test_a_folder(self):
         self.assertTrue(self.check("f1", "folder:f"))
+        self.assertTrue(self.check("f1", "folder:f", f=["f1"]), "with only this chat in it")
+        self.assertTrue(self.check("f1", "folder:f", f=[]), "with its tab closed")
+        self.assertTrue(self.check("f1", "folder:f", reveals=False), "an older Orca, by the page in it")
 
     def test_says_so_when_it_cannot(self):
-        self.assertFalse(self.check("f1", "folder:f", f=["f1"]))
+        self.assertFalse(self.check("f1", "folder:f", reveals=False, f=["f1"]))
         self.assertFalse(self.check("gone", "a"))
 
 
