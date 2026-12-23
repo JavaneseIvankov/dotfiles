@@ -64,5 +64,5 @@ QtObject {
   readonly property int tipDelay: 500
   readonly property int blurDelay: 50
   readonly property int leaderDelay: 30 // so that the keyboard is there first
-  readonly property int motionNormal: reducedMotion ? 0 : 170
+  readonly property int motionNormal: reducedMotion ? 0 : 90
 }
