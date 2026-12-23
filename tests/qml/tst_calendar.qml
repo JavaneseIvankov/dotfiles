@@ -38,6 +38,12 @@ TestCase {
     keyClick(Qt.Key_Home);
     keyClick(Qt.Key_Left);
     compare(title(), "November 2026");
+    keyClick(Qt.Key_L);
+    keyClick(Qt.Key_J);
+    compare(title(), "January 2027");
+    keyClick(Qt.Key_H);
+    keyClick(Qt.Key_K);
+    compare(title(), "November 2026");
     keyClick(Qt.Key_Escape);
     compare(closed.count, 1);
   }

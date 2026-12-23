@@ -38,7 +38,7 @@ Kontrol cepat atas seluruh desktop, dengan sesi AI sebagai fitur utama. Semua ha
 
 Klik jam (atau `$LEADER ➜ u ➜ c`) membuka kalender bulan di bawahnya; ia memakai tempat tengah seperti alat lain.
 
-Hitungan sesi AI ditulis `2! 1 ✓1`: butuh kamu, berjalan, selesai. Item sementara muncul di sisi dalam agar tombol tetap tidak bergeser. Status memakai ikon dan angka; nama tombol muncul saat di-hover.
+Hitungan sesi AI ditulis `2! 1 ✓1`: butuh kamu, berjalan, selesai **dan belum dilihat**. Sesi selesai yang sudah dilihat tetap ada di daftar tanpa ✓; tooltip menyebut keduanya ("6 finished (0 new)"). Kartu di sidebar memakai tanda ✓ yang sama. Item sementara muncul di sisi dalam agar tombol tetap tidak bergeser. Status memakai ikon dan angka; nama tombol muncul saat di-hover.
 
 ## Keyboard
 
@@ -46,6 +46,7 @@ Hitungan sesi AI ditulis `2! 1 ✓1`: butuh kamu, berjalan, selesai. Item sement
 - **Apps, Windows, Clipboard:** huruf untuk mencari. Panah (atau Caps + h/j/k/l) bergerak, Enter memilih, Esc langsung menutup.
 - **Shortcut yang sama** menutup tool; shortcut lain langsung berpindah. Tidak berlaku saat menu leader terbuka.
 - **Sidebar:** dibuka lewat shortcut mengambil fokus, lewat klik tidak. Tab mengganti tab, `p` untuk pin, Esc mengembalikan fokus tanpa menutup sidebar yang di-pin.
+- **Tombol Vim** (`keymaps.md` §5.2) selalu tambahan: panah dan tombol lama tetap jalan. Di daftar yang memakai huruf untuk mencari, geraknya `Ctrl+j`/`Ctrl+k`.
 - **Shortcut baru** (masuk ke `keymaps.md` saat fiturnya dibuat): `Super+A` sidebar AI, `Super+Shift+A` lompat ke sesi yang paling lama menunggu, `Super+V` clipboard.
 
 **App launcher mengikuti fuzzel:** Enter selalu membuka baru, Shift+Enter menjalankan teks sebagai perintah, pencarian fuzzy. Hasil pencarian hanya berisi app, tanpa baris window, supaya tidak ambigu. Ide tambahan dibahas lagi menjelang implementasi.

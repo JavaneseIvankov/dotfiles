@@ -380,6 +380,23 @@ Perintah persis yang dijalankan tiap aksi di tree atas. Kolom *Implementasi Defa
 | `scale:1.2` | `wlr-randr --output eDP-1 --scale 1.2` |
 | `scale:1.3` | `wlr-randr --output eDP-1 --scale 1.3` |
 
+### 5.2. Tombol di Dalam Shell (gaya Vim)
+
+Berlaku saat permukaan itu memegang keyboard. Tombol panah, `Tab`, `Home`/`End`, dan `Esc` tetap berfungsi sama; tombol Vim hanya tambahan. Implementasi: `quickshell/utils/KeyNames.js` (`vim`) dan `quickshell/utils/PickerKeys.js`.
+
+| Tempat | Tombol | Aksi |
+| :--- | :--- | :--- |
+| Sidebar | `j` / `k` | Baris berikutnya / sebelumnya |
+| Sidebar | `gg` / `G` | Baris pertama / terakhir |
+| Sidebar | `Ctrl + d` / `Ctrl + u` | Lima baris turun / naik (juga `Page_Down` / `Page_Up`) |
+| Sidebar | `H` / `L` | Tab sebelumnya / berikutnya |
+| Sidebar, tab System | `h` / `l` | Kecilkan / besarkan nilai; di menu tray: kembali / pilih |
+| Sidebar, tab Notif | `x` | Tutup notifikasi (juga `Delete` / `Backspace`) |
+| Kalender | `h` / `l` atau `k` / `j` | Bulan sebelumnya / berikutnya; `gg` atau `t` = bulan ini |
+| Apps, Windows, Clipboard, Todo | `Ctrl + j` / `Ctrl + k` | Baris berikutnya / sebelumnya. Huruf biasa tetap untuk mencari. `Ctrl + k` tetap menghapus sisa teks jika kursor tidak di akhir (bawaan fuzzel) |
+
+Menu leader tidak punya tombol gerak: tiap huruf langsung menjalankan pilihannya.
+
 ---
 
 ## 6. Paradigm Translation Matrix for AI

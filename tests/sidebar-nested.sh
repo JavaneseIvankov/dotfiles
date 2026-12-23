@@ -31,7 +31,7 @@ until_ok "the test window did not open" window_width >/dev/null 2>&1
 sessions "$(session w working 11 docs-cleanup)" "$(session n1 needs 6 api-refactor)" "$(session d done 24 fix-login)"
 start_shell
 full="$(window_width)"
-until_ok "sessions did not arrive" has '"counts":{"needs":1,"working":1,"finished":1}'
+until_ok "sessions did not arrive" has '"counts":{"needs":1,"working":1,"finished":1,"fresh":1}'
 has '"notice":null' || fail "a message about a session that was waiting before the shell started"
 grep -qF "1!" "$XDG_RUNTIME_DIR/ai-sessions.waybar" || fail "Waybar's file has no count"
 
@@ -65,8 +65,8 @@ input tap:super+a
 until_ok "Super+A did not open the sidebar" layer shell-sidebar
 until_ok "the sidebar has no keyboard" sidebar_has_keyboard
 shot sidebar
-input tap:down tap:enter
-until_ok "Down, Enter did not jump to the second session" last_command "jump n2"
+input tap:shift+g tap:g tap:j tap:enter
+until_ok "G, g, j, Enter did not jump to the second session" last_command "jump n2"
 until_ok "the sidebar stayed after the jump" no_layer shell-sidebar
 input tap:o tap:k tap:enter
 until_ok "the keyboard did not return to the window" typed $'hi\nok'

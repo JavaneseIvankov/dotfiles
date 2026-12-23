@@ -23,6 +23,7 @@ TestCase {
     onAdjusted: (id, direction) => test.did.push(id + " " + direction)
     onMenuRequested: (id) => test.did.push("menu " + id)
     onBack: test.did.push("back")
+    onDismissed: (id) => test.did.push("close " + id)
   }
 
   SidebarView {
@@ -71,12 +72,72 @@ TestCase {
 
   function test_orderCountsAndBadInput() {
     compare(model.sessions.map((s) => s.id), ["n1", "n2", "w", "d"]);
-    compare(Sessions.counts(model.sessions), { needs: 2, working: 1, finished: 0 });
-    compare(Sessions.counts([session("a", "done", 1, { unread: true })]).finished, 1);
+    compare(Sessions.counts(model.sessions), { needs: 2, working: 1, finished: 1, fresh: 0 });
+    compare(Sessions.counts([session("a", "done", 1, { unread: true })]).fresh, 1);
     compare(Sessions.parse("{half"), null);
     compare(Sessions.parse('[{"id":"x","state":"new-state"}, null]'), []);
     compare([Sessions.age(0, 5), Sessions.age(600000, 600000), Sessions.age(60000, 600000), Sessions.age(1, 7200001), Sessions.age(1, 172800001)],
       ["now", "now", "9m", "2h", "2d"]);
+  }
+
+  // The bar said "0 finished" above a list full of finished ones.
+  function test_barAndListAgree() {
+    model.sessions = [session("w", "working", 1), session("new", "done", 3, { unread: true }), session("old", "done", 2)];
+    model.toggleByClick();
+    const shown = model.sessions.map((s) => findChild(item("card-" + s.id), "status").text);
+    compare(shown, ["working · claude", "✓ finished, new · claude", "finished · claude"]);
+    compare(Sessions.summary(model.sessions), "0 need you, 1 working, 2 finished (1 new)");
+    compare(shown.filter((text) => /finished/.test(text)).length, Sessions.counts(model.sessions).finished);
+    compare(shown.filter((text) => /✓/.test(text)).length, Sessions.counts(model.sessions).fresh);
+    compare(Sessions.summary([]), "0 need you, 0 working, 0 finished");
+  }
+
+  function test_vimKeys() {
+    model.sessions = Array.from({ length: 12 }, (_, i) => session("s" + i, "working", i + 1));
+    model.toggleByKey();
+    const at = [];
+    const press = (key, modifiers) => { keyClick(key, modifiers || Qt.NoModifier); at.push(model.selectedIndex); };
+    press(Qt.Key_J);
+    press(Qt.Key_K);
+    press(Qt.Key_D, Qt.ControlModifier);
+    press(Qt.Key_U, Qt.ControlModifier);
+    press(Qt.Key_G, Qt.ShiftModifier);
+    press(Qt.Key_G);
+    press(Qt.Key_G);
+    press(Qt.Key_PageDown);
+    compare(at, [1, 0, 5, 0, 11, 0, 0, 5]);
+    keyClick(Qt.Key_X);
+    keyClick(Qt.Key_H);
+    keyClick(Qt.Key_L);
+    compare([model.tab, model.selectedIndex, chosen.length], ["ai", 5, 0], "nothing to change or close here");
+    keyClick(Qt.Key_H, Qt.ShiftModifier);
+    compare(model.tab, "system");
+    keyClick(Qt.Key_L);
+    keyClick(Qt.Key_H);
+    compare(did, ["volume 1", "volume -1"]);
+    keyClick(Qt.Key_L, Qt.ShiftModifier);
+    compare(model.tab, "ai");
+  }
+
+  function test_vimKeysInATrayMenu() {
+    model.systemIds = ["back", "entry:1:0"];
+    openSystem(() => findChild(view, "row-back"));
+    keyClick(Qt.Key_L);
+    compare(did, [], "l does not go back");
+    keyClick(Qt.Key_J);
+    keyClick(Qt.Key_L);
+    keyClick(Qt.Key_H);
+    compare(did, ["activate entry:1:0", "back"]);
+    model.systemIds = ["volume", "cpu"];
+  }
+
+  function test_vimClosesANotification() {
+    model.notifIds = ["n:1", "n:2"];
+    model.toggleByKey("notif");
+    keyClick(Qt.Key_J);
+    keyClick(Qt.Key_X);
+    compare(did, ["close n:2"]);
+    model.notifIds = [];
   }
 
   function test_messageOnlyForNewUnwatchedWaits() {
@@ -222,13 +283,13 @@ TestCase {
       'AI <font color="o">1!</font> 1 <font color="g">✓1</font>');
   }
 
-  function openSystem() {
+  function openSystem(shown) {
     model.toggleByKey();
     keyClick(Qt.Key_Tab);
     compare(model.tab, "notif");
     keyClick(Qt.Key_Tab);
     compare(model.tab, "system");
-    tryVerify(() => findChild(view, "row-cpu") !== null);
+    tryVerify(shown || (() => findChild(view, "row-cpu") !== null));
   }
 
   function test_systemByKeyboard() {

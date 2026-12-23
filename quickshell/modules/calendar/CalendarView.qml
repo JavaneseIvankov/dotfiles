@@ -16,7 +16,7 @@ CenterPanel {
   rightClickCloses: true
   Keys.onPressed: (event) => {
     event.accepted = true;
-    const key = Utils.KeyNames.fromEvent(event.key, event.modifiers);
+    const key = Utils.KeyNames.vim(event.key, event.modifiers);
     if (key === "Escape") dismissed();
     else if (key === "Left" || key === "Up") offset--;
     else if (key === "Right" || key === "Down") offset++;

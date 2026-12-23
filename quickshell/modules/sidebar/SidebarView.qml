@@ -22,15 +22,15 @@ Item {
   property var notificationRows: notifications?.rows ?? []
   property var systemRows: model.systemIds
 
-  // What the keys do to the selected row.
+  // What the keys do to the selected row. The arrows do the same as hjkl, Tab as L.
   readonly property string hint: {
     const id = model.itemIds[model.selectedIndex];
-    if (id === undefined) return "tab next tab";
-    if (model.tab === "ai") return "↑↓ choose   enter go there   tab next tab";
-    if (model.tab === "notif") return `↑↓ choose   ${Utils.Notices.hint(notifications?.rows.find((row) => row.id === id))}`;
-    if (model.itemIds[0] === "back") return "↑↓ choose   enter use   backspace back";
+    if (id === undefined) return "HL other tab";
+    if (model.tab === "ai") return "jk choose   enter go there   HL other tab";
+    if (model.tab === "notif") return `jk choose   ${Utils.Notices.hint(notifications?.rows.find((row) => row.id === id))}`;
+    if (model.inMenu) return "jk choose   l use   h back";
     const row = controls?.row(id);
-    return ["↑↓ choose", row?.steps ? "←→ change" : "", row?.action ? "enter use" : "", row?.more ? `m ${row.more}` : ""].filter(Boolean).join("   ");
+    return ["jk choose", row?.steps ? "hl change" : "", row?.action ? "enter use" : "", row?.more ? `m ${row.more}` : ""].filter(Boolean).join("   ");
   }
 
   Rectangle {

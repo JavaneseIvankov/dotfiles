@@ -20,7 +20,7 @@ Rectangle {
   implicitHeight: lines.height + Tokens.gap * 2
   color: lit ? Tokens.ui : "transparent"
   Accessible.role: Accessible.ListItem
-  Accessible.name: `${session.name}, ${Utils.Sessions.label(session.state)}, ${session.agent}`
+  Accessible.name: `${session.name}, ${Utils.Sessions.label(session)}, ${session.agent}`
   Accessible.selected: selected
   Accessible.onPressAction: clicked()
 
@@ -71,10 +71,11 @@ Rectangle {
     }
 
     ShellText {
+      objectName: "status"
       width: parent.width
-      text: `${Utils.Sessions.label(root.session.state)} · ${root.session.agent}`
+      text: `${Utils.Sessions.label(root.session)} · ${root.session.agent}`
       small: true
-      color: root.waiting ? Tokens.attention : root.noteColor
+      color: root.waiting ? Tokens.attention : Utils.Sessions.isNew(root.session) ? Tokens.success : root.noteColor
     }
 
     // A question is worth more than one line.

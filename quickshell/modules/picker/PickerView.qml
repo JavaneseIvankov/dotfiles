@@ -93,7 +93,7 @@ CenterPanel {
       onTextChanged: root.model.text = text
 
       Keys.onPressed: (event) => {
-        const action = Utils.PickerKeys.action(event.key, event.modifiers);
+        const action = Utils.PickerKeys.action(event.key, event.modifiers, cursorPosition === text.length);
         if (!action) return;
         event.accepted = true;
         if (root.model.act(action)) return;

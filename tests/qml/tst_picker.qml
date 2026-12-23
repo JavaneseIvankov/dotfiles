@@ -89,6 +89,7 @@ TestCase {
     compare(PickerKeys.action(Qt.Key_2, Qt.AltModifier), "custom-2");
     compare(PickerKeys.action(Qt.Key_0, Qt.AltModifier), "custom-10");
     compare(PickerKeys.action(Qt.Key_A, 0), "");
+    compare(PickerKeys.action(Qt.Key_K, Qt.ControlModifier, false), "delete-after", "as in fuzzel");
     compare(PickerKeys.edit("one two  ", 9, "delete-left-word"), { text: "one ", cursor: 4 });
     compare(PickerKeys.edit("one two", 0, "delete-right-word"), { text: " two", cursor: 0 });
     compare(PickerKeys.edit("one", 1, "delete-before"), { text: "ne", cursor: 0 });
@@ -114,6 +115,20 @@ TestCase {
     compare(did[1], "11 2 ", "alt+2 leaves with 11");
     keyClick(Qt.Key_Escape);
     compare(did[2], "cancelled");
+  }
+
+  function test_ctrlJAndK() {
+    open(["alpha", "beta", "gamma"]);
+    keyClick(Qt.Key_J, Qt.ControlModifier);
+    keyClick(Qt.Key_J, Qt.ControlModifier);
+    keyClick(Qt.Key_K, Qt.ControlModifier);
+    compare([model.selected, model.text], [1, ""]);
+    keyClick(Qt.Key_J);
+    keyClick(Qt.Key_K);
+    compare(model.text, "jk", "without ctrl they are typed");
+    keyClick(Qt.Key_Left);
+    keyClick(Qt.Key_K, Qt.ControlModifier);
+    compare(model.text, "j", "there is something to delete");
   }
 
   function test_typedText() {

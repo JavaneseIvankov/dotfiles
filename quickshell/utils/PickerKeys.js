@@ -1,6 +1,7 @@
 .pragma library
 
-// fuzzel's keys, with "ctrl+s" for running what was typed as in fuzzel/fuzzel.ini.
+// fuzzel's keys, with "ctrl+s" for running what was typed as in fuzzel/fuzzel.ini,
+// and ctrl+j / ctrl+k to move.
 // Whatever is not here is ordinary typing and goes to the text field.
 var SHIFT = 0x02000000;
 var CTRL = 0x04000000;
@@ -19,7 +20,7 @@ var ACTIONS = {
   "tab": "execute-or-next",
   "shift+enter": "execute-input", "ctrl+s": "execute-input",
   "ctrl+tab": "insert-selected", "shift+delete": "forget",
-  "up": "previous", "ctrl+p": "previous", "down": "next", "ctrl+n": "next",
+  "up": "previous", "ctrl+p": "previous", "down": "next", "ctrl+n": "next", "ctrl+j": "next",
   "pageup": "previous-page", "pagedown": "next-page", "ctrl+home": "first", "ctrl+end": "last",
   "ctrl+b": "left", "ctrl+f": "right", "alt+b": "left-word", "alt+f": "right-word",
   "ctrl+left": "left-word", "ctrl+right": "right-word", "ctrl+a": "home", "ctrl+e": "end",
@@ -28,13 +29,16 @@ var ACTIONS = {
   "alt+d": "delete-right-word", "ctrl+delete": "delete-right-word"
 };
 
-function action(key, modifiers) {
+// `atEnd`: nothing after the cursor. There fuzzel's ctrl+k has nothing to delete, so it
+// can be the partner of ctrl+j.
+function action(key, modifiers, atEnd) {
   var name = NAMES[key] || (key > 0x20 && key < 0x7f ? String.fromCharCode(key).toLowerCase() : "");
   if (!name) return "";
   if (key === BACKTAB) return "previous-wrap";
   var held = (modifiers & CTRL ? "ctrl+" : "") + (modifiers & ALT ? "alt+" : "") + (modifiers & SHIFT ? "shift+" : "");
   // custom-1 is alt+1 and leaves with exit code 10; alt+0 is the tenth.
   if (held === "alt+" && name >= "0" && name <= "9") return "custom-" + (name === "0" ? 10 : name);
+  if (atEnd && held + name === "ctrl+k") return "previous";
   return ACTIONS[held + name] || "";
 }
 

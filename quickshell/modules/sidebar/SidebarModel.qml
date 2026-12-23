@@ -27,6 +27,7 @@ QtObject {
   property bool restInView: true
   property var expanded: [] // notifications of which all text is shown
   readonly property var itemIds: tab === "ai" ? sessions.map((s) => s.id) : tab === "notif" ? notifIds : systemIds
+  readonly property bool inMenu: tab === "system" && itemIds[0] === "back" // of a tray icon
   readonly property int selectedIndex: {
     const at = itemIds.indexOf(selectedId);
     return at >= 0 ? at : itemIds.length ? 0 : -1;
@@ -142,6 +143,8 @@ QtObject {
     else if (key === "p") togglePin();
     else if (key === "Up") { if (!scrollInside(-1)) move(-1); }
     else if (key === "Down") { if (!scrollInside(1)) move(1); }
+    else if (key === "PageUp") move(-5);
+    else if (key === "PageDown") move(5);
     else if (key === "Home") move(-itemIds.length);
     else if (key === "End") move(itemIds.length);
     else if (key === "D" && tab === "notif") quietToggled();
@@ -154,6 +157,8 @@ QtObject {
       else if (key >= "1" && key <= "9") pressed(id, Number(key) - 1);
     }
     else if (tab !== "system") return;
+    else if (inMenu && key === "Left") back();
+    else if (inMenu && key === "Right") { if (id !== "back") activated(id); }
     else if (key === "Left") adjusted(id, -1);
     else if (key === "Right") adjusted(id, 1);
     else if (key === "m") menuRequested(id);

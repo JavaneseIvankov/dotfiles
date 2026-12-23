@@ -19,9 +19,15 @@ function order(list) {
     RANK[a.state] - RANK[b.state] || (a.state === "done" ? b.since - a.since : a.since - b.since));
 }
 
+// Finished and not looked at yet. Only Orca tells; one in a terminal is never new.
+function isNew(session) {
+  return session.state === "done" && !!session.unread;
+}
+
+// `fresh` is the part of `finished` that is new.
 function counts(list) {
   var of = (state) => list.filter((s) => s.state === state).length;
-  return { needs: of("needs"), working: of("working"), finished: list.filter((s) => s.state === "done" && s.unread).length };
+  return { needs: of("needs"), working: of("working"), finished: of("done"), fresh: list.filter(isNew).length };
 }
 
 // Is the user already looking at this session?
@@ -46,8 +52,8 @@ function find(list, id) {
   return null;
 }
 
-function label(state) {
-  return LABEL[state] || "";
+function label(session) {
+  return isNew(session) ? "✓ finished, new" : LABEL[session.state] || "";
 }
 
 function age(since, now) {
@@ -59,7 +65,7 @@ function age(since, now) {
 
 function summary(list) {
   var c = counts(list);
-  return c.needs + " need you, " + c.working + " working, " + c.finished + " finished";
+  return c.needs + " need you, " + c.working + " working, " + c.finished + " finished" + (c.finished ? " (" + c.fresh + " new)" : "");
 }
 
 // What a list without sessions says. `status`: "ok", "starting" or "failed".
@@ -67,13 +73,14 @@ function emptyText(status) {
   return status === "failed" ? "AI sessions cannot be read. Trying again…" : status === "starting" ? "Looking for AI sessions…" : "No AI sessions";
 }
 
-// The bar's button as styled text: "2! 1 ✓1", or "AI" when nothing is going on.
+// The bar's button as styled text: "AI 2! 1 ✓1", or "AI" when nothing is going on.
+// Only what is new gets a ✓: finished ones stay in the list for days.
 function marker(list, attention, success, failed) {
   if (failed) return 'AI <font color="' + attention + '">?</font>';
   var c = counts(list), parts = [];
   if (c.needs) parts.push('<font color="' + attention + '">' + c.needs + "!</font>");
   if (c.working) parts.push(String(c.working));
-  if (c.finished) parts.push('<font color="' + success + '">✓' + c.finished + "</font>");
+  if (c.fresh) parts.push('<font color="' + success + '">✓' + c.fresh + "</font>");
   return ["AI"].concat(parts).join(" ");
 }
 
@@ -82,7 +89,7 @@ function waybar(list) {
   var c = counts(list), parts = ["ai"];
   if (c.needs) parts.push("<span foreground='#DA702C'>" + c.needs + "!</span>");
   if (c.working) parts.push(String(c.working));
-  if (c.finished) parts.push("<span foreground='#879A39'>✓" + c.finished + "</span>");
+  if (c.fresh) parts.push("<span foreground='#879A39'>✓" + c.fresh + "</span>");
   return JSON.stringify({
     text: parts.join(" "),
     tooltip: summary(list),
