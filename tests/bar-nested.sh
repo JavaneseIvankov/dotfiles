@@ -141,6 +141,13 @@ for x in 174 101; do
 done
 "$REPO_ROOT/tests/lib/fake-desktop.py" > "$TMP/desktop.log" 2>&1 & NIRI_PIDS+=("$!")
 sleep 0.8; shot media
+# The song stays when it is paused, and play goes to the same player.
+song="$((width - 262)),15"
+input click:"$song"; until_ok "clicking the song did not pause it" last_command "player Paused"
+sleep 0.4; shot media-paused
+input click:"$song"; until_ok "clicking the paused song did not play it again" last_command "player Playing"
+input rclick:"$song"; until_ok "right click did not go to the next song" last_command "player next"
+input mclick:"$song"; until_ok "middle click did not go to the previous song" last_command "player previous"
 # A long title gives way to the counts in the middle.
 many() { for i in $(seq 100); do session "$1$i" "$1"; printf ,; done; }
 echo "[$(many needs)$(many working)$(many done)$(session last done)]" >> "$SESSIONS_FILE"

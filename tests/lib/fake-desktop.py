@@ -2,7 +2,7 @@
 """A tray icon with a menu and a music player, on the private session bus of a test.
 What is done to them is written to $COMMAND_LOG."""
 import os
-import dbus, dbus.service
+import dbus, dbus.bus, dbus.service
 from dbus.mainloop.glib import DBusGMainLoop
 from gi.repository import GLib
 
@@ -103,10 +103,14 @@ class Player(Thing):
                      "mpris:trackid": dbus.ObjectPath("/track"), "xesam:title": "A Song With <b>Tags</b>",
                      "xesam:artist": dbus.Array(["Someone"], signature="s")}, signature="sv")}}
 
+    def __init__(self, bus, path, name="player"):
+        super().__init__(bus, path)
+        self.name, self.values = name, {interface: dict(values) for interface, values in self.values.items()}
+
     def status(self, new):
         self.values[PLAYER]["PlaybackStatus"] = new
         self.PropertiesChanged(PLAYER, {"PlaybackStatus": new}, [])
-        record(f"player {new}")
+        record(f"{self.name} {new}")
 
     @dbus.service.method(PLAYER)
     def Pause(self):
@@ -122,10 +126,18 @@ class Player(Thing):
 
     @dbus.service.method(PLAYER)
     def Next(self):
-        record("player next")
+        record(f"{self.name} next")
+
+    @dbus.service.method(PLAYER)
+    def Previous(self):
+        record(f"{self.name} previous")
 
 
-name = dbus.service.BusName("org.mpris.MediaPlayer2.fake", bus)
+# A paused player that is there first: nobody should start this one by accident.
+other_bus = dbus.bus.BusConnection(os.environ["DBUS_SESSION_BUS_ADDRESS"])
+other = Player(other_bus, "/org/mpris/MediaPlayer2", "other")
+other.values[PLAYER]["PlaybackStatus"] = "Paused"
+other_name = dbus.service.BusName("org.mpris.MediaPlayer2.other", other_bus)
 second = Menu(bus, "/Second", {1: {"label": "9Router (Port 1)", "enabled": False}, 2: {"label": "Dashboard"},
                                 3: {"label": "Auto-start", "toggle-type": "checkmark", "toggle-state": 0}}, {0: [1, 2, 3]})
 things = [Tray(bus, "/StatusNotifierItem"), Indicator(bus, "/Other"), Menu(bus, "/Menu"), second, Player(bus, "/org/mpris/MediaPlayer2")]
@@ -133,4 +145,6 @@ watcher = bus.get_object("org.kde.StatusNotifierWatcher", "/StatusNotifierWatche
 watcher.RegisterStatusNotifierItem(bus.get_unique_name(), dbus_interface="org.kde.StatusNotifierWatcher")
 # As libappindicator: only the path, the watcher knows who calls.
 watcher.RegisterStatusNotifierItem("/Other", dbus_interface="org.kde.StatusNotifierWatcher")
+# Later, so that the other one is surely the first in the list.
+GLib.timeout_add(300, lambda: things.append(dbus.service.BusName("org.mpris.MediaPlayer2.fake", bus)))
 GLib.MainLoop().run()

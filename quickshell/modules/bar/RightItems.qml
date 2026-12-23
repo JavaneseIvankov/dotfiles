@@ -28,12 +28,13 @@ Row {
 
   TipButton {
     id: song
-    visible: Media.playing
+    visible: Media.player !== null // also when paused, or nothing here could start it again
     maximumTextWidth: Math.max(0, root.room - root.least - root.songIcon)
-    icon: "\u{f075a}"
+    icon: Media.playing ? "\u{f075a}" : "\u{f040a}"
+    tone: Media.playing ? Tokens.tx : Tokens.tx2
     text: Media.title.length > 30 ? Media.title.slice(0, 29) + "…" : Media.title
-    tip: `${Media.title}\nClick: pause, right click: next`
-    onClicked: (button) => button === Qt.RightButton ? Media.next() : Media.toggle()
+    tip: `${Media.title}${Media.playing ? "" : " (paused)"}\nClick: ${Media.playing ? "pause" : "play"}, right click: next, middle click: previous`
+    onClicked: (button) => button === Qt.RightButton ? Media.next() : button === Qt.MiddleButton ? Media.previous() : Media.toggle()
   }
 
   TipButton {
