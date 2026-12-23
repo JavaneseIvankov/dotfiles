@@ -146,5 +146,37 @@ input click:"$((width - 25)),15"
 until_ok "the volume did not close the System tab" has '"open":false'
 echo "bar: the right side works"
 
+# Without a pin the sidebar goes when the focus does: to another window, or to a
+# surface that is not a window, as the drop-down terminal is.
+is_open() { has '"open":true'; }
+is_closed() { has '"open":false'; }
+input tap:super+l # the second window, wherever the focus was
+for how in key click; do
+  for away in super+h super+s; do
+    ipc sidebar "$how"; until_ok "it did not open by $how" is_open
+    [[ $how == click ]] || until_ok "it has no keyboard" sidebar_has_keyboard
+    input tap:$away
+    until_ok "opened by $how it stayed open after $away" is_closed
+    [[ $away != super+s ]] || { until_ok "no drop-down" layer drop-down; input tap:esc; until_ok "the drop-down stayed" no_layer drop-down; }
+    input tap:super+l wait:100
+  done
+done
+# Clicks on the bar: another tab, then the same one closes it.
+ipc sidebar key; until_ok "it has no keyboard" sidebar_has_keyboard
+input click:"$((width - 25)),15" wait:200
+has '"open":true,"tab":"system"' || fail "a click on the bar closed it instead of changing the tab"
+input click:"$((width - 25)),15"
+until_ok "the button did not close it" is_closed
+ipc sidebar notifications; until_ok "it has no keyboard" sidebar_has_keyboard
+ipc sidebar system; until_ok "the other tab did not come" has '"tab":"system"'
+input click:"$((width - 25)),15" wait:200
+is_closed || fail "it came back after the button closed it"
+# The pinned one stays, and the keyboard can come and go.
+ipc sidebar key; until_ok "it has no keyboard" sidebar_has_keyboard
+input tap:p tap:super+h wait:200
+has '"open":true' || fail "the pinned one went away"
+ipc sidebar close
+echo "bar: the sidebar closes when the focus goes elsewhere, unless pinned"
+
 if grep -nE '(^|[[:space:]])(FATAL):|ReferenceError|TypeError|Unable to assign|Binding loop' "$TMP/qs.log"; then fail "QML errors in the log"; fi
 echo "bar: PASS"

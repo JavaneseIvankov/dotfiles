@@ -51,8 +51,35 @@ Scope {
   onViewHeldChanged: Qt.callLater(root.followKeyboard)
 
   function followKeyboard() {
-    if (sidebarModel.keyboard && !keysHeld && !viewHeld) sidebarModel.focused = false;
+    if (sidebarModel.keyboard && !keysHeld && !viewHeld) {
+      sidebarModel.focused = false;
+      // On a busy machine a whole click can be over before this runs.
+      if (Date.now() - sidebarModel.barPressed > Tokens.blurDelay * 10) blurred.restart();
+    }
     sidebarModel.keyboard = keysHeld || viewHeld;
+  }
+
+  // The press on the bar may come just after the keyboard has gone.
+  SequentialAnimation {
+    id: blurred
+    PauseAnimation { duration: Tokens.blurDelay }
+    ScriptAction { script: sidebarModel.blur() }
+  }
+
+  Connections {
+    target: sidebarModel
+    function onBarPressedChanged() { blurred.stop(); }
+    function onFocusedChanged() { if (sidebarModel.focused) blurred.stop(); }
+  }
+
+  // Opened with a click it has no keyboard to lose: then it goes when another window
+  // gets the focus, or none does, such as for the drop-down terminal. Not when the
+  // focus only returns to the window that had it.
+  property var lastWindow: null
+  readonly property var focusedWindow: Niri.state.focusedWindowId ?? null
+  onFocusedWindowChanged: {
+    if (focusedWindow === null || focusedWindow !== lastWindow) sidebarModel.blur();
+    if (focusedWindow !== null) lastWindow = focusedWindow;
   }
 
   // Into a menu: at its top. Out of it: on the icon it belongs to.

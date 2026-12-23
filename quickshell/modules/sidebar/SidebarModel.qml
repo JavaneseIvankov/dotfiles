@@ -1,7 +1,8 @@
 import QtQuick
 
 // Sidebar state and rules, without any window. A shortcut opens it with the
-// keyboard, a click without; pinned it stays until it is closed on purpose.
+// keyboard, a click without. It closes when the focus goes elsewhere; pinned it stays
+// until it is closed on purpose.
 QtObject {
   id: root
 
@@ -15,6 +16,8 @@ QtObject {
   property bool focused: false
   property bool keyboard: false // typing reaches it; follows `focused` a moment later
   property bool pinned: false
+  // A click on the bar takes the keyboard too, but then says itself what it is for.
+  property real barPressed: 0 // when
   // Always a real one, so the selection stays on it when others come or go.
   property string selectedId: ""
   property int place: 0 // where that is, for when it goes away
@@ -112,6 +115,11 @@ QtObject {
   function leave() {
     if (pinned) focused = false;
     else close();
+  }
+
+  // The focus is somewhere else now.
+  function blur() {
+    if (opened && !focused && !pinned) close();
   }
 
   function toggleExpanded(id) {

@@ -184,6 +184,22 @@ TestCase {
     verify(model.opened && model.pinned && !model.focused, "pinned: Esc only gives the keyboard back");
   }
 
+  function test_closesWhenTheFocusGoesElsewhere() {
+    model.toggleByKey("ai");
+    model.blur();
+    verify(model.opened, "it has the focus");
+    model.focused = false;
+    model.blur();
+    verify(!model.opened);
+    model.toggleByClick("ai");
+    model.togglePin();
+    model.blur();
+    verify(model.opened, "pinned");
+    model.togglePin();
+    model.blur();
+    verify(!model.opened);
+  }
+
   function test_selectionFollowsTheSession() {
     model.toggleByKey("ai");
     model.move(1);

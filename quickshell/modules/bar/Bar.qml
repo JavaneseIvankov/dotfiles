@@ -76,6 +76,15 @@ PanelWindow {
       onTipChanged: (button) => bar.showTip(button)
     }
 
+    // Above the buttons, which would keep the press to themselves.
+    Item {
+      anchors.fill: parent
+      PointHandler {
+        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+        onActiveChanged: if (active) bar.sidebar.barPressed = Date.now()
+      }
+    }
+
     // Outline when it floats, a line below when it does not.
     Rectangle {
       anchors.fill: parent
