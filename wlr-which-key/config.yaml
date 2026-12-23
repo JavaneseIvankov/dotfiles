@@ -45,7 +45,7 @@ menu:
         cmd: '~/scripts/launch-or-focus.sh brave-web.whatsapp.com__-Default "brave-browser --app=https://web.whatsapp.com/"'
       - key: "o"
         desc: Obsidian
-        cmd: '~/scripts/launch-or-focus.sh obsidian "/home/arundaya/.local/bin/obsidian"'
+        cmd: '~/scripts/launch-or-focus.sh obsidian "$HOME/.local/bin/obsidian"'
       - key: "v"
         desc: Doc Viewer
         cmd: '~/scripts/launch-or-focus.sh lektra "lektra"'

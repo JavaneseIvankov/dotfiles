@@ -10,7 +10,7 @@ touch "$ALIAS_FILE"
 # Map class → icon name (external)
 # -------------------------------
 get_desktop_name() {
-    /home/arundaya/scripts/get_desktop_name.sh "$1"
+    "$HOME/scripts/get_desktop_name.sh" "$1"
 }
 
 # -------------------------------

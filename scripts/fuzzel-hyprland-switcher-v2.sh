@@ -7,7 +7,7 @@ mkdir -p "$(dirname "$ALIAS_FILE")"
 touch "$ALIAS_FILE"
 
 get_desktop_name() {
-    /home/arundaya/scripts/get_desktop_name.sh "$1"
+    "$HOME/scripts/get_desktop_name.sh" "$1"
 }
 
 # Cleanup stale aliases

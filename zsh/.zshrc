@@ -33,18 +33,18 @@ alias -g J='| jq .'
 alias -g T="| tr -d '\n' "
 alias -g C="| wl-copy"
 
-hash -d code='/home/arundaya/Documents/Workspace/Code_Stuff'
-hash -d coll='/home/arundaya/Documents/College\ Docs'
-hash -d dl='/home/arundaya/Downloads'
+hash -d code="$HOME/Documents/Workspace/Code_Stuff"
+hash -d coll="$HOME/Documents/College Docs"
+hash -d dl="$HOME/Downloads"
 
-export PATH="/home/arundaya/.config/herd-lite/bin:$PATH"
-export PHP_INI_SCAN_DIR="/home/arundaya/.config/herd-lite/bin:$PHP_INI_SCAN_DIR"
-export GOPATH="/home/arundaya/go"
+export PATH="$HOME/.config/herd-lite/bin:$PATH"
+export PHP_INI_SCAN_DIR="$HOME/.config/herd-lite/bin:$PHP_INI_SCAN_DIR"
+export GOPATH="$HOME/go"
 export PATH="$GOPATH/bin:$PATH"
-export PATH="/home/arundaya/.cargo/bin:$PATH"
+export PATH="$HOME/.cargo/bin:$PATH"
 
 # Added by Antigravity CLI installer
-export PATH="/home/arundaya/.local/bin:$PATH"
+export PATH="$HOME/.local/bin:$PATH"
 
 export NVM_DIR="$HOME/.config/nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
@@ -69,7 +69,7 @@ export PATH
 # END QODER_DISPATCHER_PATH v1
 
 # dropstone
-export PATH=/home/arundaya/.dropstone/bin:$PATH
+export PATH="$HOME/.dropstone/bin:$PATH"
 
-export PATH="/home/arundaya/.revyl/bin:$PATH"
-export PATH="/home/arundaya/.docker/sbx/bin:$PATH"
+export PATH="$HOME/.revyl/bin:$PATH"
+export PATH="$HOME/.docker/sbx/bin:$PATH"

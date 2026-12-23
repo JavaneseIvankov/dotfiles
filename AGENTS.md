@@ -53,12 +53,12 @@ Seluruh konfigurasi dalam repositori ini dibangun di atas prinsip-prinsip inti b
 Setiap agen yang memodifikasi sistem ini **wajib mematuhi 4 hukum dasar berikut**:
 
 ### Hukum 1: `specs/keymaps.md` Adalah Single Source of Truth (SSOT)
-- Jangan pernah mengubah, menambah, atau memindahkan shortcut keyboard di file konfigurasi konkret (`niri/config.kdl`, `wlr-which-key/config.yaml`, atau `kanata/kanata.kbd`) tanpa **terlebih dahulu merefleksikannya di [`specs/keymaps.md`](file:///home/arundaya/dotfiles/specs/keymaps.md)**.
+- Jangan pernah mengubah, menambah, atau memindahkan shortcut keyboard di file konfigurasi konkret (`niri/config.kdl`, `wlr-which-key/config.yaml`, atau `kanata/kanata.kbd`) tanpa **terlebih dahulu merefleksikannya di [`specs/keymaps.md`](specs/keymaps.md)**.
 - Gunakan **Role Tokens** semantik (`$TERMINAL`, `$APP_LAUNCHER`, `$CHORD_HELPER`, dll.) untuk merujuk kapabilitas desktop alih-alih melakukan hardcode nama binary di dalam spesifikasi tingkat tinggi.
 
 ### Hukum 2: Reproduktibilitas via `install.sh`
 - Konfigurasi di mesin pengguna di-deploy melalui symlink dari `~/dotfiles` ke `$HOME` atau `~/.config`.
-- Jika kamu membuat modul, direktori konfigurasi baru, atau komponen baru: **selalu daftarkan symlink-nya ke dalam [`install.sh`](file:///home/arundaya/dotfiles/install.sh)** agar mesin baru dapat direproduksi secara deterministik.
+- Jika kamu membuat modul, direktori konfigurasi baru, atau komponen baru: **selalu daftarkan symlink-nya ke dalam [`install.sh`](install.sh)** agar mesin baru dapat direproduksi secara deterministik.
 
 ### Hukum 3: Validasi Sintaks Sebelum Memuat Ulang Service
 - Jangan pernah merestart daemon sistem (misalnya `kanata.service`) tanpa melakukan *dry-run* / sintaks validation terlebih dahulu (contoh: `kanata --check -c ...`).
@@ -88,7 +88,7 @@ flowchart TD
 
 1. **Konsultasi SSOT:** Tentukan apakah aksi ini berupa *direct hotkey*, bagian dari *Leader Menu* (`$LEADER`), atau *Kanata low-level layer*.
 2. **Modular Scripting:** Simpan logika automasi atau wrapper di direktori `scripts/`. Pastikan skrip mandiri, menangani error dengan baik (`set -euo pipefail`), dan memberikan umpan balik (feedback) visual atau audio yang jelas kepada pengguna (misal via `notify-send`).
-3. **Penyambungan (Plumbing):** Hubungkan skrip tersebut ke [`niri/config.kdl`](file:///home/arundaya/dotfiles/niri/config.kdl) dan/atau [`wlr-which-key/config.yaml`](file:///home/arundaya/dotfiles/wlr-which-key/config.yaml).
+3. **Penyambungan (Plumbing):** Hubungkan skrip tersebut ke [`niri/config.kdl`](niri/config.kdl) dan/atau [`wlr-which-key/config.yaml`](wlr-which-key/config.yaml).
 4. **Verifikasi:** Uji fungsionalitas dan pastikan tidak ada efek samping terhadap workflow yang telah berjalan.
 
 ---

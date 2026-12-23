@@ -1,9 +1,9 @@
 # Lektra Keymap Index
 
 Keymap aktif untuk [lektra](https://lektra.readthedocs.io/) 0.8.1, didefinisikan di
-[`config.toml`](file:///home/arundaya/dotfiles/lektra/config.toml) bagian `[keybindings]`.
+[`config.toml`](config.toml) bagian `[keybindings]`.
 
-- **Filosofi:** paritas [sioyek](file:///home/arundaya/dotfiles/sioyek/keys_user.config) (mnemonic vim), bukan namespace `Alt`.
+- **Filosofi:** paritas [sioyek](../sioyek/keys_user.config) (mnemonic vim), bukan namespace `Alt`.
 - **Prefix mnemonic** untuk fitur khas lektra: `g` goto/global, `d` delete, `c` context/narrow, `s` layout, `z` view chrome, `a` annotation.
 - `load_defaults = true` — default lektra tetap dimuat, lalu di-override per command (list = daftar penuh, bukan tambahan).
 - Tidak ada binding ber-`Alt` sama sekali.
