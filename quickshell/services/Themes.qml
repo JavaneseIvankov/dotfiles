@@ -11,7 +11,12 @@ Singleton {
   id: root
 
   readonly property string file: choice.text().trim() // empty: as Tokens.qml has it
-  readonly property var theme: file ? Utils.Theme.parse(content.text()) : { values: {}, problems: [] }
+  readonly property var theme: {
+    if (!file) return { values: {}, problems: [] };
+    const read = Utils.Theme.parse(content.text());
+    if (read.values.picture) read.values.picture = Utils.Format.fileUrl(read.values.picture.replace(/^~(?=\/)/, Quickshell.env("HOME")));
+    return read;
+  }
   onThemeChanged: if (theme.problems.length) console.warn(`theme: ${file}: ${theme.problems.join("; ")}`)
 
   function reload() {

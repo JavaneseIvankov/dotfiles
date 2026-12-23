@@ -61,7 +61,28 @@ start_shell
 until_ok "it is forgotten after a restart" bar_is 282828
 echo "theme: chosen from the menu, and kept"
 
-for name in flexoki-soft gruvbox-dark; do
+# Dots: levels are counted in them, and a picture fills the place where nothing is listed.
+magick -size 400x400 xc:black -fill white -draw "circle 200,200 200,60" "$TMP/ball.png"
+save dotted "{\"texture\": \"dots\", \"picture\": \"$TMP/ball.png\"}"
+lit() { grim -g "$((width - 300)),$((height - 370)) 220x140" -t ppm - | python3 -c 'import sys; d = sys.stdin.buffer.read().split(b"\n", 3)[3]; print(sum(v > 110 for v in d[1::3]))'; }
+picture() { (( $(lit) > 2000 )); }
+no_picture() { (( $(lit) == 0 )); }
+theme use flexoki-dark > /dev/null; until_ok "not the own look" bar_is 100f0f
+input tap:super+a; until_ok "no sidebar" sidebar_has_keyboard; sleep 0.3
+no_picture || fail "something is drawn where nothing is listed"
+[[ "$(theme use dotted)" == "theme: dotted" ]] || fail "it finds something wrong: $(theme status)"
+until_ok "the picture is not drawn" picture; shot theme-dots
+sessions=""; for i in $(seq 4); do sessions+="$(session "s$i" needs),"; done
+long="Which of the two should it be, the one from the plan or the one that we have talked about since, or do you want both of them"
+echo "[${sessions%,}]" | sed "s/Which?/$long/g" >> "$SESSIONS_FILE"
+until_ok "the sessions did not arrive" bash -c '"$0" ipc -p "$1" call sidebar state | grep -q "\"needs\":4"' "$QS_BIN" "$SHELL_PATH"
+sleep 0.5; shot theme-dots-full
+if picture; then fail "the picture stays although the list needs the place"; fi
+echo "[]" >> "$SESSIONS_FILE"; until_ok "the picture did not come back" picture
+input tap:esc
+echo "theme: dots, and a picture only where there is room"
+
+for name in flexoki-soft gruvbox-dark halftone; do
   theme use "$name" > /dev/null
   ipc leader open; until_ok "no menu" leader_has_keyboard; sleep 0.3; shot "$name-menu"; input tap:esc
   input tap:super+a; until_ok "no sidebar" sidebar_has_keyboard; shot "$name"; input tap:esc

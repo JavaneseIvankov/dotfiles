@@ -67,6 +67,12 @@ QtObject {
   readonly property int gap: theme.gap ?? 8
   readonly property int trackHeight: theme.trackHeight ?? 3
   readonly property real backdrop: theme.backdrop ?? 0.45
+  // "dots": levels are counted in dots, and marks, shadows and empty places are printed
+  // with them. The picture is shown where the Now tab has room.
+  readonly property bool dots: (theme.texture ?? "plain") === "dots"
+  readonly property int dotPitch: scaled(10)
+  readonly property string picture: theme.picture ?? ""
+  readonly property var pictureArea: theme.pictureArea ?? [0, 0, 1, 1]
   // Space separates, not lines. Marks and icons stand at the margin, all text at one edge.
   readonly property int margin: theme.margin ?? 24
   readonly property int textEdge: margin + iconMedium + gap
@@ -97,5 +103,6 @@ QtObject {
   readonly property int tipDelay: 500
   readonly property int blurDelay: 50
   readonly property int leaderDelay: 30 // so that the keyboard is there first
+  readonly property int waveStep: reducedMotion || theme.motion === 0 ? 0 : 700 // each step draws the bar again
   readonly property int motionNormal: reducedMotion ? 0 : theme.motion ?? 90
 }

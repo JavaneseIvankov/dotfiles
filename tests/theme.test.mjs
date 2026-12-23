@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
-const Theme = new Function(read('quickshell/utils/Theme.js').replace('.pragma library', '') + '; return { parse, hardToRead, contrast, HUES, MEANINGS, NUMBERS, TEXTS };')();
+const Theme = new Function(read('quickshell/utils/Theme.js').replace('.pragma library', '') + '; return { parse, hardToRead, contrast, HUES, MEANINGS, NUMBERS, TEXTS, CHOICES };')();
 const tokens = read('quickshell/components/Tokens.qml');
 const own = Object.fromEntries([...tokens.matchAll(/color (\w+): theme\.\w+ \?\? "(#\w{6})"/g)].map(([, name, hex]) => [name, hex]));
 const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
@@ -37,13 +37,15 @@ test('every theme that comes along is without mistakes and can be read', () => {
 
 test('what a theme may set is what Tokens.qml reads', () => {
   const used = new Set([...tokens.matchAll(/theme\.(\w+) \?\?/g), ...tokens.matchAll(/meaning\("(\w+)"/g)].map(([, name]) => name));
-  assert.deepEqual([...used].sort(), [...Theme.HUES, ...Theme.MEANINGS, ...Object.keys(Theme.NUMBERS), ...Theme.TEXTS].sort());
+  assert.deepEqual([...used].sort(), [...Theme.HUES, ...Theme.MEANINGS, ...Object.keys(Theme.NUMBERS), ...Theme.TEXTS, ...Object.keys(Theme.CHOICES), 'pictureArea'].sort());
 });
 
 test('one mistake costs only itself, a broken file the whole theme but not the shell', () => {
   const { values, problems } = Theme.parse('{"accent":"purple","attention":"pink","bg":"blue","radius":99,"fontSize":"16","gap":10,"colour":"#fff","fontFamily":" "}');
   assert.deepEqual(values, { accent: 'purple', gap: 10 });
   assert.equal(problems.length, 6);
+  assert.deepEqual(Theme.parse('{"texture":"dots","pictureArea":[0.5,0,0.5,1]}').values, { texture: 'dots', pictureArea: [0.5, 0, 0.5, 1] });
+  assert.equal(Theme.parse('{"texture":"stripes","pictureArea":[0,0,2,1]}').problems.length, 2);
   for (const text of ['', '{"bg": ', '[]', 'null', '3']) {
     const result = Theme.parse(text);
     assert.deepEqual(result.values, {}, text);

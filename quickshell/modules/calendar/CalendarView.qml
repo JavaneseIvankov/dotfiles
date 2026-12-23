@@ -126,7 +126,7 @@ CenterPanel {
           anchors.centerIn: parent
           width: height
           height: Tokens.rowHeight - Tokens.gap
-          radius: Tokens.radiusSmall
+          radius: Tokens.dots ? height / 2 : Tokens.radiusSmall
           color: Tokens.tx
         }
 

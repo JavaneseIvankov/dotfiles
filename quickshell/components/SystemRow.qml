@@ -1,5 +1,6 @@
 import QtQuick
 import qs.components
+import qs.utils as Utils
 
 pragma ComponentBehavior: Bound
 
@@ -132,7 +133,17 @@ Ground {
     width: root.edge - x - Tokens.valueWidth
     height: parent.height
 
+    Loader {
+      active: Tokens.dots && root.hasLevel
+      anchors.fill: parent
+      sourceComponent: Dots {
+        dots: Utils.Dots.line(width - Tokens.gap, height, root.row.muted ? 0 : root.row.fraction, Tokens.dotPitch)
+        tone: root.selected ? Tokens.accent : Tokens.tx
+      }
+    }
+
     Rectangle {
+      visible: !Tokens.dots
       anchors.verticalCenter: parent.verticalCenter
       width: parent.width
       height: Tokens.trackHeight

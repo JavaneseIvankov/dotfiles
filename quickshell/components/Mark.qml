@@ -23,9 +23,39 @@ Item {
 
   ShellText {
     anchors.centerIn: parent
+    visible: !moving.active
     text: ({ needs: "!", working: "▶", done: "✓" })[root.state] ?? ""
     small: true
     font.weight: root.state === "needs" ? Tokens.bold : Font.Normal
     color: root.state === "needs" ? Tokens.bg : root.state === "done" && root.fresh ? Tokens.success : Tokens.tx2
+  }
+
+  // Nine dots with a wave going through them.
+  Loader {
+    id: moving
+    active: Tokens.dots && root.state === "working"
+    anchors.centerIn: parent
+    width: Tokens.dotPitch * 1.5
+    height: width
+
+    sourceComponent: Dots {
+      id: nine
+      readonly property bool watched: visible
+      property bool counted: false
+      tone: Tokens.tx
+      dots: Array.from({ length: 9 }, (_, i) => {
+        const far = (i % 3 + Math.floor(i / 3) - Wave.phase + 8) % 4;
+        return { x: (i % 3 + 0.5) * width / 3, y: (Math.floor(i / 3) + 0.5) * height / 3, r: width / 6 * [1, 0.7, 0.4, 0.7][far], on: true };
+      })
+
+      function count(on) {
+        if (on !== counted) Wave.watchers += on ? 1 : -1;
+        counted = on;
+      }
+
+      onWatchedChanged: count(watched)
+      Component.onCompleted: count(watched)
+      Component.onDestruction: count(false)
+    }
   }
 }

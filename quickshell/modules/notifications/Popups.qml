@@ -27,7 +27,7 @@ Scope {
       margins.top: Tokens.gap // qmllint disable
       exclusiveZone: 0
       implicitWidth: Tokens.sidebarWidth
-      implicitHeight: Math.max(1, screen ? Math.min(list.contentHeight, screen.height - Tokens.barHeight * 2) : list.contentHeight)
+      implicitHeight: Math.max(1, screen ? Math.min(list.contentHeight + Tokens.gap, screen.height - Tokens.barHeight * 2) : list.contentHeight)
       color: "transparent"
       WlrLayershell.namespace: "shell-popups"
       WlrLayershell.layer: WlrLayer.Overlay
@@ -36,19 +36,29 @@ Scope {
       ListView {
         id: list
         anchors.fill: parent
-        spacing: Tokens.gap
+        spacing: Tokens.gap * (Tokens.dots ? 2 : 1)
         interactive: false
         model: ScriptModel { values: Notifications.popups }
 
         delegate: Rectangle {
           id: frame
           required property var modelData
-          width: list.width
+          width: list.width - (Tokens.dots ? Tokens.gap : 0)
           height: card.implicitHeight + Tokens.border * 2
           color: Tokens.bg
           radius: Tokens.radius
           border.width: Tokens.border
           border.color: modelData?.urgency === Utils.Notices.CRITICAL ? Tokens.red : Tokens.ui2
+
+          Loader {
+            active: Tokens.dots
+            z: -1
+            x: Tokens.gap
+            y: Tokens.gap
+            width: parent.width
+            height: parent.height
+            sourceComponent: Dots { dots: Utils.Dots.shade(width, height, Tokens.gap, Tokens.dotPitch / 2); tone: Tokens.tx3 }
+          }
 
           NotificationCard {
             id: card

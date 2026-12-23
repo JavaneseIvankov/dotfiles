@@ -130,6 +130,22 @@ Item {
     }
   }
 
+  // Where nothing is listed, never behind it. In two sizes, so that it does not grow and
+  // shrink with every row.
+  Loader {
+    readonly property real room: bottom.y - list.contentHeight - Tokens.margin
+    active: Tokens.dots && Tokens.picture !== "" && room >= 200
+    anchors.bottom: bottom.top
+    width: parent.width
+    height: room >= 300 ? 300 : 200
+
+    sourceComponent: DotPicture {
+      objectName: "picture"
+      source: Tokens.picture
+      area: Qt.rect(Tokens.pictureArea[0], Tokens.pictureArea[1], Tokens.pictureArea[2], Tokens.pictureArea[3])
+    }
+  }
+
   SelectionList {
     id: list
     objectName: "now"

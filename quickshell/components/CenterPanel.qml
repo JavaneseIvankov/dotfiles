@@ -1,5 +1,6 @@
 import QtQuick
 import qs.components
+import qs.utils as Utils
 
 pragma ComponentBehavior: Bound
 
@@ -34,6 +35,15 @@ FocusScope {
     anchors.leftMargin: Tokens.gap
     anchors.right: parent.right
     anchors.rightMargin: Tokens.gap
+  }
+
+  Loader {
+    active: Tokens.dots
+    x: panel.x + Tokens.gap
+    y: panel.y + Tokens.gap
+    width: panel.width
+    height: panel.height
+    sourceComponent: Dots { dots: Utils.Dots.shade(width, height, Tokens.gap, Tokens.dotPitch / 2); tone: Tokens.tx3 }
   }
 
   Rectangle {

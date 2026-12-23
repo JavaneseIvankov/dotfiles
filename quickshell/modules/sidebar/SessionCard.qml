@@ -19,6 +19,7 @@ Ground {
 
   implicitHeight: lines.height + Tokens.cardPadding * 2
   hovered: mouse.containsMouse
+  urgent: waiting ? Tokens.attention : "transparent"
   Accessible.role: Accessible.ListItem
   Accessible.name: `${session.name}, ${Utils.Sessions.label(session)}, ${session.agent}`
   Accessible.selected: selected

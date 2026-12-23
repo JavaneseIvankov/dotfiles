@@ -30,6 +30,7 @@ Ground {
 
   implicitHeight: item ? content.height + Tokens.cardPadding * 2 : Tokens.rowHeight
   hovered: pointed
+  urgent: critical && !popup ? Tokens.red : "transparent"
   Accessible.role: Accessible.ListItem
   Accessible.name: item ? `${critical ? "critical, " : ""}${item.app}: ${item.summary}` : `${row.app}, ${row.count}`
   Accessible.description: body.text
@@ -167,12 +168,13 @@ Ground {
     Item {
       visible: (root.item?.progress ?? -1) >= 0
       width: parent.width
-      height: Tokens.gapSmall + Tokens.trackHeight
+      height: Tokens.gapSmall + (Tokens.dots ? Tokens.dotPitch : Tokens.trackHeight)
 
       Rectangle {
         anchors.bottom: parent.bottom
         width: parent.width
         height: Tokens.trackHeight
+        visible: !Tokens.dots
         radius: Math.min(Tokens.radiusSmall, height / 2)
         color: Tokens.ui3
         Rectangle {
@@ -181,6 +183,12 @@ Ground {
           radius: parent.radius
           color: Tokens.body
         }
+      }
+
+      Loader {
+        active: Tokens.dots && parent.visible
+        anchors.fill: parent
+        sourceComponent: Dots { dots: Utils.Dots.line(width, height, (root.item?.progress ?? 0) / 100, Tokens.dotPitch) }
       }
     }
 

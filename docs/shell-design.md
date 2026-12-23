@@ -84,7 +84,10 @@ CPU dan RAM memakai kata, karena ikonnya terlalu mirip. Angka tanpa tanda `%`, d
 | Font | `fontFamily`, `fontSize`, `fontSizeName`, `fontSizeSmall`. Baris, ikon, dan lebar panel ikut membesar |
 | Bentuk | `radius` (panel, popup, bar melayang), `radiusSmall` (tombol, setengahnya), `border`, `mark` |
 | Jarak dan ukuran | `margin` `gap` `gapSmall` `gapTiny` `rowHeight` `barHeight` `trackHeight` `centerWidth` `sidebarWidth` |
+| Tekstur | `texture`: `plain` atau `dots` (halftone). Dengan `dots`: `picture` (file gambar gelap dengan bagian terang) dan `pictureArea` (`[kiri, atas, lebar, tinggi]`, 0–1) |
 | Lainnya | `backdrop` (0–0.9), `motion` (milidetik) |
+
+**Tekstur `dots`** (tema `halftone`): semua yang berupa jumlah dihitung dengan titik (slider, progres, dan 100 titik untuk CPU, RAM, suhu), tepi baris terpilih dan yang butuh perhatian dicetak dengan titik, panel punya bayangan titik, dan sesi yang berjalan menjadi sembilan titik yang bergelombang. Letak dan ukuran apa pun tidak berubah. Hitungan titik ada di `utils/Dots.js`; digambar sekali per perubahan (`Dots`), bukan per frame. Yang bergerak berbagi satu ketukan (`Wave`), karena tiap ketukan menggambar ulang bar. Gambar hanya muncul di tab Now jika tempatnya cukup, tidak pernah di belakang teks.
 
 Baris yang selebar panel sengaja tetap lurus. Batas nilainya ada di `utils/Theme.js`. Tema yang ikut di repo harus lolos tes keterbacaan (`tests/theme.test.mjs`).
 

@@ -1,9 +1,10 @@
 import QtQuick
 import qs.components
+import qs.utils as Utils
 
 pragma ComponentBehavior: Bound
 
-// A few readings side by side, in large figures: [[name, value, alert]].
+// A few readings side by side, in large figures: [[name, value, alert, percent]].
 Row {
   id: root
 
@@ -31,6 +32,24 @@ Row {
       ShellText {
         text: one.modelData[0]
         small: true
+      }
+
+      // A hundred dots, as many of them lit as there are percent.
+      Loader {
+        active: Tokens.dots
+        visible: active
+        width: Tokens.dotPitch * 8.5
+        height: active ? width + Tokens.gap * 2 : 0
+
+        sourceComponent: Item {
+          Dots {
+            y: Tokens.gap
+            width: parent.width
+            height: width
+            dots: Utils.Dots.hundred(width, one.modelData[3])
+            tone: one.modelData[2] ? Tokens.attention : Tokens.tx
+          }
+        }
       }
     }
   }

@@ -66,7 +66,8 @@ Singleton {
     case "cpu": return info("CPU", "\u{f061a}", `${Stats.cpu}%`, { alert: Stats.cpuHigh });
     case "memory": return info("Memory", "\uefc5", `${Stats.memory}%`, { alert: Stats.memoryHigh });
     case "temperature": return info("Temperature", "\u{f050f}", `${Stats.temperature}°C`, { alert: Stats.hot });
-    case "load": return { numbers: [["CPU", `${Stats.cpu}%`, Stats.cpuHigh], ["RAM", `${Stats.memory}%`, Stats.memoryHigh], ["Temperature", `${Stats.temperature}°`, Stats.hot]] };
+    case "load": return { numbers: [["CPU", `${Stats.cpu}%`, Stats.cpuHigh, Stats.cpu], ["RAM", `${Stats.memory}%`, Stats.memoryHigh, Stats.memory],
+      ["Temperature", `${Stats.temperature}°`, Stats.hot, Stats.temperature]] };
     case "back": return info("‹ back", "", "", { action: true });
     }
     const choice = entry(id);

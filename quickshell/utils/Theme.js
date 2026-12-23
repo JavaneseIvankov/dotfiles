@@ -11,7 +11,8 @@ var NUMBERS = {
   margin: [8, 40], gap: [4, 16], gapSmall: [2, 12], gapTiny: [1, 8], rowHeight: [24, 56], barHeight: [24, 56], trackHeight: [2, 12],
   centerWidth: [480, 1200], sidebarWidth: [300, 700], backdrop: [0, 0.9], motion: [0, 400]
 };
-var TEXTS = ["fontFamily"];
+var TEXTS = ["fontFamily", "picture"];
+var CHOICES = { texture: ["plain", "dots"] };
 
 function wrong(key, value) {
   if (HUES.indexOf(key) >= 0 || MEANINGS.indexOf(key) >= 0) {
@@ -21,6 +22,11 @@ function wrong(key, value) {
   if (NUMBERS[key]) {
     var least = NUMBERS[key][0], most = NUMBERS[key][1];
     return typeof value === "number" && value >= least && value <= most ? "" : "is not a number from " + least + " to " + most;
+  }
+  if (CHOICES[key]) return CHOICES[key].indexOf(value) >= 0 ? "" : "is not one of " + CHOICES[key].join(", ");
+  if (key === "pictureArea") {
+    var parts = Array.isArray(value) && value.length === 4 && value.every(function (part) { return typeof part === "number" && part >= 0 && part <= 1; });
+    return parts && value[2] > 0 && value[3] > 0 ? "" : "is not [left, top, width, height] in parts of 1";
   }
   if (TEXTS.indexOf(key) >= 0) return typeof value === "string" && value.trim() ? "" : "is not a name";
   return "is not something a theme can set";
