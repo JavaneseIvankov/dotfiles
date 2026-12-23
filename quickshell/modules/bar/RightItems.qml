@@ -10,11 +10,6 @@ Row {
   id: root
 
   required property var sidebar
-  required property real room
-  // The title of a song gets what the others leave.
-  readonly property real least: [...children].reduce((sum, item) => sum + (item !== song && item.visible ? item.width : 0), 0)
-  readonly property real songIcon: Tokens.gap * 2 + Tokens.gapSmall + Tokens.iconMedium
-  readonly property bool songShown: song.visible
   readonly property bool systemOpen: sidebar.opened && sidebar.tab === "system"
   signal tipChanged(var button)
 
@@ -26,13 +21,10 @@ Row {
     onTipShownChanged: root.tipChanged(this)
   }
 
+  // Only a sign: a title that changes with every song draws the eye.
   TipButton {
-    id: song
     visible: Media.player !== null // also when paused, or nothing here could start it again
-    maximumTextWidth: Math.max(0, root.room - root.least - root.songIcon)
     icon: Media.playing ? "\u{f075a}" : "\u{f040a}"
-    tone: Media.playing ? Tokens.tx : Tokens.tx2
-    text: Media.title.length > 30 ? Media.title.slice(0, 29) + "…" : Media.title
     tip: `${Media.title}${Media.playing ? "" : " (paused)"}\nClick: ${Media.playing ? "pause" : "play"}, right click: next, middle click: previous`
     onClicked: (button) => button === Qt.RightButton ? Media.next() : button === Qt.MiddleButton ? Media.previous() : Media.toggle()
   }

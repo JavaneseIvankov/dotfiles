@@ -53,7 +53,7 @@ Klik jam (atau `$LEADER ➜ u ➜ c`) membuka kalender bulan di bawahnya; ia mem
 
 Jam selalu tepat di tengah dan tidak pernah bergeser: tanggal di kirinya; hitungan sesi AI, pesan "needs you", atau dikte di kanannya. Hitungan memakai tanda yang sama dengan daftar: `!` butuh kamu, `▶` berjalan, `✓` selesai **dan belum dilihat**. Sesi selesai yang sudah dilihat tetap ada di daftar; tooltip menyebut keduanya ("6 finished (0 new)"). Tanpa sesi aktif hanya tertulis "AI".
 
-CPU dan RAM memakai kata, karena ikonnya terlalu mirip. Angka tanpa tanda `%`, dan tiap item menyisakan tempat untuk angka terpanjang, jadi tidak ada yang bergeser. Oranye dan garis di atasnya berarti di luar batas wajar (CPU atau memori di atas 85% selama 10 detik, baterai di bawah 30%). Judul lagu mengecil jika tempatnya kurang. Lagu yang di-pause tetap ada, redup dengan tanda play, supaya bisa dilanjutkan dari bar; klik = play/pause, klik kanan = berikutnya, klik tengah = sebelumnya. Yang dikendalikan selalu pemutar yang terakhir berbunyi. Item sementara muncul di sisi dalam.
+CPU dan RAM memakai kata, karena ikonnya terlalu mirip. Angka tanpa tanda `%`, dan tiap item menyisakan tempat untuk angka terpanjang, jadi tidak ada yang bergeser. Oranye dan garis di atasnya berarti di luar batas wajar (CPU atau memori di atas 85% selama 10 detik, baterai di bawah 30%). Lagu hanya berupa ikon: not saat diputar, tanda play saat di-pause, supaya bisa dilanjutkan dari bar. Judulnya muncul saat di-hover, karena teks yang berganti tiap lagu menarik mata; klik = play/pause, klik kanan = berikutnya, klik tengah = sebelumnya. Yang dikendalikan selalu pemutar yang terakhir berbunyi. Item sementara muncul di sisi dalam.
 
 ## Keyboard
 

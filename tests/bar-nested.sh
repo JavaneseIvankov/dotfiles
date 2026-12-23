@@ -142,20 +142,21 @@ done
 "$REPO_ROOT/tests/lib/fake-desktop.py" > "$TMP/desktop.log" 2>&1 & NIRI_PIDS+=("$!")
 sleep 0.8; shot media
 # The song stays when it is paused, and play goes to the same player.
-song="$((width - 262)),15"
+song="$((width - 258)),15"
 input click:"$song"; until_ok "clicking the song did not pause it" last_command "player Paused"
 sleep 0.4; shot media-paused
+input move:300,400 move:"$song" wait:900; shot media-tip
 input click:"$song"; until_ok "clicking the paused song did not play it again" last_command "player Playing"
 input rclick:"$song"; until_ok "right click did not go to the next song" last_command "player next"
 input mclick:"$song"; until_ok "middle click did not go to the previous song" last_command "player previous"
-# A long title gives way to the counts in the middle.
+# The counts in the middle have room beside the right side.
 many() { for i in $(seq 100); do session "$1$i" "$1"; printf ,; done; }
 echo "[$(many needs)$(many working)$(many done)$(session last done)]" >> "$SESSIONS_FILE"
 until_ok "the sessions did not arrive" has '"needs":100,"working":100'
 ipc sidebar click; ipc sidebar close # they have been seen: no message
-sleep 0.4; shot long-title
+sleep 0.4; shot many-sessions
 input click:"$((width / 2 + 156)),15"
-until_ok "the title covers the AI button" has '"open":true,"tab":"ai"'
+until_ok "the right side covers the AI button" has '"open":true,"tab":"ai"'
 ipc sidebar close; echo "[]" >> "$SESSIONS_FILE"
 input click:"$((width - 35)),15"
 until_ok "the volume did not open the System tab" has '"open":true,"tab":"system"'
@@ -168,6 +169,7 @@ echo "bar: the right side works"
 # surface that is not a window, as the drop-down terminal is.
 is_open() { has '"open":true'; }
 is_closed() { has '"open":false'; }
+sleep 1.5 # a press on the bar just now would excuse the loss of focus
 input tap:super+l # the second window, wherever the focus was
 for how in key click; do
   for away in super+h super+s; do

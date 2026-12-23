@@ -62,7 +62,7 @@ PanelWindow {
     CenterItems {
       id: center
       anchors.fill: parent
-      rightNeeds: right.least + (right.songShown ? right.songIcon : 0) + surface.edge
+      rightNeeds: right.width + surface.edge
       centerBusy: bar.leader.opened || MenuRequests.current !== null
       sidebar: bar.sidebar
       onTipChanged: (button) => bar.showTip(button)
@@ -73,7 +73,6 @@ PanelWindow {
       anchors.right: parent.right
       anchors.rightMargin: surface.edge
       height: parent.height
-      room: surface.width - center.rightEdge - Tokens.gap * 2 - surface.edge
       sidebar: bar.sidebar
       onTipChanged: (button) => bar.showTip(button)
     }
