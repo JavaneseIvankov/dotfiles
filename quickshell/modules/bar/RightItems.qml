@@ -67,7 +67,7 @@ Row {
   TipButton {
     icon: "\u{f05cb}"
     tone: Dictation.recording ? Tokens.recording : Tokens.tx
-    tip: "Dictation. Click: multilingual, right click: English, middle click: cancel"
+    tip: `Dictation. ${Dictation.single ? "Click: start or stop" : "Click: multilingual, right click: English"}, middle click: cancel`
     onClicked: (button) => button === Qt.MiddleButton ? Dictation.cancel() : Dictation.toggle(button === Qt.RightButton ? "en" : "id")
   }
 
