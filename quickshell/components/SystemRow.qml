@@ -3,15 +3,15 @@ import qs.components
 
 pragma ComponentBehavior: Bound
 
-// One line on the System tab: a name, its value, and a slider when it has a level.
-Rectangle {
+// One control or reading: its sign, its name unless the sign says enough, and its value
+// or a slider.
+Ground {
   id: root
 
-  // { label, value, fraction (-1: no slider), muted, alert, icon, enabled,
-  //   action: a click does something, more: name of its longer list of choices,
-  //   steps: the arrows do something }
+  // { label, glyph, icon (a picture instead), value, note, bare: no name, fraction (-1: no
+  //   slider), muted, alert, enabled, action: a click does something, more: name of its
+  //   longer list of choices, steps: the arrows do something }
   required property var row
-  property bool selected: false
 
   signal activated()
   signal menuRequested()
@@ -20,22 +20,17 @@ Rectangle {
 
   readonly property bool hasLevel: row.fraction >= 0
   readonly property bool usable: row.enabled !== false
+  readonly property real edge: width - Tokens.margin // where the values end
+  readonly property real valueRoom: hasLevel ? Tokens.valueWidth : Math.min(value.implicitWidth, width / 2)
   readonly property bool lit: selected || mouse.containsMouse && !!row.action
 
-  implicitHeight: hasLevel ? slider.y + slider.height : Tokens.rowHeight
-  color: lit ? Tokens.ui : "transparent"
+  implicitHeight: Tokens.controlHeight
+  hovered: mouse.containsMouse && !!row.action
   Accessible.role: hasLevel ? Accessible.Slider : row.action ? Accessible.Button : Accessible.StaticText
-  Accessible.name: `${row.label} ${row.value}`
+  Accessible.name: [row.label, row.value, row.note].filter(Boolean).join(" ")
   Accessible.onPressAction: activated()
   Accessible.onIncreaseAction: adjusted(1)
   Accessible.onDecreaseAction: adjusted(-1)
-
-  Rectangle {
-    visible: root.selected
-    width: Tokens.mark
-    height: parent.height
-    color: Tokens.accent
-  }
 
   MouseArea {
     id: mouse
@@ -55,52 +50,77 @@ Rectangle {
     }
   }
 
-  Image {
-    id: picture
-    visible: status === Image.Ready
-    x: Tokens.gap + Tokens.mark
-    y: (Tokens.rowHeight - height) / 2
-    width: Tokens.iconSize
-    height: Tokens.iconSize
-    sourceSize: Qt.size(Tokens.iconSize, Tokens.iconSize)
-    source: root.row.icon
+  Item {
+    x: Tokens.margin
+    width: Tokens.iconMedium
+    height: parent.height
+
+    Image {
+      id: picture
+      visible: status === Image.Ready
+      anchors.centerIn: parent
+      width: Tokens.iconMedium
+      height: Tokens.iconMedium
+      sourceSize: Qt.size(Tokens.iconMedium * 2, Tokens.iconMedium * 2)
+      source: root.row.icon
+    }
+
+    ShellText {
+      visible: !picture.visible
+      anchors.centerIn: parent
+      text: root.row.glyph ?? ""
+      font.pixelSize: Tokens.iconSize
+      color: !root.usable ? Tokens.tx3 : root.row.alert ? Tokens.attention : Tokens.tx2
+    }
   }
 
   ShellText {
     id: name
-    x: picture.visible ? picture.x + picture.width + Tokens.gap : Tokens.gap + Tokens.mark
-    width: Math.min(implicitWidth, more.x - x - Tokens.gap * 2 - Math.min(value.implicitWidth, root.width / 2))
-    height: Tokens.rowHeight
+    visible: !root.row.bare
+    x: Tokens.textEdge
+    width: visible ? Math.min(implicitWidth, root.edge - x - Tokens.gap - root.valueRoom) : 0
+    height: parent.height
     verticalAlignment: Text.AlignVCenter
     text: root.row.label
     color: root.usable ? Tokens.tx : Tokens.tx3
   }
 
   ShellText {
-    id: value
-    objectName: "value"
-    anchors.left: name.right
-    anchors.leftMargin: Tokens.gap
-    anchors.right: more.left
-    anchors.rightMargin: Tokens.gap
-    height: Tokens.rowHeight
+    id: note
+    visible: text !== ""
+    x: name.x + name.width + Tokens.gap
+    width: Math.max(0, Math.min(implicitWidth, root.edge - root.valueRoom - Tokens.gap - x))
+    height: parent.height
     verticalAlignment: Text.AlignVCenter
-    horizontalAlignment: Text.AlignRight
-    text: root.row.value
-    color: root.row.alert ? Tokens.attention : root.lit ? Tokens.tx : Tokens.tx2
+    text: root.row.bare ? "" : root.row.note ?? ""
+    small: true
   }
 
+  // At the right, or in the place of the name when there is none and no slider either.
+  ShellText {
+    id: value
+    objectName: "value"
+    readonly property bool inPlace: !!root.row.bare && !root.hasLevel && root.usable
+    x: root.hasLevel ? root.edge - root.valueRoom : name.visible ? name.x + name.width + Tokens.gap : Tokens.textEdge
+    width: root.edge - x
+    height: parent.height
+    verticalAlignment: Text.AlignVCenter
+    horizontalAlignment: inPlace ? Text.AlignLeft : Text.AlignRight
+    text: root.row.value + (root.row.bare && root.row.note ? `  (${root.row.note})` : "")
+    color: root.row.alert ? Tokens.attention : root.usable ? Tokens.body : Tokens.tx3
+  }
+
+  // Its longer list, in the margin so that the values stay in line. A right click does the
+  // same, so this only shows where the pointer or the keyboard is.
   TextButton {
-    id: more
     objectName: "more"
-    z: 1 // its lower edge reaches the slider
-    visible: !!root.row.more
+    visible: !!root.row.more && root.lit
     anchors.right: parent.right
-    anchors.rightMargin: visible ? Tokens.gapTiny : 0
-    width: visible ? implicitWidth : 0
-    small: true
-    strong: root.lit
-    text: `${root.row.more} ›`
+    anchors.verticalCenter: parent.verticalCenter
+    width: Tokens.margin
+    filled: false
+    text: "›"
+    Accessible.name: `${root.row.label} ${root.row.more}`
     onClicked: root.menuRequested()
   }
 
@@ -108,22 +128,32 @@ Rectangle {
     id: slider
     objectName: "slider"
     visible: root.hasLevel
-    x: Tokens.gap + Tokens.mark
-    y: Tokens.rowHeight - Tokens.gapTiny
-    width: parent.width - x * 2
-    height: Tokens.buttonHeight
+    x: Tokens.textEdge
+    width: root.edge - x - Tokens.valueWidth
+    height: parent.height
 
     Rectangle {
+      anchors.verticalCenter: parent.verticalCenter
       width: parent.width
       height: Tokens.trackHeight
-      y: Tokens.gapSmall
       radius: Math.min(Tokens.radiusSmall, height / 2)
       color: Tokens.ui3
+
       Rectangle {
+        id: filled
         height: parent.height
         width: parent.width * Math.max(0, Math.min(1, root.row.fraction))
         radius: parent.radius
-        color: root.row.muted ? Tokens.tx2 : Tokens.accent
+        color: root.row.muted ? Tokens.tx3 : Tokens.body
+      }
+
+      Rectangle {
+        anchors.verticalCenter: parent.verticalCenter
+        x: Math.min(filled.width, parent.width - width)
+        width: Tokens.mark + Tokens.border
+        height: Tokens.gap * 2
+        radius: parent.radius
+        color: root.selected ? Tokens.accent : root.row.muted ? Tokens.tx2 : Tokens.tx
       }
     }
 

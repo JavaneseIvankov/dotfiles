@@ -8,7 +8,7 @@ Rectangle {
   color: Tokens.bg
   radius: Tokens.radius
   border.width: Tokens.border
-  border.color: Tokens.ui3
+  border.color: Tokens.ui2
 
   Image {
     id: image

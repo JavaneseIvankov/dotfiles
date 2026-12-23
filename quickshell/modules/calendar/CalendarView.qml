@@ -25,63 +25,75 @@ CenterPanel {
 
   Item {
     width: parent.width
-    height: Tokens.rowHeight
+    height: Tokens.headHeight
 
-    TextButton {
-      id: previous
-      objectName: "previous"
-      text: "‹"
-      onClicked: root.offset--
-    }
-
-    TextButton {
-      id: next
-      objectName: "next"
-      anchors.left: previous.right
-      text: "›"
-      onClicked: root.offset++
-    }
-
-    TextButton {
-      id: back
-      objectName: "back"
-      visible: root.offset !== 0
-      anchors.right: close.left
-      small: true
-      text: "t today"
-      onClicked: root.offset = 0
+    ShellText {
+      id: name
+      objectName: "title"
+      x: Tokens.margin
+      height: parent.height
+      verticalAlignment: Text.AlignVCenter
+      text: root.month.name
+      title: true
     }
 
     ShellText {
-      objectName: "title"
-      anchors.left: next.right
+      objectName: "year"
+      anchors.left: name.right
       anchors.leftMargin: Tokens.gap
-      anchors.right: back.left
-      height: parent.height
-      verticalAlignment: Text.AlignVCenter
-      text: root.month.title
+      anchors.baseline: name.baseline
+      text: root.month.year
+      font.pixelSize: Tokens.fontSizeName
+      color: Tokens.tx2
     }
 
-    TextButton {
-      id: close
-      objectName: "close"
+    Row {
       anchors.right: parent.right
-      small: true
-      text: "esc ×"
-      onClicked: root.dismissed()
+      anchors.rightMargin: Tokens.margin - Tokens.gapSmall
+      anchors.verticalCenter: parent.verticalCenter
+
+      KeyButton {
+        objectName: "back"
+        visible: root.offset !== 0
+        key: "t"
+        label: "today"
+        onClicked: root.offset = 0
+      }
+
+      TextButton {
+        objectName: "previous"
+        filled: false
+        text: "‹"
+        Accessible.name: "previous month"
+        onClicked: root.offset--
+      }
+
+      TextButton {
+        objectName: "next"
+        filled: false
+        text: "›"
+        Accessible.name: "next month"
+        onClicked: root.offset++
+      }
+
+      KeyButton {
+        objectName: "close"
+        key: "esc"
+        onClicked: root.dismissed()
+      }
     }
   }
-
-  Divider {}
 
   Grid {
     id: grid
     columns: 7
     width: parent.width
-    padding: Tokens.gap
+    leftPadding: Tokens.margin - Tokens.gap
+    rightPadding: leftPadding
+    bottomPadding: Tokens.gap * 2
     // Always six weeks, so the panel keeps its size from month to month.
-    height: Tokens.rowHeight * 7 + padding * 2
-    readonly property real cell: (width - padding * 2) / columns
+    height: Tokens.rowHeight * 7 + bottomPadding
+    readonly property real cell: (width - leftPadding * 2) / columns
 
     Repeater {
       model: Utils.Format.WEEKDAYS
@@ -94,35 +106,35 @@ CenterPanel {
         verticalAlignment: Text.AlignVCenter
         text: modelData
         small: true
-        color: Tokens.tx2
       }
     }
 
     Repeater {
       model: root.month.days
 
-      Rectangle {
+      Item {
         id: day
         required property int modelData
+        required property int index
         readonly property bool current: root.offset === 0 && modelData === root.today.getDate()
         objectName: current ? "today" : ""
         width: grid.cell
         height: Tokens.rowHeight
-        radius: Tokens.radiusSmall
-        color: current ? Tokens.ui : "transparent"
+
+        Rectangle {
+          visible: day.current
+          anchors.centerIn: parent
+          width: height
+          height: Tokens.rowHeight - Tokens.gap
+          radius: Tokens.radiusSmall
+          color: Tokens.tx
+        }
 
         ShellText {
           anchors.centerIn: parent
           text: day.modelData || ""
-        }
-
-        Rectangle {
-          visible: day.current
-          anchors.bottom: parent.bottom
-          x: day.radius
-          width: parent.width - x * 2
-          height: Tokens.mark
-          color: Tokens.accent
+          font.weight: day.current ? Tokens.bold : Font.Normal
+          color: day.current ? Tokens.bg : day.index % 7 > 4 ? Tokens.tx2 : Tokens.body // the weekend
         }
       }
     }

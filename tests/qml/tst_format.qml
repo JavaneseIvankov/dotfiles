@@ -16,9 +16,9 @@ TestCase {
 
   function test_month() {
     // December 2026 starts on a Tuesday.
-    compare(F.month(2026, 11), { title: "December 2026", days: [0].concat(Array.from({ length: 31 }, (_, i) => i + 1)) });
-    compare(F.month(2026, 12).title, "January 2027");
-    compare(F.month(2026, -1).title, "December 2025");
+    compare(F.month(2026, 11), { name: "December", year: "2026", days: [0].concat(Array.from({ length: 31 }, (_, i) => i + 1)) });
+    compare([F.month(2026, 12).name, F.month(2026, 12).year], ["January", "2027"]);
+    compare([F.month(2026, -1).name, F.month(2026, -1).year], ["December", "2025"]);
     compare(F.month(2028, 1).days.slice(-1), [29]);
   }
 

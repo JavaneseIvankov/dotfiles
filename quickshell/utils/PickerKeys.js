@@ -71,6 +71,18 @@ function edit(text, cursor, name) {
   return null;
 }
 
+// What the list is about, from the prompt it was made with: "SWITCH:" or only ">".
+var TITLES = { apps: "Apps", switch: "Windows", cliphist: "Clipboard", todo: "Todo" };
+
+function title(request) {
+  if (!request) return "";
+  if (!request.prompt && /\?\s*$/.test(request.placeholder || "")) return request.placeholder;
+  var given = (request.prompt || "").replace(/[\s:>]+$/, "").trim();
+  if (/[?!.]$/.test(given)) return given;
+  if (TITLES[request.name] && request.lines !== 0 && (!given || given === given.toUpperCase())) return TITLES[request.name];
+  return given === given.toUpperCase() ? given.slice(0, 1) + given.slice(1).toLowerCase() : given;
+}
+
 // Buttons for what has a key of its own, so the mouse can do it too.
 function buttons(request) {
   if (!request) return [];

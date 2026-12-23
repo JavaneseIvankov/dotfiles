@@ -6,13 +6,18 @@ const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf
 const Theme = new Function(read('quickshell/utils/Theme.js').replace('.pragma library', '') + '; return { parse, hardToRead, contrast, HUES, MEANINGS, NUMBERS, TEXTS };')();
 const tokens = read('quickshell/components/Tokens.qml');
 const own = Object.fromEntries([...tokens.matchAll(/color (\w+): theme\.\w+ \?\? "(#\w{6})"/g)].map(([, name, hex]) => [name, hex]));
+const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+/** blend(tx, tx2, 0.35), as in Tokens.qml. */
+const blend = (one, other, part) => '#' + channels(one).map((c, i) => Math.round(c * part + channels(other)[i] * (1 - part)).toString(16).padStart(2, '0')).join('');
 const means = Object.fromEntries([...tokens.matchAll(/color (\w+): meaning\("\w+", (\w+)\)/g)].map(([, name, hue]) => [name, hue]));
 
 /** The colours as Tokens.qml ends up with them. */
 function colours(values) {
   const all = { ...own };
   for (const name of Theme.HUES) if (values[name]) all[name] = values[name];
+  all.body = blend(all.tx, all.tx2, 0.35);
   for (const name of Theme.MEANINGS) {
+    if (name === 'body' && !values.body) continue;
     const given = values[name] ?? means[name];
     all[name] = given.startsWith('#') ? given : all[given];
   }

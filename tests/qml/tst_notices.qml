@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import qs.components
 import qs.modules.notifications
 import qs.modules.sidebar
 import "../../quickshell/utils/Notices.js" as N
@@ -96,7 +97,7 @@ TestCase {
     const same = Array.from({ length: 30 }, (_, i) => ({ key: "n:" + (i * 7 % 30), app: "App " + i, time: 1, urgency: 1 }));
     compare(N.rows(same, []).map((r) => r.id), Array.from({ length: 30 }, (_, i) => "n:" + (29 - i)), "at the same time");
     compare(N.ago(0, 59999), "now");
-    compare(N.ago(0, 3600000 * 25), "1d ago");
+    compare(N.ago(0, 3600000 * 25), "1d");
   }
 
   function test_keyboard() {
@@ -123,9 +124,7 @@ TestCase {
     mouseMove(mail, 101, 13);
     tryCompare(findChild(mail, "close"), "visible", true);
     mouseClick(findChild(mail, "close"));
-    mouseClick(findChild(view, "clear"));
-    mouseClick(findChild(view, "quiet"));
-    compare(did, ["press n:3 1", "activate n:3", "dismiss n:3", "dismiss n:3", "clear", "quiet"]);
+    compare(did, ["press n:3 1", "activate n:3", "dismiss n:3", "dismiss n:3"]);
   }
 
   function test_longTextCanBeRead() {
@@ -150,7 +149,8 @@ TestCase {
     tryVerify(() => y() >= 0 && y() < 40, 1000, "its start is in view");
     for (let i = 0; i < 100 && model.selectedId === "n:3"; i++) keyClick(Qt.Key_Down);
     compare(model.selectedId, "n:1", "the next one after the end of the text");
-    compare(N.hint({ item: items[0], count: 1 }), "enter or del close");
+    compare(N.hint({ item: items[0], count: 1 }), [["x", "close"]]);
+    compare(N.hint({ item: Object.assign({ opens: true }, items[0]), count: 1 }), [["enter", "open"], ["x", "close"]]);
     model.expanded = [];
   }
 
@@ -268,14 +268,13 @@ TestCase {
     items = [Object.assign({}, items[2], { urgency: 2 })];
     waitForRendering(view);
     const card = findChild(view, "n:3");
-    compare(findChild(card, "app").text, "critical · Mail");
-    verify(findChild(card, "critical").visible && findChild(card, "selection").visible, "both can be seen");
+    compare(findChild(card, "app").text, "critical  Mail  now");
+    verify(findChild(card, "critical").visible && findChild(card, "selection").visible && findChild(card, "critical").tone !== Tokens.attention, "both can be seen");
   }
 
   function test_swayncIsInCharge() {
     view.controls = { rows: [], doNotDisturb: false, enabled: false };
     verify(/swaync/.test(findChild(view, "empty").text));
-    verify(!findChild(view, "quiet").visible);
     view.controls = Qt.binding(() => test.controls);
   }
 

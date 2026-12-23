@@ -24,6 +24,8 @@ TestCase {
     onAdjusted: (id, direction) => test.did.push(id + " " + direction)
     onMenuRequested: (id) => test.did.push("menu " + id)
     onBack: test.did.push("back")
+    onCleared: test.did.push("clear")
+    onQuietToggled: test.did.push("quiet")
     onGroupAsked: (id) => test.did.push("group " + id)
     onPressed: (id, index) => test.did.push("button " + id + " " + index)
     onDismissed: (id) => test.did.push("close " + id)
@@ -34,8 +36,10 @@ TestCase {
     anchors.fill: parent
     model: model
     now: 600000
-    notifications: ({ rows: [], doNotDisturb: false })
+    notifications: ({ rows: model.notifIds.map((id) => ({ id: id })), doNotDisturb: false, unread: 2 })
+    notificationRows: []
     controls: ({
+      heading: (id) => id === "volume" ? "Controls" : "",
       row: (id) => ({ label: id, value: "50%", fraction: id === "volume" ? 0.5 : -1, alert: false, icon: "", enabled: true, action: id === "volume", more: id === "volume" ? "mixer" : "" }),
       set: (id, percent) => test.did.push(id + "=" + percent)
     })
@@ -88,10 +92,14 @@ TestCase {
     model.sessions = [session("w", "working", 1), session("new", "done", 3, { unread: true }), session("old", "done", 2)];
     model.toggleByClick("ai");
     const shown = model.sessions.map((s) => findChild(item("card-" + s.id), "status").text);
-    compare(shown, ["working · claude", "✓ finished, new · claude", "finished · claude"]);
+    compare(shown, ["9m", "new 9m", "9m"]);
+    const marks = model.sessions.map((s) => findChild(item("card-" + s.id), "mark"));
+    compare(marks.map((mark) => mark.state + mark.fresh), ["workingfalse", "donetrue", "donefalse"]);
     compare(Sessions.summary(model.sessions), "0 need you, 1 working, 2 finished (1 new)");
-    compare(shown.filter((text) => /finished/.test(text)).length, Sessions.counts(model.sessions).finished);
-    compare(shown.filter((text) => /✓/.test(text)).length, Sessions.counts(model.sessions).fresh);
+    compare(marks.filter((mark) => mark.state === "done").length, Sessions.counts(model.sessions).finished);
+    compare(Sessions.marks(model.sessions), [{ state: "working", count: 1 }, { state: "done", count: marks.filter((mark) => mark.fresh).length }]);
+    compare(Sessions.when(session("n", "needs", 60000), 420000), "needs you 6m");
+    compare(Sessions.when(session("n", "needs", 60000), 420000, true), "6m");
     compare(Sessions.summary([]), "0 need you, 0 working, 0 finished");
   }
 
@@ -276,7 +284,6 @@ TestCase {
     view.aiStatus = "failed";
     verify(/cannot be read/.test(item("empty").text));
     view.aiStatus = "ok";
-    compare(Sessions.marker([], "o", "g", true), 'AI <font color="o">?</font>');
   }
 
   function test_mouseOnly() {
@@ -299,10 +306,38 @@ TestCase {
     compare(jumps.count, 1);
   }
 
-  function test_marker() {
-    compare(Sessions.marker([], "o", "g"), "AI");
-    compare(Sessions.marker([session("a", "needs", 1), session("b", "working", 1), session("c", "done", 1, { unread: true })], "o", "g"),
-      'AI <font color="o">1!</font> 1 <font color="g">✓1</font>');
+  function test_tabsSayWhatWaitsThere() {
+    model.toggleByClick("now");
+    compare([item("tab-ai").note, item("tab-notif").note], ["2!", "2"]);
+    model.sessions = [session("c", "done", 1, { unread: true })];
+    compare(item("tab-ai").note, "✓1");
+    model.sessions = [];
+    compare(item("tab-ai").note, "");
+  }
+
+  function test_keysThatCanBeClicked() {
+    model.notifIds = ["n:1"];
+    model.toggleByClick("notif");
+    waitForRendering(view);
+    mouseClick(item("clear"));
+    mouseClick(item("quiet"));
+    compare(did, ["clear", "quiet"]);
+    verify(!findChild(view, "hint"), "keys for a selected row only while the keyboard is here");
+    model.toggleByKey("notif");
+    tryVerify(() => findChild(view, "hint") !== null);
+    model.notifIds = [];
+  }
+
+  function test_keysPassOverWhatOnlyShows() {
+    model.systemIds = ["volume", "load", "cpu"];
+    model.passive = ["load"];
+    openSystem();
+    keyClick(Qt.Key_J);
+    compare(model.selectedId, "cpu");
+    keyClick(Qt.Key_K);
+    compare(model.selectedId, "volume");
+    model.passive = [];
+    model.systemIds = ["volume", "cpu"];
   }
 
   function message(id, app, count, more) {
@@ -322,18 +357,18 @@ TestCase {
     const old = [1, 2, 3].map((i) => session("old" + i, "done", i));
     const from = { sessions: Sessions.order(old.concat([session("w", "working", 1), session("new", "done", 9, { unread: true }), session("n", "needs", 5)])),
       status: "ok", notices: [], system: ["volume"] };
-    compare(ids(from), ["n", "w", "new", "more:ai", "more:notif", "volume", "more:system"]);
+    compare(ids(from), ["n", "w", "new", "more:ai", "more:notif", "volume"]);
     const label = (from, id) => Overview.rows(from).find((row) => row.id === id).data.label;
     compare([label(from, "more:ai"), label(from, "more:notif")], ["3 finished", "No notifications"]);
-    compare(Overview.rows(from).map((row) => row.section), ["AI", "", "", "", "Notifications", "System", ""]);
+    compare(Overview.rows(from).map((row) => row.section), ["AI", "", "", "", "Notifications", ""]);
     from.sessions = Array.from({ length: 6 }, (_, i) => session("s" + i, "working", i + 1));
     from.notices = [0, 1, 2, 3, 4].map((i) => message(i, "App " + i, 1));
-    compare(ids(from), ["s0", "s1", "s2", "s3", "more:ai", "n:0", "n:1", "n:2", "more:notif", "volume", "more:system"]);
+    compare(ids(from), ["s0", "s1", "s2", "s3", "more:ai", "n:0", "n:1", "n:2", "more:notif", "volume"]);
     compare([label(from, "more:ai"), label(from, "more:notif")], ["2 more", "2 more"]);
     from.sessions = [];
     from.status = "failed";
     from.notices = null;
-    compare(ids(from), ["more:ai", "volume", "more:system"], "swaync has the notifications");
+    compare(ids(from), ["more:ai", "volume"], "swaync has the notifications");
     verify(/cannot be read/.test(label(from, "more:ai")));
   }
 
@@ -355,8 +390,7 @@ TestCase {
     did = [];
     keyClick(Qt.Key_G, Qt.ShiftModifier);
     keyClick(Qt.Key_K);
-    keyClick(Qt.Key_K);
-    compare(model.selectedId, "volume");
+    compare(model.selectedId, "volume", "from the list into what stays at the bottom");
     keyClick(Qt.Key_L);
     keyClick(Qt.Key_H);
     keyClick(Qt.Key_M);
@@ -385,14 +419,11 @@ TestCase {
     const row = (id) => { let found; tryVerify(() => (found = findChild(view, "now-" + id)) !== null); return found; };
     const last = (id, button) => mouseClick(row(id), 60, row(id).height - 6, button || Qt.LeftButton);
     last("n:0", Qt.RightButton);
-    mouseClick(row("volume"), 60, Tokens.rowHeight + 10);
+    mouseClick(row("volume"), 10, 10);
     const slider = findChild(row("volume"), "slider");
     mouseClick(slider, slider.width / 2, 6);
     compare(did, ["close n:0", "activate volume", "volume=50"]);
     verify(findChild(row("n:0"), "body").lineCount <= 2, "only the start");
-    last("more:system");
-    compare(model.tab, "system");
-    model.tab = "now";
     last("n");
     compare(chosen, ["n"]);
   }
@@ -401,11 +432,11 @@ TestCase {
     now([1, 2, 3, 4].map((i) => session("s" + i, "needs", i, { detail: "a long question ".repeat(20) })), 3);
     model.toggleByKey();
     const list = item("now");
-    tryVerify(() => list.count === model.nowRows.length);
+    tryVerify(() => list.count === model.nowRows.filter((row) => row.kind !== "system").length);
     verify(list.contentHeight > list.height);
     tryVerify(() => model.noticesInView.length < 3);
     verify(!model.noticesInView.includes("n:2"), "below the edge");
-    keyClick(Qt.Key_G, Qt.ShiftModifier);
+    model.select("n:2");
     tryVerify(() => model.noticesInView.includes("n:2"));
     model.tab = "ai";
     tryVerify(() => model.noticesInView.length === 0);
@@ -461,6 +492,8 @@ TestCase {
     compare(did, ["volume=25", "volume=50", "volume=100"]);
     did = [];
     const more = findChild(volume, "more");
+    mouseMove(volume, 20, 10);
+    tryCompare(more, "visible", true);
     mouseClick(more, 10, more.height - 1);
     mouseClick(item("row-cpu"), 20, 10);
     compare(did, ["menu volume", "activate cpu"]);
@@ -502,6 +535,10 @@ TestCase {
     verify(button.textWidth > 100, "it knows how much there is");
     button.maximumTextWidth = Infinity;
     button.text = "1";
+    button.reserve = 3;
+    const widths = ["7", "42", "100"].map((text) => { button.text = text; waitForRendering(button); return button.implicitWidth; });
+    compare(widths, [widths[2], widths[2], widths[2]], "a longer number moves nothing beside it");
+    button.reserve = 0;
     button.alert = true;
     verify(findChild(button, "alert").visible, "not only by colour");
     button.alert = false;

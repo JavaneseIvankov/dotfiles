@@ -48,7 +48,7 @@ Scope {
           color: Tokens.bg
           radius: Tokens.radius
           border.width: Tokens.border
-          border.color: modelData?.urgency === Utils.Notices.CRITICAL ? Tokens.red : Tokens.ui3
+          border.color: modelData?.urgency === Utils.Notices.CRITICAL ? Tokens.red : Tokens.ui2
 
           NotificationCard {
             id: card
@@ -59,7 +59,8 @@ Scope {
             radius: Math.max(0, frame.radius - Tokens.border)
             row: ({ item: frame.modelData, app: "", count: 1 })
             now: Time.date.getTime()
-            onHoveredChanged: if (frame.modelData) frame.modelData.hovered = hovered
+            popup: true
+            onPointedChanged: if (frame.modelData) frame.modelData.hovered = pointed
             onExpandToggled: expanded = !expanded
             onActivated: Notifications.activate(frame.modelData.key)
             onDismissed: Notifications.dismiss(frame.modelData.key)

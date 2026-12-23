@@ -17,43 +17,43 @@ until_ok "the bar is not on screen" layer shell-bar
 until_ok "the bar is not drawn" shows 25 8 100f0f
 shot bar
 
-# Left: menu, apps, workspaces 1 and 2, the two windows, terminal; 30 px each.
+# Left: menu, apps, workspaces 1 and 2, the two windows, terminal; about 32 px each.
 # At once, also right after the shell started: reading the applications one by one
 # once kept it busy for five seconds.
 started="$(date +%s%3N)"
-input click:15,15
+input click:22,15
 until_ok "the menu button did not open the menu" layer shell-leader
 took=$(($(date +%s%3N) - started))
 ((took < 2000)) || fail "the first menu took $took ms"
-input click:15,15
+input click:22,15
 until_ok "the menu button did not close the menu" no_layer shell-leader
-input click:45,15
+input click:54,15
 until_ok "the apps button did not start the launcher" last_command "~/scripts/menus.sh apps"
 until_ok "the second window is not focused" focused unknown-app
-input click:136,15
+input click:151,15
 until_ok "clicking the first window's icon did not focus it" focused kitty
-input click:167,15
+input click:185,15
 until_ok "clicking the second window's icon did not focus it" focused unknown-app
-input click:105,15
+input click:118,15
 until_ok "clicking 2 did not go to workspace 2" workspace 2
-input click:75,15
+input click:86,15
 until_ok "clicking 1 did not go to workspace 1" workspace 1
-input click:197,15
+input click:218,15
 until_ok "the terminal button did not show the quick terminal" last_command "~/scripts/qat-toggle --noop-if-open"
-input rclick:197,15
+input rclick:218,15
 until_ok "right click did not start a terminal" last_command kitty
 input tap:h tap:i tap:enter
 until_ok "clicking the bar took the keyboard" grep -qx hi "$TMP/typed"
 echo "bar: every button on the left works, and the window keeps the keyboard"
 
 # Hover: only a name, never a panel.
-input move:15,15 wait:900
+input move:22,15 wait:900
 shot tip
 no_layer shell-leader || fail "hovering opened the menu"
 input move:300,400
 
 # A button follows its window: the title in its name changes, the button stays.
-input move:136,15 wait:900
+input move:151,15 wait:900
 tip_before="$(grim -g "0,30 700x40" -t ppm - | md5sum)"
 echo renamed > "$TMP/title"
 until_ok "the title did not change" bash -c '"$0" msg -j windows | grep -q "\"title\":\"renamed\""' "$NIRI_BIN"
@@ -86,23 +86,34 @@ input tap:esc
 until_ok "Esc did not close the calendar" no_layer shell-calendar
 
 # Middle: AI, the message, dictation.
-input click:"$((width / 2 + 76)),15"
+input click:"$((width / 2 + 57)),15"
 until_ok "the AI button did not open the sidebar" has '"open":true,"tab":"ai"'
-input wait:250 click:"$((width / 2 + 76)),15"
+input wait:250 click:"$((width / 2 + 57)),15"
 until_ok "the AI button did not close the sidebar" has '"open":false'
+# The clock stays in the middle, whatever comes beside it. Where its text begins and ends;
+# another minute may make it a few pixels wider or narrower.
+clock() { grim -g "$((width / 2 - 118)),0 144x32" -t ppm - | python3 -c '
+import sys
+data = sys.stdin.buffer.read(); head = data.split(b"\n", 3); w = int(head[1].split()[0]); pixels = head[3]
+bright = [x for x in range(w) if any(pixels[(y * w + x) * 3 + 1] > 110 for y in range(4, 28))]
+print(bright[0], bright[-1])'; }
+stays() { read -r a b <<< "$1"; read -r c d <<< "$2"; ((a - c <= 4 && c - a <= 4 && b - d <= 4 && d - b <= 4)); }
+sleep 0.2; clock_before="$(clock)"
 echo "[$(session a working)]" >> "$SESSIONS_FILE"
 until_ok "sessions did not arrive" has '"working":1'
+sleep 0.2; clock_after="$(clock)"
+stays "$clock_before" "$clock_after" || fail "the clock moved when a session came: $clock_before, then $clock_after"
 echo "[$(session a needs)]" >> "$SESSIONS_FILE"
 until_ok "no message" has '"notice":"a"'
 shot notice
 no_layer shell-notice || fail "the message is in the bar and in its own window"
-input click:"$((width / 2 - 20)),15"
+input click:"$((width / 2 + 120)),15"
 until_ok "clicking the message in the bar did not jump" last_command "jump a"
 echo id >> "$DICTATION_FILE"
 dictation_is() { ipc bar state | grep -qF "\"dictation\":\"$1\""; }
 until_ok "the bar did not notice the recording" dictation_is id
 sleep 0.2; shot dictation
-input click:"$((width / 2 - 20)),15"
+input click:"$((width / 2 + 120)),15"
 until_ok "clicking the recording did not stop it" last_command "dictation toggle id"
 echo idle >> "$DICTATION_FILE"
 echo "[]" >> "$SESSIONS_FILE"
@@ -117,13 +128,13 @@ echo "[]" >> "$SESSIONS_FILE"
 echo "bar: AI, the message and dictation share the middle"
 
 # Right: CPU, memory, dictation and volume (there is no battery here).
-input click:"$((width - 192)),15"
+input click:"$((width - 226)),15"
 until_ok "the microphone did not start dictation" last_command "dictation toggle id"
-input rclick:"$((width - 192)),15"
+input rclick:"$((width - 226)),15"
 until_ok "right click did not start English dictation" last_command "dictation toggle en"
-input rclick:"$((width - 25)),15"
+input rclick:"$((width - 35)),15"
 until_ok "right click on the volume did not open the mixer" last_command pavucontrol
-for x in 145 85; do
+for x in 174 101; do
   input click:"$((width - x)),15"
   until_ok "the button $x px from the right did not open the System tab" has '"open":true,"tab":"system"'
   ipc sidebar close
@@ -139,10 +150,10 @@ sleep 0.4; shot long-title
 input click:"$((width / 2 + 156)),15"
 until_ok "the title covers the AI button" has '"open":true,"tab":"ai"'
 ipc sidebar close; echo "[]" >> "$SESSIONS_FILE"
-input click:"$((width - 25)),15"
+input click:"$((width - 35)),15"
 until_ok "the volume did not open the System tab" has '"open":true,"tab":"system"'
 shot system
-input click:"$((width - 25)),15"
+input click:"$((width - 35)),15"
 until_ok "the volume did not close the System tab" has '"open":false'
 echo "bar: the right side works"
 
@@ -163,13 +174,13 @@ for how in key click; do
 done
 # Clicks on the bar: another tab, then the same one closes it.
 ipc sidebar key; until_ok "it has no keyboard" sidebar_has_keyboard
-input click:"$((width - 25)),15" wait:200
+input click:"$((width - 35)),15" wait:200
 has '"open":true,"tab":"system"' || fail "a click on the bar closed it instead of changing the tab"
-input click:"$((width - 25)),15"
+input click:"$((width - 35)),15"
 until_ok "the button did not close it" is_closed
 ipc sidebar notifications; until_ok "it has no keyboard" sidebar_has_keyboard
 ipc sidebar system; until_ok "the other tab did not come" has '"tab":"system"'
-input click:"$((width - 25)),15" wait:200
+input click:"$((width - 35)),15" wait:200
 is_closed || fail "it came back after the button closed it"
 # The pinned one stays, and the keyboard can come and go.
 ipc sidebar key; until_ok "it has no keyboard" sidebar_has_keyboard

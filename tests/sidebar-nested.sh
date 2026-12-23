@@ -92,14 +92,14 @@ until_ok "typing after clicking the window went elsewhere" typed $'hi\nok\na\nb'
 echo "sidebar: pinning makes room, and the keyboard is never stuck"
 
 # Mouse only.
-input click:"$((width - 14)),15"
-until_ok "× did not close the pinned sidebar" no_layer shell-sidebar
+input click:"$((width - 36)),$((height - 22))"
+until_ok "esc did not close the pinned sidebar" no_layer shell-sidebar
 until_ok "the window did not get its width back" full_width
 ipc sidebar click
 until_ok "a click did not open the sidebar" layer shell-sidebar
 has '"focused":false' || fail "opening by click took the keyboard"
 until_ok "the sidebar is not drawn" shows "$((width - 370))" 400 100f0f
-input click:"$((width - 190)),60"
+input click:"$((width - 190)),120"
 until_ok "clicking the first session did not jump" last_command "jump n1"
 ipc sidebar click
 until_ok "a click did not open the sidebar again" layer shell-sidebar

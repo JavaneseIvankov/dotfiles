@@ -6,14 +6,17 @@ import qs.modules.sidebar
 pragma ComponentBehavior: Bound
 
 // The Now tab: what matters at this moment from the other tabs (utils/Overview.js).
-// Each row does here what it does there.
+// Each row does here what it does there. What is changed often stays at the bottom, so
+// that the hand finds it whatever arrives above.
 Item {
   id: root
 
   required property var model // SidebarModel
   required property var controls // SystemControls
-  required property var entries // its rows as a view model
+  required property var entries // the rows above as a view model
+  required property var dock // the ids of those at the bottom, as a view model
   required property real now
+  readonly property int above: model.nowRows.filter((row) => row.kind !== "system").length
 
   Component.onCompleted: Qt.callLater(root.look)
   Component.onDestruction: root.model.noticesInView = []
@@ -29,6 +32,20 @@ Item {
     if (seen.join() !== root.model.noticesInView.join()) root.model.noticesInView = seen;
   }
 
+  // The part of the selection that is in the list.
+  QtObject {
+    id: upper
+    readonly property var itemIds: root.model.nowRows.filter((row) => row.kind !== "system").map((row) => row.id)
+    readonly property int selectedIndex: root.model.selectedIndex < itemIds.length ? root.model.selectedIndex : -1
+    readonly property bool focused: root.model.focused
+    signal moved()
+  }
+
+  Connections {
+    target: root.model
+    function onMoved() { upper.moved(); }
+  }
+
   component NowRow: Item {
     id: row
     required property var modelData
@@ -38,24 +55,18 @@ Item {
     width: ListView.view?.width ?? 0
     height: body.y + body.height
 
-    ShellText {
+    Heading {
       id: heading
-      objectName: "heading"
-      visible: text !== ""
-      x: Tokens.gap + Tokens.mark
-      height: visible ? Tokens.rowHeight : 0
-      verticalAlignment: Text.AlignBottom
-      bottomPadding: Tokens.gapTiny
+      width: parent.width
       text: row.modelData.section
-      small: true
-      color: Tokens.tx2
+      first: row.index === 0
     }
 
     Loader {
       id: body
       y: heading.height
       width: parent.width
-      sourceComponent: ({ session: sessionCard, notice: noticeCard, system: control, more: rest })[row.modelData.kind]
+      sourceComponent: ({ session: sessionCard, notice: noticeCard, more: rest })[row.modelData.kind]
     }
 
     Component {
@@ -81,24 +92,40 @@ Item {
       }
     }
 
-    Component {
-      id: control
-      SystemRow {
-        row: root.controls.row(row.modelData.id)
-        selected: row.selected
-        onActivated: root.model.activated(row.modelData.id)
-        onMenuRequested: root.model.menuRequested(row.modelData.id)
-        onAdjusted: (direction) => root.model.adjusted(row.modelData.id, direction)
-        onLevelChosen: (fraction) => root.controls.set(row.modelData.id, Math.round(fraction * 100))
-      }
-    }
-
+    // "3 finished ›": the rest is on its own tab.
     Component {
       id: rest
-      SystemRow {
-        row: ({ label: row.modelData.data.label, value: "›", fraction: -1, icon: "", action: true })
+      Ground {
+        id: ground
+        implicitHeight: Tokens.controlHeight
         selected: row.selected
-        onActivated: root.model.use(row.modelData.id)
+        hovered: pointer.containsMouse
+        Accessible.role: Accessible.Button
+        Accessible.name: row.modelData.data.label
+        Accessible.onPressAction: root.model.use(row.modelData.id)
+
+        ShellText {
+          x: Tokens.textEdge
+          anchors.verticalCenter: parent.verticalCenter
+          text: row.modelData.data.label
+          small: true
+          color: ground.selected || ground.hovered ? Tokens.tx : Tokens.tx2
+        }
+
+        ShellText {
+          anchors.right: parent.right
+          anchors.rightMargin: Tokens.margin
+          anchors.verticalCenter: parent.verticalCenter
+          text: "›"
+          color: Tokens.tx2
+        }
+
+        ClickArea {
+          id: pointer
+          anchors.fill: parent
+          hoverEnabled: true
+          onChosen: root.model.use(row.modelData.id)
+        }
       }
     }
   }
@@ -106,8 +133,10 @@ Item {
   SelectionList {
     id: list
     objectName: "now"
-    selection: root.model
-    anchors.fill: parent
+    selection: upper
+    anchors.top: parent.top
+    anchors.bottom: bottom.top
+    width: parent.width
     model: root.entries
     delegate: NowRow {}
 
@@ -118,4 +147,38 @@ Item {
   }
 
   ScrollMark { list: list }
+
+  // Only while there is more above than can be seen.
+  Rectangle {
+    visible: !list.atYEnd
+    anchors.top: bottom.top
+    width: parent.width
+    height: Tokens.border
+    color: Tokens.ui3
+  }
+
+  Column {
+    id: bottom
+    objectName: "dock"
+    anchors.bottom: parent.bottom
+    width: parent.width
+    topPadding: Tokens.gap
+
+    Repeater {
+      model: root.dock
+
+      SystemRow {
+        required property string modelData
+        required property int index
+        objectName: `now-${modelData}`
+        width: bottom.width
+        row: root.controls.row(modelData)
+        selected: root.model.focused && root.above + index === root.model.selectedIndex
+        onActivated: root.model.activated(modelData)
+        onMenuRequested: root.model.menuRequested(modelData)
+        onAdjusted: (direction) => root.model.adjusted(modelData, direction)
+        onLevelChosen: (fraction) => root.controls.set(modelData, Math.round(fraction * 100))
+      }
+    }
+  }
 }

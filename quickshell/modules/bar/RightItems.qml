@@ -4,8 +4,8 @@ import qs.services
 
 pragma ComponentBehavior: Bound
 
-// Status: what is only there when it matters, then dictation, CPU,
-// memory, volume and battery.
+// Status: what is only there when it matters, then dictation, CPU, memory, volume and
+// battery. Those keep room for their longest value, so nothing beside them moves.
 Row {
   id: root
 
@@ -14,7 +14,7 @@ Row {
   // The title of a song gets what the others leave.
   readonly property real least: [...children].reduce((sum, item) => sum + (item !== song && item.visible ? item.width : 0), 0)
   readonly property real songIcon: Tokens.gap * 2 + Tokens.gapSmall + Tokens.iconMedium
-  readonly property real needed: least + (song.visible ? songIcon + song.textWidth : 0)
+  readonly property bool songShown: song.visible
   readonly property bool systemOpen: sidebar.opened && sidebar.tab === "system"
   signal tipChanged(var button)
 
@@ -30,7 +30,7 @@ Row {
     id: song
     visible: Media.playing
     maximumTextWidth: Math.max(0, root.room - root.least - root.songIcon)
-    icon: "\uf001"
+    icon: "\u{f075a}"
     text: Media.title.length > 30 ? Media.title.slice(0, 29) + "…" : Media.title
     tip: `${Media.title}\nClick: pause, right click: next`
     onClicked: (button) => button === Qt.RightButton ? Media.next() : Media.toggle()
@@ -38,7 +38,7 @@ Row {
 
   TipButton {
     visible: Notifications.unread > 0 || Notifications.doNotDisturb
-    icon: Notifications.doNotDisturb ? "\uf1f6" : "\uf0f3"
+    icon: Notifications.doNotDisturb ? "\u{f009b}" : "\u{f009a}"
     text: Notifications.unread > 0 ? String(Notifications.unread) : ""
     tip: `Notifications${Notifications.doNotDisturb ? " (do not disturb)" : ""}. ${Notifications.unread > 0 ? "Click: see the new one. " : ""}Right click: do not disturb`
     active: root.sidebar.opened && root.sidebar.tab === "notif"
@@ -48,7 +48,7 @@ Row {
   TipButton {
     visible: Network.available && !Network.online
     alert: true
-    icon: "\uf1eb"
+    icon: "\u{f05aa}"
     text: "offline"
     tip: "No network connection"
     onClicked: root.openSystem()
@@ -57,7 +57,7 @@ Row {
   TipButton {
     visible: Stats.hot
     alert: true
-    icon: "\uf2c9"
+    icon: "\u{f050f}"
     text: `${Stats.temperature}°`
     tip: "Temperature"
     onClicked: root.openSystem()
@@ -65,7 +65,7 @@ Row {
 
   TipButton {
     visible: Idle.isActive
-    icon: "\uf06e"
+    icon: "\u{f0208}"
     tone: Tokens.accent
     tip: "Screen stays on. Click to turn off"
     onClicked: Idle.toggle()
@@ -73,32 +73,34 @@ Row {
 
   TipButton {
     icon: "\u{f05cb}"
-    tone: Dictation.recording ? Tokens.recording : Tokens.tx2
+    tone: Dictation.recording ? Tokens.recording : Tokens.tx
     tip: "Dictation. Click: multilingual, right click: English, middle click: cancel"
     onClicked: (button) => button === Qt.MiddleButton ? Dictation.cancel() : Dictation.toggle(button === Qt.RightButton ? "en" : "id")
   }
 
-  // As wide with one digit as with two, so nothing beside them moves.
   TipButton {
     alert: Stats.cpuHigh
-    icon: "\uf2db"
-    text: `${Stats.cpu}%`.padStart(3)
-    tip: "CPU"
+    label: "CPU"
+    text: Stats.cpu
+    reserve: 3
+    tip: `CPU ${Stats.cpu}%`
     onClicked: root.openSystem()
   }
 
   TipButton {
     alert: Stats.memoryHigh
-    icon: "\uefc5"
-    text: `${Stats.memory}%`.padStart(3)
-    tip: "Memory"
+    label: "RAM"
+    text: Stats.memory
+    reserve: 3
+    tip: `Memory ${Stats.memory}%`
     onClicked: root.openSystem()
   }
 
   TipButton {
-    icon: Audio.muted ? "\u{f075f}" : "\uf028"
-    text: !Audio.available ? "–" : Audio.muted ? "muted" : `${Audio.volume}%`
-    tip: Audio.available ? "Volume. Scroll to change, right click: mixer" : "No sound device"
+    icon: Audio.muted ? "\u{f075f}" : "\u{f057e}"
+    text: !Audio.available ? "–" : Audio.muted ? "off" : Audio.volume
+    reserve: 3
+    tip: Audio.available ? `Volume${Audio.muted ? ", muted" : ""} ${Audio.volume}%. Scroll to change, right click: mixer` : "No sound device"
     active: root.systemOpen
     scrollable: true
     onClicked: (button) => button === Qt.RightButton ? SystemControls.menu("volume") : root.openSystem()
@@ -107,10 +109,12 @@ Row {
 
   TipButton {
     visible: Battery.present
-    icon: Battery.charging ? "\u{f0084}" : Battery.plugged ? "\uf1e6" : ["\uf244", "\uf243", "\uf242", "\uf241", "\uf240"][Math.min(4, Math.floor(Battery.percent / 20))]
-    text: `${Battery.percent}%`
+    alert: Battery.low
+    icon: SystemControls.batteryIcon()
+    text: Battery.percent + (Battery.critical ? "!" : "")
+    reserve: 3
     tone: Battery.critical ? Tokens.red : Battery.low ? Tokens.attention : Tokens.tx
-    tip: ["Battery", Battery.status].filter(Boolean).join(", ")
+    tip: [`Battery ${Battery.percent}%`, Battery.status].filter(Boolean).join(", ")
     onClicked: root.openSystem()
   }
 }

@@ -27,6 +27,19 @@ Kontrol cepat atas seluruh desktop, dengan sesi AI sebagai fitur utama. Semua ha
 2. Dikte yang sedang merekam mengalahkan pesan sesi AI.
 3. Pesan "sesi butuh kamu" hanya melebar ke ruang kosong, tidak mengambil fokus keyboard, dan tidak muncul jika sesi itu sedang dilihat. Sesi yang selesai hanya mengubah hitungan.
 
+## Gaya
+
+Pilihan pengguna: **lega, dengan hierarki huruf yang jelas**. Memperbaiki tampilan berarti merapikan dan mengurangi, bukan menambah isi.
+
+- **Tiga tingkat teks** (`ShellText`): nama (`title`, 17 tebal), isi (15), keterangan (`small`, 13 redup). Satu-satunya yang lebih besar: angka di grup Load.
+- **Ruang memisahkan, bukan garis atau kotak.** Garis hanya muncul jika daftar di atas kontrol Now masih berlanjut.
+- **Satu tepi teks.** Tanda, ikon, dan logo berdiri di `Tokens.margin`; semua teks mulai di `Tokens.textEdge`.
+- **Ikon** selalu satu kolom, satu ukuran, dan redup, dengan kata di sebelahnya. Kecuali volume, mikrofon, brightness, dan lagu: ikonnya sudah cukup. Tab, nama grup, dan CPU/RAM tidak memakai ikon.
+- **Keadaan dibedakan dari bentuk, bukan hanya warna** (`Mark`): `!` terisi, `▶`, `✓`.
+- **Biru = kamu di sini.** Oranye dan merah = butuh perhatian. Hijau = baru selesai. Selain itu tidak ada warna.
+- **Baris terpilih** berlatar lebih terang dengan garis biru; baris di bawah pointer hanya sedikit terang (`Ground`).
+- **Tombol ditulis** sebagai huruf tebal dan artinya (`KeyButton`), dan bisa diklik.
+
 ## Isi bar
 
 | Kelompok | Item |
@@ -38,7 +51,9 @@ Kontrol cepat atas seluruh desktop, dengan sesi AI sebagai fitur utama. Semua ha
 
 Klik jam (atau `$LEADER ➜ u ➜ c`) membuka kalender bulan di bawahnya; ia memakai tempat tengah seperti alat lain.
 
-Hitungan sesi AI ditulis `2! 1 ✓1`: butuh kamu, berjalan, selesai **dan belum dilihat**. Sesi selesai yang sudah dilihat tetap ada di daftar tanpa ✓; tooltip menyebut keduanya ("6 finished (0 new)"). Kartu di sidebar memakai tanda ✓ yang sama. CPU dan memori berwarna oranye jika di atas 85% selama 10 detik. Judul lagu mengecil jika tempatnya kurang. Item sementara muncul di sisi dalam agar tombol tetap tidak bergeser. Status memakai ikon dan angka; nama tombol muncul saat di-hover.
+Jam selalu tepat di tengah dan tidak pernah bergeser: tanggal di kirinya; hitungan sesi AI, pesan "needs you", atau dikte di kanannya. Hitungan memakai tanda yang sama dengan daftar: `!` butuh kamu, `▶` berjalan, `✓` selesai **dan belum dilihat**. Sesi selesai yang sudah dilihat tetap ada di daftar; tooltip menyebut keduanya ("6 finished (0 new)"). Tanpa sesi aktif hanya tertulis "AI".
+
+CPU dan RAM memakai kata, karena ikonnya terlalu mirip. Angka tanpa tanda `%`, dan tiap item menyisakan tempat untuk angka terpanjang, jadi tidak ada yang bergeser. Oranye dan garis di atasnya berarti di luar batas wajar (CPU atau memori di atas 85% selama 10 detik, baterai di bawah 30%). Judul lagu mengecil jika tempatnya kurang. Item sementara muncul di sisi dalam.
 
 ## Keyboard
 
@@ -63,19 +78,19 @@ Hitungan sesi AI ditulis `2! 1 ✓1`: butuh kamu, berjalan, selesai **dan belum 
 
 | Yang bisa diatur | Nama |
 | :--- | :--- |
-| Warna dasar | `bg` `bg2` `ui` `ui2` `ui3` `tx` `tx2` `tx3` |
+| Warna dasar | `bg` `bg2` `ui` `ui2` `ui3` `tx` (nama) `tx2` (keterangan) `tx3` |
 | Warna | `red` `orange` `yellow` `green` `cyan` `blue` `purple` `magenta` |
-| Makna (`#rrggbb` atau nama warna) | `accent` `attention` `recording` `success` |
-| Font | `fontFamily`, `fontSize`, `fontSizeSmall`. Baris, ikon, dan lebar panel ikut membesar |
+| Makna (`#rrggbb` atau nama warna) | `body` (isi; bawaannya campuran `tx` dan `tx2`) `accent` `attention` `recording` `success` |
+| Font | `fontFamily`, `fontSize`, `fontSizeName`, `fontSizeSmall`. Baris, ikon, dan lebar panel ikut membesar |
 | Bentuk | `radius` (panel, popup, bar melayang), `radiusSmall` (tombol, setengahnya), `border`, `mark` |
-| Jarak dan ukuran | `gap` `gapSmall` `gapTiny` `rowHeight` `barHeight` `trackHeight` `centerWidth` `sidebarWidth` |
+| Jarak dan ukuran | `margin` `gap` `gapSmall` `gapTiny` `rowHeight` `barHeight` `trackHeight` `centerWidth` `sidebarWidth` |
 | Lainnya | `backdrop` (0–0.9), `motion` (milidetik) |
 
 Baris yang selebar panel sengaja tetap lurus. Batas nilainya ada di `utils/Theme.js`. Tema yang ikut di repo harus lolos tes keterbacaan (`tests/theme.test.mjs`).
 
 ## Tab Now
 
-- Isinya hanya yang penting saat ini, dari tab lain (`utils/Overview.js`): sesi yang butuh kamu, berjalan, atau baru selesai (paling banyak 4), 3 notifikasi terbaru (satu baris per aplikasi), volume, brightness, musik, dan item sistem yang sedang bermasalah.
+- Isinya hanya yang penting saat ini, dari tab lain (`utils/Overview.js`): sesi yang butuh kamu, berjalan, atau baru selesai (paling banyak 4), 3 notifikasi terbaru (satu baris per aplikasi), dan di bagian bawah yang tidak pernah bergeser: volume, brightness, musik, dan di atasnya item sistem yang sedang bermasalah.
 - Bukan salinan hitungan di bar: tiap baris bisa langsung dipakai, dengan tombol yang sama seperti di tab asalnya. Sisanya satu baris `›` yang membuka tab lengkapnya.
 - `Super+A` membuka Now. Tombol di bar tetap membuka tabnya sendiri, jadi tidak ada langkah tambahan.
 - Notifikasi yang terlihat utuh di Now dianggap sudah dibaca. Yang baru datang tetap muncul sebagai popup.

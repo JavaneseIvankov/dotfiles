@@ -3,48 +3,34 @@ import qs.components
 
 pragma ComponentBehavior: Bound
 
-// A clickable word in a thin frame, or an unframed tab with a line under the active one.
+// A word or a sign to click: on a filled ground, or bare where the place says enough.
 Item {
   id: root
 
   required property string text
-  property bool active: false
-  property bool framed: true
-  property bool small: false
-  // Bright text: on a raised background, or the one of several that matters most.
-  property bool strong: false
+  property bool filled: true
+  property bool strong: false // the one of several that matters most
   signal clicked()
 
-  implicitWidth: caption.implicitWidth + Tokens.gap * 2
-  implicitHeight: Tokens.rowHeight
-
-  Accessible.role: framed ? Accessible.Button : Accessible.PageTab
+  implicitWidth: Math.max(Tokens.buttonHeight, caption.implicitWidth + (filled ? Tokens.gap * 3 : Tokens.gap * 2))
+  implicitHeight: Tokens.buttonHeight
+  Accessible.role: Accessible.Button
   Accessible.name: text
   Accessible.onPressAction: if (enabled) clicked()
 
   Rectangle {
     anchors.fill: parent
-    anchors.margins: root.framed ? Tokens.mark : 0
-    color: mouse.containsMouse && root.enabled ? Tokens.ui2 : "transparent"
-    radius: root.framed ? Tokens.radiusSmall : 0
-    border.width: root.framed ? Tokens.border : 0
-    border.color: Tokens.ui3
-  }
-
-  Rectangle {
-    visible: root.active && !root.framed
-    anchors.bottom: parent.bottom
-    width: parent.width
-    height: Tokens.mark
-    color: Tokens.accent
+    radius: Tokens.radiusSmall
+    color: mouse.containsMouse && root.enabled ? Tokens.ui3 : root.filled ? Tokens.ui2 : "transparent"
   }
 
   ShellText {
     id: caption
     anchors.centerIn: parent
     text: root.text
-    small: root.small
-    color: !root.enabled ? Tokens.tx3 : root.active || root.strong || mouse.containsMouse ? Tokens.tx : Tokens.tx2
+    small: root.filled
+    font.weight: root.strong ? Tokens.bold : Font.Normal
+    color: !root.enabled ? Tokens.tx3 : root.filled || root.strong || mouse.containsMouse ? Tokens.tx : Tokens.tx2
   }
 
   ClickArea {

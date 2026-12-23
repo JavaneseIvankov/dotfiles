@@ -32,7 +32,7 @@ Item {
     if (!card || card.height <= list.height) return false;
     const most = step > 0 ? card.y + card.height - list.height - list.contentY : list.contentY - card.y;
     if (most <= 0) return false;
-    list.contentY += step * Math.min(most, Tokens.rowHeight * 3);
+    list.contentY += step * Math.min(most, Tokens.rowHeight * 2);
     return true;
   }
 
@@ -100,47 +100,21 @@ Item {
     }
   }
 
-  Row {
-    id: tools
-    visible: !root.elsewhere
-    height: visible ? Tokens.rowHeight : Tokens.gap
-
-    TextButton {
-      objectName: "quiet"
-      small: true
-      text: `D do not disturb: ${root.controls.doNotDisturb ? "on" : "off"}`
-      active: root.controls.doNotDisturb
-      onClicked: root.model.quietToggled()
-    }
-
-    TextButton {
-      objectName: "clear"
-      visible: root.controls.rows.length > 0
-      small: true
-      text: "C clear all"
-      onClicked: root.model.cleared()
-    }
-  }
-
   ShellText {
     objectName: "empty"
     visible: root.controls.rows.length === 0
-    x: Tokens.gap + Tokens.mark
-    width: parent.width - x * 2
-    anchors.top: tools.bottom
-    anchors.topMargin: Tokens.gapTiny
+    x: Tokens.textEdge
+    y: Tokens.cardPadding
+    width: parent.width - x - Tokens.margin
     wrapMode: Text.Wrap
     text: root.elsewhere ? "swaync shows the notifications. Super+E, n opens its list." : "No notifications"
-    color: Tokens.tx2
   }
 
   SelectionList {
     id: list
     objectName: "notices"
     selection: root.model
-    anchors.top: tools.bottom
-    anchors.bottom: parent.bottom
-    width: parent.width
+    anchors.fill: parent
     model: root.entries
 
     delegate: NotificationCard {

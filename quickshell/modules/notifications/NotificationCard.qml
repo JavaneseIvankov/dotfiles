@@ -6,53 +6,37 @@ pragma ComponentBehavior: Bound
 
 // One notification. Left click does what the app offers, middle or right click and
 // the × close it. `row` stands for several when its count is above one.
-Rectangle {
+Ground {
   id: root
 
   required property var row
   required property real now
-  property bool selected: false
   property bool expanded: false // all of a long text
   property bool brief: false // only the start of a text, and no picture
+  property bool popup: false // says who sent it instead of when
   readonly property var item: row.item
-  readonly property bool hovered: hover.hovered
-  readonly property bool lit: selected || hovered
+  readonly property bool pointed: hover.hovered
   readonly property bool expandable: !brief && body.visible && (body.truncated || expanded)
   readonly property bool critical: item?.urgency === Utils.Notices.CRITICAL
-  readonly property color noteColor: lit ? Tokens.tx : Tokens.tx2
+  // At the right of the title. The name of the app only when nothing else tells it, and
+  // the title leaves room.
+  readonly property string sender: popup || !picture.visible ? item?.app ?? "" : ""
+  readonly property var notes: !item ? [] : [critical ? "critical" : "", sender, row.count > 1 ? `+${row.count - 1}` : "", popup ? "" : Utils.Notices.ago(item.time, now)].filter(Boolean)
 
   signal activated()
   signal dismissed()
   signal pressed(int index)
   signal expandToggled()
 
-  implicitHeight: item ? content.height + Tokens.gap * 2 : Tokens.rowHeight
-  color: lit ? Tokens.ui : "transparent"
+  implicitHeight: item ? content.height + Tokens.cardPadding * 2 : Tokens.rowHeight
+  hovered: pointed
   Accessible.role: Accessible.ListItem
-  Accessible.name: item ? `${item.app}: ${item.summary}` : `${row.app}, ${row.count}`
+  Accessible.name: item ? `${critical ? "critical, " : ""}${item.app}: ${item.summary}` : `${row.app}, ${row.count}`
   Accessible.description: body.text
   Accessible.selected: selected
   Accessible.onPressAction: activated()
 
   HoverHandler { id: hover }
-
-  Rectangle {
-    objectName: "selection"
-    visible: root.selected
-    width: Tokens.mark
-    height: parent.height
-    color: Tokens.accent
-  }
-
-  Rectangle {
-    objectName: "critical"
-    visible: root.critical
-    x: Tokens.mark
-    width: Tokens.mark * 2
-    y: root.radius
-    height: parent.height - root.radius * 2
-    color: Tokens.red
-  }
 
   ClickArea {
     anchors.fill: parent
@@ -63,36 +47,59 @@ Rectangle {
   // The name of an opened app, above its notifications.
   ShellText {
     visible: !root.item
-    x: Tokens.gap + Tokens.mark
-    width: parent.width - x * 2
+    x: Tokens.textEdge
+    width: parent.width - x - Tokens.margin
     height: parent.height
     verticalAlignment: Text.AlignVCenter
     text: `${root.row.app}  ${root.row.count}  ‹ less`
     small: true
-    color: root.noteColor
   }
 
-  Image {
-    id: picture
-    visible: status === Image.Ready
-    x: Tokens.gap + Tokens.mark
-    y: Tokens.gap + Tokens.mark
-    width: visible ? Tokens.iconLarge : 0
-    height: Tokens.iconLarge
-    sourceSize: Qt.size(Tokens.iconLarge * 2, Tokens.iconLarge * 2)
-    fillMode: Image.PreserveAspectFit
-    asynchronous: true
-    source: root.item?.icon ?? ""
+  // Who it is from: a critical one says that first, an app without a picture its letter.
+  Item {
+    visible: !!root.item
+    x: Tokens.margin
+    y: Tokens.cardPadding + (summary.height - height) / 2
+    width: Tokens.iconMedium
+    height: Tokens.iconMedium
+
+    Mark {
+      objectName: "critical"
+      visible: root.critical
+      state: "needs"
+      tone: Tokens.red
+    }
+
+    Image {
+      id: picture
+      visible: status === Image.Ready && !root.critical
+      anchors.fill: parent
+      sourceSize: Qt.size(Tokens.iconMedium * 2, Tokens.iconMedium * 2)
+      fillMode: Image.PreserveAspectFit
+      asynchronous: true
+      source: root.item?.icon ?? ""
+    }
+
+    Rectangle {
+      visible: !picture.visible && !root.critical
+      anchors.fill: parent
+      radius: Tokens.radiusSmall
+      color: Tokens.ui2
+
+      ShellText {
+        anchors.centerIn: parent
+        text: (root.item?.app || "?")[0].toUpperCase()
+        small: true
+      }
+    }
   }
 
   Column {
     id: content
     visible: !!root.item
-    anchors.left: picture.visible ? picture.right : parent.left
-    anchors.leftMargin: Tokens.gap + Tokens.mark
-    anchors.right: parent.right
-    anchors.rightMargin: Tokens.gap + Tokens.mark
-    y: Tokens.gap
+    x: Tokens.textEdge
+    y: Tokens.cardPadding
+    width: parent.width - x - Tokens.margin
     spacing: Tokens.mark
 
     Item {
@@ -102,18 +109,27 @@ Rectangle {
       ShellText {
         id: summary
         objectName: "summary"
-        width: parent.width - Math.max(age.width, close.width) - Tokens.gap
+        width: parent.width - Math.max(about.width, close.width) - Tokens.gap
         text: root.item?.summary ?? ""
+        title: true
       }
 
       ShellText {
-        id: age
-        visible: !root.hovered
+        id: about
+        objectName: "app"
+        visible: !root.pointed
         anchors.right: parent.right
         anchors.baseline: summary.baseline
-        text: Utils.Notices.ago(root.item?.time ?? 0, root.now)
+        width: Math.min(implicitWidth, parent.width / 2)
+        text: (summary.implicitWidth + full.advanceWidth + Tokens.gap <= parent.width ? root.notes : root.notes.filter((note) => note !== root.sender)).join("  ")
         small: true
-        color: root.noteColor
+        color: root.critical ? Tokens.red : Tokens.tx2
+
+        TextMetrics {
+          id: full
+          font: about.font
+          text: root.notes.join("  ")
+        }
       }
     }
 
@@ -126,16 +142,14 @@ Rectangle {
       textFormat: Text.StyledText
       wrapMode: Text.Wrap
       maximumLineCount: root.brief ? 2 : root.expanded ? 1000 : 5
-      small: true
     }
 
-    TextButton {
+    KeyButton {
       objectName: "expand"
       visible: root.expandable
-      small: true
-      strong: root.lit
-      implicitHeight: Tokens.buttonHeight
-      text: (root.selected ? "space " : "") + (root.expanded ? "less" : "more")
+      x: -Tokens.gapSmall
+      key: "space"
+      label: root.expanded ? "less" : "more"
       onClicked: root.expandToggled()
     }
 
@@ -150,32 +164,36 @@ Rectangle {
       source: root.brief ? "" : root.item?.picture ?? ""
     }
 
-    Rectangle {
+    Item {
       visible: (root.item?.progress ?? -1) >= 0
       width: parent.width
-      height: Tokens.trackHeight
-      radius: Math.min(Tokens.radiusSmall, height / 2)
-      color: Tokens.ui3
+      height: Tokens.gapSmall + Tokens.trackHeight
+
       Rectangle {
-        height: parent.height
-        width: parent.width * Math.max(0, Math.min(100, root.item?.progress ?? 0)) / 100
-        radius: parent.radius
-        color: Tokens.accent
+        anchors.bottom: parent.bottom
+        width: parent.width
+        height: Tokens.trackHeight
+        radius: Math.min(Tokens.radiusSmall, height / 2)
+        color: Tokens.ui3
+        Rectangle {
+          height: parent.height
+          width: parent.width * Math.max(0, Math.min(100, root.item?.progress ?? 0)) / 100
+          radius: parent.radius
+          color: Tokens.body
+        }
       }
     }
 
-    ShellText {
-      objectName: "app"
+    Item {
+      visible: buttons.count > 0
       width: parent.width
-      text: root.item ? (root.critical ? "critical · " : "") + root.item.app + (root.row.count > 1 ? `  +${root.row.count - 1} more` : "") : ""
-      small: true
-      color: root.noteColor
+      height: Tokens.gapTiny
     }
 
     Flow {
       visible: buttons.count > 0
       width: parent.width
-      spacing: Tokens.gapTiny
+      spacing: Tokens.gap
 
       Repeater {
         id: buttons
@@ -185,8 +203,6 @@ Rectangle {
           required property string modelData
           required property int index
           objectName: `button-${index}`
-          small: true
-          strong: root.lit
           // The number works on the selected one only.
           text: (root.selected && index < 9 ? `${index + 1} ` : "") + modelData
           onClicked: root.pressed(index)
@@ -198,9 +214,11 @@ Rectangle {
   TextButton {
     id: close
     objectName: "close"
-    visible: root.hovered
+    visible: root.pointed
     anchors.right: parent.right
-    framed: false
+    anchors.rightMargin: Tokens.margin - Tokens.gap
+    y: root.item ? Tokens.cardPadding + (summary.height - height) / 2 : (parent.height - height) / 2
+    filled: false
     strong: true
     text: "×"
     onClicked: root.dismissed()

@@ -14,23 +14,15 @@ Singleton {
   readonly property var entries: [first, second, third, fourth][menus.length - 1]?.children?.values.filter((entry) => !entry.isSeparator) ?? []
 
   readonly property var ids: menus.length ? ["back"].concat(entries.map((entry, i) => `entry:${menus.length}:${i}`))
-    : ["volume", "microphone"]
-    .concat(Brightness.available ? ["brightness"] : [])
-    .concat(Media.player ? ["media"] : [])
-    .concat(Network.available ? ["network"] : [])
-    .concat(Battery.present ? ["battery"] : [])
-    .concat(Power.available ? ["profile"] : [])
-    .concat(["awake", "cpu", "memory", "temperature"])
-    .concat(trayIds)
-  // Those for the Now tab: what is changed often, and what is not as it should be.
-  readonly property var nowIds: ["volume"]
-    .concat(Brightness.available ? ["brightness"] : [])
-    .concat(Media.player ? ["media"] : [])
-    .concat(Network.available && !Network.online ? ["network"] : [])
-    .concat(Battery.present && Battery.low ? ["battery"] : [])
-    .concat(Stats.cpuHigh ? ["cpu"] : [])
-    .concat(Stats.memoryHigh ? ["memory"] : [])
-    .concat(Stats.hot ? ["temperature"] : [])
+    : controls.concat(["load"], power, trayIds)
+  readonly property var controls: ["volume", "microphone"].concat(Brightness.available ? ["brightness"] : [], Media.player ? ["media"] : [])
+  readonly property var power: (Battery.present ? ["battery"] : []).concat(Power.available ? ["profile"] : [], Network.available ? ["network"] : [], ["awake"])
+  readonly property var passive: ["load"] // nothing to do there: the keys pass over it
+  // Those for the Now tab: what is not as it should be, then what is changed often. In
+  // this order the last ones stay in their place.
+  readonly property var nowIds: (Network.available && !Network.online ? ["network"] : [])
+    .concat(Battery.low ? ["battery"] : [], Stats.cpuHigh ? ["cpu"] : [], Stats.memoryHigh ? ["memory"] : [], Stats.hot ? ["temperature"] : [])
+    .concat(["volume"], Brightness.available ? ["brightness"] : [], Media.player ? ["media"] : [])
   // Some apps give all their icons the same name: "tray:x", then "tray:x#2".
   readonly property var trayIds: Tray.items.values.map((item, i, all) => {
     const twins = all.slice(0, i).filter((other) => other.id === item.id).length;
@@ -53,39 +45,53 @@ Singleton {
     return id.startsWith("entry:") ? entries[Number(id.split(":")[2])] ?? null : null;
   }
 
-  // What components/SystemRow.qml draws.
+  // The name of the group that starts with this row.
+  function heading(id) {
+    if (menus.length) return "";
+    return ({ [controls[0]]: "Controls", load: "Load", [power[0]]: "Power and network", [trayIds[0] ?? ""]: "Tray" })[id] ?? "";
+  }
+
+  // What components/SystemRow.qml draws. Everyone knows the signs for sound and light,
+  // so those have no name beside them (`bare`).
   function row(id) {
     switch (id) {
-    case "volume": return level("Volume", Audio.available, Audio.volume, Audio.muted, { action: true, more: "mixer" });
-    case "microphone": return level("Microphone", Audio.micAvailable, Audio.micVolume, Audio.micMuted, { action: true, more: "mixer" });
-    case "brightness": return level("Brightness", true, Brightness.percent, false);
-    case "media": return info(Media.playing ? "Playing" : "Paused", Media.title, { action: true, steps: true });
-    case "network": return info("Network", Network.label, { action: true, alert: !Network.online });
-    case "battery": return info("Battery", [`${Battery.percent}%`, Battery.status].filter(Boolean).join(", "), { alert: Battery.low });
-    case "profile": return info("Power profile", Power.profileName, { action: true, steps: true });
-    case "awake": return info("Keep screen on", Idle.isActive ? "on" : "off", { action: true });
-    case "cpu": return info("CPU", `${Stats.cpu}%`, { alert: Stats.cpuHigh });
-    case "memory": return info("Memory", `${Stats.memory}%`, { alert: Stats.memoryHigh });
-    case "temperature": return info("Temperature", `${Stats.temperature}°C`, { alert: Stats.hot });
-    case "back": return info("‹ back", "", { action: true });
+    case "volume": return level("Volume", Audio.muted ? "\u{f075f}" : "\u{f057e}", Audio.available, Audio.volume, Audio.muted, { action: true, more: "mixer" });
+    case "microphone": return level("Microphone", Audio.micMuted ? "\u{f036d}" : "\u{f036c}", Audio.micAvailable, Audio.micVolume, Audio.micMuted, { action: true, more: "mixer" });
+    case "brightness": return level("Brightness", "\u{f00df}", true, Brightness.percent, false);
+    case "media": return info(Media.playing ? "Playing" : "Paused", "\u{f075a}", Media.title, { action: true, steps: true, bare: true, note: Media.playing ? "" : "paused" });
+    case "network": return info("Network", Network.online ? "\u{f05a9}" : "\u{f05aa}", Network.label, { action: true, alert: !Network.online });
+    case "battery": return info("Battery", batteryIcon(), `${Battery.percent}%`, { alert: Battery.low, note: Battery.status });
+    case "profile": return info("Power profile", "\u{f04c5}", Power.profileName, { action: true, steps: true });
+    case "awake": return info("Keep screen on", "\u{f0208}", Idle.isActive ? "on" : "off", { action: true });
+    case "cpu": return info("CPU", "\u{f061a}", `${Stats.cpu}%`, { alert: Stats.cpuHigh });
+    case "memory": return info("Memory", "\uefc5", `${Stats.memory}%`, { alert: Stats.memoryHigh });
+    case "temperature": return info("Temperature", "\u{f050f}", `${Stats.temperature}°C`, { alert: Stats.hot });
+    case "load": return { numbers: [["CPU", `${Stats.cpu}%`, Stats.cpuHigh], ["RAM", `${Stats.memory}%`, Stats.memoryHigh], ["Temperature", `${Stats.temperature}°`, Stats.hot]] };
+    case "back": return info("‹ back", "", "", { action: true });
     }
     const choice = entry(id);
     // An underscore marks the letter to underline.
     if (choice) {
-      return info(choice.text.replace(/_(.)/g, "$1"), choice.hasChildren ? "›" : choice.checkState === Qt.Checked ? "✓" : "",
+      return info(choice.text.replace(/_(.)/g, "$1"), "", choice.hasChildren ? "›" : choice.checkState === Qt.Checked ? "✓" : "",
         { icon: choice.icon, enabled: choice.enabled, action: true });
     }
     const item = trayItem(id);
-    return info(item ? item.tooltipTitle || item.title || item.id : "", "", { icon: item?.icon ?? "", action: true, more: item?.hasMenu ? "menu" : "" });
+    return info(item ? item.tooltipTitle || item.title || item.id : "", "", "", { icon: item?.icon ?? "", action: true, more: item?.hasMenu ? "menu" : "" });
   }
 
-  function level(label, available, percent, muted, more) {
-    if (!available) return info(label, "no device", { enabled: false });
-    return info(label, muted ? `muted, ${percent}%` : `${percent}%`, Object.assign({ fraction: Math.min(1, percent / 100), muted: muted, steps: true }, more));
+  function batteryIcon() {
+    if (Battery.charging) return "\u{f0084}";
+    const tens = Math.floor(Battery.percent / 10);
+    return tens >= 10 ? "\u{f0079}" : tens < 1 ? "\u{f008e}" : String.fromCodePoint(0xf007a + tens - 1);
   }
 
-  function info(label, value, more) {
-    return Object.assign({ label: label, value: value, fraction: -1, muted: false, alert: false, icon: "", enabled: true, action: false, more: "", steps: false }, more);
+  function level(label, glyph, available, percent, muted, more) {
+    if (!available) return info(label, glyph, "no device", { enabled: false, bare: true });
+    return info(label, glyph, muted ? "muted" : `${percent}%`, Object.assign({ fraction: Math.min(1, percent / 100), muted: muted, steps: true, bare: true }, more));
+  }
+
+  function info(label, glyph, value, more) {
+    return Object.assign({ label: label, glyph: glyph, value: value, note: "", bare: false, fraction: -1, muted: false, alert: false, icon: "", enabled: true, action: false, more: "", steps: false }, more);
   }
 
   function set(id, percent) {

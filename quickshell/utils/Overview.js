@@ -4,6 +4,7 @@
 // What the Now tab lists: from every other tab only what matters at this moment, and
 // one row that leads to the rest. Rows: { id, kind, section (on its first row), data },
 // kind "session", "notice", "system" or "more"; a "more" row has { label, tab, target }.
+// The "system" ones come last and stay at the bottom of the tab.
 var MOST_SESSIONS = 4;
 var MOST_NOTICES = 3;
 
@@ -35,7 +36,7 @@ function noticeRows(notices) {
 function rows(from) {
   var parts = [["AI", sessionRows(from.sessions, from.status)]];
   if (from.notices) parts.push(["Notifications", noticeRows(from.notices)]);
-  parts.push(["System", from.system.map(function (id) { return { id: id, kind: "system", data: null }; }).concat([more("system", "all controls")])]);
+  parts.push(["", from.system.map(function (id) { return { id: id, kind: "system", data: null }; })]);
   return parts.reduce(function (all, part) {
     return all.concat(part[1].map(function (row, i) { return Object.assign({ section: i ? "" : part[0] }, row); }));
   }, []);

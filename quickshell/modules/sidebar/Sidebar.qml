@@ -18,6 +18,7 @@ Scope {
     id: sidebarModel
     sessions: AiSessions.sessions
     systemIds: SystemControls.ids
+    passive: SystemControls.passive
     nowRows: Utils.Overview.rows({ sessions: AiSessions.sessions, status: AiSessions.status,
       notices: Notifications.enabled ? Notifications.latest : null, system: SystemControls.nowIds })
     onChosen: (id) => AiSessions.jump(id)
@@ -178,7 +179,8 @@ Scope {
         sessionRows: ScriptModel { values: AiSessions.sessions; objectProp: "id" }
         aiStatus: AiSessions.status
         systemRows: ScriptModel { values: SystemControls.ids }
-        nowRows: ScriptModel { values: sidebarModel.nowRows; objectProp: "id" }
+        nowRows: ScriptModel { values: sidebarModel.nowRows.filter((row) => row.kind !== "system"); objectProp: "id" }
+        dockRows: ScriptModel { values: SystemControls.nowIds }
         notifications: Notifications
         notificationRows: ScriptModel { values: Notifications.rows; objectProp: "id" }
 

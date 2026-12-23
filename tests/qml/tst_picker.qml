@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import qs.components
 import qs.modules.picker
 import "../../quickshell/utils/Match.js" as Match
 import "../../quickshell/utils/PickerKeys.js" as PickerKeys
@@ -78,8 +79,8 @@ TestCase {
   }
 
   function test_markup() {
-    compare(Match.markup("a<b (x)", [{ start: 0, length: 1 }], "red", "grey"), '<font color="red">a</font>&lt;b<font color="grey">&nbsp;(x)</font>');
-    compare(Match.markup("ab (cd)", [{ start: 1, length: 3 }], "red", "grey"), 'a<font color="red">b&nbsp;(</font><font color="grey">cd)</font>');
+    compare(Match.markup("a<b (x)", [{ start: 0, length: 1 }], "red", "grey"), '<font color="red"><b><u>a</u></b></font>&lt;b<font color="grey">&nbsp;(x)</font>');
+    compare(Match.markup("ab (cd)", [{ start: 1, length: 3 }], "red", "grey"), 'a<font color="red"><b><u>b&nbsp;(</u></b></font><font color="grey">cd)</font>');
   }
 
   function test_keys() {
@@ -93,6 +94,18 @@ TestCase {
     compare(PickerKeys.edit("one two  ", 9, "delete-left-word"), { text: "one ", cursor: 4 });
     compare(PickerKeys.edit("one two", 0, "delete-right-word"), { text: " two", cursor: 0 });
     compare(PickerKeys.edit("one", 1, "delete-before"), { text: "ne", cursor: 0 });
+  }
+
+  function test_titles() {
+    const title = (request) => PickerKeys.title(request);
+    compare(title({ name: "apps", lines: 15 }), "Apps");
+    compare(title({ name: "switch", prompt: "SWITCH: " }), "Windows");
+    compare(title({ name: "theme", prompt: "THEME:" }), "Theme");
+    compare(title({ name: "switch", prompt: "RENAME: ", lines: 0 }), "Rename");
+    compare(title({ name: "cliphist", placeholder: "Search clipboard..." }), "Clipboard");
+    compare(title({ name: "cliphist", placeholder: "Delete history?" }), "Delete history?");
+    compare(title({ name: "pkill", prompt: "bash (4321) will be killed, are you sure?" }), "bash (4321) will be killed, are you sure?");
+    compare(title(null), "");
   }
 
   function test_typeAndPick() {
@@ -177,15 +190,15 @@ TestCase {
   function test_mouse() {
     open(Array.from({ length: 40 }, (_, i) => "row " + i), { name: "cliphist", index: true });
     const list = findChild(view, "list");
-    compare(list.height, 15 * 30);
-    mouseMove(list, 50, 75);
+    compare(list.height, 15 * Tokens.rowHeight);
+    mouseMove(list, 50, 100);
     model.select(0, false);
     model.request = Object.assign({}, model.request);
     waitForRendering(view);
     compare(model.selected, 0, "the pointer was already there");
-    mouseMove(list, 52, 75);
+    mouseMove(list, 52, 100);
     compare(model.selected, 2);
-    mouseWheel(list, 50, 75, 0, -120);
+    mouseWheel(list, 50, 100, 0, -120);
     compare(model.selected, 5, "the row now under the pointer");
     keyClick(Qt.Key_Down);
     compare(model.selected, 6, "a resting pointer does not hold it");

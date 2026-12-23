@@ -92,13 +92,13 @@ input tap:esc; until_ok "menu stayed on screen" off_screen
 echo "leader: keys choose the right commands, unknown keys do nothing"
 
 # The first six rows, two per line: e s / f r / t d. Files & Search is the third.
-row_y() { echo $((36 + 30 * $1 + 15)); }
-left=$((${SCREEN_SIZE%x*} / 2 - 160)) right=$((${SCREEN_SIZE%x*} / 2 + 160))
+row_y() { echo $((57 + 40 * $1 + 20)); }
+middle=$((${SCREEN_SIZE%x*} / 2)); left=$((middle - 180))
 open_menu; input click:"$left,$(row_y 1)"
 until_ok "clicking Files & Search did not open it" state_has '"path":["f"]'
-input click:"$((left - 130)),16"
+input click:"$((middle + 246)),29"
 until_ok "clicking back did not go up a level" state_has '"path":[]'
-input click:"$((right + 135)),16"
+input click:"$((middle + 332)),29"
 until_ok "clicking close did not close the menu" off_screen
 open_menu; input click:"$left,$((${SCREEN_SIZE#*x} - 20))"
 until_ok "clicking outside did not close the menu" off_screen

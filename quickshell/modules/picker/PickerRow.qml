@@ -5,7 +5,7 @@ import qs.utils as Utils
 pragma ComponentBehavior: Bound
 
 // One choice: its picture or first letter, and its name with what matched marked.
-Rectangle {
+Ground {
   id: root
 
   required property var entry // { label, icon }
@@ -16,22 +16,15 @@ Rectangle {
   property var iconSource: (icon) => ""
 
   implicitHeight: Tokens.rowHeight
-  color: current ? Tokens.ui : "transparent"
+  selected: current
   Accessible.role: Accessible.ListItem
   Accessible.name: entry.label
   Accessible.selected: current
 
-  Rectangle {
-    width: Tokens.mark
-    height: parent.height
-    visible: root.current
-    color: Tokens.accent
-  }
-
   Item {
     id: icon
     anchors.left: parent.left
-    anchors.leftMargin: Tokens.gap + Tokens.mark
+    anchors.leftMargin: Tokens.margin
     anchors.verticalCenter: parent.verticalCenter
     width: root.withIcon ? Tokens.iconMedium : 0
     height: Tokens.iconMedium
@@ -58,12 +51,13 @@ Rectangle {
 
   ShellText {
     anchors.left: icon.right
-    anchors.leftMargin: Tokens.gap
+    anchors.leftMargin: root.withIcon ? Tokens.gap * 2 : 0
     anchors.right: parent.right
-    anchors.rightMargin: Tokens.gap
+    anchors.rightMargin: Tokens.margin
     anchors.verticalCenter: parent.verticalCenter
-    text: Utils.Match.markup(root.entry.label, root.spans, Tokens.attention.toString(),
-      (root.withNote && !root.current ? Tokens.tx2 : Tokens.tx).toString())
+    text: Utils.Match.markup(root.entry.label, root.spans, Tokens.tx.toString(),
+      (root.withNote ? Tokens.tx2 : root.current ? Tokens.tx : Tokens.body).toString())
+    color: root.current ? Tokens.tx : Tokens.body
     textFormat: Text.StyledText
     maximumLineCount: 1
   }

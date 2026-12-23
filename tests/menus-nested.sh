@@ -53,7 +53,7 @@ fail_menu() { fail "$1 (menus: $(ipc menus state), last command: $(tail -n 1 "$C
 expect() { local what="$1"; shift; for _ in $(seq 1 100); do "$@" && return; sleep 0.05; done; fail_menu "$what"; }
 # open <key> <menu name>
 open() { input "tap:super+$1"; expect "Super+$1 did not open $2" has "\"name\":\"$2\""; expect "$2 has no keyboard" menu_has_keyboard; }
-row() { echo "$left,$((32 + 30 * $1 - 15))"; }
+row() { echo "$left,$((57 + 40 * $1 - 20))"; }
 drawn() { expect "the menu is not drawn" shows "$((width / 2 + 200))" 15 100f0f; }
 shot() { [[ -z "${SHOTS:-}" ]] || { sleep 0.4; grim "$SHOTS/$1.png"; }; }
 window() { kitty --config NONE --class "$1" --title "$2" -o confirm_os_window_close=0 sh -c "exec cat" > /dev/null 2>&1 & NIRI_PIDS+=("$!"); }
@@ -119,7 +119,7 @@ input tap:down tap:enter
 expect "Enter did not copy" last_command $'copied decoded 1\toldest (text)'
 open v cliphist; input tap:down tap:down tap:alt+1
 expect "Alt+1 did not delete" last_command $'cliphist delete 1\toldest (text)'
-open v cliphist; drawn; input click:"$((width / 2 + 100)),$((32 + 90 + 15))"
+open v cliphist; drawn; input click:"$((width / 2 + 60)),$((57 + 120 + 22))"
 sleep 0.2; [[ "$(tail -n 1 "$COMMAND_LOG")" == *delete* ]] || fail_menu "clicking beside the buttons did something"
 input tap:esc; expect "the clipboard stayed" closed
 open t todo; input tap:m tap:i tap:l tap:k tap:ctrl+s

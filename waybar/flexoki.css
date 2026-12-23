@@ -6,13 +6,13 @@
 @define-color ui      #252524; /* flexoki base-900 */
 @define-color ui-2    #343332; /* flexoki base-850 */
 @define-color ui-3    #403E3D; /* flexoki base-800 */
-@define-color tx      #CECDC3; /* flexoki base-200 */
-@define-color tx-2    #87857F; /* flexoki base-500 */
-@define-color tx-3    #575653; /* flexoki base-700 */
-@define-color red     #D14D41;
-@define-color orange  #DA702C;
+@define-color tx      #E6E4D9; /* flexoki base-100 */
+@define-color tx-2    #9F9D96; /* flexoki base-400 */
+@define-color tx-3    #6F6E69; /* flexoki base-600 */
+@define-color red     #E8705F;
+@define-color orange  #EC8B49;
 @define-color yellow  #D0A215;
-@define-color green   #879A39;
+@define-color green   #A0AF54;
 @define-color cyan    #3AA99F;
 @define-color blue    #4385BE;
 @define-color purple  #8B7EC8;

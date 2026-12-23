@@ -19,7 +19,7 @@ TestCase {
   SignalSpy { id: closed; target: view; signalName: "dismissed" }
 
   function title() {
-    return findChild(view, "title").text;
+    return findChild(view, "title").text + " " + findChild(view, "year").text;
   }
 
   function init() {

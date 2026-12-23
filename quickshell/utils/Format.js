@@ -22,14 +22,14 @@ function clock(seconds) {
 var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 var WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 
-// A month for the calendar, Monday first: { title, days }, with 0 for the empty
+// A month for the calendar, Monday first: { name, year, days }, with 0 for the empty
 // places before the 1st. `month` may be below 0 or above 11.
 function month(year, month) {
   var first = new Date(year, month, 1);
   var days = [];
   for (var i = (first.getDay() + 6) % 7; i > 0; i--) days.push(0);
   for (var d = 1; d <= new Date(year, month + 1, 0).getDate(); d++) days.push(d);
-  return { title: MONTHS[first.getMonth()] + " " + first.getFullYear(), days: days };
+  return { name: MONTHS[first.getMonth()], year: String(first.getFullYear()), days: days };
 }
 
 // A file as an address. "#" and "?" in a name would otherwise end it.

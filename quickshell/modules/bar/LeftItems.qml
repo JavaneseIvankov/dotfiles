@@ -55,6 +55,7 @@ Row {
         active: modelData.is_active
         alert: !!modelData.is_urgent
         tone: alert ? Tokens.attention : active ? Tokens.tx : Tokens.tx2
+        title: false
         onClicked: Niri.focusWorkspace(modelData)
       }
     }

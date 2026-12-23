@@ -63,6 +63,12 @@ function age(since, now) {
   return minutes < 1440 ? Math.floor(minutes / 60) + "h" : Math.floor(minutes / 1440) + "d";
 }
 
+// What stands at the right of a session: "needs you 6m", "new 24m" or only "11m".
+function when(session, now, grouped) {
+  var word = session.state === "needs" && !grouped ? "needs you " : isNew(session) ? "new " : "";
+  return word + age(session.since, now);
+}
+
 function summary(list) {
   var c = counts(list);
   return c.needs + " need you, " + c.working + " working, " + c.finished + " finished" + (c.finished ? " (" + c.fresh + " new)" : "");
@@ -73,23 +79,20 @@ function emptyText(status) {
   return status === "failed" ? "AI sessions cannot be read. Trying again…" : status === "starting" ? "Looking for AI sessions…" : "No AI sessions";
 }
 
-// The bar's button as styled text: "AI 2! 1 ✓1", or "AI" when nothing is going on.
-// Only what is new gets a ✓: finished ones stay in the list for days.
-function marker(list, attention, success, failed) {
-  if (failed) return 'AI <font color="' + attention + '">?</font>';
-  var c = counts(list), parts = [];
-  if (c.needs) parts.push('<font color="' + attention + '">' + c.needs + "!</font>");
-  if (c.working) parts.push(String(c.working));
-  if (c.fresh) parts.push('<font color="' + success + '">✓' + c.fresh + "</font>");
-  return ["AI"].concat(parts).join(" ");
+// The bar's button: how many of what, with the marks of the list. Only what is new gets
+// a tick: finished ones stay in the list for days.
+function marks(list) {
+  var c = counts(list);
+  return [{ state: "needs", count: c.needs }, { state: "working", count: c.working }, { state: "done", count: c.fresh }]
+    .filter(function (mark) { return mark.count > 0; });
 }
 
 // Waybar's line. Always has text, so the button never disappears.
 function waybar(list) {
   var c = counts(list), parts = ["ai"];
-  if (c.needs) parts.push("<span foreground='#DA702C'>" + c.needs + "!</span>");
+  if (c.needs) parts.push("<span foreground='#EC8B49'>" + c.needs + "!</span>");
   if (c.working) parts.push(String(c.working));
-  if (c.fresh) parts.push("<span foreground='#879A39'>✓" + c.fresh + "</span>");
+  if (c.fresh) parts.push("<span foreground='#A0AF54'>✓" + c.fresh + "</span>");
   return JSON.stringify({
     text: parts.join(" "),
     tooltip: summary(list),

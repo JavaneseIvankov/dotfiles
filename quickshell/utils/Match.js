@@ -116,9 +116,10 @@ function markup(label, spans, matched, dim) {
   var marks = spans.slice().sort((a, b) => a.start - b.start);
   var out = "";
   var at = 0;
-  function put(end, colour) {
+  function put(end, colour, found) {
     if (end <= at) return;
     var text = escape(label.slice(at, end));
+    if (found) text = `<b><u>${text}</u></b>`;
     out += colour ? `<font color="${colour}">${text}</font>` : text;
     at = end;
   }
@@ -126,7 +127,7 @@ function markup(label, spans, matched, dim) {
     put(Math.min(end, noteStart), "");
     put(end, dim);
   }
-  marks.forEach((mark) => { plain(mark.start); put(mark.start + mark.length, matched); });
+  marks.forEach((mark) => { plain(mark.start); put(mark.start + mark.length, matched, true); });
   plain(label.length);
   return out;
 }

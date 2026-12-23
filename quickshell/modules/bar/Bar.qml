@@ -45,13 +45,14 @@ PanelWindow {
     anchors.rightMargin: bar.inset
     color: Tokens.bg
     radius: BarState.floating ? Tokens.radius : 0
+    readonly property int edge: Math.max(radius, Tokens.gapSmall)
 
     LeftItems {
       id: left
       anchors.left: parent.left
-      anchors.leftMargin: surface.radius
+      anchors.leftMargin: surface.edge
       height: parent.height
-      room: center.x - Tokens.gap * 2 - surface.radius
+      room: center.leftEdge - Tokens.gap * 2 - surface.edge
       output: bar.output
       leader: bar.leader
       picker: bar.picker
@@ -60,10 +61,8 @@ PanelWindow {
 
     CenterItems {
       id: center
-      anchors.horizontalCenter: parent.horizontalCenter
-      height: parent.height
-      // As wide as the shorter free side allows, so it never moves a button.
-      room: surface.width - 2 * Math.max(left.needed, right.needed) - Tokens.gap * 4 - surface.radius * 2
+      anchors.fill: parent
+      rightNeeds: right.least + (right.songShown ? right.songIcon : 0) + surface.edge
       centerBusy: bar.leader.opened || MenuRequests.current !== null
       sidebar: bar.sidebar
       onTipChanged: (button) => bar.showTip(button)
@@ -72,9 +71,9 @@ PanelWindow {
     RightItems {
       id: right
       anchors.right: parent.right
-      anchors.rightMargin: surface.radius
+      anchors.rightMargin: surface.edge
       height: parent.height
-      room: surface.width - center.x - center.width - Tokens.gap * 2 - surface.radius
+      room: surface.width - center.rightEdge - Tokens.gap * 2 - surface.edge
       sidebar: bar.sidebar
       onTipChanged: (button) => bar.showTip(button)
     }
@@ -88,10 +87,9 @@ PanelWindow {
       }
     }
 
-    // Outline when it floats, a line below when it does not.
     Rectangle {
+      visible: BarState.floating
       anchors.fill: parent
-      anchors.topMargin: BarState.floating ? 0 : parent.height - Tokens.border
       color: "transparent"
       radius: surface.radius
       border.width: Tokens.border
@@ -108,8 +106,8 @@ PanelWindow {
       anchor.gravity: Edges.Bottom // qmllint disable missing-type
       visible: true
       color: "transparent"
-      implicitWidth: tip.width + Tokens.gap * 2
-      implicitHeight: tip.implicitHeight + Tokens.gap
+      implicitWidth: tip.width + Tokens.gap * 3
+      implicitHeight: tip.implicitHeight + Tokens.gap * 2
       mask: Region {}
 
       Rectangle {
@@ -117,7 +115,7 @@ PanelWindow {
         color: Tokens.bg
         radius: Tokens.radiusSmall
         border.width: Tokens.border
-        border.color: Tokens.ui3
+        border.color: Tokens.ui2
 
         ShellText {
           id: tip

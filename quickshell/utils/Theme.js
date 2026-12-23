@@ -1,14 +1,14 @@
 .pragma library
 
 // A theme is a small JSON file with only what differs from components/Tokens.qml.
-// Colours are "#rrggbb"; the four that stand for a meaning may also name another one:
+// Colours are "#rrggbb"; those that stand for a meaning may also name another one:
 //   { "about": "…", "accent": "purple", "radius": 10, "fontSize": 16 }
 var HUES = ["bg", "bg2", "ui", "ui2", "ui3", "tx", "tx2", "tx3", "red", "orange", "yellow", "green", "cyan", "blue", "purple", "magenta"];
-var MEANINGS = ["accent", "attention", "recording", "success"];
+var MEANINGS = ["body", "accent", "attention", "recording", "success"];
 // Least and most. Outside of these something no longer fits or cannot be clicked.
 var NUMBERS = {
-  fontSize: [11, 22], fontSizeSmall: [10, 20], radius: [0, 16], radiusSmall: [0, 13], border: [0, 4], mark: [1, 6],
-  gap: [4, 16], gapSmall: [2, 12], gapTiny: [1, 8], rowHeight: [24, 56], barHeight: [24, 56], trackHeight: [2, 12],
+  fontSize: [11, 22], fontSizeName: [12, 28], fontSizeSmall: [10, 20], radius: [0, 16], radiusSmall: [0, 13], border: [0, 4], mark: [1, 6],
+  margin: [8, 40], gap: [4, 16], gapSmall: [2, 12], gapTiny: [1, 8], rowHeight: [24, 56], barHeight: [24, 56], trackHeight: [2, 12],
   centerWidth: [480, 1200], sidebarWidth: [300, 700], backdrop: [0, 0.9], motion: [0, 400]
 };
 var TEXTS = ["fontFamily"];
@@ -60,7 +60,7 @@ function contrast(one, other) {
 }
 
 // Pairs that are on screen together: text needs 4.5, lines and icons 3.
-var PAIRS = [["tx", "bg", 4.5], ["tx", "ui", 4.5], ["tx", "ui2", 4.5], ["tx2", "bg", 4.5], ["attention", "bg", 4.5], ["attention", "ui", 4.5],
+var PAIRS = [["tx", "bg", 4.5], ["tx", "ui", 4.5], ["tx", "ui2", 4.5], ["body", "bg", 4.5], ["body", "ui", 4.5], ["tx2", "bg", 4.5], ["bg", "attention", 4.5], ["attention", "bg", 4.5], ["attention", "ui", 4.5],
   ["success", "bg", 4.5], ["success", "ui", 4.5], ["accent", "bg", 3], ["recording", "bg", 3], ["red", "bg", 3]];
 
 // colours: "#rrggbb" by name, all of them as they are used.

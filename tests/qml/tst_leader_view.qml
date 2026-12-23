@@ -58,7 +58,7 @@ TestCase {
   function test_everythingWorksWithOnlyTheMouse() {
     mouseClick(item("row-f"));
     compare(model.path, ["f"]);
-    compare(item("title").text, "Leader › Files");
+    compare(item("before").text + item("title").text, "Leader › Files");
     mouseClick(item("back"));
     compare(model.path, []);
     mouseClick(item("row-f"));

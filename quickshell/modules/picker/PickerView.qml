@@ -56,29 +56,29 @@ CenterPanel {
 
   Item {
     width: parent.width
-    height: Tokens.rowHeight
+    height: Tokens.headHeight
 
     ShellText {
       id: prompt
       objectName: "prompt"
-      anchors.left: parent.left
-      anchors.leftMargin: Tokens.gap
+      x: Tokens.margin
       // "bash (4321) will be killed, are you sure?" has to be readable to the end.
-      width: Math.min(implicitWidth, count.x - x - Tokens.gap * 2 - Tokens.iconLarge)
-      height: Tokens.rowHeight
+      width: Math.min(implicitWidth, count.x - x - Tokens.gap * 2 - Tokens.rowHeight)
+      height: parent.height
       verticalAlignment: Text.AlignVCenter
-      text: root.question ? root.model.request.placeholder : (root.model.request?.prompt || "> ").trim()
-      color: root.question ? Tokens.tx : Tokens.accent
+      text: Utils.PickerKeys.title(root.model.request)
+      small: !root.question
+      color: root.question ? Tokens.tx : Tokens.tx2
     }
 
     TextInput {
       id: input
       objectName: "input"
       anchors.left: prompt.right
-      anchors.leftMargin: Tokens.gap
+      anchors.leftMargin: prompt.text ? Tokens.gap * 2 : 0
       anchors.right: count.left
       anchors.rightMargin: Tokens.gap
-      height: Tokens.rowHeight
+      height: parent.height
       verticalAlignment: Text.AlignVCenter
       clip: true
       focus: true
@@ -87,7 +87,7 @@ CenterPanel {
       selectionColor: Tokens.ui3
       selectedTextColor: Tokens.tx
       font.family: Tokens.fontFamily
-      font.pixelSize: Tokens.fontSize
+      font.pixelSize: Tokens.fontSizeName
       Accessible.role: Accessible.EditableText
       Accessible.name: prompt.text
       onTextChanged: root.model.text = text
@@ -114,25 +114,23 @@ CenterPanel {
       id: count
       anchors.right: close.left
       anchors.rightMargin: Tokens.gap
-      height: Tokens.rowHeight
+      height: parent.height
       verticalAlignment: Text.AlignVCenter
       visible: root.model.lines > 0
       text: `${root.model.matches.length}/${root.model.items.length}`
       small: true
-      color: Tokens.tx2
     }
 
-    TextButton {
+    KeyButton {
       id: close
       objectName: "close"
       anchors.right: parent.right
-      small: true
-      text: "esc ×"
+      anchors.rightMargin: Tokens.margin - Tokens.gapSmall
+      anchors.verticalCenter: parent.verticalCenter
+      key: "esc"
       onClicked: root.model.act("cancel")
     }
   }
-
-  Divider { visible: root.rows > 0 }
 
   // One area for the whole list: rows moving under a resting pointer must not
   // change the selection, only the pointer itself may.
@@ -197,32 +195,36 @@ CenterPanel {
     ShellText {
       objectName: "empty"
       visible: root.emptyText !== ""
-      x: Tokens.gap + Tokens.mark
+      x: Tokens.margin
       width: parent.width - x * 2
       height: Tokens.rowHeight
       verticalAlignment: Text.AlignVCenter
       text: root.emptyText
-      color: Tokens.tx2
     }
   }
 
-  Divider { visible: root.model.buttons.length > 0 }
+  Item {
+    width: parent.width
+    height: root.model.buttons.length > 0 ? Tokens.footHeight : Tokens.gap * 2
 
-  Row {
-    visible: root.model.buttons.length > 0
-    anchors.right: parent.right
+    Row {
+      anchors.right: parent.right
+      anchors.rightMargin: Tokens.margin - Tokens.gapSmall
+      anchors.verticalCenter: parent.verticalCenter
+      spacing: Tokens.gap
 
-    Repeater {
-      model: root.model.buttons
+      Repeater {
+        model: root.model.buttons
 
-      TextButton {
-        required property var modelData
-        objectName: "button-" + modelData.action
-        small: true
-        // Running the text needs text, everything else a row or the text field itself.
-        enabled: modelData.action === "execute-input" ? root.model.text !== "" : modelData.action === "execute" || !!root.model.item
-        text: `${modelData.key} ${modelData.label}`
-        onClicked: root.model.act(modelData.action)
+        KeyButton {
+          required property var modelData
+          objectName: "button-" + modelData.action
+          // Running the text needs text, everything else a row or the text field itself.
+          enabled: modelData.action === "execute-input" ? root.model.text !== "" : modelData.action === "execute" || !!root.model.item
+          key: modelData.key
+          label: modelData.label
+          onClicked: root.model.act(modelData.action)
+        }
       }
     }
   }

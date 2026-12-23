@@ -50,8 +50,8 @@ function code(body) {
 function ago(then, now) {
   var minutes = Math.floor((now - then) / 60000);
   if (minutes < 1) return "now";
-  if (minutes < 60) return minutes + "m ago";
-  return minutes < 1440 ? Math.floor(minutes / 60) + "h ago" : Math.floor(minutes / 1440) + "d ago";
+  if (minutes < 60) return minutes + "m";
+  return minutes < 1440 ? Math.floor(minutes / 60) + "h" : Math.floor(minutes / 1440) + "d";
 }
 
 // The oldest ones beyond `most`, critical ones last: what to let go of.
@@ -68,12 +68,12 @@ function follow(items, id) {
   return !left ? "" : id === left.key ? "app:" + left.app : left.key;
 }
 
-// The keys that do something to a row.
+// The keys that do something to a row: [[key, what it does]].
 function hint(row) {
-  if (!row) return "";
-  if (!row.item) return "enter fold   del close all";
-  if (row.count > 1) return "enter show all   del close all";
-  return row.item.opens ? "enter open   del close" : row.item.stays ? "del close" : "enter or del close";
+  if (!row) return [];
+  if (!row.item) return [["enter", "fold"], ["x", "close all"]];
+  if (row.count > 1) return [["enter", "show all"], ["x", "close all"]];
+  return row.item.opens ? [["enter", "open"], ["x", "close"]] : [["x", "close"]];
 }
 
 // The latest first. Several can come within a millisecond, and must not change places.

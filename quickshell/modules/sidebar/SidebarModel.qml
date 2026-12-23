@@ -11,6 +11,7 @@ QtObject {
   property var nowRows: [] // utils/Overview.js
   property var sessions: []
   property var systemIds: []
+  property var passive: [] // rows that only show something: the keys pass over them
   property var notifIds: []
   property bool opened: false
   property bool focused: false
@@ -136,7 +137,10 @@ QtObject {
 
   function move(step) {
     if (!itemIds.length) return;
-    select(itemIds[Math.max(0, Math.min(itemIds.length - 1, selectedIndex + step))]);
+    const last = itemIds.length - 1, way = step < 0 ? -1 : 1;
+    let at = Math.max(0, Math.min(last, selectedIndex + step));
+    while (passive.includes(itemIds[at]) && at > 0 && at < last) at += way;
+    select(itemIds[at]);
   }
 
   // "session", "notice", "system" or, on the Now tab, "more".

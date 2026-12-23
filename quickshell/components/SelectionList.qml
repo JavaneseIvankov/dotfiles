@@ -10,6 +10,9 @@ ListView {
   property var shown: [] // the ids of the rows that are laid out: they follow a moment later
   property var held: null // [{ id, y }] from the top of the view, until the new rows are there
   property bool moved: false
+  // Where the list went for the chosen row, which was only just made and may still grow.
+  // It is no longer about that row when something else has scrolled since.
+  property real placed: NaN
 
   onIdsChanged: {
     const top = visible && !atYBeginning && !held ? indexAt(0, contentY) : -1;
@@ -17,6 +20,7 @@ ListView {
       held = shown.slice(top).map((id, i) => ({ id: id, y: (itemAtIndex(top + i)?.y ?? NaN) - contentY })).filter((row) => !isNaN(row.y));
     }
     shown = ids;
+    placed = NaN;
     Qt.callLater(root.settle);
   }
 
@@ -24,8 +28,17 @@ ListView {
     if (visible && (held || moved)) forceLayout();
     if (visible && held) putBack(held.find((row) => ids.indexOf(row.id) >= 0));
     held = null;
-    if (moved && visible && selection?.focused && selection.selectedIndex >= 0) positionViewAtIndex(selection.selectedIndex, ListView.Contain);
+    if (moved && visible) {
+      placed = contentY;
+      contain();
+    }
     moved = false;
+  }
+
+  function contain() {
+    if (contentY !== placed || !selection?.focused || selection.selectedIndex < 0) return;
+    positionViewAtIndex(selection.selectedIndex, ListView.Contain);
+    placed = contentY;
   }
 
   function putBack(row) {
@@ -44,6 +57,7 @@ ListView {
   clip: true
   boundsBehavior: Flickable.StopAtBounds
   currentIndex: -1
+  onContentHeightChanged: if (!isNaN(placed)) Qt.callLater(root.contain)
 
   Connections {
     target: root.selection

@@ -4,7 +4,7 @@ import qs.components
 pragma ComponentBehavior: Bound
 
 // One entry in a menu: key, label, optional dim note, and a mark for submenus.
-Rectangle {
+Ground {
   id: root
 
   required property string keyName
@@ -16,7 +16,7 @@ Rectangle {
   readonly property var parts: /^(.*?)\s*\((.*)\)$/.exec(label) || [label, label, ""]
 
   implicitHeight: Tokens.rowHeight
-  color: mouse.containsMouse ? Tokens.ui : "transparent"
+  hovered: mouse.containsMouse
   Accessible.role: Accessible.MenuItem
   Accessible.name: label
   Accessible.onPressAction: clicked()
@@ -24,26 +24,29 @@ Rectangle {
   Rectangle {
     id: keyBox
     anchors.left: parent.left
-    anchors.leftMargin: Tokens.gap
+    anchors.leftMargin: Tokens.gap * 2
     anchors.verticalCenter: parent.verticalCenter
     width: height
-    height: Tokens.rowHeight - Tokens.gap
+    height: Tokens.buttonHeight
     radius: Tokens.radiusSmall
-    color: mouse.containsMouse ? Tokens.ui2 : Tokens.ui
+    color: mouse.containsMouse ? Tokens.ui3 : Tokens.ui2
 
     ShellText {
       anchors.centerIn: parent
       text: root.keyName
+      font.weight: Tokens.bold
+      color: Tokens.tx
     }
   }
 
   ShellText {
     id: name
     anchors.left: keyBox.right
-    anchors.leftMargin: Tokens.gap + Tokens.mark
+    anchors.leftMargin: Tokens.gap * 2
     anchors.verticalCenter: parent.verticalCenter
     width: Math.min(implicitWidth, mark.x - x - Tokens.gap)
     text: root.parts[1]
+    color: Tokens.tx
   }
 
   ShellText {
@@ -54,13 +57,12 @@ Rectangle {
     anchors.baseline: name.baseline
     text: root.parts[2]
     small: true
-    color: mouse.containsMouse ? Tokens.tx : Tokens.tx2
   }
 
   ShellText {
     id: mark
     anchors.right: parent.right
-    anchors.rightMargin: Tokens.gap
+    anchors.rightMargin: Tokens.gap * 2
     anchors.verticalCenter: parent.verticalCenter
     text: root.submenu ? "›" : ""
     color: mouse.containsMouse ? Tokens.tx : Tokens.tx2

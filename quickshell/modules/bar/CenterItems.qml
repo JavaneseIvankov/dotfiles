@@ -6,14 +6,17 @@ import qs.utils as Utils
 
 pragma ComponentBehavior: Bound
 
-// Clock and AI sessions. Dictation takes the place of the clock while it records,
-// and a session that needs you takes both, unless a tool is using the centre.
-Row {
+// The time, always in the very middle, and beside it the AI sessions: how many, or the
+// one that needs you. Dictation takes their place while it records. Fills the bar, but only its
+// items take clicks.
+Item {
   id: root
 
   required property var sidebar
   required property bool centerBusy
-  required property real room
+  required property real rightNeeds // what the right side cannot do without
+  readonly property real leftEdge: clock.x
+  readonly property real rightEdge: after.x + after.width
   readonly property bool noticed: AiSessions.notice !== null && !centerBusy && !Dictation.recording
   signal tipChanged(var button)
 
@@ -21,60 +24,69 @@ Row {
     onTipShownChanged: root.tipChanged(this)
   }
 
-  Loader {
-    active: root.noticed
-    visible: active
-    height: parent.height
-    sourceComponent: NoticeView {
-      maximumWidth: root.room
-      session: AiSessions.notice
-      onChosen: AiSessions.jump(session.id)
-      onDismissed: AiSessions.dismiss()
-    }
-  }
-
   TipButton {
-    visible: !root.noticed && !Dictation.recording
-    text: Qt.locale("en_US").toString(Time.date, "ddd d MMM  HH:mm")
+    id: clock
+    height: parent.height
+    // The time is its last part, and that is what stands in the middle.
+    x: Math.round(parent.width / 2 - width + Tokens.gap + textWidth / 2)
+    label: Qt.locale("en_US").toString(Time.date, "ddd d MMM")
+    text: Qt.locale("en_US").toString(Time.date, "HH:mm")
+    title: true
     tip: "Calendar (Super+E, u, c)"
     active: MenuRequests.current?.name === "calendar"
     onClicked: MenuRequests.toggle("calendar")
   }
 
   Row {
-    visible: Dictation.recording
+    id: after
+    x: clock.x + clock.width + Tokens.gap
     height: parent.height
-    spacing: Tokens.gapSmall
+
+    Loader {
+      active: root.noticed
+      visible: active
+      height: parent.height
+      sourceComponent: NoticeView {
+        maximumWidth: root.width - after.x - root.rightNeeds - Tokens.gap * 2
+        session: AiSessions.notice
+        onChosen: AiSessions.jump(session.id)
+        onDismissed: AiSessions.dismiss()
+      }
+    }
 
     TipButton {
-      icon: "\u{f05cb}"
+      visible: !root.noticed && !Dictation.recording
+      marks: Utils.Sessions.marks(AiSessions.sessions)
+      label: AiSessions.status === "failed" ? "AI ?" : marks.length ? "" : "AI"
+      tip: AiSessions.status === "ok" ? `${Utils.Sessions.summary(AiSessions.sessions)}\nRight click: go to the one waiting longest`
+        : Utils.Sessions.emptyText(AiSessions.status)
+      active: root.sidebar.opened && root.sidebar.tab === "ai"
+      onClicked: (button) => button === Qt.RightButton ? AiSessions.jumpToWaiting() : root.sidebar.toggleByClick("ai")
+    }
+
+    TipButton {
+      visible: Dictation.recording
+      icon: "●"
       text: `${Dictation.language}  ${Utils.Format.clock(Dictation.seconds)}`
-      tone: Tokens.recording
+      iconTone: Tokens.recording
       tip: "Dictation: click when you are done"
       onClicked: Dictation.toggle(Dictation.state)
     }
 
     TextButton {
-      height: parent.height
+      visible: Dictation.recording
+      anchors.verticalCenter: parent.verticalCenter
       text: "done"
       strong: true
       onClicked: Dictation.toggle(Dictation.state)
     }
 
     TextButton {
-      height: parent.height
+      visible: Dictation.recording
+      anchors.verticalCenter: parent.verticalCenter
+      filled: false
       text: "discard"
       onClicked: Dictation.cancel()
     }
-  }
-
-  TipButton {
-    visible: !root.noticed
-    markup: true
-    text: Utils.Sessions.marker(AiSessions.sessions, Tokens.attention, Tokens.success, AiSessions.status === "failed")
-    tip: AiSessions.status === "ok" ? `${Utils.Sessions.summary(AiSessions.sessions)}\nRight click: go to the one waiting longest`
-      : Utils.Sessions.emptyText(AiSessions.status)
-    active: root.sidebar.opened && root.sidebar.tab === "ai"
-    onClicked: (button) => button === Qt.RightButton ? AiSessions.jumpToWaiting() : root.sidebar.toggleByClick("ai")
   }
 }

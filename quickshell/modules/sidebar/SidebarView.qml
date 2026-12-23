@@ -15,28 +15,31 @@ Item {
   // The sessions as a view model, and what their helper is doing.
   property var sessionRows: model.sessions
   property string aiStatus: "ok"
-  // What the System tab shows: row(id), set(id, percent).
+  // What the System tab shows: row(id), set(id, percent), heading(id).
   property var controls: null
-  // What the Notif tab shows: rows, doNotDisturb; and its rows as a view model.
+  // What the Notif tab shows: rows, doNotDisturb, unread; and its rows as a view model.
   property var notifications: null
   property var notificationRows: notifications?.rows ?? []
   property var systemRows: model.systemIds
-  property var nowRows: model.nowRows
+  // The Now tab: its list and what stays at the bottom, as view models.
+  property var nowRows: model.nowRows.filter((row) => row.kind !== "system")
+  property var dockRows: model.nowRows.filter((row) => row.kind === "system").map((row) => row.id)
 
-  // What the keys do to the selected row. The arrows do the same as hjkl, Tab as L.
-  readonly property string hint: {
+  readonly property var counts: Utils.Sessions.counts(model.sessions)
+  // What the keys do to the selected row, two at most. The arrows do the same as hjkl.
+  readonly property var hints: {
     const id = model.itemIds[model.selectedIndex];
-    if (id === undefined) return "HL other tab";
+    if (id === undefined) return [["HL", "other tab"]];
     const kind = model.kindOf(id);
-    if (kind === "session") return "jk choose   enter go there   HL other tab";
-    if (kind === "more") return "jk choose   enter show all   HL other tab";
+    if (kind === "session") return [["jk", "choose"], ["enter", "go there"]];
+    if (kind === "more") return [["jk", "choose"], ["enter", "show all"]];
     if (kind === "notice") {
       const rows = model.tab === "now" ? model.nowRows.map((row) => row.data) : notifications?.rows;
-      return `jk choose   ${Utils.Notices.hint(rows?.find((row) => row?.id === id))}`;
+      return Utils.Notices.hint(rows?.find((row) => row?.id === id));
     }
-    if (model.inMenu) return "jk choose   l use   h back";
+    if (model.inMenu) return [["l", "use"], ["h", "back"]];
     const row = controls?.row(id);
-    return ["jk choose", row?.steps ? "hl change" : "", row?.action ? "enter use" : "", row?.more ? `m ${row.more}` : ""].filter(Boolean).join("   ");
+    return [row?.steps ? ["hl", "change"] : null, row?.action ? ["enter", row.fraction >= 0 ? "mute" : "use"] : null, row?.more ? ["m", row.more] : null].filter(Boolean).slice(0, 2);
   }
 
   Rectangle {
@@ -50,82 +53,108 @@ Item {
     }
   }
 
-  Item {
+  Row {
     id: header
-    x: Tokens.border
-    width: parent.width - x
-    height: Tokens.rowHeight + Tokens.border
+    x: Tokens.margin - Tokens.gap - Tokens.gapTiny // the words themselves start at the margin
+    height: Tokens.headHeight
 
-    Row {
-      Repeater {
-        model: root.model.tabs
+    Repeater {
+      model: root.model.tabs
 
-        TextButton {
-          required property string modelData
-          objectName: `tab-${modelData}`
-          framed: false
-          text: ({ now: "Now", ai: "AI", notif: "Notif", system: "System" })[modelData]
-          active: root.model.tab === modelData
-          onClicked: root.model.tab = modelData
-        }
+      TabButton {
+        required property string modelData
+        objectName: `tab-${modelData}`
+        anchors.verticalCenter: parent?.verticalCenter
+        text: ({ now: "Now", ai: "AI", notif: "Notif", system: "System" })[modelData]
+        note: modelData === "ai" ? (root.counts.needs ? `${root.counts.needs}!` : root.counts.fresh ? `✓${root.counts.fresh}` : "")
+          : modelData === "notif" && root.notifications?.unread ? String(root.notifications.unread) : ""
+        noteColor: modelData !== "ai" ? Tokens.tx2 : root.counts.needs ? Tokens.attention : Tokens.success
+        active: root.model.tab === modelData
+        onClicked: root.model.tab = modelData
       }
     }
+  }
+
+  // The keys, as far as they do something now; those with a click of their own always.
+  Item {
+    id: footer
+    anchors.bottom: parent.bottom
+    width: parent.width
+    height: Tokens.footHeight
 
     Row {
+      id: general
       anchors.right: parent.right
+      anchors.rightMargin: Tokens.margin - Tokens.gapSmall
+      anchors.verticalCenter: parent.verticalCenter
 
-      TextButton {
+      KeyButton {
         objectName: "pin"
-        small: true
-        text: root.model.pinned ? "p unpin" : "p pin"
+        key: "p"
+        label: root.model.pinned ? "unpin" : "pin"
         active: root.model.pinned
         onClicked: root.model.togglePin()
       }
 
-      TextButton {
+      KeyButton {
         objectName: "close"
-        small: true
-        text: "esc ×"
+        key: "esc"
         onClicked: root.model.close()
       }
     }
 
-    Divider { anchors.bottom: parent.bottom }
-  }
+    Row {
+      id: local
+      readonly property real room: general.x - x
+      x: Tokens.margin - Tokens.gapSmall
+      anchors.verticalCenter: parent.verticalCenter
 
-  // The keys that have no button to be written on. Only while typing gets here.
-  Item {
-    id: footer
-    anchors.bottom: parent.bottom
-    x: Tokens.border
-    width: parent.width - x
-    height: visible ? Tokens.rowHeight : 0
-    visible: root.model.focused
+      Row {
+        id: tools
+        visible: root.model.tab === "notif" && !!root.notifications && root.notifications.enabled !== false
 
-    Divider {}
+        KeyButton {
+          objectName: "clear"
+          visible: (root.notifications?.rows.length ?? 0) > 0
+          key: "C"
+          label: "clear all"
+          onClicked: root.model.cleared()
+        }
 
-    ShellText {
-      objectName: "hint"
-      anchors.fill: parent
-      anchors.leftMargin: Tokens.gap
-      anchors.rightMargin: Tokens.gap
-      verticalAlignment: Text.AlignVCenter
-      small: true
-      color: Tokens.tx2
-      text: root.hint
+        KeyButton {
+          objectName: "quiet"
+          key: "D"
+          label: root.notifications?.doNotDisturb ? "quiet on" : "quiet"
+          active: !!root.notifications?.doNotDisturb
+          onClicked: root.model.quietToggled()
+        }
+      }
+
+      Repeater {
+        model: root.model.focused ? root.hints : []
+
+        KeyButton {
+          required property var modelData
+          objectName: "hint"
+          clickable: false
+          visible: x + implicitWidth <= local.room
+          key: modelData[0]
+          label: modelData[1]
+        }
+      }
     }
   }
 
   ShellText {
     objectName: "empty"
     visible: root.model.tab === "ai" && root.model.sessions.length === 0
-    x: Tokens.gap + Tokens.mark
-    width: parent.width - x * 2
+    x: Tokens.textEdge
+    width: parent.width - x - Tokens.margin
     anchors.top: header.bottom
-    anchors.topMargin: Tokens.gap
+    anchors.topMargin: Tokens.cardPadding
     wrapMode: Text.Wrap
     text: Utils.Sessions.emptyText(root.aiStatus)
-    color: root.aiStatus === "failed" ? Tokens.attention : Tokens.tx2
+    color: root.aiStatus === "failed" ? Tokens.attention : Tokens.body
   }
 
   SelectionList {
@@ -139,41 +168,53 @@ Item {
     width: parent.width - x
     model: root.sessionRows
 
-    delegate: SessionCard {
+    delegate: Column {
+      id: entry
       required property var modelData
       required property int index
-      objectName: `card-${modelData.id}`
       width: list.width
-      session: modelData
-      now: root.now
-      selected: root.model.focused && index === root.model.selectedIndex
-      onClicked: root.model.choose(modelData.id)
+
+      Heading {
+        width: parent.width
+        first: entry.index === 0
+        text: root.model.sessions[entry.index - 1]?.state === entry.modelData.state ? "" : ({ needs: "Needs you", working: "Working", done: "Finished" })[entry.modelData.state]
+      }
+
+      SessionCard {
+        objectName: `card-${entry.modelData.id}`
+        width: parent.width
+        session: entry.modelData
+        now: root.now
+        grouped: true
+        selected: root.model.focused && entry.index === root.model.selectedIndex
+        onClicked: root.model.choose(entry.modelData.id)
+      }
     }
   }
 
   ScrollMark { list: list }
 
-  Loader {
-    active: root.model.tab === "now"
+  component Tab: Loader {
     x: Tokens.border
     anchors.top: header.bottom
     anchors.bottom: footer.top
-    width: parent.width - x
+    width: parent?.width - x
+  }
+
+  Tab {
+    active: root.model.tab === "now"
 
     sourceComponent: NowList {
       model: root.model
       controls: root.controls
       entries: root.nowRows
+      dock: root.dockRows
       now: root.now
     }
   }
 
-  Loader {
+  Tab {
     active: root.model.tab === "notif"
-    x: Tokens.border
-    anchors.top: header.bottom
-    anchors.bottom: footer.top
-    width: parent.width - x
 
     sourceComponent: NotificationList {
       model: root.model
@@ -183,12 +224,8 @@ Item {
     }
   }
 
-  Loader {
+  Tab {
     active: root.model.tab === "system"
-    x: Tokens.border
-    anchors.top: header.bottom
-    anchors.bottom: footer.top
-    width: parent.width - x
 
     sourceComponent: Item {
       SelectionList {
@@ -198,17 +235,41 @@ Item {
         objectName: "system"
         model: root.systemRows
 
-        delegate: SystemRow {
+        delegate: Column {
+          id: control
           required property string modelData
           required property int index
-          objectName: `row-${modelData}`
+          readonly property var row: root.controls.row(modelData)
           width: system.width
-          row: root.controls.row(modelData)
-          selected: root.model.focused && index === root.model.selectedIndex
-          onActivated: root.model.activated(modelData)
-          onMenuRequested: root.model.menuRequested(modelData)
-          onAdjusted: (direction) => root.model.adjusted(modelData, direction)
-          onLevelChosen: (fraction) => root.controls.set(modelData, Math.round(fraction * 100))
+
+          Heading {
+            width: parent.width
+            first: control.index === 0
+            text: root.controls.heading(control.modelData)
+          }
+
+          Loader {
+            width: parent.width
+            sourceComponent: control.row.numbers ? load : one
+          }
+
+          Component {
+            id: load
+            LoadRow { numbers: control.row.numbers }
+          }
+
+          Component {
+            id: one
+            SystemRow {
+              objectName: `row-${control.modelData}`
+              row: control.row
+              selected: root.model.focused && control.index === root.model.selectedIndex
+              onActivated: root.model.activated(control.modelData)
+              onMenuRequested: root.model.menuRequested(control.modelData)
+              onAdjusted: (direction) => root.model.adjusted(control.modelData, direction)
+              onLevelChosen: (fraction) => root.controls.set(control.modelData, Math.round(fraction * 100))
+            }
+          }
         }
       }
 

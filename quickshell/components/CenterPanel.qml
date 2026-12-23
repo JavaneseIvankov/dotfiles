@@ -45,7 +45,7 @@ FocusScope {
     height: body.height + Tokens.border * 2 + radius // the last row stays clear of the corners
     color: Tokens.bg
     border.width: Tokens.border
-    border.color: Tokens.ui3
+    border.color: Tokens.ui2
     radius: Tokens.radius
 
     // Clicks on empty parts of the panel must not reach the backdrop.

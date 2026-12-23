@@ -3,7 +3,7 @@ import qs.components
 
 pragma ComponentBehavior: Bound
 
-// "quickshell-explore needs you": click goes there, × only hides the message.
+// "! quickshell-explore needs you": click goes there, × only hides the message.
 Rectangle {
   id: root
 
@@ -12,12 +12,9 @@ Rectangle {
   signal chosen()
   signal dismissed()
 
-  implicitWidth: Math.min(Tokens.sidebarWidth, maximumWidth, row.implicitWidth + Tokens.gap * 2 + close.width)
-  implicitHeight: Tokens.rowHeight + Tokens.border
-  color: Tokens.ui
-  radius: Tokens.radiusSmall
-  border.width: mouse.containsMouse ? Tokens.mark : Tokens.border
-  border.color: Tokens.attention
+  implicitWidth: Math.min(maximumWidth, row.implicitWidth + Tokens.gap * 2 + close.width)
+  implicitHeight: Tokens.barHeight
+  color: mouse.containsMouse ? Tokens.ui : Tokens.bg
   Accessible.role: Accessible.AlertMessage
   Accessible.name: `${name.text} ${needs.text}`
   Accessible.onPressAction: chosen()
@@ -31,16 +28,15 @@ Rectangle {
 
   Row {
     id: row
-    x: Tokens.gap + Tokens.mark
+    x: Tokens.gap
     height: parent.height
     spacing: Tokens.gap
 
-    Rectangle {
-      id: dot
+    Mark {
+      id: mark
       anchors.verticalCenter: parent.verticalCenter
-      width: Tokens.dotSize
-      height: Tokens.dotSize
-      color: Tokens.attention
+      size: Tokens.iconSize
+      state: "needs"
     }
 
     ShellText {
@@ -48,8 +44,10 @@ Rectangle {
       anchors.verticalCenter: parent.verticalCenter
       // The name gives way, "needs you" does not.
       width: Math.max(0, Math.min(implicitWidth, Tokens.noticeNameWidth,
-        root.maximumWidth - dot.width - needs.width - close.width - Tokens.gap * 4))
+        root.maximumWidth - mark.width - needs.width - close.width - Tokens.gap * 4))
       text: root.session ? root.session.name : ""
+      font.weight: Tokens.bold
+      color: Tokens.tx
     }
 
     ShellText {
@@ -65,9 +63,7 @@ Rectangle {
     objectName: "dismiss"
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
-    framed: false
-    strong: true
-    implicitHeight: Tokens.rowHeight - Tokens.border
+    filled: false
     text: "×"
     onClicked: root.dismissed()
   }

@@ -1,12 +1,11 @@
 import QtQuick
 import qs.components
 import qs.modules.leader
-import qs.utils as Utils
 
 pragma ComponentBehavior: Bound
 
-// What the leader menu looks like and how it reacts to keys and clicks.
-// Knows nothing about windows, so the offscreen tests can click and type in it.
+// What the leader menu looks like and how it reacts to clicks. Knows nothing about
+// windows, so the offscreen tests can click and type in it.
 CenterPanel {
   id: root
 
@@ -17,47 +16,61 @@ CenterPanel {
 
   Item {
     width: parent.width
-    height: Tokens.rowHeight
+    height: Tokens.headHeight
 
-    TextButton {
-      id: backButton
-      objectName: "back"
-      anchors.left: parent.left
-      visible: !root.model.atRoot
-      width: visible ? implicitWidth : 0
-      small: true
-      text: "backspace ‹"
-      onClicked: root.keyChosen("Backspace")
+    // Where this is, then its own name: "Leader › " and "Launch".
+    ShellText {
+      id: before
+      objectName: "before"
+      x: Tokens.margin
+      height: parent.height
+      verticalAlignment: Text.AlignVCenter
+      text: root.model.titles.slice(0, -1).map((title) => title + " › ").join("")
+      title: true
+      font.weight: Font.Normal
+      color: Tokens.tx2
     }
 
     ShellText {
       objectName: "title"
-      anchors.left: backButton.right
-      anchors.leftMargin: Tokens.gap
-      anchors.right: closeButton.left
-      height: Tokens.rowHeight
+      anchors.left: before.right
+      anchors.right: keys.left
+      height: parent.height
       verticalAlignment: Text.AlignVCenter
-      text: root.model.titles.join(" › ")
+      text: root.model.titles[root.model.titles.length - 1]
+      title: true
     }
 
-    TextButton {
-      id: closeButton
-      objectName: "close"
+    Row {
+      id: keys
       anchors.right: parent.right
-      small: true
-      text: "esc ×"
-      onClicked: root.keyChosen("Escape")
+      anchors.rightMargin: Tokens.margin - Tokens.gapSmall
+      anchors.verticalCenter: parent.verticalCenter
+      spacing: Tokens.gap
+
+      KeyButton {
+        objectName: "back"
+        visible: !root.model.atRoot
+        key: "backspace"
+        label: "back"
+        onClicked: root.keyChosen("Backspace")
+      }
+
+      KeyButton {
+        objectName: "close"
+        key: "esc"
+        onClicked: root.keyChosen("Escape")
+      }
     }
   }
-
-  Divider {}
 
   Grid {
     id: grid
     columns: 2
     width: parent.width
-    topPadding: Tokens.gapTiny
-    bottomPadding: Tokens.gapTiny
+    leftPadding: Tokens.margin - Tokens.gap * 2
+    rightPadding: leftPadding
+    bottomPadding: Tokens.gap * 2
 
     Repeater {
       model: root.model.children
@@ -66,7 +79,7 @@ CenterPanel {
         id: row
         required property var modelData
         objectName: "row-" + keyName
-        width: grid.width / 2
+        width: (grid.width - grid.leftPadding * 2) / 2
         keyName: modelData.key
         label: modelData.label
         submenu: modelData.kind === "submenu"

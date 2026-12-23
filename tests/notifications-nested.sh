@@ -128,7 +128,7 @@ input tap:end wait:200
 send -u critical -a Disk "Disk full" "x"
 until_ok "a critical one out of view says nothing" state '"unread":1,"popups":["Disk full"]'
 shot scrolled
-input click:"$((width - 221)),15"
+input click:"$((width - 262)),15"
 until_ok "the bell closes the list instead of going to the new one" state '"unread":0,"popups":[]'
 has '"open":true' || fail "the bell closed the list"
 part toggle; until_ok "the list did not get the keyboard back" sidebar_has_keyboard
@@ -150,7 +150,7 @@ until_ok "C did not clear the list" state '"ids":[]'
 part toggle; until_ok "the list did not close" has '"open":false'
 send -u critical -a Disk "Disk full" "x"; for i in 1 2 3; do send -a "App $i" "Number $i" "x"; done
 until_ok "they were not counted" state '"unread":4'
-input click:"$((width - 221)),15"
+input click:"$((width - 262)),15"
 until_ok "the others stay unread below a critical one" state '"unread":0,"popups":[]'
 part toggle; until_ok "the list did not take the keyboard" sidebar_has_keyboard
 # Scrolled down, one message is waiting; another app replaces its own: both are new.
