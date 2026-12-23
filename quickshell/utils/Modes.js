@@ -94,7 +94,7 @@ function commandRows(root, trigger) {
   return out;
 }
 
-// "  12.5 /home/me/code" as `zoxide query -ls` writes it, the best first.
+// "  12.5 /srv/code" as `zoxide query -ls` writes it, the best first.
 function folderRows(text, home) {
   return String(text || "").split("\n").map(function (line) { return /^\s*([\d.]+)\s+(\/.*)$/.exec(line); }).filter(Boolean).map(function (found) {
     var path = found[2];

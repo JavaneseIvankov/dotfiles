@@ -29,12 +29,23 @@ case "$1" in
 esac
 C
 rm "$TMP/bin/wl-copy"; printf '#!/bin/sh\nif [ "$1" = -- ]; then echo "copied $2"; else echo "copied $(cat)"; fi >> "$COMMAND_LOG"\n' > "$TMP/bin/wl-copy"
-chmod +x "$TMP/bin/"{fuzzel-utils,cliphist,wl-copy,zoxide}
-
+# Never the real ones: a test that kills has to have made-up processes. Their numbers
+# are above the largest one Linux gives out, so nothing could be hit by mistake either.
+printf '#!/bin/sh\nprintf "99999001 web-server\\n99999002 sleep\\n99999003 old-build\\n"\n' > "$TMP/bin/ps"
+printf '#!/bin/sh\necho "kill $*" >> "$COMMAND_LOG"\n' > "$TMP/bin/kill"
+chmod +x "$TMP/bin/"{fuzzel-utils,cliphist,wl-copy,zoxide,ps,kill}
 
 use_checkout_as_daily
-start_nested_pair "$REPO_ROOT/tests/fixtures/modes.kdl"
-width=${SCREEN_SIZE%x*}
+if [[ -n "${TRY_ON_DESKTOP:-}" ]]; then # try.sh: a window instead of a hidden screen
+  SCREEN_PID=none
+  start_niri niri "$REPO_ROOT/tests/fixtures/modes-try.kdl"
+  SCREEN_PID=""
+else
+  start_nested_pair "$REPO_ROOT/tests/fixtures/modes.kdl"
+  width=${SCREEN_SIZE%x*}
+fi
+# Who shows the menus, in the private state folder of tests/lib/nested.sh.
+mkdir -p "$TMP/state/dotfiles-shell"; echo quickshell > "$TMP/state/dotfiles-shell/menus"
 
 menus() { "$REPO_ROOT/scripts/menus.sh" "$@"; }
 has() { ipc menus state | grep -qF -- "$1"; }
