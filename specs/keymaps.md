@@ -121,7 +121,7 @@ Daftar peran abstrak sistem dan implementasi default pada sistem saat ini (Linux
 | `$AI_PROMPT` | Asisten AI instan | Browser membuka ChatGPT temporary chat | Web/CLI AI tool |
 | `$IM_MESSENGER` | Aplikasi pesan instan | PWA Brave: `brave-browser --app=https://web.whatsapp.com/` (app_id: `brave-web.whatsapp.com__-Default`) | `whatsapp-for-linux`, native client |
 | `$MINIMAP` | Peta mini workspace/window (overlay layer) | `nirimap` (fork lokal + `nirimapctl`, dikontrol lewat socket) | Niri Overview, minimap lain |
-| `$NOTE_APP` | Catatan / knowledge base | `~/.local/bin/obsidian` (AppImage, app_id: `obsidian`) | `flatpak run md.obsidian.Obsidian`, Logseq |
+| `$NOTE_APP` | Catatan / knowledge base | `~/.local/bin/obsidian` (AppImage, app_id: `md.obsidian.Obsidian`) | `flatpak run md.obsidian.Obsidian`, Logseq |
 | `$DICTATION` | Speech-to-text multi-bahasa (cloud fast & akurat) | `hyprwhspr-id record toggle` | Groq Whisper Large v3 Turbo via hyprwhspr-id (auto-detect ID/EN, `language: null`) |
 | `$DICTATION_EN` | Speech-to-text English (offline ultra-fast) | `hyprwhspr record toggle` | NVIDIA Parakeet TDT via hyprwhspr |
 | `$DICTATION_CTL` | Kontrol & indikator dikte untuk jalur pointer (toggle / cancel / status bar) | `~/scripts/dictation-ctl toggle id\|en`, `cancel`, `waybar` | Modul Waybar `custom/dictation` |
@@ -351,7 +351,7 @@ Perintah persis yang dijalankan tiap aksi di tree atas. Kolom *Implementasi Defa
 | `launch($AI_PROMPT)` | `vivaldi-stable --remote-debugging-port=9222 --new-window "https://chatgpt.com/?temporary-chat=true"` |
 | `launch_or_focus($TASK_TRACKER)` | `~/scripts/launch-or-focus.sh superProductivity "/usr/bin/superproductivity"` |
 | `launch_or_focus($IM_MESSENGER)` | `~/scripts/launch-or-focus.sh brave-web.whatsapp.com__-Default "brave-browser --app=https://web.whatsapp.com/"` |
-| `launch_or_focus($NOTE_APP)` | `~/scripts/launch-or-focus.sh obsidian "$HOME/.local/bin/obsidian"` |
+| `launch_or_focus($NOTE_APP)` | `~/scripts/launch-or-focus.sh md.obsidian.Obsidian "$HOME/.local/bin/obsidian"` |
 | `launch_or_focus($DOC_VIEWER)` | `~/scripts/launch-or-focus.sh lektra "lektra"` |
 | `screenshot:area` | `~/scripts/area-screenshot.sh` |
 | `screenshot:screen` | `sh -c "grim - \| wl-copy && notify-send \"Full screenshot copied to clipboard\""` |

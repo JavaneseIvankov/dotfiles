@@ -183,7 +183,7 @@
     "$NOTE_APP": {
       "token": "$NOTE_APP",
       "description": "Catatan / knowledge base",
-      "provider": "~/.local/bin/obsidian (AppImage, app_id: obsidian)",
+      "provider": "~/.local/bin/obsidian (AppImage, app_id: md.obsidian.Obsidian)",
       "notes": "flatpak run md.obsidian.Obsidian, Logseq"
     },
     "$DICTATION": {

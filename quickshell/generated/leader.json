@@ -58,7 +58,7 @@
               "kind": "launch_or_focus",
               "role": "$NOTE_APP"
             },
-            "command": "~/scripts/launch-or-focus.sh obsidian \"$HOME/.local/bin/obsidian\""
+            "command": "~/scripts/launch-or-focus.sh md.obsidian.Obsidian \"$HOME/.local/bin/obsidian\""
           },
           {
             "kind": "action",
