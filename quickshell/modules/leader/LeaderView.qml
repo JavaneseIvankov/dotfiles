@@ -14,12 +14,6 @@ CenterPanel {
   signal keyChosen(string key)
 
   onDismissed: keyChosen("Escape")
-  Keys.onPressed: (event) => {
-    event.accepted = true;
-    if (event.isAutoRepeat) return;
-    const key = Utils.KeyNames.fromEvent(event.key, event.modifiers);
-    if (key) root.keyChosen(key);
-  }
 
   Item {
     width: parent.width

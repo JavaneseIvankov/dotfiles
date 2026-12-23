@@ -20,7 +20,7 @@ Singleton {
   function runWithout(namespace, command) {
     if (!command) return;
     Quickshell.execDetached(["sh", "-c",
-      'n=0; while [ $n -lt 50 ] && niri msg layers | grep -qF "\"$1\""; do sleep 0.02; n=$((n + 1)); done; shift; exec "$@"',
+      'n=0; while [ $n -lt 50 ] && niri msg layers | grep -qF "\\"$1\\""; do sleep 0.02; n=$((n + 1)); done; shift; exec "$@"',
       "sh", namespace].concat(root.start(command)));
   }
 

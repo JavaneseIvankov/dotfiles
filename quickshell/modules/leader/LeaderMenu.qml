@@ -1,13 +1,15 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import qs.components
 import qs.modules.leader
 import qs.services
 
 pragma ComponentBehavior: Bound
 
-// Leader menu surface: hangs from the top centre, over the focused output.
-// Exists only while open, so it costs nothing the rest of the time.
+// The leader menu: hangs from the top centre, over the focused output. Typing must
+// not wait for the picture: Super+E, e, b is often faster than a window can open. So
+// the keyboard goes to a surface that is always there, and the picture comes after.
 Scope {
   id: root
 
@@ -17,20 +19,66 @@ Scope {
   LeaderModel {
     id: leaderModel
     Component.onCompleted: setModel(Config.leader)
+    onOpenedChanged: root.shown = false
   }
 
   LeaderExecutor {
     id: leaderExecutor
-    // Not while the menu can still be in a screenshot taken from it.
-    onExecuted: (action, resolvedCommand) => Commands.runWithout("shell-leader", resolvedCommand)
+    // At once, except that the menu must not be in a screenshot taken from it.
+    onExecuted: (action, resolvedCommand) => {
+      if (action?.kind === "screenshot") Commands.runWithout("shell-leader", resolvedCommand);
+      else Commands.run(resolvedCommand);
+    }
+  }
+
+  // Another screen can be the focused one, and only its surfaces get the keyboard.
+  Variants {
+    model: Quickshell.screens
+
+    PanelWindow {
+      id: catcher
+      required property var modelData
+
+      screen: modelData
+      anchors.top: true
+      anchors.left: true
+      implicitWidth: 1
+      implicitHeight: 1
+      exclusiveZone: 0
+      color: "transparent"
+      mask: Region {}
+      WlrLayershell.namespace: "shell-leader-keys"
+      WlrLayershell.layer: WlrLayer.Overlay
+      WlrLayershell.keyboardFocus: leaderModel.opened ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+
+      // Super may still be held after Super+E. Without this niri would take the
+      // next letter as one of its own shortcuts.
+      ShortcutInhibitor {
+        window: catcher
+        enabled: true
+      }
+
+      LeaderKeys {
+        property bool held: Window.active
+        onHeldChanged: leaderModel.keyboard = held
+        onKeyChosen: (key) => root.pressKey(key)
+      }
+    }
+  }
+
+  // Making the picture takes longer than getting the keyboard, and would hold it up.
+  property bool shown: false
+
+  SequentialAnimation {
+    running: leaderModel.opened
+    PauseAnimation { duration: Tokens.leaderDelay }
+    ScriptAction { script: root.shown = leaderModel.opened }
   }
 
   LazyLoader {
-    active: leaderModel.opened
+    active: leaderModel.opened && root.shown
 
     PanelWindow {
-      id: window
-
       anchors.top: true
       anchors.bottom: true
       anchors.left: true
@@ -40,24 +88,26 @@ Scope {
       color: "transparent"
       WlrLayershell.namespace: "shell-leader"
       WlrLayershell.layer: WlrLayer.Overlay
-      WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-
-      // Super may still be held after Super+E. Without this niri would take the
-      // next letter as one of its own shortcuts.
-      ShortcutInhibitor {
-        window: window
-        enabled: true
-      }
+      WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
       LeaderView {
         anchors.fill: parent
         model: leaderModel
-        property bool held: Window.active
-        onHeldChanged: leaderModel.keyboard = held
-        Component.onDestruction: leaderModel.keyboard = false
         onKeyChosen: (key) => root.pressKey(key)
       }
     }
+  }
+
+  Connections {
+    target: MenuRequests
+    function onLeaderAsked() { root.shortcut(); }
+  }
+
+  // Super+E. While the menu is open the surface above gets that as the letter; when it
+  // comes in here, niri took it just before that surface had the keyboard.
+  function shortcut() {
+    if (leaderModel.opened) pressKey(Config.leader.trigger.slice(-1));
+    else open();
   }
 
   function open() {

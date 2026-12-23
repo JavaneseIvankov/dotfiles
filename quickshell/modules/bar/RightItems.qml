@@ -4,8 +4,8 @@ import qs.services
 
 pragma ComponentBehavior: Bound
 
-// Status: what is only there when it matters, then CPU, memory,
-// dictation, volume and battery.
+// Status: what is only there when it matters, then dictation, CPU,
+// memory, volume and battery.
 Row {
   id: root
 
@@ -71,6 +71,13 @@ Row {
     onClicked: Idle.toggle()
   }
 
+  TipButton {
+    icon: "\u{f05cb}"
+    tone: Dictation.recording ? Tokens.recording : Tokens.tx2
+    tip: "Dictation. Click: multilingual, right click: English, middle click: cancel"
+    onClicked: (button) => button === Qt.MiddleButton ? Dictation.cancel() : Dictation.toggle(button === Qt.RightButton ? "en" : "id")
+  }
+
   // As wide with one digit as with two, so nothing beside them moves.
   TipButton {
     alert: Stats.cpuHigh
@@ -86,13 +93,6 @@ Row {
     text: `${Stats.memory}%`.padStart(3)
     tip: "Memory"
     onClicked: root.openSystem()
-  }
-
-  TipButton {
-    icon: "\u{f05cb}"
-    tone: Dictation.recording ? Tokens.recording : Tokens.tx2
-    tip: "Dictation. Click: multilingual, right click: English, middle click: cancel"
-    onClicked: (button) => button === Qt.MiddleButton ? Dictation.cancel() : Dictation.toggle(button === Qt.RightButton ? "en" : "id")
   }
 
   TipButton {

@@ -31,7 +31,7 @@ Kontrol cepat atas seluruh desktop, dengan sesi AI sebagai fitur utama. Semua ha
 
 | Kelompok | Item |
 | :--- | :--- |
-| Selalu | menu, apps, workspace, ikon window, terminal cepat, jam, hitungan sesi AI, CPU, memori, dikte, volume, baterai |
+| Selalu | menu, apps, workspace, ikon window, terminal cepat, jam, hitungan sesi AI, dikte, CPU, memori, volume, baterai |
 | Saat perlu | media (diputar), notifikasi (belum dibaca), network (putus), suhu (80°C ke atas), pencegah layar mati (aktif) |
 | Di sidebar System | volume mic, brightness, power profile, tray, dan semua item "saat perlu" |
 | Dibuang | judul window (muncul saat ikon di-hover) |
@@ -43,6 +43,7 @@ Hitungan sesi AI ditulis `2! 1 ✓1`: butuh kamu, berjalan, selesai **dan belum 
 ## Keyboard
 
 - **Menu leader:** satu huruf langsung jalan. Esc menutup dari level mana pun, Backspace naik satu level. `Super` yang masih ditahan diabaikan, jadi `Super+E` lalu `e` tetap membuka Launch.
+- **Mengetik tidak menunggu tampilan.** `Super+E` lalu huruf berikutnya sering lebih cepat dari sebuah window. Karena itu `leader-menu.sh` bicara lewat socket, bukan lewat `qs ipc` (66 ms); keyboard ditangkap surface kecil yang selalu ada; gambarnya menyusul 30 ms kemudian; dan perintah langsung jalan begitu cocok. Hanya screenshot yang menunggu menunya hilang dulu.
 - **Apps, Windows, Clipboard:** huruf untuk mencari. Panah (atau Caps + h/j/k/l) bergerak, Enter memilih, Esc langsung menutup.
 - **Shortcut yang sama** menutup tool; shortcut lain langsung berpindah. Tidak berlaku saat menu leader terbuka.
 - **Sidebar:** dibuka lewat shortcut mengambil fokus, lewat klik tidak. Tab mengganti tab, `p` untuk pin, Esc mengembalikan fokus tanpa menutup sidebar yang di-pin.

@@ -62,5 +62,6 @@ QtObject {
   // SHELL_REDUCED_MOTION=1 (shell.qml passes it on).
   property bool reducedMotion: false
   readonly property int tipDelay: 500
+  readonly property int leaderDelay: 30 // so that the keyboard is there first
   readonly property int motionNormal: reducedMotion ? 0 : 170
 }

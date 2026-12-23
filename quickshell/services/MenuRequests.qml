@@ -8,6 +8,7 @@ import Quickshell.Io
 // scripts/menu-bin/fuzzel asks in place of fuzzel, one JSON line per request:
 //   {"op":"list","name":"switch","items":[["label","icon"]],"prompt":"SWITCH:",...}
 //   {"op":"apps"}                     open the app launcher, or close it
+//   {"op":"leader"}                   Super+E was pressed; the answer is {"leader":true}
 //   {"op":"press","name":"switch"}    close that menu if it is the one that is open
 // The shell confirms with "ok"; a list is answered later with its exit code, row
 // number and typed text. Hanging up closes the list.
@@ -17,6 +18,7 @@ Singleton {
   // What is on screen: { name, items, prompt, placeholder, search, lines, keepOrder, index }
   property var current: null
   property var asker: null
+  signal leaderAsked()
 
   function answer(code, index, text) {
     const socket = asker;
@@ -58,6 +60,9 @@ Singleton {
       asker = socket;
       current = request;
       send(socket, { ok: true }, false);
+    } else if (request.op === "leader") {
+      leaderAsked();
+      send(socket, { leader: true }, true);
     } else if (request.op === "apps") {
       toggle("apps");
       send(socket, { ok: true }, true);

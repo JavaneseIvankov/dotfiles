@@ -8,6 +8,14 @@
 #   leader-menu.sh status   show which one is in use
 set -euo pipefail
 
+# The short way, because the next letter may follow within 50 ms: starting `qs` to ask
+# the shell takes longer than that. A version from before this answers something else.
+if [[ "${1:-open}" == open ]] && command -v socat >/dev/null; then
+  answer="$(socat -t1 -T1 - "UNIX-CONNECT:${XDG_RUNTIME_DIR:-}/dotfiles-menus.sock" 2>/dev/null <<< '{"op":"leader"}' || true)"
+  if [[ "$answer" == *'"leader":true'* ]]; then exit 0; fi
+  if [[ -z "$answer" ]]; then exec wlr-which-key; fi # off, or stuck
+fi
+
 repo="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 unit=dotfiles-shell.service
 shell="${SHELL_RELEASE_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/dotfiles-shell}/current"

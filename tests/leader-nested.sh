@@ -54,6 +54,29 @@ input tap:super+d
 until_ok "niri shortcuts did not come back after closing" last_command super-d
 echo "leader: Super may stay held, and niri gets its shortcuts back"
 
+# Typed faster than the menu can be drawn: no letter is lost, none reaches the window
+# below, and the command does not wait for the picture.
+: > "$TMP/typed"
+kitty --config NONE -o confirm_os_window_close=0 sh -c "stty -echo; exec cat > '$TMP/typed'" > /dev/null 2>&1 &
+WINDOW_PID=$!
+until_ok "the window did not open" bash -c '[[ "$("$0" msg -j windows)" != "[]" ]]' "$NIRI_BIN"
+sleep 0.3
+for keys in "tap:super+e wait:40 tap:e wait:40 tap:b" "down:super tap:e wait:40 tap:e wait:40 up:super tap:b" "down:super tap:e wait:40 tap:e wait:40 tap:b up:super"; do
+  for _ in 1 2 3; do
+    : > "$COMMAND_LOG"
+    read -ra steps <<< "$keys"
+    input "${steps[@]}"
+    until_ok "typed fast, $keys did not start the browser" grep -q "^vivaldi-stable" "$COMMAND_LOG"
+    [[ "$(wc -l < "$COMMAND_LOG")" == 1 ]] || fail "typed fast, $keys ran more than one command"
+    until_ok "the menu stayed after $keys" off_screen
+    state_has '"open":false,"keyboard":false' || until_ok "the menu kept the keyboard" state_has '"keyboard":false'
+  done
+done
+input tap:o tap:k tap:enter
+until_ok "a letter went to the window: $(cat "$TMP/typed")" grep -qx ok "$TMP/typed"
+kill "$WINDOW_PID"; until_ok "the window stayed" bash -c '[[ "$("$0" msg -j windows)" == "[]" ]]' "$NIRI_BIN"
+echo "leader: fast typing is not lost"
+
 open_menu; input tap:p tap:s
 until_ok "p s did not choose Sleep" last_command 'swaylock --grace 0; systemctl suspend'
 until_ok "menu stayed on screen after choosing" off_screen

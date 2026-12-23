@@ -117,13 +117,13 @@ echo "[]" >> "$SESSIONS_FILE"
 echo "bar: AI, the message and dictation share the middle"
 
 # Right: CPU, memory, dictation and volume (there is no battery here).
-input click:"$((width - 68)),15"
+input click:"$((width - 192)),15"
 until_ok "the microphone did not start dictation" last_command "dictation toggle id"
-input rclick:"$((width - 68)),15"
+input rclick:"$((width - 192)),15"
 until_ok "right click did not start English dictation" last_command "dictation toggle en"
 input rclick:"$((width - 25)),15"
 until_ok "right click on the volume did not open the mixer" last_command pavucontrol
-for x in 180 120; do
+for x in 145 85; do
   input click:"$((width - x)),15"
   until_ok "the button $x px from the right did not open the System tab" has '"open":true,"tab":"system"'
   ipc sidebar close

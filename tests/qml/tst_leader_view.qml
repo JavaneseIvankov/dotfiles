@@ -19,10 +19,17 @@ TestCase {
     id: view
     anchors.fill: parent
     model: model
-    onKeyChosen: (key) => {
-      var hit = model.handleKey(key);
-      if (hit) test.hits.push(hit.command);
-    }
+    onKeyChosen: (key) => test.press(key)
+  }
+
+  LeaderKeys {
+    id: keys
+    onKeyChosen: (key) => test.press(key)
+  }
+
+  function press(key) {
+    var hit = model.handleKey(key);
+    if (hit) test.hits.push(hit.command);
   }
 
   function leaf(key, label, command) {
@@ -37,7 +44,7 @@ TestCase {
       leaf("x", "A label that is far too long to fit in half of the panel (with a note)", "long")
     ] } });
     model.open();
-    view.forceActiveFocus();
+    keys.forceActiveFocus();
   }
 
   function item(name) {
