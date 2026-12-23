@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "tinyfish": {
+      "url": "https://agent.tinyfish.ai/mcp?source=tinyfish_cli&client=pi&connect_attempt_id=071b63d5-6797-4791-97db-ea458a3e7c9f",
+      "headers": {
+        "X-API-Key": "${TINYFISH_API_KEY}"
+      }
+    }
+  }
+}

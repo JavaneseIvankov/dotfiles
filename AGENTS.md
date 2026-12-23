@@ -38,7 +38,7 @@ Seluruh konfigurasi dalam repositori ini dibangun di atas prinsip-prinsip inti b
 ├── kanata/            # Low-level input remapper (evdev / kernel-level transforms)
 ├── niri/              # Konfigurasi primary Wayland compositor (scrollable tiling)
 ├── hypr/              # Konfigurasi fallback Wayland compositor (dynamic tiling)
-├── wlr-which-key/     # Hierarchical leader menu helper ($MOD + e)
+├── wlr-which-key/     # Cadangan menu leader ($MOD + e) jika Quickshell mati
 ├── fuzzel/            # Application launcher & fuzzy UI
 ├── scripts/           # Modular automation, switcher, renamer, & system utilities
 ├── waybar/            # Status bar Wayland (konfigurasi per-compositor)
@@ -98,3 +98,21 @@ flowchart TD
 - **Ringkas & Langsung ke Inti:** Berikan penjelasan yang padat, teknis, dan bebas dari basa-basi yang tidak perlu.
 - **Tautan Markdown Absolut:** Selalu sediakan tautan file yang dapat diklik ke file lokal menggunakan format markdown absolut `[label](file:///absolute/path)` atau tautan simbol `[`Symbol`](file:///absolute/path#L10-L20)`.
 - **Git Commit Hygiene:** Gunakan format *Conventional Commits* (`feat:`, `fix:`, `docs:`, `refactor:`, `chore:`) dengan deskripsi yang jelas dan lingkup (*scope*) yang terisolasi.
+
+## Shell Quickshell
+
+Sebelum mengubah `quickshell/`, baca [`docs/shell-design.md`](docs/shell-design.md): keputusan desain, aturan, dan urutan kerja yang sudah disetujui.
+
+## Agent skills
+
+### Issue tracker
+
+Issues live as local markdown files under `.scratch/<feature-slug>/`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Five canonical triage roles mapped to plain label strings. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` at repo root, ADRs in `docs/adr/`. See `docs/agents/domain.md`.

@@ -1,0 +1,4 @@
+module qs.modules.notifications
+Popups 1.0 Popups.qml
+NotificationCard 1.0 NotificationCard.qml
+NotificationList 1.0 NotificationList.qml

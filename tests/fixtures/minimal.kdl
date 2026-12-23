@@ -1,0 +1,3 @@
+// Minimal niri config for the nested smoke test.
+// Deliberately tiny: the smoke test only needs a compositor that accepts
+// layer-shell surfaces and answers IPC.

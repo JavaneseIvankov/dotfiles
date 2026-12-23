@@ -1,0 +1,5 @@
+module qs.modules.bar
+Bar 1.0 Bar.qml
+LeftItems 1.0 LeftItems.qml
+CenterItems 1.0 CenterItems.qml
+RightItems 1.0 RightItems.qml

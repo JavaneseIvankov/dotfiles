@@ -1,0 +1,7 @@
+[Unit]
+Description=Bring Waybar and swaync back when the Quickshell desktop shell keeps failing
+
+[Service]
+Type=oneshot
+ExecStart=-%h/scripts/bar.sh fallback
+ExecStart=-%h/scripts/notifications.sh fallback

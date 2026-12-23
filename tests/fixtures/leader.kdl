@@ -1,0 +1,10 @@
+// Nested compositor for tests/leader-nested.sh: the shortcuts that must reach,
+// or must not reach, the leader menu.
+environment { ONLY_FROM_NIRI "yes"; }
+// A busy machine must not turn one key press into many.
+input { keyboard { repeat-delay 10000; repeat-rate 1; }; }
+hotkey-overlay { skip-at-startup; }
+binds {
+    Super+E { spawn-sh "$REPO_ROOT/scripts/leader-menu.sh"; }
+    Super+D { spawn-sh "echo super-d >> $COMMAND_LOG"; }
+}

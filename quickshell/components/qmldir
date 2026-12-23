@@ -1,0 +1,20 @@
+module qs.components
+singleton Tokens 1.0 Tokens.qml
+singleton Wave 1.0 Wave.qml
+ShellText 1.0 ShellText.qml
+ClickArea 1.0 ClickArea.qml
+TextButton 1.0 TextButton.qml
+SelectionList 1.0 SelectionList.qml
+ScrollMark 1.0 ScrollMark.qml
+CenterPanel 1.0 CenterPanel.qml
+MenuRow 1.0 MenuRow.qml
+BarButton 1.0 BarButton.qml
+SystemRow 1.0 SystemRow.qml
+Heading 1.0 Heading.qml
+Mark 1.0 Mark.qml
+KeyButton 1.0 KeyButton.qml
+TabButton 1.0 TabButton.qml
+Ground 1.0 Ground.qml
+LoadRow 1.0 LoadRow.qml
+Dots 1.0 Dots.qml
+DotPicture 1.0 DotPicture.qml

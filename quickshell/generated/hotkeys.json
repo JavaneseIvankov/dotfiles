@@ -1,0 +1,464 @@
+{
+  "bindings": [
+    {
+      "shortcuts": [
+        "$MOD + Return",
+        "$MOD + Shift + s"
+      ],
+      "intent": "launch",
+      "target": "$TERMINAL",
+      "description": "Buka terminal utama"
+    },
+    {
+      "shortcuts": [
+        "$MOD + s"
+      ],
+      "intent": "toggle",
+      "target": "$DROPDOWN_TERMINAL",
+      "description": "Toggle dropdown quick-access terminal (hide_on_focus_loss=yes)"
+    },
+    {
+      "shortcuts": [
+        "$MOD + d"
+      ],
+      "intent": "launch",
+      "target": "$APP_LAUNCHER",
+      "description": "Buka launcher aplikasi"
+    },
+    {
+      "shortcuts": [
+        "$MOD + w"
+      ],
+      "intent": "launch",
+      "target": "$WINDOW_SWITCHER",
+      "description": "Buka switcher window aktif"
+    },
+    {
+      "shortcuts": [
+        "$MOD + v"
+      ],
+      "intent": "launch",
+      "target": "$CLIPBOARD",
+      "description": "Buka riwayat clipboard (juga di $LEADER ➜ c)"
+    },
+    {
+      "shortcuts": [
+        "$MOD + t"
+      ],
+      "intent": "launch",
+      "target": "$TODO_MANAGER",
+      "description": "Buka fast todo list (~/scripts/menus.sh todo)"
+    },
+    {
+      "shortcuts": [
+        "$MOD + e"
+      ],
+      "intent": "helper",
+      "target": "$CHORD_HELPER",
+      "description": "Buka leader key menu ($LEADER, lihat Section 5)"
+    },
+    {
+      "shortcuts": [
+        "$MOD + a"
+      ],
+      "intent": "toggle",
+      "target": "$AI_SIDEBAR key",
+      "description": "Buka/tutup sidebar di tab Now: sesi AI yang aktif, notifikasi terbaru, dan kontrol yang sering dipakai. Panah memilih, Enter lompat ke sesi, p pin, Esc mengembalikan fokus. Mouse: klik hitungan AI di bar membuka tab AI, klik kanan = jumpToWaiting"
+    },
+    {
+      "shortcuts": [
+        "$MOD + Shift + a"
+      ],
+      "intent": "focus:session",
+      "target": "$AI_SIDEBAR jumpToWaiting",
+      "description": "Lompat ke sesi AI yang paling lama menunggu jawaban"
+    },
+    {
+      "shortcuts": [
+        "$MOD + g"
+      ],
+      "intent": "launch",
+      "target": "$MOUSELESS_POINTER",
+      "description": "Aktifkan keyboard grid pointer navigation (wl-kbptr)"
+    },
+    {
+      "shortcuts": [
+        "$MOD + Space",
+        "$MOD + Alt + i"
+      ],
+      "intent": "voice:dictate",
+      "target": "$DICTATION",
+      "description": "Dikte suara multi-bahasa (Groq Whisper Turbo, auto-detect Bahasa/English): Tap toggle, Hold push-to-talk"
+    },
+    {
+      "shortcuts": [
+        "$MOD + Grave",
+        "$MOD + Alt + d"
+      ],
+      "intent": "voice:dictate:en",
+      "target": "$DICTATION_EN",
+      "description": "Dikte English instan (Parakeet TDT offline): Tap toggle, Hold push-to-talk"
+    },
+    {
+      "shortcuts": [
+        "$MOD + c",
+        "$MOD + Shift + c"
+      ],
+      "intent": "view:minimap:toggle",
+      "target": "$MINIMAP",
+      "description": "**Hold** = tampil selama c ditahan; **toggle** = tetap tampil sampai ditekan lagi. **Manual-only:** tidak muncul sendiri karena aktivitas (fokus, workspace, window baru)"
+    },
+    {
+      "shortcuts": [
+        "$MOD + Shift + /"
+      ],
+      "intent": "help",
+      "target": "show_hotkey_overlay",
+      "description": "Tampilkan overlay daftar shortcut"
+    },
+    {
+      "shortcuts": [
+        "$MOD + h",
+        "$MOD + Left"
+      ],
+      "intent": "focus:direction",
+      "target": "left",
+      "description": "Pindah fokus ke kolom/window kiri"
+    },
+    {
+      "shortcuts": [
+        "$MOD + l",
+        "$MOD + Right"
+      ],
+      "intent": "focus:direction",
+      "target": "right",
+      "description": "Pindah fokus ke kolom/window kanan"
+    },
+    {
+      "shortcuts": [
+        "$MOD + j",
+        "$MOD + Down"
+      ],
+      "intent": "focus:direction",
+      "target": "down",
+      "description": "Pindah fokus ke window/workspace bawah"
+    },
+    {
+      "shortcuts": [
+        "$MOD + k",
+        "$MOD + Up"
+      ],
+      "intent": "focus:direction",
+      "target": "up",
+      "description": "Pindah fokus ke window/workspace atas"
+    },
+    {
+      "shortcuts": [
+        "$MOD + Home"
+      ],
+      "intent": "focus:boundary",
+      "target": "first",
+      "description": "Lompat ke kolom paling awal"
+    },
+    {
+      "shortcuts": [
+        "$MOD + End"
+      ],
+      "intent": "focus:boundary",
+      "target": "last",
+      "description": "Lompat ke kolom paling akhir"
+    },
+    {
+      "shortcuts": [
+        "$MOD + Shift + h",
+        "Left"
+      ],
+      "intent": "move:direction",
+      "target": "left",
+      "description": "Pindahkan kolom/window ke kiri"
+    },
+    {
+      "shortcuts": [
+        "$MOD + Shift + l",
+        "Right"
+      ],
+      "intent": "move:direction",
+      "target": "right",
+      "description": "Pindahkan kolom/window ke kanan"
+    },
+    {
+      "shortcuts": [
+        "$MOD + Shift + j",
+        "Down"
+      ],
+      "intent": "move:direction",
+      "target": "down",
+      "description": "Pindahkan window ke bawah"
+    },
+    {
+      "shortcuts": [
+        "$MOD + Shift + k",
+        "Up"
+      ],
+      "intent": "move:direction",
+      "target": "up",
+      "description": "Pindahkan window ke atas"
+    },
+    {
+      "shortcuts": [
+        "$MOD + Ctrl + Home"
+      ],
+      "intent": "move:boundary",
+      "target": "first",
+      "description": "Pindahkan kolom ke posisi paling awal"
+    },
+    {
+      "shortcuts": [
+        "$MOD + Ctrl + End"
+      ],
+      "intent": "move:boundary",
+      "target": "last",
+      "description": "Pindahkan kolom ke posisi paling akhir"
+    },
+    {
+      "shortcuts": [
+        "$MOD + q"
+      ],
+      "intent": "window:action",
+      "target": "close",
+      "description": "Tutup window aktif secara aman"
+    },
+    {
+      "shortcuts": [
+        "$MOD + f"
+      ],
+      "intent": "window:action",
+      "target": "maximize_column",
+      "description": "Maksimalkan lebar kolom aktif"
+    },
+    {
+      "shortcuts": [
+        "$MOD + Shift + f"
+      ],
+      "intent": "window:action",
+      "target": "fullscreen",
+      "description": "Toggle fullscreen sejati"
+    },
+    {
+      "shortcuts": [
+        "$MOD + Ctrl + f"
+      ],
+      "intent": "window:action",
+      "target": "expand_column_available",
+      "description": "Perluas kolom mengisi ruang layar yang tersisa (fill available space)"
+    },
+    {
+      "shortcuts": [
+        "$MOD + Ctrl + v"
+      ],
+      "intent": "window:action",
+      "target": "toggle_float",
+      "description": "Toggle mode floating pada window aktif"
+    },
+    {
+      "shortcuts": [
+        "$MOD + Shift + v"
+      ],
+      "intent": "window:action",
+      "target": "switch_focus_floating_tiling",
+      "description": "Tukar fokus antara layer floating & tiling"
+    },
+    {
+      "shortcuts": [
+        "$MOD + Shift + p"
+      ],
+      "intent": "window:sticky_float",
+      "target": "toggle_follow",
+      "description": "Tandai window floating agar ikut pindah ke workspace yang difokuskan (PiP / webcam). Tiled window otomatis difloatkan dulu"
+    },
+    {
+      "shortcuts": [
+        "$MOD + Shift + x"
+      ],
+      "intent": "focus:new_window_guard",
+      "target": "toggle",
+      "description": "Cegah window baru otomatis mengambil fokus; window yang sudah terbuka tidak berubah"
+    },
+    {
+      "shortcuts": [
+        "$MOD + Shift + o"
+      ],
+      "intent": "canvas:action",
+      "target": "toggle_overview",
+      "description": "Buka / tutup tampilan overview kanvas"
+    },
+    {
+      "shortcuts": [
+        "$MOD + r"
+      ],
+      "intent": "size:preset",
+      "target": "switch_width_preset",
+      "description": "Rotasi preset lebar kolom (1/3, 1/2, 2/3)"
+    },
+    {
+      "shortcuts": [
+        "$MOD + Ctrl + r"
+      ],
+      "intent": "size:reset",
+      "target": "reset_window_height",
+      "description": "Reset tinggi window ke default"
+    },
+    {
+      "shortcuts": [
+        "$MOD + ["
+      ],
+      "intent": "column:group",
+      "target": "consume_or_expel_left",
+      "description": "Masukkan / keluarkan window dari kolom kiri"
+    },
+    {
+      "shortcuts": [
+        "$MOD + ]"
+      ],
+      "intent": "column:group",
+      "target": "consume_or_expel_right",
+      "description": "Masukkan / keluarkan window dari kolom kanan"
+    },
+    {
+      "shortcuts": [
+        "$MOD + ,"
+      ],
+      "intent": "column:group",
+      "target": "consume_into_column",
+      "description": "Tarik window kanan ke bawah kolom aktif"
+    },
+    {
+      "shortcuts": [
+        "$MOD + ."
+      ],
+      "intent": "column:group",
+      "target": "expel_from_column",
+      "description": "Lepas window paling bawah ke kolom baru"
+    },
+    {
+      "shortcuts": [
+        "$MOD + -",
+        "$MOD + ="
+      ],
+      "intent": "size:adjust_width",
+      "target": "-10% / +10%",
+      "description": "Kecilkan / lebarkan kolom sebesar 10%"
+    },
+    {
+      "shortcuts": [
+        "$MOD + Shift + -",
+        "="
+      ],
+      "intent": "size:adjust_height",
+      "target": "-10% / +10%",
+      "description": "Pendekkan / tinggikan window sebesar 10%"
+    },
+    {
+      "shortcuts": [
+        "$MOD + 1..9"
+      ],
+      "intent": "workspace:goto",
+      "target": "index 1..9",
+      "description": "Pindah fokus ke workspace nomor 1..9"
+    },
+    {
+      "shortcuts": [
+        "$MOD + Shift + 1..9"
+      ],
+      "intent": "workspace:send",
+      "target": "index 1..9",
+      "description": "Pindahkan kolom/window ke workspace 1..9"
+    },
+    {
+      "shortcuts": [
+        "$MOD + Page_Down",
+        "u"
+      ],
+      "intent": "workspace:cycle",
+      "target": "down / next",
+      "description": "Pindah fokus ke workspace bawah/berikutnya"
+    },
+    {
+      "shortcuts": [
+        "$MOD + Page_Up",
+        "i"
+      ],
+      "intent": "workspace:cycle",
+      "target": "up / prev",
+      "description": "Pindah fokus ke workspace atas/sebelumnya"
+    },
+    {
+      "shortcuts": [
+        "$MOD + Shift + Page_Down",
+        "Shift + u"
+      ],
+      "intent": "workspace:move_item",
+      "target": "down / next",
+      "description": "Pindahkan kolom ke workspace bawah"
+    },
+    {
+      "shortcuts": [
+        "$MOD + Shift + Page_Up",
+        "Shift + i"
+      ],
+      "intent": "workspace:move_item",
+      "target": "up / prev",
+      "description": "Pindahkan kolom ke workspace atas"
+    },
+    {
+      "shortcuts": [
+        "$MOD + Ctrl + Page_Down",
+        "Ctrl + u"
+      ],
+      "intent": "workspace:reorder",
+      "target": "down",
+      "description": "Geser urutan workspace ke arah bawah"
+    },
+    {
+      "shortcuts": [
+        "$MOD + Ctrl + Page_Up",
+        "Ctrl + i"
+      ],
+      "intent": "workspace:reorder",
+      "target": "up",
+      "description": "Geser urutan workspace ke arah atas"
+    },
+    {
+      "shortcuts": [
+        "Print"
+      ],
+      "intent": "screenshot:screen_file",
+      "target": "file",
+      "description": "Tombol hardware fallback: tangkap layar penuh ke file"
+    },
+    {
+      "shortcuts": [
+        "$MOD + Alt + s"
+      ],
+      "intent": "accessibility",
+      "target": "toggle_screen_reader",
+      "description": "Toggle Orca screen reader"
+    },
+    {
+      "shortcuts": [
+        "$MOD + Escape"
+      ],
+      "intent": "system:input",
+      "target": "toggle_key_inhibit",
+      "description": "Toggle keyboard shortcuts inhibitor"
+    },
+    {
+      "shortcuts": [
+        "Ctrl + $MOD + Delete"
+      ],
+      "intent": "session:quit",
+      "target": "confirm_exit",
+      "description": "Tampilkan konfirmasi keluar sesi"
+    }
+  ]
+}

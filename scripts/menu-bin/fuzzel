@@ -1,0 +1,122 @@
+#!/usr/bin/python3 -SE
+"""Stands in for fuzzel: asks the Quickshell shell to show the list instead.
+
+scripts/menus.sh puts this folder first in PATH for fuzzel-utils, which then works
+as it always did. Prints and exits like `fuzzel --dmenu`. When the shell does not
+answer, or for an option it does not know, the real fuzzel takes over.
+
+  fuzzel --dmenu [options]   show the list on stdin
+  fuzzel --apps              open or close the app launcher
+  fuzzel --press NAME        exit 0 when the menu NAME was open; it is closed now
+"""
+import json
+import os
+import socket
+import sys
+
+# option -> name in the request, and how to read its value (None: takes none)
+OPTIONS = {
+    "-p": ("prompt", str), "--prompt": ("prompt", str), "--placeholder": ("placeholder", str),
+    "--search": ("search", str), "-l": ("lines", int), "--lines": ("lines", int),
+    "--with-nth": ("nth", int), "--no-sort": ("keepOrder", None), "--index": ("index", None),
+    "-d": ("dmenu", None), "--dmenu": ("dmenu", None),
+    # Looks are the shell's own.
+    "-w": ("", str), "--width": ("", str), "--icon-theme": ("", str), "--y-margin": ("", str),
+    "-a": ("", str), "--anchor": ("", str),
+}
+
+
+def real(data=None):
+    """Become the real fuzzel, with the list that was already read."""
+    own = os.path.dirname(os.path.realpath(__file__))
+    path = [folder for folder in os.environ.get("PATH", "").split(":") if os.path.realpath(folder) != own]
+    os.environ["PATH"] = ":".join(path)
+    if data is not None:
+        file = os.memfd_create("menu", 0)
+        os.write(file, data)
+        os.lseek(file, 0, os.SEEK_SET)
+        os.dup2(file, 0)
+    args = [arg for arg in sys.argv[1:] if arg != "--apps"]
+    try:
+        os.execvp("fuzzel", ["fuzzel", *args])
+    except OSError as error:
+        sys.exit(f"fuzzel: {error}")
+
+
+def ask(request):
+    """Returns the connection and its lines once the shell has confirmed, else None."""
+    try:
+        shell = socket.socket(socket.AF_UNIX)
+        shell.settimeout(1)
+        shell.connect(os.environ.get("XDG_RUNTIME_DIR", "") + "/dotfiles-menus.sock")
+        shell.sendall(json.dumps(request).encode() + b"\n")
+        lines = shell.makefile("rb")
+        confirmed = json.loads(lines.readline())
+        shell.settimeout(None)
+        return lines, confirmed
+    except (OSError, ValueError):
+        return None
+
+
+def parse(args):
+    request = {}
+    args = list(args)
+    while args:
+        name, given, value = args.pop(0).partition("=")
+        if name not in OPTIONS:
+            return None
+        key, kind = OPTIONS[name]
+        if kind is None:
+            value = True
+        else:
+            if not given:
+                if not args:
+                    return None
+                value = args.pop(0)
+            try:
+                value = kind(value)
+            except ValueError:
+                return None
+        if key:
+            request[key] = value
+    return request if request.pop("dmenu", False) else None
+
+
+def main():
+    if sys.argv[1:] == ["--apps"]:
+        return 0 if ask({"op": "apps"}) else real()
+    if sys.argv[1:2] == ["--press"]:
+        answer = ask({"op": "press", "name": " ".join(sys.argv[2:])})
+        return 0 if answer and answer[1].get("closed") else 1
+    request = parse(sys.argv[1:])
+    if request is None:
+        real()
+
+    data = sys.stdin.buffer.read()
+    texts, items = [], []
+    nth = request.pop("nth", 0)
+    for line in data.decode(errors="replace").splitlines():
+        text, _, extra = line.partition("\0")
+        texts.append(text)
+        icon = extra.split("\x1f")[1] if extra.startswith("icon\x1f") else ""
+        columns = text.split("\t")
+        items.append([columns[nth - 1] if 0 < nth <= len(columns) else "" if nth else text, icon])
+
+    answer = ask({"op": "list", "name": os.environ.get("MENU_NAME", ""), "items": items, **request})
+    if answer is None:
+        real(data)
+    try:
+        chosen = json.loads(answer[0].readline())
+    except (OSError, ValueError):
+        return 2  # the shell went away
+    if chosen["code"] == 2:
+        return 2
+    index = chosen["index"]
+    print(index if request.get("index") else texts[index] if index >= 0 else chosen["text"], flush=True)
+    return chosen["code"]
+
+
+try:
+    sys.exit(main())
+except KeyboardInterrupt:
+    sys.exit(2)

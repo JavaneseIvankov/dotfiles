@@ -1,0 +1,6 @@
+{
+  "about": "Everything that is an amount is counted in dots. Needs a dark picture with something light in it",
+  "texture": "dots",
+  "picture": "~/Pictures/Wallpapers/sisyphus.png",
+  "pictureArea": [0.64, 0.31, 0.36, 0.565]
+}

@@ -1,0 +1,220 @@
+import QtQuick
+import QtTest
+import qs.components
+import qs.modules.picker
+import "../../quickshell/utils/Match.js" as Match
+import "../../quickshell/utils/PickerKeys.js" as PickerKeys
+
+TestCase {
+  id: test
+  name: "Picker"
+  width: 1200
+  height: 700
+  visible: true
+  when: windowShown
+
+  property var did: []
+
+  PickerModel {
+    id: model
+    onPicked: (code, index, text) => test.did.push([code, index, text].join(" "))
+    onCancelled: test.did.push("cancelled")
+    onForgotten: (index) => test.did.push("forget " + index)
+  }
+
+  PickerView {
+    id: view
+    anchors.fill: parent
+    model: model
+  }
+
+  function open(labels, options) {
+    model.items = labels.map((label) => typeof label === "string" ? { label: label, icon: "" } : label);
+    model.request = Object.assign({ name: "test" }, options);
+    view.forceActiveFocus();
+    findChild(view, "input").forceActiveFocus();
+    waitForRendering(view);
+    did = [];
+  }
+
+  function shown() {
+    return model.matches.map((match) => model.items[match.index].label);
+  }
+
+  function find(labels, query, counts) {
+    const items = labels.map((label, i) => ({ label: label, count: counts ? counts[i] : 0 }));
+    return Match.filter(items, query, false).map((match) => labels[match.index]);
+  }
+
+  function init() {
+    model.request = null;
+  }
+
+  function test_order() {
+    compare(find(["Firefox", "Foot"], "oo"), ["Foot"]);
+    compare(find(["b", "a", "c"], "", [1, 5, 1]), ["a", "b", "c"], "most used first, else as given");
+    compare(find(["Notcode", "VS Code", "Code"], "code"), ["Code", "VS Code", "Notcode"], "start of a word, then earlier");
+    compare(find(["Code B", "Code A"], "code", [1, 9]), ["Code A", "Code B"], "then the most used");
+    compare(find(["Terminal emulator", "Terminal"], "term"), ["Terminal", "Terminal emulator"], "then the shorter name");
+    compare(find(["Firefox", "Fire station"], "fire fox"), ["Firefox"], "every word has to match");
+  }
+
+  function test_oneMistake() {
+    compare(find(["Firefox", "Files"], "firfox"), ["Firefox"]);
+    compare(find(["Firefox"], "fierfox"), [], "two are too many");
+    compare(find(["Files"], "fx"), [], "and short words have to be right");
+    compare(find(["Thundar one", "The thunder"], "thunder"), ["The thunder", "Thundar one"], "exact ones first");
+  }
+
+  function test_otherNames() {
+    const items = [{ label: "Loupe", others: ["org.gnome.loupe", "image viewer"], count: 9 }, { label: "Image Tool", others: [], count: 0 }];
+    compare(Match.filter(items, "image", false).map((m) => m.index), [1, 0], "a match in the name comes first");
+    compare(Match.filter(items, "viewer", false).map((m) => m.index), [0]);
+  }
+
+  function test_keepsOrder() {
+    open(["zoom a", "a"], { keepOrder: true });
+    model.text = "a";
+    compare(shown(), ["zoom a", "a"]);
+  }
+
+  function test_markup() {
+    compare(Match.markup("a<b (x)", [{ start: 0, length: 1 }], "red", "grey"), '<font color="red"><b><u>a</u></b></font>&lt;b<font color="grey">&nbsp;(x)</font>');
+    compare(Match.markup("ab (cd)", [{ start: 1, length: 3 }], "red", "grey"), 'a<font color="red"><b><u>b&nbsp;(</u></b></font><font color="grey">cd)</font>');
+  }
+
+  function test_keys() {
+    compare(PickerKeys.action(Qt.Key_Return, Qt.ShiftModifier), "execute-input");
+    compare(PickerKeys.action(Qt.Key_S, Qt.ControlModifier), "execute-input");
+    compare(PickerKeys.action(Qt.Key_Backtab, Qt.ShiftModifier), "previous-wrap");
+    compare(PickerKeys.action(Qt.Key_2, Qt.AltModifier), "custom-2");
+    compare(PickerKeys.action(Qt.Key_0, Qt.AltModifier), "custom-10");
+    compare(PickerKeys.action(Qt.Key_A, 0), "");
+    compare(PickerKeys.action(Qt.Key_K, Qt.ControlModifier, false), "delete-after", "as in fuzzel");
+    compare(PickerKeys.edit("one two  ", 9, "delete-left-word"), { text: "one ", cursor: 4 });
+    compare(PickerKeys.edit("one two", 0, "delete-right-word"), { text: " two", cursor: 0 });
+    compare(PickerKeys.edit("one", 1, "delete-before"), { text: "ne", cursor: 0 });
+  }
+
+  function test_titles() {
+    const title = (request) => PickerKeys.title(request);
+    compare(title({ name: "apps", lines: 15 }), "Apps");
+    compare(title({ name: "switch", prompt: "SWITCH: " }), "Windows");
+    compare(title({ name: "theme", prompt: "THEME:" }), "Theme");
+    compare(title({ name: "switch", prompt: "RENAME: ", lines: 0 }), "Rename");
+    compare(title({ name: "cliphist", placeholder: "Search clipboard..." }), "Clipboard");
+    compare(title({ name: "cliphist", placeholder: "Delete history?" }), "Delete history?");
+    compare(title({ name: "pkill", prompt: "bash (4321) will be killed, are you sure?" }), "bash (4321) will be killed, are you sure?");
+    compare(title(null), "");
+  }
+
+  function test_typeAndPick() {
+    open(["alpha", "beta", "gamma"]);
+    keyClick(Qt.Key_Down);
+    keyClick(Qt.Key_Down);
+    keyClick(Qt.Key_Down);
+    compare(model.selected, 2, "stops at the last");
+    keyClick(Qt.Key_B);
+    compare([model.text, model.selected], ["b", 0]);
+    keyClick(Qt.Key_Return);
+    compare(did, ["0 1 b"]);
+    keyClick(Qt.Key_W, Qt.ControlModifier);
+    compare(model.text, "");
+    keyClick(Qt.Key_Tab);
+    keyClick(Qt.Key_Backtab);
+    keyClick(Qt.Key_Backtab);
+    compare(model.selected, 2, "Tab goes round");
+    keyClick(Qt.Key_2, Qt.AltModifier);
+    compare(did[1], "11 2 ", "alt+2 leaves with 11");
+    keyClick(Qt.Key_Escape);
+    compare(did[2], "cancelled");
+  }
+
+  function test_ctrlJAndK() {
+    open(["alpha", "beta", "gamma"]);
+    keyClick(Qt.Key_J, Qt.ControlModifier);
+    keyClick(Qt.Key_J, Qt.ControlModifier);
+    keyClick(Qt.Key_K, Qt.ControlModifier);
+    compare([model.selected, model.text], [1, ""]);
+    keyClick(Qt.Key_J);
+    keyClick(Qt.Key_K);
+    compare(model.text, "jk", "without ctrl they are typed");
+    keyClick(Qt.Key_Left);
+    keyClick(Qt.Key_K, Qt.ControlModifier);
+    compare(model.text, "j", "there is something to delete");
+  }
+
+  function test_typedText() {
+    open(["alpha"]);
+    keyClick(Qt.Key_X);
+    keyClick(Qt.Key_Return);
+    compare(did, ["0 -1 x"], "nothing matches: what was typed");
+    open(["alpha"]);
+    keyClick(Qt.Key_A);
+    keyClick(Qt.Key_Return, Qt.ShiftModifier);
+    compare(did, ["0 -1 a"]);
+    open([]);
+    keyClick(Qt.Key_Return);
+    compare(did, [], "nothing at all does nothing");
+    open([], { lines: 0, search: "old name" });
+    compare(findChild(view, "input").text, "old name");
+    mouseClick(findChild(view, "button-execute"));
+    compare(did, ["0 -1 old name"]);
+  }
+
+  function test_nothingFound() {
+    open(["alpha"], { name: "apps", lines: 15 });
+    verify(!findChild(view, "empty").visible);
+    keyClick(Qt.Key_X);
+    compare(findChild(view, "empty").text, "No match. Enter runs “x” as a command");
+    verify(!findChild(view, "button-forget").enabled && findChild(view, "button-execute-input").enabled);
+    open(["Yes", "No"], { placeholder: "Delete history?", lines: 2 });
+    compare(findChild(view, "prompt").text, "Delete history?");
+  }
+
+  function test_questionsAreNotCut() {
+    open(["Yes", "No"], { lines: 2, prompt: "telegram-deskto (1234567) will be killed, are you sure?" });
+    verify(!findChild(view, "prompt").truncated);
+    verify(findChild(view, "input").width > 20);
+  }
+
+  function test_letterForWhatCannotBeShown() {
+    view.iconSource = () => "file:///nonexistent.svg";
+    ignoreWarning(/Cannot open/);
+    open([{ label: "obsidian", icon: "x" }]);
+    tryCompare(findChild(view, "letter"), "visible", true);
+    compare(findChild(view, "letter").text, "O");
+    view.iconSource = () => "";
+  }
+
+  function test_mouse() {
+    open(Array.from({ length: 40 }, (_, i) => "row " + i), { name: "cliphist", index: true });
+    const list = findChild(view, "list");
+    compare(list.height, 15 * Tokens.rowHeight);
+    mouseMove(list, 50, 100);
+    model.select(0, false);
+    model.request = Object.assign({}, model.request);
+    waitForRendering(view);
+    compare(model.selected, 0, "the pointer was already there");
+    mouseMove(list, 52, 100);
+    compare(model.selected, 2);
+    mouseWheel(list, 50, 100, 0, -120);
+    compare(model.selected, 5, "the row now under the pointer");
+    keyClick(Qt.Key_Down);
+    compare(model.selected, 6, "a resting pointer does not hold it");
+    mouseClick(list, 50, 15);
+    compare(did, ["0 3 "]);
+    mouseClick(findChild(view, "button-custom-1"));
+    compare(did[1], "10 3 ");
+    mouseClick(list, 50, 15, Qt.RightButton);
+    mouseClick(view, 20, 650);
+    compare(did.slice(2), ["cancelled", "cancelled"]);
+  }
+
+  function test_quickEnough() {
+    const items = Array.from({ length: 800 }, (_, i) => ({ label: `${i} some text copied from somewhere, about a hundred characters long, as the clipboard keeps it ${i * 7}` }));
+    const start = Date.now();
+    Match.filter(items, "clipbaord keeps", false);
+    verify(Date.now() - start < 400, `${Date.now() - start} ms`); // about 130 here, and this is the slowest kind
+  }
+}

@@ -1,0 +1,9 @@
+module qs.modules.sidebar
+Sidebar 1.0 Sidebar.qml
+SidebarModel 1.0 SidebarModel.qml
+SidebarView 1.0 SidebarView.qml
+SessionCard 1.0 SessionCard.qml
+Notice 1.0 Notice.qml
+NoticeView 1.0 NoticeView.qml
+SidebarKeys 1.0 SidebarKeys.qml
+NowList 1.0 NowList.qml

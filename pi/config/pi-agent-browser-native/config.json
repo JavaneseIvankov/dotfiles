@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "browser": {
+    "executablePath": "/usr/bin/google-chrome-stable"
+  }
+}

@@ -1,0 +1,19 @@
+[Unit]
+Description=UB SOCKS5 tunnel via alpine-arun (Tailscale)
+Documentation=file:%h/dotfiles/scripts/ub-tunnel.sh
+After=network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/ssh -N -D 127.0.0.1:1080 \
+  -o ExitOnForwardFailure=yes \
+  -o ConnectTimeout=10 \
+  -o ServerAliveInterval=30 \
+  -o ServerAliveCountMax=3 \
+  -o BatchMode=yes \
+  alpine-arun
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=default.target
