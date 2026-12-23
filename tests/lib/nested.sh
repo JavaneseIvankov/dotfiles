@@ -16,6 +16,9 @@ echo "[]" > "$SESSIONS_FILE"
 export LP_NUM_THREADS=2
 export SHELL_DICTATION="$REPO_ROOT/tests/lib/fake-dictation.sh" DICTATION_FILE="$TMP/dictation"
 echo idle > "$DICTATION_FILE"
+# This machine gets hot from the tests, and then the bar has one more button.
+export SHELL_THERMAL="$TMP/temperature"
+echo 45000 > "$SHELL_THERMAL"
 # Nothing here may reach the real bar, screen, sound, players, tray or battery:
 # stand-ins for the programs, a private session bus and no system bus.
 export XDG_STATE_HOME="$TMP/state"
