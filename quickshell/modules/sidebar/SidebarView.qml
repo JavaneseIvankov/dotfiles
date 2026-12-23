@@ -37,9 +37,8 @@ Item {
       const rows = model.tab === "now" ? model.nowRows.map((row) => row.data) : notifications?.rows;
       return Utils.Notices.hint(rows?.find((row) => row?.id === id));
     }
-    if (model.inMenu) return [["l", "use"], ["h", "back"]];
     const row = controls?.row(id);
-    return [row?.steps ? ["hl", "change"] : null, row?.action ? ["enter", row.fraction >= 0 ? "mute" : "use"] : null, row?.more ? ["m", row.more] : null].filter(Boolean).slice(0, 2);
+    return [row?.steps ? ["hl", "change"] : null, row?.verb ? ["enter", row.verb] : null, row?.level ? ["h", "back"] : null, row?.more ? ["m", row.more] : null, ["JK", "group"]].filter(Boolean);
   }
 
   Rectangle {
@@ -235,6 +234,11 @@ Item {
         objectName: "system"
         model: root.systemRows
 
+        Connections {
+          target: root.model
+          function onGathered(from, to) { system.show(from, to); }
+        }
+
         delegate: Column {
           id: control
           required property string modelData
@@ -246,6 +250,12 @@ Item {
             width: parent.width
             first: control.index === 0
             text: root.controls.heading(control.modelData)
+          }
+
+          Item {
+            visible: !!control.row.apart
+            width: parent.width
+            height: visible ? Tokens.cardPadding : 0
           }
 
           Loader {

@@ -19,12 +19,18 @@ Scope {
     sessions: AiSessions.sessions
     systemIds: SystemControls.ids
     passive: SystemControls.passive
+    systemHeads: SystemControls.ids.filter((id) => SystemControls.heading(id) !== "")
     nowRows: Utils.Overview.rows({ sessions: AiSessions.sessions, status: AiSessions.status,
       notices: Notifications.enabled ? Notifications.latest : null, system: SystemControls.nowIds })
     onChosen: (id) => AiSessions.jump(id)
     notifIds: Notifications.ids
     follow: (id) => Notifications.follow(id)
     onActivated: (id) => {
+      // What it holds is shown on its own tab.
+      if (tab === "now" && SystemControls.holds(id)) {
+        tab = "system";
+        return SystemControls.open(id);
+      }
       // Not in the way of what comes forward.
       if (kindOf(id) === "system" ? SystemControls.activate(id) : Notifications.activate(id)) leave();
     }
@@ -35,7 +41,7 @@ Scope {
     onQuietToggled: Notifications.toggleDoNotDisturb()
     onAdjusted: (id, direction) => SystemControls.adjust(id, direction)
     onMenuRequested: (id) => { if (SystemControls.menu(id)) leave(); }
-    onBack: SystemControls.back()
+    onBacked: (id) => SystemControls.close(id)
     onTabChanged: SystemControls.closeMenu()
     onOpenedChanged: {
       // The list answers the message, so it need not stay.
@@ -83,12 +89,20 @@ Scope {
     if (focusedWindow !== null) lastWindow = focusedWindow;
   }
 
-  // Into a menu: at its top. Out of it: on the icon it belongs to.
+  // Into what was opened, and out of it again.
   Connections {
     target: SystemControls
-    function onMenusChanged() {
-      if (sidebarModel.tab === "system") sidebarModel.select(SystemControls.menus.length ? "back" : SystemControls.menuOwner);
+    function onWent(id, from, to) {
+      if (sidebarModel.tab !== "system") return;
+      sidebarModel.select(id);
+      sidebarModel.gathered(from, to);
     }
+  }
+
+  Binding {
+    target: SystemControls
+    property: "watched"
+    value: sidebarModel.opened && sidebarModel.tab === "system"
   }
 
   Binding {

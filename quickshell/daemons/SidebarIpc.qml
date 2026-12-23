@@ -20,7 +20,7 @@ Scope {
     function close() { root.sidebar.model.close(); }
     function state(): string {
       const m = root.sidebar.model;
-      return JSON.stringify({ open: m.opened, tab: m.tab, focused: m.focused, pinned: m.pinned, keyboard: m.keyboard, selected: m.selectedIndex,
+      return JSON.stringify({ open: m.opened, tab: m.tab, focused: m.focused, pinned: m.pinned, keyboard: m.keyboard, selected: m.selectedIndex, row: m.selectedId, value: m.tab === "system" ? SystemControls.row(m.selectedId)?.value ?? "" : "",
         ai: AiSessions.status, counts: AiSessions.counts, notice: AiSessions.notice ? AiSessions.notice.id : null });
     }
     function jumpToWaiting() { AiSessions.jumpToWaiting(); }

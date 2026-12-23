@@ -23,7 +23,7 @@ no_waybar || fail "two bars"
 until_ok "windows did not make room for the bar" shorter_by 32
 echo "system: the bar replaces Waybar"
 
-# System tab by keyboard: volume, microphone, brightness, media, awake, tray.
+# System tab by keyboard: volume, microphone, brightness, media, awake, two tray icons.
 "$REPO_ROOT/tests/lib/fake-desktop.py" > "$TMP/desktop.log" 2>&1 & NIRI_PIDS+=("$!")
 sleep 0.8
 input tap:super+a until:sidebar_has_keyboard tap:shift+h
@@ -34,20 +34,51 @@ input tap:down tap:enter
 until_ok "Enter did not pause the player" last_command "player Paused"
 input tap:right
 until_ok "Right did not skip the song" last_command "player next"
-input tap:down tap:enter tap:down tap:enter
-until_ok "Enter did not activate the tray icon" last_command "tray activated"
-until_ok "the sidebar is in the way of what the tray icon opened" has '"open":false'
-input tap:super+a until:sidebar_has_keyboard tap:shift+h wait:50 tap:end
-shot awake
-row="$(ipc sidebar state | grep -o '"selected":[0-9]*')"
-input tap:m wait:200 tap:down tap:down
+at() { has "\"row\":\"$1\""; }
+commands() { wc -l < "$COMMAND_LOG"; }
+input tap:shift+j tap:enter tap:shift+j
+until_ok "J did not go on to the tray" at tray:fake-tray
+shot tray
+# Enter opens what an icon holds right below it; h goes out again.
+input tap:enter; until_ok "Enter did not open the icon's menu" at "entry:0:Sync now"
 shot tray-menu
-input tap:enter wait:300 tap:down tap:enter
-until_ok "the tray menu did not work with the keyboard" last_command "tray chose Deep choice"
-until_ok "the selection did not return to the tray icon" has "$row"
+input tap:j; until_ok "the next choice is not the submenu" at entry:0:More
+input tap:l; until_ok "l did not open the submenu" at "entry:1:Deep choice"
+input tap:h; until_ok "h did not go back to the submenu" at entry:0:More
+input tap:h; until_ok "h did not go back to the icon" at tray:fake-tray
+input tap:enter; until_ok "Enter did not open it again" at "entry:0:Sync now"
+input tap:k tap:enter; until_ok "Enter did not close it" at tray:fake-tray
+so_far="$(commands)"
+input tap:enter; until_ok "it did not open once more" at "entry:0:Sync now"
+input tap:j tap:enter; until_ok "Enter did not open the submenu" at "entry:1:Deep choice"
+[[ "$(commands)" == "$so_far" ]] || fail "looking around chose something: $(tail -n 1 "$COMMAND_LOG")"
+input tap:enter
+until_ok "Enter did not choose" last_command "tray chose Deep choice"
+until_ok "the selection did not return to the icon" at tray:fake-tray
+# One that cannot be opened itself, and has a name only programs understand.
+input tap:j tap:enter; until_ok "the second icon did not open" at entry:0:Dashboard
+shot tray-second
+input tap:j; until_ok "no switch" at entry:0:Auto-start
+input tap:enter; until_ok "Enter did not switch it" last_command "tray chose Auto-start"
+sleep 0.3; [[ "$(ipc sidebar state | grep -o '"value":"[a-z]*"')" == '"value":"on"' ]] || fail "it does not say that it is on now: $(ipc sidebar state)"
+at entry:0:Auto-start || fail "a switch closed the menu before one could see it"
+shot tray-switch
 input tap:esc
 until_ok "Esc did not close it" has '"open":false'
 echo "system: the System tab and tray menus work with the keyboard alone"
+
+# The mouse: one click opens it, another closes it, either button.
+ipc sidebar system; sleep 0.4
+for button in click rclick; do
+  input $button:"$((width - 200)),511"
+  until_ok "a $button did not open the icon's menu" at "entry:0:Sync now"
+  input $button:"$((width - 14)),511"
+  until_ok "a $button on the sign did not close it" at tray:fake-tray
+done
+input click:"$((width - 200)),511" wait:200 click:"$((width - 200)),547"
+until_ok "a click did not choose" last_command "tray chose _Sync now"
+ipc sidebar close
+echo "system: the tray works with the mouse alone"
 
 # The screen stays on, also without the bar.
 "$QS_BIN" -p "$REPO_ROOT/tests/fixtures/idle.qml" > "$TMP/idle.log" 2>&1 & NIRI_PIDS+=("$!")

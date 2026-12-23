@@ -101,7 +101,10 @@ Baris yang selebar panel sengaja tetap lurus. Batas nilainya ada di `utils/Theme
 ## Bar dan sidebar System
 
 - `scripts/bar.sh` satu-satunya yang menulis pilihan bar (`~/.local/state/dotfiles-shell/bar`). Waybar muncul sendiri jika shell mati terus (`OnFailure`), tidak menjawab saat login, atau versi yang di-rollback belum punya bar.
-- Semua baris tab System dan aksinya ada di `services/SystemControls.qml`: Enter atau klik = aksi utama, kiri/kanan = ubah, `m` atau klik kanan = menu lengkap, Backspace = naik satu menu. Menu tray tampil di tempat yang sama supaya bisa dipakai lewat keyboard.
+- Semua baris tab System dan aksinya ada di `services/SystemControls.qml`. **Satu aturan:** Enter atau klik melakukan fungsi baris itu, dan `verb`-nya tertulis di baris bawah sidebar. Kiri/kanan mengubah nilai.
+- **Baris bertanda `›` berisi baris lain** (ikon tray, submenu, jaringan) dan membukanya tepat di bawahnya. Tidak ada layar yang berganti. `l` masuk, `h` keluar, klik kiri dan kanan sama saja. Setelah memilih, isinya tertutup; saklar tetap terbuka supaya keadaannya terlihat. Yang membuka program lain (mixer) bertanda panah keluar, bukan `›`.
+- Ikon tray **tidak** "diaktifkan" jika punya menu: banyak yang tidak bisa (semua yang memakai libappindicator), jadi Enter di situ dulu tidak melakukan apa pun. Hanya ikon tanpa menu yang diaktifkan.
+- Baris Network membuka menu `nm-applet`, jadi ikon itu tidak muncul lagi di grup Tray. Ikon dengan nama yang hanya dimengerti program (`tray_linux_release`) memakai baris pertama menunya sebagai nama (`utils/Tray.js`).
 - Tes nested memakai pengganti untuk Waybar, suara, layar, tray, dan pemutar musik (`tests/lib/nested.sh`), jadi tidak pernah menyentuh yang asli.
 
 ## Apps, Windows, Clipboard, dan menu lain

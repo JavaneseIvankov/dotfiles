@@ -23,7 +23,7 @@ TestCase {
     onActivated: (id) => test.did.push("activate " + id)
     onAdjusted: (id, direction) => test.did.push(id + " " + direction)
     onMenuRequested: (id) => test.did.push("menu " + id)
-    onBack: test.did.push("back")
+    onBacked: (id) => test.did.push("back " + id)
     onCleared: test.did.push("clear")
     onQuietToggled: test.did.push("quiet")
     onGroupAsked: (id) => test.did.push("group " + id)
@@ -40,7 +40,7 @@ TestCase {
     notificationRows: []
     controls: ({
       heading: (id) => id === "volume" ? "Controls" : "",
-      row: (id) => ({ label: id, value: "50%", fraction: id === "volume" ? 0.5 : -1, alert: false, icon: "", enabled: true, action: id === "volume", more: id === "volume" ? "mixer" : "" }),
+      row: (id) => ({ label: id, value: "50%", fraction: id === "volume" ? 0.5 : -1, alert: false, icon: "", enabled: true, action: id === "volume", verb: id === "volume" ? "mute" : "", more: id === "volume" ? "mixer" : "" }),
       set: (id, percent) => test.did.push(id + "=" + percent)
     })
   }
@@ -133,16 +133,28 @@ TestCase {
     compare(model.tab, "ai");
   }
 
-  function test_vimKeysInATrayMenu() {
-    model.systemIds = ["back", "entry:1:0"];
-    openSystem(() => findChild(view, "row-back"));
-    keyClick(Qt.Key_L);
-    compare(did, [], "l does not go back");
+  function test_oneKeyFurtherIsOneGroupFurther() {
+    model.toggleByKey("ai"); // n1 n2, w, d
+    const at = [];
+    ["J", "J", "J", "K", "K", "K"].forEach((key) => { keyClick(key, Qt.ShiftModifier); at.push(model.selectedId); });
+    compare(at, ["w", "d", "d", "w", "n1", "n1"]);
+    model.systemHeads = ["volume", "cpu"];
+    model.tab = "system";
+    keyClick(Qt.Key_J, Qt.ShiftModifier);
+    compare(model.selectedId, "cpu");
+    now([session("n", "needs", 1), session("w", "working", 1)], 2);
+    model.tab = "now";
+    at.length = 0;
+    for (let i = 0; i < 3; i++) { at.push(model.selectedId); keyClick(Qt.Key_J, Qt.ShiftModifier); }
+    compare(at, ["n", "n:0", "volume"]);
+    model.systemHeads = [];
+  }
+
+  function test_leavingWhatWasOpened() {
+    openSystem();
     keyClick(Qt.Key_J);
-    keyClick(Qt.Key_L);
-    keyClick(Qt.Key_H);
-    compare(did, ["activate entry:1:0", "back"]);
-    model.systemIds = ["volume", "cpu"];
+    keyClick(Qt.Key_Backspace);
+    compare(did, ["back cpu"]);
   }
 
   function test_vimClosesANotification() {
@@ -459,7 +471,7 @@ TestCase {
     keyClick(Qt.Key_Return);
     keyClick(Qt.Key_M);
     keyClick(Qt.Key_Backspace);
-    compare(did, ["volume 1", "volume -1", "activate cpu", "menu cpu", "back"]);
+    compare(did, ["volume 1", "volume -1", "activate cpu", "menu cpu", "back cpu"]);
     verify(model.opened, "stays open to change more");
     keyClick(Qt.Key_Tab);
     compare(model.tab, "now");

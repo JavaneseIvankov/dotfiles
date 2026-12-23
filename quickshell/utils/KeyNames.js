@@ -26,8 +26,9 @@ function fromEvent(key, modifiers) {
 }
 
 // Vim's keys, for surfaces where letters are not typed and not a choice of their own.
+// Large letters go further in the same direction: J and K by group, H and L by tab.
 // "gg" needs no memory: the second "g" goes to the same place.
-var VIM = { j: "Down", k: "Up", h: "Left", l: "Right", g: "Home", G: "End", H: "BackTab", L: "Tab", x: "Delete" };
+var VIM = { j: "Down", k: "Up", h: "Left", l: "Right", g: "Home", G: "End", H: "BackTab", L: "Tab", J: "NextGroup", K: "PreviousGroup", x: "Delete" };
 
 function vim(key, modifiers) {
   var name = fromEvent(key, modifiers);

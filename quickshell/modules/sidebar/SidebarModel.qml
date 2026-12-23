@@ -32,8 +32,11 @@ QtObject {
   property bool restInView: true
   property var noticesInView: [] // on the Now tab
   property var expanded: [] // notifications of which all text is shown
-  readonly property var itemIds: tab === "now" ? nowRows.map((row) => row.id) : tab === "ai" ? sessions.map((s) => s.id) : tab === "notif" ? notifIds : systemIds
-  readonly property bool inMenu: tab === "system" && itemIds[0] === "back" // of a tray icon
+  readonly property var itemIds: idsOn(tab)
+  // Rows a group begins with, for going from one to the next.
+  property var systemHeads: []
+  readonly property var heads: tab === "now" ? nowRows.filter((row, i, all) => row.section || row.kind === "system" && all[i - 1]?.kind !== "system").map((row) => row.id)
+    : tab === "ai" ? sessions.filter((s, i, all) => s.state !== all[i - 1]?.state).map((s) => s.id) : tab === "system" ? systemHeads : []
   readonly property int selectedIndex: {
     const at = itemIds.indexOf(selectedId);
     return at >= 0 ? at : itemIds.length ? 0 : -1;
@@ -41,6 +44,7 @@ QtObject {
 
   signal unreadAsked() // scroll to it
   signal moved() // to another row, by the user
+  signal gathered(string from, string to) // rows that were opened, to be seen together
   signal chosen(string id) // a session
   signal activated(string id) // anything else
   signal groupAsked(string id) // all notifications of an app, on the Notif tab
@@ -53,7 +57,7 @@ QtObject {
   // For a control:
   signal adjusted(string id, int direction)
   signal menuRequested(string id)
-  signal back()
+  signal backed(string id) // out of what the row is in
 
   onTabChanged: first()
   onItemIdsChanged: settle()
@@ -63,10 +67,15 @@ QtObject {
     if (at >= 0) place = at;
   }
 
+  function idsOn(name) {
+    return name === "now" ? nowRows.map((row) => row.id) : name === "ai" ? sessions.map((s) => s.id) : name === "notif" ? notifIds : systemIds;
+  }
+
+  // Not by `itemIds`: right after another tab was chosen that is still about the last one,
+  // and Volume is on two of them.
   function first() {
     place = 0;
-    selectedId = "";
-    settle();
+    selectedId = idsOn(tab)[0] ?? "";
     moved();
   }
 
@@ -143,6 +152,14 @@ QtObject {
     select(itemIds[at]);
   }
 
+  // To the beginning of the next group, or of this one and then the one before.
+  function moveGroup(way) {
+    const places = heads.map((id) => itemIds.indexOf(id)).filter((at) => at >= 0);
+    const found = way > 0 ? places.find((at) => at > selectedIndex) : places.filter((at) => at < selectedIndex).pop();
+    if (found === undefined) return move(way * itemIds.length);
+    move(found - selectedIndex);
+  }
+
   // "session", "notice", "system" or, on the Now tab, "more".
   function kindOf(id) {
     return tab === "now" ? nowRows.find((row) => row.id === id)?.kind ?? "" : { ai: "session", notif: "notice", system: "system" }[tab];
@@ -182,6 +199,8 @@ QtObject {
     else if (key === "Down") { if (!scrollInside(1)) move(1); }
     else if (key === "PageUp") move(-5);
     else if (key === "PageDown") move(5);
+    else if (key === "NextGroup") moveGroup(1);
+    else if (key === "PreviousGroup") moveGroup(-1);
     else if (key === "Home") move(-itemIds.length);
     else if (key === "End") move(itemIds.length);
     else if (key === "D" && tab === "notif") quietToggled();
@@ -195,11 +214,9 @@ QtObject {
       else if (key >= "1" && key <= "9") pressed(id, Number(key) - 1);
     }
     else if (kindOf(id) !== "system") return;
-    else if (inMenu && key === "Left") back();
-    else if (inMenu && key === "Right") { if (id !== "back") activated(id); }
     else if (key === "Left") adjusted(id, -1);
     else if (key === "Right") adjusted(id, 1);
     else if (key === "m") menuRequested(id);
-    else if (key === "Backspace") back();
+    else if (key === "Backspace") backed(id);
   }
 }

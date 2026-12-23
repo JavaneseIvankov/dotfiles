@@ -392,9 +392,12 @@ Berlaku saat permukaan itu memegang keyboard. Tombol panah, `Tab`, `Home`/`End`,
 | Sidebar | `j` / `k` | Baris berikutnya / sebelumnya |
 | Sidebar | `gg` / `G` | Baris pertama / terakhir |
 | Sidebar | `Ctrl + d` / `Ctrl + u` | Lima baris turun / naik (juga `Page_Down` / `Page_Up`) |
+| Sidebar | `J` / `K` | Grup berikutnya / sebelumnya (mis. Controls → Power and network → Tray). Huruf besar = arah yang sama, tapi lebih jauh |
 | Sidebar | `H` / `L` | Tab sebelumnya / berikutnya: Now, AI, Notif, System |
-| Sidebar, tab Now | sama seperti di tab asalnya | Sesi: `Enter` lompat. Notifikasi: `x`, `1`–`9`, `Enter`. Kontrol: `h` / `l`, `m`. Baris `›`: `Enter` atau `l` membuka tab lengkapnya |
-| Sidebar, tab System | `h` / `l` | Kecilkan / besarkan nilai; di menu tray: kembali / pilih |
+| Sidebar, tab Now | sama seperti di tab asalnya | Sesi: `Enter` lompat. Notifikasi: `x`, `1`–`9`, `Enter`. Kontrol: `Enter`, `h` / `l`, `m`. Baris `›`: `Enter` atau `l` membuka tab lengkapnya |
+| Sidebar, tab System | `Enter` | Melakukan fungsi baris itu; baris bawah sidebar menyebut apa (mute, turn on, open, choose). Baris bertanda `›` membuka isinya **di tempat**, tepat di bawahnya, dan menutupnya lagi |
+| Sidebar, tab System | `h` / `l` | Kecilkan / besarkan nilai; pada baris bertanda `›`: keluar / masuk |
+| Sidebar, tab System | `m` | Mixer (volume dan mikrofon) |
 | Sidebar, tab Notif | `x` | Tutup notifikasi (juga `Delete` / `Backspace`) |
 | Kalender | `h` / `l` atau `k` / `j` | Bulan sebelumnya / berikutnya; `gg` atau `t` = bulan ini |
 | Apps, Windows, Clipboard, Todo | `Ctrl + j` / `Ctrl + k` | Baris berikutnya / sebelumnya. Huruf biasa tetap untuk mencari. `Ctrl + k` tetap menghapus sisa teks jika kursor tidak di akhir (bawaan fuzzel) |

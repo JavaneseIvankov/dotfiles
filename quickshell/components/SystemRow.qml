@@ -10,8 +10,9 @@ Ground {
   id: root
 
   // { label, glyph, icon (a picture instead), value, note, bare: no name, fraction (-1: no
-  //   slider), muted, alert, enabled, action: a click does something, more: name of its
-  //   longer list of choices, steps: the arrows do something }
+  //   slider), muted, alert, enabled, action: a click does something, holds: it opens rows
+  //   below itself, open: they are shown, level: how deep it is in such rows, apart: some
+  //   space above it, more: another program for it, steps: the arrows do something }
   required property var row
 
   signal activated()
@@ -24,6 +25,9 @@ Ground {
   readonly property real edge: width - Tokens.margin // where the values end
   readonly property real valueRoom: hasLevel ? Tokens.valueWidth : Math.min(value.implicitWidth, width / 2)
   readonly property bool lit: selected || mouse.containsMouse && !!row.action
+
+  // In what it belongs to: one step further for each level.
+  readonly property real step: (row.level ?? 0) * (Tokens.iconMedium + Tokens.gap)
 
   implicitHeight: Tokens.controlHeight
   hovered: mouse.containsMouse && !!row.action
@@ -52,7 +56,7 @@ Ground {
   }
 
   Item {
-    x: Tokens.margin
+    x: Tokens.margin + root.step
     width: Tokens.iconMedium
     height: parent.height
 
@@ -78,12 +82,12 @@ Ground {
   ShellText {
     id: name
     visible: !root.row.bare
-    x: Tokens.textEdge
+    x: Tokens.textEdge + root.step
     width: visible ? Math.min(implicitWidth, root.edge - x - Tokens.gap - root.valueRoom) : 0
     height: parent.height
     verticalAlignment: Text.AlignVCenter
     text: root.row.label
-    color: root.usable ? Tokens.tx : Tokens.tx3
+    color: !root.usable ? Tokens.tx3 : root.row.level && !root.lit ? Tokens.body : Tokens.tx
   }
 
   ShellText {
@@ -111,8 +115,21 @@ Ground {
     color: root.row.alert ? Tokens.attention : root.usable ? Tokens.body : Tokens.tx3
   }
 
-  // Its longer list, in the margin so that the values stay in line. A right click does the
-  // same, so this only shows where the pointer or the keyboard is.
+  // In the margin, so that the values stay in line: what opens below it, always to be seen,
+  // or another program. A right click does the same as that, so it only shows where the
+  // pointer or the keyboard is.
+  ShellText {
+    objectName: "holds"
+    visible: !!root.row.holds
+    anchors.right: parent.right
+    width: Tokens.margin
+    height: parent.height
+    horizontalAlignment: Text.AlignHCenter
+    verticalAlignment: Text.AlignVCenter
+    text: root.row.open ? "\u{f0140}" : "\u{f0142}"
+    color: root.lit ? Tokens.tx : Tokens.tx2
+  }
+
   TextButton {
     objectName: "more"
     visible: !!root.row.more && root.lit
@@ -120,7 +137,7 @@ Ground {
     anchors.verticalCenter: parent.verticalCenter
     width: Tokens.margin
     filled: false
-    text: "›"
+    text: "\u{f03cc}" // out of here
     Accessible.name: `${root.row.label} ${root.row.more}`
     onClicked: root.menuRequested()
   }

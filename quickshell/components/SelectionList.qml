@@ -35,6 +35,14 @@ ListView {
     moved = false;
   }
 
+  // Rows that belong together: all of them if they fit, else from the first one on.
+  function show(first, last) {
+    Qt.callLater(() => {
+      forceLayout();
+      [last, first].forEach((id) => positionViewAtIndex(Math.max(0, ids.indexOf(id)), ListView.Contain));
+    });
+  }
+
   function contain() {
     if (contentY !== placed || !selection?.focused || selection.selectedIndex < 0) return;
     positionViewAtIndex(selection.selectedIndex, ListView.Contain);

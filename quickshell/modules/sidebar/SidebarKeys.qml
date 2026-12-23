@@ -12,7 +12,7 @@ Item {
   focus: true
   Keys.onPressed: (event) => {
     const key = Utils.KeyNames.vim(event.key, event.modifiers);
-    if (!key || (event.isAutoRepeat && ["Up", "Down", "Left", "Right", "PageUp", "PageDown"].indexOf(key) < 0)) return;
+    if (!key || (event.isAutoRepeat && ["Up", "Down", "Left", "Right", "PageUp", "PageDown", "NextGroup", "PreviousGroup"].indexOf(key) < 0)) return;
     event.accepted = true;
     root.model.handleKey(key);
   }
