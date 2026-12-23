@@ -6,6 +6,7 @@ Rectangle {
   property alias source: image.source
 
   color: Tokens.bg
+  radius: Tokens.radius
   border.width: Tokens.border
   border.color: Tokens.ui3
 

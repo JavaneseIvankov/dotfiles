@@ -49,7 +49,8 @@ Rectangle {
     visible: root.critical
     x: Tokens.mark
     width: Tokens.mark * 2
-    height: parent.height
+    y: root.radius
+    height: parent.height - root.radius * 2
     color: Tokens.red
   }
 
@@ -153,10 +154,12 @@ Rectangle {
       visible: (root.item?.progress ?? -1) >= 0
       width: parent.width
       height: Tokens.trackHeight
+      radius: Math.min(Tokens.radiusSmall, height / 2)
       color: Tokens.ui3
       Rectangle {
         height: parent.height
         width: parent.width * Math.max(0, Math.min(100, root.item?.progress ?? 0)) / 100
+        radius: parent.radius
         color: Tokens.accent
       }
     }

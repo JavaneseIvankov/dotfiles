@@ -54,6 +54,25 @@ Hitungan sesi AI ditulis `2! 1 ✓1`: butuh kamu, berjalan, selesai **dan belum 
 
 **Windows** harus mendukung alias dan tab browser seperti `fuzzel-utils switch`.
 
+## Tema
+
+- Satu tema = satu file di `themes/`, isinya hanya yang berbeda dari `components/Tokens.qml`. `flexoki-dark` (kosong) adalah tampilan bawaan. Menyimpan file yang sedang dipakai langsung terlihat, tanpa restart.
+- Pilih lewat `$LEADER ➜ t ➜ c` atau `scripts/theme.sh use NAMA`. Pilihannya ada di `~/.local/state/dotfiles-shell/theme`.
+- Salah satu nilai salah: hanya nilai itu yang diabaikan. File rusak: tampilan bawaan. `theme.sh status` menyebut kesalahannya, juga warna yang sulit dibaca.
+- Hanya untuk shell ini. niri, kitty, nvim, dan swaylock punya warna sendiri.
+
+| Yang bisa diatur | Nama |
+| :--- | :--- |
+| Warna dasar | `bg` `bg2` `ui` `ui2` `ui3` `tx` `tx2` `tx3` |
+| Warna | `red` `orange` `yellow` `green` `cyan` `blue` `purple` `magenta` |
+| Makna (`#rrggbb` atau nama warna) | `accent` `attention` `recording` `success` |
+| Font | `fontFamily`, `fontSize`, `fontSizeSmall`. Baris, ikon, dan lebar panel ikut membesar |
+| Bentuk | `radius` (panel, popup, bar melayang), `radiusSmall` (tombol, setengahnya), `border`, `mark` |
+| Jarak dan ukuran | `gap` `gapSmall` `gapTiny` `rowHeight` `barHeight` `trackHeight` `centerWidth` `sidebarWidth` |
+| Lainnya | `backdrop` (0–0.9), `motion` (milidetik) |
+
+Baris yang selebar panel sengaja tetap lurus. Batas nilainya ada di `utils/Theme.js`. Tema yang ikut di repo harus lolos tes keterbacaan (`tests/theme.test.mjs`).
+
 ## Tab Now
 
 - Isinya hanya yang penting saat ini, dari tab lain (`utils/Overview.js`): sesi yang butuh kamu, berjalan, atau baru selesai (paling banyak 4), 3 notifikasi terbaru (satu baris per aplikasi), volume, brightness, musik, dan item sistem yang sedang bermasalah.
@@ -113,4 +132,5 @@ scripts/bar.sh use quickshell       # bar baru menggantikan Waybar
 scripts/bar.sh use waybar           # kembali ke Waybar
 scripts/notifications.sh use quickshell  # atau: use swaync
 scripts/menus.sh use quickshell          # atau: use fuzzel
+scripts/theme.sh use flexoki-light       # atau: pick, list, status
 ```

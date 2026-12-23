@@ -1,0 +1,19 @@
+{
+  "about": "Flexoki on paper. Its darker hues, so that they can be read on a selected row",
+  "bg": "#FFFCF0",
+  "bg2": "#F2F0E5",
+  "ui": "#E6E4D9",
+  "ui2": "#DAD8CE",
+  "ui3": "#CECDC3",
+  "tx": "#100F0F",
+  "tx2": "#6F6E69",
+  "tx3": "#B7B5AC",
+  "red": "#942822",
+  "orange": "#9D4310",
+  "yellow": "#8E6B01",
+  "green": "#536907",
+  "cyan": "#1C6C66",
+  "blue": "#1A4F8C",
+  "purple": "#4F3685",
+  "magenta": "#87285E"
+}

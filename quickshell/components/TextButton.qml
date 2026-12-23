@@ -26,6 +26,7 @@ Item {
     anchors.fill: parent
     anchors.margins: root.framed ? Tokens.mark : 0
     color: mouse.containsMouse && root.enabled ? Tokens.ui2 : "transparent"
+    radius: root.framed ? Tokens.radiusSmall : 0
     border.width: root.framed ? Tokens.border : 0
     border.color: Tokens.ui3
   }

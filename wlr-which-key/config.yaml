@@ -98,6 +98,9 @@ menu:
       - key: "m"
         desc: "Bar Mode: Dock / Float"
         cmd: '~/scripts/bar.sh mode'
+      - key: "c"
+        desc: Theme
+        cmd: '~/scripts/theme.sh pick'
       - key: "t"
         desc: Toggle Tabbed Column
         cmd: 'niri msg action toggle-column-tabbed-display'

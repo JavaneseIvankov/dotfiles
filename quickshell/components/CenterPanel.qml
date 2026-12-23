@@ -42,7 +42,7 @@ FocusScope {
     anchors.top: parent.top
     anchors.horizontalCenter: parent.horizontalCenter
     width: Math.min(root.panelWidth, parent.width)
-    height: body.height + Tokens.border * 2
+    height: body.height + Tokens.border * 2 + radius // the last row stays clear of the corners
     color: Tokens.bg
     border.width: Tokens.border
     border.color: Tokens.ui3

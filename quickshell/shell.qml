@@ -17,6 +17,12 @@ ShellRoot {
     value: Quickshell.env("SHELL_REDUCED_MOTION") === "1"
   }
 
+  Binding {
+    target: Tokens
+    property: "theme"
+    value: Themes.theme.values
+  }
+
   LeaderMenu {
     id: leaderMenu
   }
@@ -56,6 +62,7 @@ ShellRoot {
   KeepAwake {}
 
   ShellIpc {}
+  ThemeIpc {}
   BarIpc {}
   NotificationsIpc {}
   LeaderIpc { menu: leaderMenu }

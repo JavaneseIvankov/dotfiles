@@ -117,10 +117,12 @@ Rectangle {
       width: parent.width
       height: Tokens.trackHeight
       y: Tokens.gapSmall
+      radius: Math.min(Tokens.radiusSmall, height / 2)
       color: Tokens.ui3
       Rectangle {
         height: parent.height
         width: parent.width * Math.max(0, Math.min(1, root.row.fraction))
+        radius: parent.radius
         color: root.row.muted ? Tokens.tx2 : Tokens.accent
       }
     }

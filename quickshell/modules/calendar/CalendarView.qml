@@ -108,6 +108,7 @@ CenterPanel {
         objectName: current ? "today" : ""
         width: grid.cell
         height: Tokens.rowHeight
+        radius: Tokens.radiusSmall
         color: current ? Tokens.ui : "transparent"
 
         ShellText {
@@ -118,7 +119,8 @@ CenterPanel {
         Rectangle {
           visible: day.current
           anchors.bottom: parent.bottom
-          width: parent.width
+          x: day.radius
+          width: parent.width - x * 2
           height: Tokens.mark
           color: Tokens.accent
         }

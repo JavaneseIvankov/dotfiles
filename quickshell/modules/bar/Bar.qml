@@ -44,12 +44,14 @@ PanelWindow {
     anchors.leftMargin: bar.inset
     anchors.rightMargin: bar.inset
     color: Tokens.bg
+    radius: BarState.floating ? Tokens.radius : 0
 
     LeftItems {
       id: left
       anchors.left: parent.left
+      anchors.leftMargin: surface.radius
       height: parent.height
-      room: center.x - Tokens.gap * 2
+      room: center.x - Tokens.gap * 2 - surface.radius
       output: bar.output
       leader: bar.leader
       picker: bar.picker
@@ -61,7 +63,7 @@ PanelWindow {
       anchors.horizontalCenter: parent.horizontalCenter
       height: parent.height
       // As wide as the shorter free side allows, so it never moves a button.
-      room: surface.width - 2 * Math.max(left.needed, right.needed) - Tokens.gap * 4
+      room: surface.width - 2 * Math.max(left.needed, right.needed) - Tokens.gap * 4 - surface.radius * 2
       centerBusy: bar.leader.opened || MenuRequests.current !== null
       sidebar: bar.sidebar
       onTipChanged: (button) => bar.showTip(button)
@@ -70,8 +72,9 @@ PanelWindow {
     RightItems {
       id: right
       anchors.right: parent.right
+      anchors.rightMargin: surface.radius
       height: parent.height
-      room: surface.width - center.x - center.width - Tokens.gap * 2
+      room: surface.width - center.x - center.width - Tokens.gap * 2 - surface.radius
       sidebar: bar.sidebar
       onTipChanged: (button) => bar.showTip(button)
     }
@@ -90,6 +93,7 @@ PanelWindow {
       anchors.fill: parent
       anchors.topMargin: BarState.floating ? 0 : parent.height - Tokens.border
       color: "transparent"
+      radius: surface.radius
       border.width: Tokens.border
       border.color: Tokens.ui2
     }
@@ -111,6 +115,7 @@ PanelWindow {
       Rectangle {
         anchors.fill: parent
         color: Tokens.bg
+        radius: Tokens.radiusSmall
         border.width: Tokens.border
         border.color: Tokens.ui3
 

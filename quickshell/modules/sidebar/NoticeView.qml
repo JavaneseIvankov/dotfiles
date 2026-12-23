@@ -15,6 +15,7 @@ Rectangle {
   implicitWidth: Math.min(Tokens.sidebarWidth, maximumWidth, row.implicitWidth + Tokens.gap * 2 + close.width)
   implicitHeight: Tokens.rowHeight + Tokens.border
   color: Tokens.ui
+  radius: Tokens.radiusSmall
   border.width: mouse.containsMouse ? Tokens.mark : Tokens.border
   border.color: Tokens.attention
   Accessible.role: Accessible.AlertMessage

@@ -16,6 +16,7 @@
     "$BAR_TOGGLER",
     "$TASKBAR",
     "$BAR_MODE",
+    "$THEME_PICKER",
     "$FOCUS_GUARD",
     "$SCREEN_LOCKER",
     "$NOTIFICATION_CENTER",
@@ -130,6 +131,12 @@
       "description": "Mode geometri status bar: dock (full-bleed) ↔ float (island melayang)",
       "provider": "~/scripts/bar.sh mode (berlaku untuk bar Quickshell dan Waybar)",
       "notes": "-"
+    },
+    "$THEME_PICKER": {
+      "token": "$THEME_PICKER",
+      "description": "Memilih tampilan shell (warna, bentuk, ukuran, font)",
+      "provider": "~/scripts/theme.sh pick",
+      "notes": "theme.sh use NAMA; isi tema ada di themes/"
     },
     "$FOCUS_GUARD": {
       "token": "$FOCUS_GUARD",

@@ -28,6 +28,7 @@ Rectangle {
     anchors.verticalCenter: parent.verticalCenter
     width: height
     height: Tokens.rowHeight - Tokens.gap
+    radius: Tokens.radiusSmall
     color: mouse.containsMouse ? Tokens.ui2 : Tokens.ui
 
     ShellText {

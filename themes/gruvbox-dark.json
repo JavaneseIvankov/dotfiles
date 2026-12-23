@@ -1,0 +1,20 @@
+{
+  "about": "Gruvbox, medium contrast",
+  "bg": "#282828",
+  "bg2": "#32302F",
+  "ui": "#3C3836",
+  "ui2": "#504945",
+  "ui3": "#665C54",
+  "tx": "#EBDBB2",
+  "tx2": "#A89984",
+  "tx3": "#7C6F64",
+  "red": "#FB4934",
+  "orange": "#FE8019",
+  "yellow": "#FABD2F",
+  "green": "#B8BB26",
+  "cyan": "#8EC07C",
+  "blue": "#83A598",
+  "purple": "#D3869B",
+  "magenta": "#D3869B",
+  "accent": "yellow"
+}

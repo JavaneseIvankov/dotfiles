@@ -113,6 +113,7 @@ Daftar peran abstrak sistem dan implementasi default pada sistem saat ini (Linux
 | `$BAR_TOGGLER` | Toggle status bar | `~/scripts/bar.sh toggle` (Quickshell; pindah bar: `bar.sh use quickshell\|waybar`) | Waybar sebagai cadangan, otomatis dipakai jika shell mati |
 | `$TASKBAR` | Tombol jendela di status bar untuk jalur pointer (klik = fokus jendela), hanya jendela workspace aktif di masing-masing monitor (`only_current_workspace` aktif) | Bar Quickshell (`quickshell/modules/bar/LeftItems.qml`); di Waybar modul `cffi/niri-taskbar` (`~/.local/lib/waybar/libniri_taskbar.so`, dibangun oleh `~/scripts/build-niri-taskbar.sh`) | `wlr/taskbar` |
 | `$BAR_MODE` | Mode geometri status bar: dock (full-bleed) ↔ float (island melayang) | `~/scripts/bar.sh mode` (berlaku untuk bar Quickshell dan Waybar) | - |
+| `$THEME_PICKER` | Memilih tampilan shell (warna, bentuk, ukuran, font) | `~/scripts/theme.sh pick` | `theme.sh use NAMA`; isi tema ada di `themes/` |
 | `$FOCUS_GUARD` | Guard fokus window baru (anti focus-stealing) | `~/scripts/niri-focus-guard.sh toggle` (`on` / `off` / `status` juga tersedia) | Hanya mengatur `open-focused`; window lama tidak berubah |
 | `$SCREEN_LOCKER` | Pengunci layar | `swaylock` | `hyprlock` |
 | `$NOTIFICATION_CENTER`| Notifikasi dan panelnya | `~/scripts/notifications.sh toggle` (Quickshell; pindah: `notifications.sh use quickshell\|swaync`) | swaync sebagai cadangan, otomatis dipakai jika shell mati |
@@ -306,6 +307,7 @@ $LEADER ($MOD + e)
 ├── [t] ➜ Toggle UI & Layout
 │   ├── [b] ➜ Toggle Status Bar: toggle($BAR_TOGGLER)
 │   ├── [m] ➜ Bar Mode Dock ↔ Float: switch($BAR_MODE)
+│   ├── [c] ➜ Theme (Colours): launch($THEME_PICKER)
 │   └── [t] ➜ Toggle Tabbed Column: layout:action(toggle_tabbed_display)
 │
 ├── [d] ➜ Dictation (STT)
@@ -362,6 +364,7 @@ Perintah persis yang dijalankan tiap aksi di tree atas. Kolom *Implementasi Defa
 | `launch($TAB_RENAMER)` | `~/scripts/menus.sh rename-tab` |
 | `toggle($BAR_TOGGLER)` | `~/scripts/bar.sh toggle` |
 | `switch($BAR_MODE)` | `~/scripts/bar.sh mode` |
+| `launch($THEME_PICKER)` | `~/scripts/theme.sh pick` |
 | `layout:action(toggle_tabbed_display)` | `niri msg action toggle-column-tabbed-display` |
 | `toggle($DICTATION_EN)` | `hyprwhspr record toggle` |
 | `toggle($DICTATION)` | `hyprwhspr-id record toggle` |

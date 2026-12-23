@@ -210,6 +210,16 @@
           },
           {
             "kind": "action",
+            "key": "c",
+            "label": "Theme (Colours)",
+            "action": {
+              "kind": "launch",
+              "role": "$THEME_PICKER"
+            },
+            "command": "~/scripts/theme.sh pick"
+          },
+          {
+            "kind": "action",
             "key": "t",
             "label": "Toggle Tabbed Column",
             "action": {

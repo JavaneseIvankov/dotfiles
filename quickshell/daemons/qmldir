@@ -6,3 +6,4 @@ SidebarIpc 1.0 SidebarIpc.qml
 BarIpc 1.0 BarIpc.qml
 NotificationsIpc 1.0 NotificationsIpc.qml
 MenusIpc 1.0 MenusIpc.qml
+ThemeIpc 1.0 ThemeIpc.qml

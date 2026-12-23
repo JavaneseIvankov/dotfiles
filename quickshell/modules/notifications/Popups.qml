@@ -46,6 +46,7 @@ Scope {
           width: list.width
           height: card.implicitHeight + Tokens.border * 2
           color: Tokens.bg
+          radius: Tokens.radius
           border.width: Tokens.border
           border.color: modelData?.urgency === Utils.Notices.CRITICAL ? Tokens.red : Tokens.ui3
 
@@ -55,6 +56,7 @@ Scope {
             y: Tokens.border
             width: parent.width - Tokens.border * 2
             height: implicitHeight
+            radius: Math.max(0, frame.radius - Tokens.border)
             row: ({ item: frame.modelData, app: "", count: 1 })
             now: Time.date.getTime()
             onHoveredChanged: if (frame.modelData) frame.modelData.hovered = hovered
