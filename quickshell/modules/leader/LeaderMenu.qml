@@ -59,9 +59,17 @@ Scope {
       }
 
       LeaderKeys {
+        id: keys
         property bool held: Window.active
         onHeldChanged: leaderModel.keyboard = held
         onKeyChosen: (key) => root.pressKey(key)
+      }
+
+      // The first letter can arrive just before Qt calls this window active, and is
+      // then dropped, unless something in it has the focus already.
+      Connections {
+        target: leaderModel
+        function onOpenedChanged() { if (leaderModel.opened) keys.forceActiveFocus(); }
       }
     }
   }
