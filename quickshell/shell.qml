@@ -69,6 +69,7 @@ ShellRoot {
 
   ShellIpc {}
   ThemeIpc {}
+  FocusIpc {}
   BarIpc {}
   NotificationsIpc {}
   LeaderIpc { menu: leaderMenu }

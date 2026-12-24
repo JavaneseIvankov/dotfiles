@@ -481,7 +481,8 @@ binds {
     Super+D repeat=false hotkey-overlay-title="Run an Application" { spawn-sh "~/scripts/menus.sh apps"; }
     Super+W repeat=false hotkey-overlay-title="Go to a Window or Browser Tab" { spawn-sh "~/scripts/menus.sh switch"; }
     Super+V repeat=false hotkey-overlay-title="Clipboard History" { spawn-sh "~/scripts/menus.sh cliphist"; }
-    Super+T repeat=false hotkey-overlay-title="Fast Todo" { spawn-sh "~/scripts/menus.sh todo"; }
+    Super+T repeat=false hotkey-overlay-title="Now: the One Thing You Do" { spawn-sh "~/scripts/menus.sh focus"; }
+    Super+Shift+T repeat=false hotkey-overlay-title="Park a Thought in the Inbox" { spawn-sh "~/scripts/menus.sh park"; }
     Super+E repeat=false hotkey-overlay-title="Leader Menu" { spawn-sh "~/scripts/leader-menu.sh"; }
     Super+A repeat=false hotkey-overlay-title="Sidebar: AI, Notifications, System" { spawn-sh "~/scripts/shell-ipc.sh sidebar key"; }
     Super+Shift+A repeat=false hotkey-overlay-title="Jump to Waiting AI Session" { spawn-sh "~/scripts/shell-ipc.sh sidebar jumpToWaiting"; }

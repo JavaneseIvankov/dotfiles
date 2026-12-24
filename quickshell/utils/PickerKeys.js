@@ -86,7 +86,7 @@ function title(request) {
 // Buttons for what has a key of its own, so the mouse can do it too.
 function buttons(request) {
   if (!request) return [];
-  if (request.lines === 0) return [{ key: "enter", label: "ok", action: "execute" }];
+  if (request.lines === 0) return [{ key: "enter", label: request.name === "park" ? "keep for later" : "ok", action: "execute" }];
   if (request.name === "apps") {
     return [{ key: "shift+del", label: "forget", action: "forget" }, { key: "shift+enter", label: "run as command", action: "execute-input" }];
   }

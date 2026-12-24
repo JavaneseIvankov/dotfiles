@@ -18,14 +18,15 @@ Singleton {
   // "inline": the prefix stays in the text. "chips": it becomes a label, and all modes
   // are listed below the text.
   readonly property string style: ["inline", "chips"].find((name) => name === choice.text().trim()) ?? "off"
-  readonly property var all: style === "off" ? [] : [list, everything, agents, windows, tabs, clipboard, commands, system, folders, todo, processes, calculator]
+  readonly property var all: style === "off" ? [] : [list, everything, agents, windows, tabs, clipboard, commands, system, folders, focus, processes, calculator]
   readonly property string menus: Quickshell.env("SHELL_MENUS") || `${Quickshell.env("HOME")}/scripts/menus.sh`
 
   // One thing to search. `rows` is only asked while the mode is in use, and again when
   // what it reads changes. A row: { id, label } and maybe icon, mark, note, others
-  // (also searched), count (more is higher), preview, danger (needs Enter twice).
+  // (also searched), count (more is higher), preview, danger (needs Enter twice), typed
+  // (it is the text itself, so nothing in it was found).
   // An action: { key, label, run(row) } and maybe `stay` (the list remains) or
-  // `type(row)`, new text instead of something to do.
+  // `type(row)`, new text instead of something to do; `off` when it cannot be done now.
   component Mode: QtObject {
     property string key
     property string name
@@ -48,6 +49,7 @@ Singleton {
     const mode = Utils.Modes.find(all, key);
     if (mode?.borrows) MenuRequests.borrow(mode.borrows);
     if (mode === folders) visited.running = true;
+    if (mode === focus) Focus.refresh();
   }
 
   function copy(text) {
@@ -137,14 +139,29 @@ Singleton {
     }
   }
 
-  readonly property Mode todo: Borrowed {
+  // What you do now, and what you could do. Also a panel of its own (Super+T).
+  readonly property Mode focus: Mode {
     key: ".t"
-    name: "Todo"
-    about: "Enter finishes, Ctrl+S adds"
-    hint: "find one, or write a new one"
-    borrows: "todo"
-    verb: "done"
-    more: [{ key: "ctrl+s", label: "add", code: 0, typed: true }]
+    name: "Now"
+    about: "The one thing you do, and your tasks"
+    hint: "a task, or anything else"
+    empty: Focus.status === "ok" ? "No tasks. Type what you want to do" : Focus.status === "starting" ? "Looking for tasks…" : "The tasks cannot be read. Type what you want to do"
+    keepOrder: true
+    asks: true
+    function rows(filter, query) { return Utils.Focus.rows(Focus.now, Focus.tasks, query, Focus.at); }
+    function search(query) { return Utils.Focus.parse(query).name; }
+    function actions(row, query) {
+      const note = { key: "alt+2", label: "open note", run: (chosen) => Focus.open(chosen.task.path) };
+      if (row?.kind === "now") {
+        // "25m" and Enter is about the time: it must not finish anything.
+        return [row.minutes ? { key: "enter", label: "set limit", run: (chosen) => Focus.limit(chosen.minutes) }
+          : { key: "enter", label: "done", run: (chosen) => Focus.finish(chosen.label, chosen.task.id) }]
+          .concat(row.task.path ? [note] : [], [{ key: "alt+3", label: "stop, not done", run: () => Focus.stop() }]);
+      }
+      return [{ key: "enter", label: "start", run: (chosen) => Focus.start(chosen.label, chosen.task, chosen.minutes) }]
+        .concat(row?.kind === "task" ? [{ key: "alt+1", label: "done", stay: true, run: (chosen) => Focus.finish(chosen.label, chosen.task.id) }, note] : [],
+          [{ key: "ctrl+s", label: "add to vault", always: query.trim() !== "", off: query.trim() === "", run: () => Focus.add(query.trim()) }]);
+    }
   }
 
   readonly property Mode processes: Borrowed {

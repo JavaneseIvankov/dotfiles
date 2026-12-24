@@ -66,7 +66,7 @@ Ground {
     width: Math.min(implicitWidth, parent.width * 0.6)
     text: root.armed ? "enter again to do it" : root.heading || (root.entry.group ? "" : root.entry.note ?? "")
     small: true
-    color: root.armed || root.entry.mark === "needs" && !root.entry.group ? Tokens.attention : Tokens.tx2
+    color: root.armed || (root.entry.alert || root.entry.mark === "needs") && !root.entry.group ? Tokens.attention : Tokens.tx2
   }
 
   ShellText {

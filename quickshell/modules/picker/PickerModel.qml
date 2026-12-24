@@ -13,6 +13,7 @@ QtObject {
   // Whether typing reaches the list; its window tells.
   property bool keyboard: false
 
+  property var only: null // this mode without any prefix: the whole list is one
   // What a prefix can switch to (services/Modes.qml); without any this is a plain list.
   property var modes: []
   property bool chips: false // a finished prefix leaves the text and becomes a label
@@ -21,7 +22,7 @@ QtObject {
   readonly property string key: scope.key
   readonly property string filter: scope.filter
   readonly property string query: scope.query
-  readonly property var mode: key ? Utils.Modes.find(modes, key) : null
+  readonly property var mode: only ? only : key ? Utils.Modes.find(modes, key) : null
   property string armed: "" // the dangerous row that Enter was pressed on once
 
   readonly property int lines: request ? (request.lines ?? 15) : 0
@@ -33,7 +34,7 @@ QtObject {
   }
   readonly property var item: matches.length ? items[matches[selected]?.index] : undefined
   readonly property var actions: mode ? mode.actions(item, query) : []
-  readonly property var buttons: mode ? actions.map((one) => ({ key: one.key, label: one.label, action: `press:${one.key}`, always: !!one.always }))
+  readonly property var buttons: mode ? actions.map((one) => ({ key: one.key, label: one.label, action: `press:${one.key}`, always: !!one.always, off: !!one.off }))
     : Utils.PickerKeys.buttons(request)
 
   // `index` is -1 when it is the typed text that counts.
@@ -81,7 +82,7 @@ QtObject {
   function press(key) {
     const action = actions.find((one) => one.key === key);
     const row = item;
-    if (!action || !row && !action.always) return;
+    if (!action || action.off || !row && !action.always) return;
     if (action.type) {
       textReplaced(action.type(row));
       return;

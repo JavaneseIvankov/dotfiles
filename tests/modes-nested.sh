@@ -89,8 +89,9 @@ type " old"; input tap:enter; expect "Enter did not copy" last_command $'copied 
 expect "the launcher stayed" closed
 open; type ".v old"; expect "the clipboard did not come" has '"label":"oldest text"'; input tap:alt+1
 expect "Alt+1 did not delete" last_command $'cliphist delete 1\toldest text'
-open; type ".t"; expect "no todo list" has '"count":2,"selected":0,"label":"buy milk","mode":".t"'; shot inline-t
-type " call home"; input tap:ctrl+s; expect "Ctrl+S did not add" grep -qx "call home" "$HOME/.cache/todo.cache"
+open; type ".t"; expect "no tasks" has '"count":2,"selected":0,"label":"buy milk","mode":".t"'; shot inline-t
+type " call home"; input tap:ctrl+s; expect "Ctrl+S did not add" grep -q '"call home"' "$TASKS_FILE"
+open; type ".t water"; input tap:enter; expect "Enter did not start it" bash -c "ipc focus state | grep -qF '\"name\":\"water the plants\"'"
 # What is asked after the choice is a menu of its own.
 open; type ".x sleep"; expect "processes did not come" has '"count":1,"selected":0,"label":"99999002 sleep","mode":".x"'
 input tap:enter; expect "it did not ask first" has '"name":"pkill","keyboard":true'
@@ -107,7 +108,7 @@ input tap:esc; expect "Esc did not close it" closed
 sleep 0.3; has '"open":false' || fail "a list opened by itself"
 rm "$TMP/slow"
 grep -q "^fuzzel" "$COMMAND_LOG" && fail "the real fuzzel appeared"
-echo "modes: clipboard, todo, processes and tabs of fuzzel-utils"
+echo "modes: tasks, and clipboard, processes and tabs of fuzzel-utils"
 
 # The other look: the prefix becomes a label.
 menus modes chips > /dev/null; expect "the choice did not arrive" has '"style":"chips"'

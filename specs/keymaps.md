@@ -129,7 +129,9 @@ Daftar peran abstrak sistem dan implementasi default pada sistem saat ini (Linux
 | `$DOC_VIEWER` | Viewer dokumen & gambar (PDF/EPUB/CBZ/DjVu/XPS) | `lektra` | `sioyek`, `zathura`; keymap app-level: [`lektra/KEYMAPS.md`](../lektra/KEYMAPS.md) |
 | `$CLIPBOARD` | Pengelola riwayat clipboard (teks & gambar) | `~/scripts/menus.sh cliphist` | `cliphist` + `wl-copy` |
 | `$PROCESS_KILLER` | Pencari & penghenti proses interaktif | `~/scripts/menus.sh pkill` | `ps` + `kill` |
-| `$TODO_MANAGER` | Pengelola daftar tugas cepat | `~/scripts/menus.sh todo` | Cache lokal `~/.cache/todo.cache` |
+| `$TODO_MANAGER` | Satu hal yang sedang dikerjakan (nama dan waktunya di bar), dipilih dari tugas di vault atau diketik | `~/scripts/menus.sh focus` | Tanpa shell: daftar lama `menus.sh todo` (`~/.cache/todo.cache`) |
+| `$QUICK_CAPTURE` | Parkir pikiran yang lewat: satu catatan di `20-Inbox` vault | `~/scripts/menus.sh park` | fuzzel jika shell mati |
+| `$TASK_STORE` | Tugas di vault Obsidian: baca, tambah, selesaikan | `~/scripts/tasks.sh` (memakai `taskforge`; vault dari `$TASKFORGE_VAULT`) | - |
 | `$CALENDAR` | Kalender bulan di bawah jam (klik jam juga membukanya) | `~/scripts/menus.sh calendar` | `cal` di terminal jika shell mati |
 
 ---
@@ -146,7 +148,8 @@ Hanya aksi peluncur berfrekuensi tinggi (reflex) yang dipertahankan di level fla
 | `$MOD + d` | `launch` | `$APP_LAUNCHER` | Buka launcher aplikasi |
 | `$MOD + w` | `launch` | `$WINDOW_SWITCHER` | Buka switcher window aktif |
 | `$MOD + v` | `launch` | `$CLIPBOARD` | Buka riwayat clipboard (juga di `$LEADER ➜ c`) |
-| `$MOD + t` | `launch` | `$TODO_MANAGER` | Buka fast todo list (`~/scripts/menus.sh todo`) |
+| `$MOD + t` | `launch` | `$TODO_MANAGER` | Panel Now: pilih tugas dari vault, atau ketik apa saja (`proposal 25m`), lalu `Enter` untuk mulai. Yang sedang berjalan ada di baris pertama; `Enter` di situ menyelesaikannya (lihat §5.2) |
+| `$MOD + Shift + t` | `launch` | `$QUICK_CAPTURE` | Parkir: ketik yang kepikiran, `Enter`, kembali ke window tadi |
 | `$MOD + e` | `helper` | `$CHORD_HELPER` | Buka leader key menu (`$LEADER`, lihat Section 5) |
 | `$MOD + a` | `toggle` | `$AI_SIDEBAR` `key` | Buka/tutup sidebar di tab Now: sesi AI yang aktif, notifikasi terbaru, dan kontrol yang sering dipakai. Panah memilih, `Enter` lompat ke sesi, `p` pin, `Esc` mengembalikan fokus. Mouse: klik hitungan AI di bar membuka tab AI, klik kanan = `jumpToWaiting` |
 | `$MOD + Shift + a` | `focus:session` | `$AI_SIDEBAR` `jumpToWaiting` | Lompat ke sesi AI yang paling lama menunggu jawaban |
@@ -327,7 +330,8 @@ $LEADER ($MOD + e)
 │
 ├── [u] ➜ Utilities
 │   ├── [k] ➜ Kill Process: launch($PROCESS_KILLER)
-│   ├── [t] ➜ Todo List: launch($TODO_MANAGER)
+│   ├── [t] ➜ Now (Tasks): launch($TODO_MANAGER)
+│   ├── [p] ➜ Park a Thought: launch($QUICK_CAPTURE)
 │   └── [c] ➜ Calendar: toggle($CALENDAR)
 │
 ├── [p] ➜ Power & Session
@@ -378,7 +382,8 @@ Perintah persis yang dijalankan tiap aksi di tree atas. Kolom *Implementasi Defa
 | `toggle($NOTIFICATION_CENTER)` | `~/scripts/notifications.sh toggle` |
 | `launch($CLIPBOARD)` | `~/scripts/menus.sh cliphist` |
 | `launch($PROCESS_KILLER)` | `~/scripts/menus.sh pkill` |
-| `launch($TODO_MANAGER)` | `~/scripts/menus.sh todo` |
+| `launch($TODO_MANAGER)` | `~/scripts/menus.sh focus` |
+| `launch($QUICK_CAPTURE)` | `~/scripts/menus.sh park` |
 | `toggle($CALENDAR)` | `~/scripts/menus.sh calendar` |
 | `system:lock` | `swaylock --grace 1` |
 | `system:suspend` | `swaylock --grace 0; systemctl suspend` |
@@ -407,7 +412,11 @@ Berlaku saat permukaan itu memegang keyboard. Tombol panah, `Tab`, `Home`/`End`,
 | Sidebar, tab System | `m` | Mixer (volume dan mikrofon) |
 | Sidebar, tab Notif | `x` | Tutup notifikasi (juga `Delete` / `Backspace`) |
 | Kalender | `h` / `l` atau `k` / `j` | Bulan sebelumnya / berikutnya; `gg` atau `t` = bulan ini |
-| Apps, Windows, Clipboard, Todo | `Ctrl + j` / `Ctrl + k` | Baris berikutnya / sebelumnya. Huruf biasa tetap untuk mencari. `Ctrl + k` tetap menghapus sisa teks jika kursor tidak di akhir (bawaan fuzzel) |
+| Apps, Windows, Clipboard, Now | `Ctrl + j` / `Ctrl + k` | Baris berikutnya / sebelumnya. Huruf biasa tetap untuk mencari. `Ctrl + k` tetap menghapus sisa teks jika kursor tidak di akhir (bawaan fuzzel) |
+| Now, baris tugas | `Enter` / `Alt + 1` / `Alt + 2` | Mulai (menggantikan yang sedang berjalan) / selesai / buka catatannya |
+| Now, yang sedang berjalan | `Enter` / `Alt + 3` | Selesai / berhenti tanpa menyelesaikan |
+| Now | `Ctrl + s` | Tambahkan yang diketik sebagai tugas di vault, tanpa memulainya |
+| Now | `90m`, `1h`, `1h30m` di akhir ketikan | Batas waktu, opsional; pada yang sedang berjalan: batas baru, dihitung dari sekarang. Lewat dari itu waktunya di bar menjadi oranye; tidak ada bunyi atau popup |
 
 Menu leader tidak punya tombol gerak: tiap huruf langsung menjalankan pilihannya.
 
@@ -426,7 +435,7 @@ Diketik di awal kotak pencarian `$APP_LAUNCHER`. Hidupkan dengan `~/scripts/menu
 | `.e` | Commands: semua isi `$LEADER` beserta tombolnya | Jalankan; yang berbahaya butuh Enter dua kali | - |
 | `.s` | System: suara, layar, daya. `volume 40` mengatur nilainya | Fungsi baris itu | - |
 | `.f` | Folders: dari zoxide | Terminal di situ | `Alt+1` yazi, `Alt+2` salin path |
-| `.t` | Todo | Selesai | `Ctrl+S` tambah |
+| `.t` | Now: sama dengan `$MOD + t` | Mulai | `Alt+1` selesai, `Alt+2` buka catatan, `Ctrl+S` tambah ke vault |
 | `.x` | Kill: proses, bertanya dulu | Hentikan | - |
 | `=` | Calculate: `=80+10%` | Salin hasilnya | - |
 

@@ -17,7 +17,7 @@ Kontrol cepat atas seluruh desktop, dengan sesi AI sebagai fitur utama. Semua ha
 ## Bentuk
 
 - **Bar** penuh di atas dan tidak bergeser saat ada yang dibuka.
-- **Tengah = pilih lalu tutup:** menu leader, Apps, Windows, Clipboard. Panel turun dari tengah bar.
+- **Tengah = pilih lalu tutup:** menu leader, Apps, Windows, Clipboard, panel Now. Panel turun dari tengah bar.
 - **Kanan = pantau dan atur:** satu sidebar dengan tab Now, AI, Notif, System. Bawaannya menutupi window; saat di-pin, window ikut menyempit.
 - Satu tool punya satu tempat.
 - Panel dibuka lewat klik atau tombol, tidak pernah lewat hover.
@@ -51,7 +51,7 @@ Pilihan pengguna: **lega, dengan hierarki huruf yang jelas**. Memperbaiki tampil
 
 Klik jam (atau `$LEADER ➜ u ➜ c`) membuka kalender bulan di bawahnya; ia memakai tempat tengah seperti alat lain.
 
-Jam selalu tepat di tengah dan tidak pernah bergeser: tanggal di kirinya; hitungan sesi AI, pesan "needs you", atau dikte di kanannya. Hitungan memakai tanda yang sama dengan daftar: `!` butuh kamu, `▶` berjalan, `✓` selesai **dan belum dilihat**. Sesi selesai yang sudah dilihat tetap ada di daftar; tooltip menyebut keduanya ("6 finished (0 new)"). Tanpa sesi aktif hanya tertulis "AI".
+Jam selalu tepat di tengah dan tidak pernah bergeser: tanggal di kirinya, atau yang sedang dikerjakan beserta waktunya (tanggalnya lalu muncul saat jam di-hover); hitungan sesi AI, pesan "needs you", atau dikte di kanannya. Hitungan memakai tanda yang sama dengan daftar: `!` butuh kamu, `▶` berjalan, `✓` selesai **dan belum dilihat**. Sesi selesai yang sudah dilihat tetap ada di daftar; tooltip menyebut keduanya ("6 finished (0 new)"). Tanpa sesi aktif hanya tertulis "AI".
 
 CPU dan RAM memakai kata, karena ikonnya terlalu mirip. Angka tanpa tanda `%`, dan tiap item menyisakan tempat untuk angka terpanjang, jadi tidak ada yang bergeser. Oranye dan garis di atasnya berarti di luar batas wajar (CPU atau memori di atas 85% selama 10 detik, baterai di bawah 30%). Lagu hanya berupa ikon: not saat diputar, tanda play saat di-pause, supaya bisa dilanjutkan dari bar. Judulnya muncul saat di-hover, karena teks yang berganti tiap lagu menarik mata; klik = play/pause, klik kanan = berikutnya, klik tengah = sebelumnya. Yang dikendalikan selalu pemutar yang terakhir berbunyi. Item sementara muncul di sisi dalam.
 
@@ -109,10 +109,23 @@ Baris yang selebar panel sengaja tetap lurus. Batas nilainya ada di `utils/Theme
 
 ## Apps, Windows, Clipboard, dan menu lain
 
-- Semua menu `fuzzel-utils` memanggil program bernama `fuzzel`. `scripts/menus.sh` menaruh `scripts/menu-bin/fuzzel` di depan `PATH`, dan pengganti ini meminta shell menampilkan daftarnya lewat socket (`services/MenuRequests.qml`). Logika alias, tab browser, clipboard, dan todo tetap satu tempat di `fuzzel-utils`.
+- Semua menu `fuzzel-utils` memanggil program bernama `fuzzel`. `scripts/menus.sh` menaruh `scripts/menu-bin/fuzzel` di depan `PATH`, dan pengganti ini meminta shell menampilkan daftarnya lewat socket (`services/MenuRequests.qml`). Logika alias, tab browser, dan clipboard tetap satu tempat di `fuzzel-utils`. Daftar todo lamanya hanya muncul jika shell mati.
 - Hasil cari dan urutannya sama dengan fuzzel 1.14 (`utils/Match.js`), tombolnya juga (`utils/PickerKeys.js`). Jumlah pemakaian aplikasi dipakai bersama lewat `~/.cache/fuzzel`.
 - Jika shell mati, macet, atau tidak kenal opsinya, fuzzel asli yang muncul. Kembali sepenuhnya: `scripts/menus.sh use fuzzel`.
 - Tambahan di luar fuzzel: tombol klik untuk aksi yang punya shortcut, dan gambar clipboard tampil besar di sebelah kanan.
+
+## Panel Now: satu hal yang sedang dikerjakan
+
+Tujuannya kembali ke hal yang penting dan melihat waktu berjalan, tanpa harus mengurus apa pun. Bukan tab Now di sidebar: yang itu berisi kabar dari tempat lain.
+
+- **Satu hal, tidak lebih.** `Super+T` memilihnya dari tugas di vault, atau dari apa pun yang diketik; yang tidak penting pun boleh, asal sengaja. Memulai yang lain menggantikan yang berjalan.
+- **Waktu berjalan naik.** Batas (`90m`) opsional, dan melewatinya hanya mengubah waktunya menjadi oranye. Tidak ada bunyi, popup, atau siklus pomodoro: sesi kerja pengguna 15 sampai 100 menit, dan memotong fokus ada ruginya. Yang dihitung adalah jam dinding, jadi laptop yang tidur ikut terhitung.
+- **Enter memulai**, tidak lagi menyelesaikan seperti di daftar todo lama. Di baris pertama, yaitu yang sedang berjalan, Enter menyelesaikannya.
+- **Parkir** (`Super+Shift+T`): satu baris menjadi satu catatan di `20-Inbox`, lalu fokus kembali ke window tadi. Jika gagal, notifikasinya memuat teks yang diketik.
+- Yang tampil hanya tugas yang bisa dimulai: tanpa habit, tanpa yang masih menunggu tugas lain. Yang lewat tanggal di atas, lalu menurut tanggal (due atau scheduled, mana yang lebih dulu), lalu prioritas.
+- Tugas hanya dibaca dan ditulis lewat `taskforge` (`scripts/tasks.sh`), supaya aturan vault tetap satu tempat. Satu kali baca hampir satu detik, jadi panel menampilkan daftar terakhir dulu dan memperbaruinya di belakang. Tanpa `taskforge` atau vault, mengetik sendiri tetap bisa.
+- Yang berjalan ada di `~/.local/state/dotfiles-shell/now.json`, jadi tetap ada setelah shell restart. Lamanya belum dicatat ke tugasnya.
+- Tesnya memakai tugas dan vault buatan (`tests/lib/fake-taskforge.py`). Isi vault yang asli tidak boleh muncul di tes atau screenshot: repo ini publik.
 
 ## Notifikasi
 

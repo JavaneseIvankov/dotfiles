@@ -8,6 +8,7 @@ import Quickshell.Io
 // scripts/menu-bin/fuzzel asks in place of fuzzel, one JSON line per request:
 //   {"op":"list","name":"switch","items":[["label","icon"]],"prompt":"SWITCH:",...}
 //   {"op":"apps"}                     open the app launcher, or close it
+//   {"op":"focus"}                    the same for the "Now" panel; the answer has "focus"
 //   {"op":"leader"}                   Super+E was pressed; the answer is {"leader":true}
 //   {"op":"press","name":"switch"}    close that menu if it is the one that is open
 // The shell confirms with "ok"; a list is answered later with its exit code, row
@@ -87,13 +88,13 @@ Singleton {
     if (current) answer(2, -1, "");
   }
 
-  // The shell's own ones: "apps", and "calendar", which is not a list but takes the
+  // The shell's own ones: "apps", "focus", and "calendar", which is not a list but takes the
   // same place.
   // `search` is what is typed already, such as ".a " for one mode.
   function toggle(name, search) {
     const open = current && current.name === name;
     cancel();
-    if (!open) current = { name: name, lines: name === "apps" ? 15 : 0, search: search || "" };
+    if (!open) current = { name: name, lines: ({ apps: 15, focus: 8 })[name] ?? 0, search: search || "" };
   }
 
   function send(socket, reply, last) {
@@ -130,6 +131,9 @@ Singleton {
     } else if (request.op === "apps") {
       toggle("apps", request.search);
       send(socket, { ok: true }, true);
+    } else if (request.op === "focus") {
+      toggle("focus");
+      send(socket, { ok: true, focus: true }, true);
     } else {
       const open = current !== null && current.name === request.name;
       if (open) cancel();

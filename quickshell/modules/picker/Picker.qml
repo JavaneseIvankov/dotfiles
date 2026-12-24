@@ -17,11 +17,16 @@ Scope {
   // Installed apps come from the shell itself, everything else with the request.
   readonly property bool apps: opened && MenuRequests.current.name === "apps"
 
+  // The one thing you do now, and the tasks: a mode of the launcher with its own panel.
+  readonly property bool focus: opened && MenuRequests.current.name === "focus"
+  onFocusChanged: if (focus) Focus.refresh()
+
   PickerModel {
     id: pickerModel
     request: root.opened ? MenuRequests.current : null
     modes: root.apps ? Modes.all : []
-    chips: Modes.style === "chips"
+    only: root.focus ? Modes.focus : null
+    chips: root.apps && Modes.style === "chips"
     items: mode ? mode.rows(filter, mode.asks ? query : "") : root.apps ? Apps.rows
       : (request?.items || []).map((item) => ({ label: item[0], icon: item[1] || "" }))
     onCancelled: MenuRequests.cancel()

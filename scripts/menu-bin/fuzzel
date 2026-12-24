@@ -7,6 +7,7 @@ answer, or for an option it does not know, the real fuzzel takes over.
 
   fuzzel --dmenu [options]   show the list on stdin
   fuzzel --apps              open or close the app launcher
+  fuzzel --focus             open or close the "Now" panel; exit 1 when there is none
   fuzzel --press NAME        exit 0 when the menu NAME was open; it is closed now
 """
 import json
@@ -85,6 +86,9 @@ def parse(args):
 def main():
     if sys.argv[1:] == ["--apps"]:
         return 0 if ask({"op": "apps"}) else real()
+    if sys.argv[1:] == ["--focus"]:
+        answer = ask({"op": "focus"})
+        return 0 if answer and answer[1].get("focus") else 1
     if sys.argv[1:2] == ["--press"]:
         answer = ask({"op": "press", "name": " ".join(sys.argv[2:])})
         return 0 if answer and answer[1].get("closed") else 1

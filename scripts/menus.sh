@@ -3,6 +3,8 @@
 #
 #   menus.sh apps                    the app launcher
 #   menus.sh calendar                the month below the clock
+#   menus.sh focus                   the one thing you do now, and your tasks
+#   menus.sh park                    write down a thought for later
 #   menus.sh switch|cliphist|todo|…  any menu of fuzzel-utils
 #   menus.sh use quickshell|fuzzel   choose who shows them
 #   menus.sh modes inline|chips|off  prefixes in the launcher (experiment)
@@ -30,7 +32,7 @@ case "${1:-status}" in
         fi
         ;;
       fuzzel) ;;
-      *) sed -n '2,10p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
+      *) sed -n '2,12p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
     esac
     mkdir -p "$(dirname "$state")"
     echo "$2" > "$state"
@@ -39,7 +41,7 @@ case "${1:-status}" in
   modes)
     case "${2:-}" in
       inline|chips|off) ;;
-      *) sed -n '2,10p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
+      *) sed -n '2,12p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
     esac
     mkdir -p "$(dirname "$state")"
     echo "$2" > "$(dirname "$state")/picker-modes"
@@ -55,6 +57,19 @@ case "${1:-status}" in
   calendar)
     "$here/shell-ipc.sh" menus calendar 2>/dev/null ||
       exec kitty --hold cal -3
+    ;;
+  focus)
+    # Without the shell, or with one from before this: the plain list there always was.
+    if [[ "$chosen" == quickshell ]] && "$stand_in" --focus; then exit 0; fi
+    exec "$here/menus.sh" todo
+    ;;
+  park)
+    if [[ "$chosen" == quickshell ]]; then
+      if "$stand_in" --press park; then exit 0; fi
+      export MENU_NAME=park PATH="$here/menu-bin:$PATH"
+    fi
+    text="$(fuzzel --dmenu --lines 0 --prompt "PARK: " --placeholder "what came up, for later" < /dev/null)" || exit 0
+    if [[ "$text" == *[![:space:]]* ]]; then exec "$here/tasks.sh" park "$text"; fi
     ;;
   apps) if [[ "$chosen" == quickshell ]]; then exec "$stand_in" --apps; else exec fuzzel; fi ;;
   *)

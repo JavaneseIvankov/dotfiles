@@ -295,12 +295,22 @@
           {
             "kind": "action",
             "key": "t",
-            "label": "Todo List",
+            "label": "Now (Tasks)",
             "action": {
               "kind": "launch",
               "role": "$TODO_MANAGER"
             },
-            "command": "~/scripts/menus.sh todo"
+            "command": "~/scripts/menus.sh focus"
+          },
+          {
+            "kind": "action",
+            "key": "p",
+            "label": "Park a Thought",
+            "action": {
+              "kind": "launch",
+              "role": "$QUICK_CAPTURE"
+            },
+            "command": "~/scripts/menus.sh park"
           },
           {
             "kind": "action",

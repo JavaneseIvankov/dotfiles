@@ -1,5 +1,5 @@
 # Sourced by tests/modes-nested.sh and docs/explorations/picker-modes/*.sh: a nested
-# niri with made-up apps, sessions, folders, clipboard, todo and browser tabs. Needs
+# niri with made-up apps, sessions, folders, clipboard, tasks and browser tabs. Needs
 # REPO_ROOT, NIRI_BIN and QS_BIN. The real fuzzel-utils runs, without network.
 
 utils="$(command -v fuzzel-utils)" || { echo "FAIL: fuzzel-utils is not installed" >&2; exit 1; }
@@ -14,7 +14,9 @@ for name in Calendar Calculator Files Mail Planner Music Notes Terminal Weather;
   printf '[Desktop Entry]\nType=Application\nName=%s\nExec=%s\n' "$name" "${name,,}" > "$XDG_DATA_HOME/applications/${name,,}.desktop"
 done
 printf 'calendar.desktop|4\nnotes.desktop|2\n' > "$XDG_CACHE_HOME/fuzzel"
-printf 'buy milk\nwater the plants\n' > "$XDG_CACHE_HOME/todo.cache"
+export SHELL_TASKS="$REPO_ROOT/scripts/tasks.sh" TASKFORGE_VAULT="$TMP/vault" TASKS_FILE="$TMP/tasks.json"
+ln -s "$REPO_ROOT/tests/lib/fake-taskforge.py" "$TMP/bin/taskforge"
+printf '[{"stable_id":"a","title":"buy milk","file_path":"a.md"},{"stable_id":"b","title":"water the plants","file_path":"b.md"}]' > "$TASKS_FILE"
 
 ln -s "$REPO_ROOT/tests/lib/stand-in.sh" "$TMP/bin/fuzzel"
 printf '#!/bin/sh\nexec unshare -rn "%s" "%s" "$@"\n' "$REPO_ROOT/tests/lib/fake-browser.py" "$utils" > "$TMP/bin/fuzzel-utils"

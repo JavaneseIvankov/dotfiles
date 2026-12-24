@@ -130,8 +130,11 @@ menu:
         desc: Kill Process
         cmd: '~/scripts/menus.sh pkill'
       - key: "t"
-        desc: Todo List
-        cmd: '~/scripts/menus.sh todo'
+        desc: Now (Tasks)
+        cmd: '~/scripts/menus.sh focus'
+      - key: "p"
+        desc: Park a Thought
+        cmd: '~/scripts/menus.sh park'
       - key: "c"
         desc: Calendar
         cmd: '~/scripts/menus.sh calendar'

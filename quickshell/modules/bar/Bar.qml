@@ -62,6 +62,7 @@ PanelWindow {
     CenterItems {
       id: center
       anchors.fill: parent
+      leftNeeds: left.fixed + surface.edge
       rightNeeds: right.width + surface.edge
       centerBusy: bar.leader.opened || MenuRequests.current !== null
       sidebar: bar.sidebar

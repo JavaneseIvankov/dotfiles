@@ -45,7 +45,7 @@ Seluruh konfigurasi dalam repositori ini dibangun di atas prinsip-prinsip inti b
 ├── swaync/            # Cadangan notifikasi
 ├── fuzzel/            # Cadangan launcher & menu
 ├── scripts/           # Modular automation, switcher, renamer, & system utilities
-│   └── fuzzel-utils/  # Submodule (repo privat): isi menu jendela, clipboard, todo
+│   └── fuzzel-utils/  # Submodule (repo privat): isi menu jendela dan clipboard, todo cadangan
 ├── systemd/user/      # Unit user, termasuk service shell
 ├── tests/             # Tes logika, QML, install.sh, dan niri nested
 ├── pi/                # Pi agent dan profil assistant
@@ -134,7 +134,7 @@ scripts/menus.sh use quickshell
 scripts/polkit.sh use quickshell          # opsional: jendela password admin
 ```
 
-`install.sh` tidak memasang program (niri, Quickshell, Go, dan lainnya). Yang harus dibawa sendiri: `zsh/.zshrc.local`, login dan ekstensi Pi buatan sendiri di `~/.pi/agent`, gambar tema halftone, dan program di `~/.local/bin`.
+`install.sh` tidak memasang program (niri, Quickshell, Go, dan lainnya). Untuk tugas di panel Now: `taskforge` (paket npm `taskforge-md`) dan vault Obsidian di `$TASKFORGE_VAULT`. Yang harus dibawa sendiri: `zsh/.zshrc.local`, login dan ekstensi Pi buatan sendiri di `~/.pi/agent`, gambar tema halftone, dan program di `~/.local/bin`.
 
 ## Shell Quickshell
 

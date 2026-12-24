@@ -47,7 +47,15 @@
       ],
       "intent": "launch",
       "target": "$TODO_MANAGER",
-      "description": "Buka fast todo list (~/scripts/menus.sh todo)"
+      "description": "Panel Now: pilih tugas dari vault, atau ketik apa saja (proposal 25m), lalu Enter untuk mulai. Yang sedang berjalan ada di baris pertama; Enter di situ menyelesaikannya (lihat §5.2)"
+    },
+    {
+      "shortcuts": [
+        "$MOD + Shift + t"
+      ],
+      "intent": "launch",
+      "target": "$QUICK_CAPTURE",
+      "description": "Parkir: ketik yang kepikiran, Enter, kembali ke window tadi"
     },
     {
       "shortcuts": [

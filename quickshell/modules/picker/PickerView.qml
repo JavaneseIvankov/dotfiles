@@ -231,7 +231,7 @@ CenterPanel {
         required property int index
         width: list.width
         entry: root.model.items[modelData.index] || ({ label: "", icon: "" })
-        spans: modelData.spans
+        spans: entry.typed ? [] : modelData.spans // all of it matches itself
         current: index === root.model.selected
         withIcon: root.icons
         // A window's app name is a note; in copied text brackets are just text.
@@ -283,7 +283,7 @@ CenterPanel {
           required property var modelData
           objectName: "button-" + modelData.action
           // Running the text needs text, everything else a row or the text field itself.
-          enabled: modelData.always || (modelData.action === "execute-input" ? root.model.text !== "" : modelData.action === "execute" || !!root.model.item)
+          enabled: !modelData.off && (modelData.always || (modelData.action === "execute-input" ? root.model.text !== "" : modelData.action === "execute" || !!root.model.item))
           key: modelData.key
           label: modelData.label
           onClicked: root.model.act(modelData.action)
