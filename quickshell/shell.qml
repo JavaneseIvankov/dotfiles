@@ -5,6 +5,7 @@ import qs.modules
 import qs.modules.calendar
 import qs.modules.leader
 import qs.modules.notifications
+import qs.modules.password
 import qs.modules.picker
 import qs.modules.sidebar
 import qs.services
@@ -40,6 +41,11 @@ ShellRoot {
     id: monthView
   }
 
+  Password {
+    id: passwordWindow
+    leader: leaderMenu
+  }
+
   Popups {
     sidebar: sidePanel.model
   }
@@ -67,5 +73,6 @@ ShellRoot {
   NotificationsIpc {}
   LeaderIpc { menu: leaderMenu }
   SidebarIpc { sidebar: sidePanel }
+  PasswordIpc { password: passwordWindow }
   MenusIpc { picker: pickMenu; calendar: monthView }
 }

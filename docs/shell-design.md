@@ -122,6 +122,15 @@ Baris yang selebar panel sengaja tetap lurus. Batas nilainya ada di `utils/Theme
 - Isi notifikasi tidak dipercaya: hanya tebal, miring, dan garis bawah yang ditampilkan. Tautan dan gambar dari internet dibuang.
 - Daftar hilang saat shell restart, sama seperti swaync.
 
+## Jendela password
+
+- Muncul saat program butuh hak admin (`pkexec`, NetworkManager, dan lainnya lewat polkit). Mati sampai dipilih: `scripts/polkit.sh use quickshell`. Hanya satu program per sesi yang bisa terdaftar, jadi skrip itu juga mematikan `polkit-mate-agent.service`, dan menyalakannya lagi jika shell gagal terdaftar.
+- Password hanya dikirim ke polkit, tidak pernah ke log atau IPC (`PasswordIpc` hanya menyebut keadaannya).
+- Klik di luar panel tidak melakukan apa pun, tidak seperti panel lain: itu akan menolak permintaan tanpa sengaja. Esc atau `cancel` yang menolak.
+- Quickshell 0.3.2 melupakan permintaan yang terbuka jika ada yang kedua. `services/Authorization.qml` menyimpan semuanya dan mendahulukan yang terbaru; urutan itu tidak boleh dibalik.
+- Tesnya (`tests/password-nested.sh`) memakai polkit dan pemeriksa password palsu di dalam `bwrap`. Yang asli menghitung password salah dan bisa mengunci akun.
+- Jika shell mati, tidak ada yang bertanya. `sudo` di terminal tetap jalan.
+
 ## Sesi AI
 
 Datanya dari `quickshell/bin/ai-sessions.py`: Orca lewat socket lokalnya (daftar metode di `OrcaLink.METHODS`, tidak didokumentasikan; memakai kunci di `orca-runtime.json`; cadangannya perintah `orca`), Claude Code di terminal lewat `~/.claude/sessions`. Pi di terminal biasa belum terbaca. Jika helper mati, shell menyalakannya lagi.
@@ -153,5 +162,6 @@ scripts/bar.sh use quickshell       # bar baru menggantikan Waybar
 scripts/bar.sh use waybar           # kembali ke Waybar
 scripts/notifications.sh use quickshell  # atau: use swaync
 scripts/menus.sh use quickshell          # atau: use fuzzel
+scripts/polkit.sh use quickshell         # atau: use other
 scripts/theme.sh use flexoki-light       # atau: pick, list, status
 ```

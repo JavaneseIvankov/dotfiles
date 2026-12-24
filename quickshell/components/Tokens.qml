@@ -88,6 +88,7 @@ QtObject {
   readonly property int iconMedium: scaled(20)
   readonly property int centerWidth: theme.centerWidth ?? scaled(736) + (gap - 8) * 10 // two columns with five gaps each
   readonly property int calendarWidth: scaled(380)
+  readonly property int passwordWidth: scaled(520)
   readonly property int sidebarWidth: theme.sidebarWidth ?? scaled(380)
   readonly property int barSideWidth: scaled(700) // left of the clock at most, when there are many windows
   readonly property int valueWidth: scaled(66) // "100%", "muted"
