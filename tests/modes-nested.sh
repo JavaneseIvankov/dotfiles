@@ -89,14 +89,14 @@ type " old"; input tap:enter; expect "Enter did not copy" last_command $'copied 
 expect "the launcher stayed" closed
 open; type ".v old"; expect "the clipboard did not come" has '"label":"oldest text"'; input tap:alt+1
 expect "Alt+1 did not delete" last_command $'cliphist delete 1\toldest text'
-open; type ".o"; expect "no todo list" has '"count":2,"selected":0,"label":"buy milk","mode":".o"'; shot inline-o
+open; type ".t"; expect "no todo list" has '"count":2,"selected":0,"label":"buy milk","mode":".t"'; shot inline-t
 type " call home"; input tap:ctrl+s; expect "Ctrl+S did not add" grep -qx "call home" "$HOME/.cache/todo.cache"
 # What is asked after the choice is a menu of its own.
 open; type ".x sleep"; expect "processes did not come" has '"count":1,"selected":0,"label":"99999002 sleep","mode":".x"'
 input tap:enter; expect "it did not ask first" has '"name":"pkill","keyboard":true'
 has '"count":2,"selected":0,"label":"Yes"' || fail "not the question"
 input tap:enter; expect "Yes did not kill it" last_command "kill -9 99999002"
-open; type ".t"; expect "no browser tabs" has '"count":3,"selected":0,"label":"Quickshell documentation (quickshell.example)","mode":".t"'
+open; type ".b"; expect "no browser tabs" has '"count":3,"selected":0,"label":"Quickshell documentation (quickshell.example)","mode":".b"'
 type " check"; input tap:enter; expect "Enter did not go to the tab" last_command "tab 2"
 # Left before the answer came: it must not appear afterwards.
 touch "$TMP/slow"

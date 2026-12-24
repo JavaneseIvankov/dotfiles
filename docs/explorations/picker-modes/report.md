@@ -29,7 +29,7 @@ This opens one window holding a small separate desktop with made-up data. Press 
 **What you need to decide**
 
 1. Inline or chips? I recommend inline.
-2. Are the letters right? The doubtful pair is `.t` = tabs and `.o` = todo, because Super+T is todo today. I chose `.t` because your Super+W list already labels tabs `[.t]`.
+2. ~~Are the letters right?~~ Decided on 24 December: `.b` = browser tabs, `.t` = todo, like Super+T. The Super+W list still labels its tabs `[.t]`; that label comes from fuzzel-utils.
 3. Should it go to the real desktop, switched on? That means merging and making a shell release, which I did not do.
 4. What next? My order: "found elsewhere" ([E](#e-found-elsewhere-mockup)), then notifications and projects. Sending text to an agent ([K](#k-send-text-to-an-agent-mockup)) is the most interesting, but needs your view on risk.
 
@@ -139,7 +139,7 @@ The shell command `menus search ".a "` opens the launcher in a mode, and the try
 
 ![Mockup: labels Windows and Tabs together, results from both](images/mock-chain.png)
 
-*Mockup, not built.* `.w .t rel` searches windows and tabs together. It is powerful, but `..` covers most of the need, so I would wait until you miss it.
+*Mockup, not built.* `.w .b rel` searches windows and tabs together. It is powerful, but `..` covers most of the need, so I would wait until you miss it.
 
 ## 2. Mixed or separate
 
@@ -180,7 +180,7 @@ All pictures are real screenshots with made-up data.
 
 ![Windows with app name and workspace](images/mode-windows.png)
 
-**`.t` Tabs.** From the same source as Super+W.
+**`.b` Tabs.** From the same source as Super+W.
 
 ![Browser tabs with site names](images/mode-tabs.png)
 
@@ -204,7 +204,7 @@ Dangerous commands need Enter twice:
 
 ![Folders with three actions](images/mode-folders.png)
 
-**`.o` Todo.** Enter finishes, Ctrl+S adds what you typed.
+**`.t` Todo.** Enter finishes, Ctrl+S adds what you typed.
 
 ![Two todo items](images/mode-todo.png)
 
@@ -225,11 +225,11 @@ Dangerous commands need Enter twice:
 | `.a` | Agents, with `!` `>` `+` | AI session service in the shell | go, copy name | **built** | high |
 | `.w` | Windows | niri | go, bring here, close | **built** | high |
 | `.e` | Commands | leader menu data | run | **built** | high |
-| `.t` | Tabs | fuzzel-utils | go, rename | **built** | high |
+| `.b` | Tabs | fuzzel-utils | go, rename | **built** | high |
 | `.v` | Clipboard | fuzzel-utils | copy, delete | **built** | medium |
 | `.s` | System controls, power | system service in the shell | switch, set | **built** | medium |
 | `.f` | Folders | zoxide | terminal, yazi, copy | **built** | medium |
-| `.o` | Todo | fuzzel-utils | finish, add | **built** | medium |
+| `.t` | Todo | fuzzel-utils | finish, add | **built** | medium |
 | `.x` | Processes | fuzzel-utils | kill, asks | **built** | low |
 | `=` | Calculator | own parser | copy | **built** | medium |
 | `..` | Everything | the above, no fetching | that of each row | **built** | medium |
@@ -242,7 +242,7 @@ Dangerous commands need Enter twice:
 | `.h` | SSH hosts | names in ssh config | open terminal | 2 hours | depends |
 | `.c` | Themes | theme service | preview, use | half a day | low |
 | `.g` | Web search | text | open browser | 2 hours | medium |
-| `.b` | Media | media service | play, next, choose player | 2 hours | low |
+| `.j` | Media | media service | play, next, choose player | 2 hours | low |
 | `.r` | Files by name | `fd` | open, folder, copy | 1 day | medium |
 | `.i` | Workspaces | niri | go, rename, move window | half a day | medium |
 | – | Units, currency | `qalc` (not checked) | copy | half a day | low |
@@ -312,11 +312,11 @@ More modes also make the list of modes longer. I would add one only when you mis
 |---|---|---|
 | Super+D apps | same, plus prefixes | – |
 | Super+W windows and tabs | same | could open `.w`, but has renaming and tabs that `.w` lacks |
-| Super+V, Super+T | same | could open `.v`, `.o` |
+| Super+V, Super+T | same | could open `.v`, `.t` |
 | Super+E leader | same; `.e` finds what you forgot | stays: faster by heart |
 | Super+A sidebar | same; `.a` is the quick way in | stays |
 
-The same thing in two places goes against "one tool, one place". I see the prefix as a second door to the same tool, not a second tool. If that bothers you, drop `.v`, `.o` and `.x` first.
+The same thing in two places goes against "one tool, one place". I see the prefix as a second door to the same tool, not a second tool. If that bothers you, drop `.v`, `.t` and `.x` first.
 
 **Fallback.** If the shell is not running, the real fuzzel opens with apps only. `.a` then finds nothing, but Super+W, Super+V and the rest still work. Nothing depends on prefixes alone.
 

@@ -414,12 +414,12 @@ Diketik di awal kotak pencarian `$APP_LAUNCHER`. Hidupkan dengan `~/scripts/menu
 | `..` | Everything: sesi AI, window, app, perintah (4 per kelompok) | Sesuai barisnya | Sesuai barisnya |
 | `.a` | Agents: sesi AI. `.a!` menunggu kamu, `.a>` berjalan, `.a+` selesai | Lompat ke sesi | `Alt+1` salin nama |
 | `.w` | Windows, yang terakhir dipakai di atas | Pindah ke window | `Alt+1` bawa ke sini, `Alt+2` tutup |
-| `.t` | Tabs: tab browser | Pindah ke tab | `Alt+2` ganti nama |
+| `.b` | Tabs: tab browser | Pindah ke tab | `Alt+2` ganti nama |
 | `.v` | Clipboard | Salin lagi | `Alt+1` hapus |
 | `.e` | Commands: semua isi `$LEADER` beserta tombolnya | Jalankan; yang berbahaya butuh Enter dua kali | - |
 | `.s` | System: suara, layar, daya. `volume 40` mengatur nilainya | Fungsi baris itu | - |
 | `.f` | Folders: dari zoxide | Terminal di situ | `Alt+1` yazi, `Alt+2` salin path |
-| `.o` | Todo | Selesai | `Ctrl+S` tambah |
+| `.t` | Todo | Selesai | `Ctrl+S` tambah |
 | `.x` | Kill: proses, bertanya dulu | Hentikan | - |
 | `=` | Calculate: `=80+10%` | Salin hasilnya | - |
 

@@ -36,8 +36,8 @@ take inline-system ".s bright 40" '"50% → 40%"' 265
 take inline-folders ".f" '"count":4' 265
 take inline-sum "=80+10%" '"88"' 145
 take inline-clipboard ".v" '"count":3' 225
-take inline-tabs ".t" '"count":3' 225
-take inline-todo ".o" '"count":2' 185
+take inline-tabs ".b" '"count":3' 225
+take inline-todo ".t" '"count":2' 185
 take inline-kill ".x" '"count":3' 225
 take inline-config ".config" '"count":0' 145
 take inline-everything .. '"mode":".."' 720 1016

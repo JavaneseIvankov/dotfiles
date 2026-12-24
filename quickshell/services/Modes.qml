@@ -123,7 +123,7 @@ Singleton {
   }
 
   readonly property Mode tabs: Borrowed {
-    key: ".t"
+    key: ".b"
     name: "Tabs"
     about: "Of the browser"
     hint: "title or site"
@@ -132,13 +132,13 @@ Singleton {
     more: [{ key: "alt+2", label: "rename", code: 11 }]
     // The switcher marks them; its windows have a mode of their own.
     function rows() {
-      return (MenuRequests.borrowed?.items ?? []).map((item, i) => ({ id: `.t:${i}`, index: i, label: item[0].replace(/^\[\.t\]\s*/, ""), icon: item[1] || "", tab: item[0].startsWith("[.t]") }))
+      return (MenuRequests.borrowed?.items ?? []).map((item, i) => ({ id: `.b:${i}`, index: i, label: item[0].replace(/^\[\.t\]\s*/, ""), icon: item[1] || "", tab: item[0].startsWith("[.t]") }))
         .filter((row) => row.tab);
     }
   }
 
   readonly property Mode todo: Borrowed {
-    key: ".o"
+    key: ".t"
     name: "Todo"
     about: "Enter finishes, Ctrl+S adds"
     hint: "find one, or write a new one"
