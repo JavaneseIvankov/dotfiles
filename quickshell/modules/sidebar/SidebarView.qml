@@ -48,7 +48,7 @@ Item {
     Rectangle {
       width: Tokens.border
       height: parent.height
-      color: root.model.focused ? Tokens.accent : Tokens.ui3
+      color: Tokens.ui3
     }
   }
 
