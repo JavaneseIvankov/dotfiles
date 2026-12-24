@@ -88,6 +88,7 @@ link "$HOME/dotfiles/scripts/apps" "$HOME/.local/bin/apps"
 # Installs AppImages with their icon and desktop entry.
 link "$HOME/dotfiles/scripts/appimage" "$HOME/.local/bin/appimage"
 link "$HOME/dotfiles/scripts/ub-tunnel.sh" "$HOME/.local/bin/ub-tunnel"
+link "$HOME/dotfiles/scripts/mouse-chord" "$HOME/.local/bin/mouse-chord"
 link "$HOME/dotfiles/scripts/piw" "$HOME/.local/bin/piw"
 link "$HOME/dotfiles/scripts/piw" "$HOME/.local/bin/pi-assistant"
 

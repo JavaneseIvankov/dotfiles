@@ -87,6 +87,9 @@ export QML_IMPORT_PATH="$QS_IMPORT_ROOT${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
 echo "== AI session helper"
 python3 "$REPO_ROOT/tests/ai-sessions.test.py"
 
+echo "== dictation from the mouse"
+python3 "$REPO_ROOT/tests/dictation-mouse.test.py"
+
 echo "== QML logic tests"
 (cd "$REPO_ROOT/tests/qml" && "$QMLTESTRUNNER" -platform offscreen -input .)
 

@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Left + right click together as the forward side button (multilingual dictation), for a
+# mouse without side buttons. Off until chosen on a machine; the choice is remembered.
+#
+#   mouse-chord on|off|status
+#
+# Which mouse and how many milliseconds: kanata/mouse-chord.kbd
+set -euo pipefail
+unit=mouse-chord.service
+
+case "${1:-status}" in
+  on)
+    systemctl --user enable --quiet --now dictation-mouse.service "$unit"
+    sleep 1
+    systemctl --user --quiet is-active "$unit" || { echo "mouse-chord: did not start, see journalctl --user -u $unit" >&2; exit 1; }
+    echo "mouse-chord: on"
+    ;;
+  off) systemctl --user disable --quiet --now "$unit"; echo "mouse-chord: off" ;;
+  status) if systemctl --user --quiet is-active "$unit"; then echo "mouse-chord: on"; else echo "mouse-chord: off"; fi ;;
+  *) sed -n '2,7p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
+esac

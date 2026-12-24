@@ -17,7 +17,11 @@ same rule is replayed (lib/src/app/shortcuts.py, recording_mode "auto"):
 Devices are read without a grab, so the pointer is untouched; niri binds
 MouseBack/MouseForward to a no-op only to keep the click away from apps
 (browser back/forward). Any mouse that reports side buttons is picked up,
-hotplugged ones included, so no device name is configured anywhere.
+hotplugged ones included, so no device name is configured anywhere. A mouse
+without them can have one from mouse-chord.service (left + right click).
+
+Where hyprwhspr-id.service is not installed, hyprwhspr is the only instance and
+answers to both buttons, as in dictation-ctl.
 """
 import errno
 import os
@@ -38,6 +42,16 @@ INSTANCES = {
     ecodes.BTN_EXTRA: ("id", os.path.join(RUN, "hyprwhspr-id")),
     ecodes.BTN_SIDE: ("en", os.path.join(RUN, "hyprwhspr")),
 }
+
+
+def single_instance():
+    """Only if systemd says so: without an answer nothing is taken for missing."""
+    try:
+        state = subprocess.run(["systemctl", "--user", "show", "-p", "LoadState", "--value", "hyprwhspr-id.service"],
+                               capture_output=True, text=True, timeout=5).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return state == "not-found"
 
 
 def log(msg):
@@ -78,7 +92,7 @@ class Button:
 
     def press(self):
         # Two live mics would type two transcripts.
-        if recording(self.other_dir):
+        if self.other_dir and recording(self.other_dir):
             notify("Stop the other dictation session first")
             self.down_at = None
             return
@@ -104,12 +118,18 @@ def wanted(dev):
     return ecodes.BTN_LEFT in keys and any(k in keys for k in INSTANCES)
 
 
-def main():
+def make_buttons(single):
     dirs = {k: d for k, (_, d) in INSTANCES.items()}
-    buttons = {
+    if single:
+        return {code: Button(name, dirs[ecodes.BTN_SIDE], None) for code, (name, _) in INSTANCES.items()}
+    return {
         code: Button(name, d, dirs[ecodes.BTN_EXTRA if code == ecodes.BTN_SIDE else ecodes.BTN_SIDE])
         for code, (name, d) in INSTANCES.items()
     }
+
+
+def main():
+    buttons = make_buttons(single_instance())
     devices = {}  # path -> InputDevice
     next_scan = 0.0
 
