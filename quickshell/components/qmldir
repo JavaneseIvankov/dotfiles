@@ -18,3 +18,5 @@ Ground 1.0 Ground.qml
 LoadRow 1.0 LoadRow.qml
 Dots 1.0 Dots.qml
 DotPicture 1.0 DotPicture.qml
+TimeLine 1.0 TimeLine.qml
+DayStrip 1.0 DayStrip.qml

@@ -20,6 +20,18 @@ Singleton {
   readonly property string spent: now ? Utils.Focus.spent(now, at) : ""
   readonly property bool over: now !== null && Utils.Focus.isOver(now, at)
 
+  property var log: [] // of today: { name, since, until, done }
+  readonly property var last: log[log.length - 1] ?? null
+  // How long nothing has been chosen.
+  // 0 also when that is no pause any more, such as after a night.
+  readonly property int between: !now && last ? Utils.Focus.pause(last.until, at) : 0
+
+  function note(done) {
+    if (!now) return;
+    log = log.concat([{ name: now.name, since: now.since, until: Date.now(), done: done }]);
+    book.setText(JSON.stringify(log) + "\n");
+  }
+
   property var listed: [] // as the vault says
   property var finished: [] // done here, and the vault does not know yet
   readonly property var tasks: listed.filter((task) => !finished.includes(task.id))
@@ -33,6 +45,7 @@ Singleton {
   }
 
   function start(name, task, minutes) {
+    note(false);
     keep({ name: name, id: task?.id ?? "", path: task?.path ?? "", since: Date.now(), minutes: minutes || 0 });
   }
 
@@ -41,13 +54,14 @@ Singleton {
     keep(Object.assign({}, now, { minutes: Utils.Focus.elapsed(now, Date.now()) + minutes }));
   }
 
-  function stop() {
+  function stop(done) {
+    note(!!done);
     keep(null);
   }
 
   // Something that was only typed is just over.
   function finish(name, id) {
-    if (now && (id ? now.id === id : now.name === name)) stop();
+    if (now && (id ? now.id === id : now.name === name)) stop(true);
     if (!id) return;
     finished = finished.concat([id]);
     ask(["done", id, name]);
@@ -104,7 +118,15 @@ Singleton {
     printErrors: false
   }
 
+  FileView {
+    id: book
+    path: file.path.replace("now.json", "day.json")
+    blockLoading: true
+    printErrors: false
+  }
+
   Component.onCompleted: {
+    log = Utils.Focus.readLog(book.text(), Date.now());
     now = Utils.Focus.read(file.text());
     refresh();
   }

@@ -52,7 +52,7 @@ Ground {
       objectName: "letter"
       anchors.centerIn: parent
       visible: !!root.entry.icon && (image.status === Image.Null || image.status === Image.Error)
-      text: (root.entry.label[0] || "").toUpperCase()
+      text: (root.entry.letter || root.entry.label[0] || "").toUpperCase()
       color: root.current ? Tokens.tx : Tokens.tx2
     }
   }

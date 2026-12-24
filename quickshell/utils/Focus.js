@@ -42,6 +42,26 @@ function spent(now, at) {
   return length(elapsed(now, at)) + (isOver(now, at) ? " of " + length(now.minutes) : "");
 }
 
+function minutesOf(one) {
+  return Math.max(0, Math.floor(one.until / MINUTE) - Math.floor(one.since / MINUTE));
+}
+
+// Minutes since then, as long as it is a pause: two hours at most.
+function pause(since, at) {
+  var minutes = elapsed({ since: since }, at);
+  return minutes <= 120 ? minutes : 0;
+}
+
+// What was done today, from a file.
+function readLog(text, at) {
+  try {
+    var midnight = new Date(at).setHours(0, 0, 0, 0);
+    return JSON.parse(text).filter(function (one) { return one && one.name && one.since >= midnight && one.until >= one.since; });
+  } catch (error) {
+    return [];
+  }
+}
+
 function until(now) {
   return now.minutes ? "until " + clock(now.since + now.minutes * MINUTE) : "";
 }

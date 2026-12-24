@@ -68,7 +68,7 @@ QtObject {
   readonly property int trackHeight: theme.trackHeight ?? 3
   readonly property real backdrop: theme.backdrop ?? 0.45
   // "dots": levels are counted in dots, and marks, shadows and empty places are printed
-  // with them. The picture is shown where the Now tab has room.
+  // with them. The picture is shown where the Updates tab has room.
   readonly property bool dots: (theme.texture ?? "plain") === "dots"
   readonly property int dotPitch: scaled(10)
   readonly property string picture: theme.picture ?? ""
@@ -83,6 +83,7 @@ QtObject {
   readonly property int headHeight: scaled(56)
   readonly property int footHeight: scaled(44)
   readonly property int barHeight: Math.max(theme.barHeight ?? scaled(32), Math.ceil(fontSize * 1.6))
+  readonly property int timeHeight: dots ? trackHeight * 2 : trackHeight // the line below the bar
   readonly property int buttonHeight: Math.max(24, scaled(26)) // nothing to click is smaller than 24
   readonly property int iconSize: scaled(18)
   readonly property int iconMedium: scaled(20)

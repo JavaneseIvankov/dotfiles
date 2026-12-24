@@ -6,4 +6,4 @@ SessionCard 1.0 SessionCard.qml
 Notice 1.0 Notice.qml
 NoticeView 1.0 NoticeView.qml
 SidebarKeys 1.0 SidebarKeys.qml
-NowList 1.0 NowList.qml
+UpdateList 1.0 UpdateList.qml

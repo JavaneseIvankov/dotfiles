@@ -144,18 +144,33 @@ Singleton {
     key: ".t"
     name: "Now"
     about: "The one thing you do, and your tasks"
-    hint: "a task, or anything else"
+    hint: Focus.now ? "a task, or anything else" : "what is next?"
     empty: Focus.status === "ok" ? "No tasks. Type what you want to do" : Focus.status === "starting" ? "Looking for tasks…" : "The tasks cannot be read. Type what you want to do"
     keepOrder: true
     asks: true
-    function rows(filter, query) { return Utils.Focus.rows(Focus.now, Focus.tasks, query, Focus.at); }
+    // Between two things: what is next, and what has waited meanwhile.
+    readonly property bool between: Focus.now === null
+    function rows(filter, query) {
+      const all = Utils.Focus.rows(Focus.now, Focus.tasks, query, Focus.at);
+      if (!between || query) return all;
+      const others = AiSessions.sessions.filter((s) => s.state === "needs" || Utils.Sessions.isNew(s))
+        .map((s) => ({ id: `ai:${s.id}`, kind: "session", label: s.name, note: s.state === "needs" ? "needs you" : "finished", mark: s.state, fresh: true }))
+        .concat(Notifications.latest.map((row) => ({ id: `notice:${row.id}`, kind: "notice", key: row.id, icon: row.item.icon || " ", letter: row.app[0], label: row.item.summary,
+          note: row.count > 1 ? `${row.app} ${row.count}` : row.app })));
+      const next = all.slice(0, 4), waited = others.slice(0, 4);
+      if (next.length) next[0].section = all.length > 4 ? `Next, ${all.length - 4} more when you type` : "Next";
+      if (waited.length) waited[0].section = others.length > 4 ? `Waited for you, ${others.length - 4} more in Waiting (Super+A)` : "Waited for you";
+      return next.concat(waited);
+    }
     function search(query) { return Utils.Focus.parse(query).name; }
     function actions(row, query) {
+      if (row?.kind === "session") return [{ key: "enter", label: "go there", run: (chosen) => AiSessions.jump(chosen.id.slice(3)) }];
+      if (row?.kind === "notice") return [{ key: "enter", label: "open", run: (chosen) => Notifications.activate(chosen.key) }, { key: "alt+1", label: "close", stay: true, run: (chosen) => Notifications.dismiss(chosen.key) }];
       const note = { key: "alt+2", label: "open note", run: (chosen) => Focus.open(chosen.task.path) };
       if (row?.kind === "now") {
         // "25m" and Enter is about the time: it must not finish anything.
         return [row.minutes ? { key: "enter", label: "set limit", run: (chosen) => Focus.limit(chosen.minutes) }
-          : { key: "enter", label: "done", run: (chosen) => Focus.finish(chosen.label, chosen.task.id) }]
+          : { key: "enter", label: "done", stay: true, run: (chosen) => Focus.finish(chosen.label, chosen.task.id) }]
           .concat(row.task.path ? [note] : [], [{ key: "alt+3", label: "stop, not done", run: () => Focus.stop() }]);
       }
       return [{ key: "enter", label: "start", run: (chosen) => Focus.start(chosen.label, chosen.task, chosen.minutes) }]

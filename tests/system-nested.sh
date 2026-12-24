@@ -103,7 +103,7 @@ dimmed() { [[ "$(tail -n 1 "$COMMAND_LOG")" == "brightness 7"?% ]]; }
 until_ok "the slider did not follow the pointer" dimmed
 until_ok "dragging took the keyboard away" sidebar_has_keyboard
 input tap:tab
-until_ok "keys do nothing after a click in the sidebar" has '"tab":"now","focused":true'
+until_ok "keys do nothing after a click in the sidebar" has '"tab":"updates","focused":true'
 input click:22,15
 until_ok "the first click on the bar is lost" layer shell-leader
 input tap:esc

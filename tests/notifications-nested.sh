@@ -76,13 +76,13 @@ ipc notifications clear
 until_ok "it cannot be closed" state '"popups":[],"ids":[]'
 echo "notifications: do not disturb, critical, replaced and passing ones"
 
-# The Now tab: what is on screen there has been read, a new one still pops up.
+# The Updates tab: what is on screen there has been read, a new one still pops up.
 send -a Files "Copied" "x"; send -a Team "First" "x"; send -a Team "Second" "y"
 until_ok "they did not arrive" state '"unread":3'
 input tap:super+a
-until_ok "Super+A did not open Now" has '"open":true,"tab":"now","focused":true'
-until_ok "Now has no keyboard" sidebar_has_keyboard
-until_ok "still unread although Now shows them" state '"unread":0'
+until_ok "Super+A did not open Updates" has '"open":true,"tab":"updates","focused":true'
+until_ok "Updates has no keyboard" sidebar_has_keyboard
+until_ok "still unread although Updates shows them" state '"unread":0'
 send -a Mail "While looking" "x"
 until_ok "a new one does not pop up" state '"unread":0,"popups":["While looking"'
 shot now
@@ -93,7 +93,7 @@ until_ok "Enter did not open the app's notifications" has '"tab":"notif"'
 until_ok "the group is not open" state '"ids":["app:Team","n:'
 input tap:esc; until_ok "Esc did not close it" has '"open":false'
 ipc notifications clear; until_ok "clear left something" state '"ids":[]'
-echo "notifications: the Now tab shows, closes and opens them"
+echo "notifications: the Updates tab shows, closes and opens them"
 
 # The list by keyboard, as the leader menu opens it.
 send -a Chat "First" "x"; send -a Chat "Second" "y"

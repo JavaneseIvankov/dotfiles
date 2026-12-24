@@ -1,0 +1,103 @@
+import QtQuick
+import qs.components
+import qs.utils as Utils
+
+pragma ComponentBehavior: Bound
+
+// The day so far: what was chosen as blocks, the time between as dots, one for five minutes.
+Item {
+  id: root
+
+  property var log: [] // [{ name, since, until, done }]
+  property real at: 0
+  readonly property real hour: 3600000
+  readonly property real from: Math.floor((log[0]?.since ?? at) / hour) * hour
+  readonly property int hours: Math.max(10, Math.ceil((at - from) / hour))
+  readonly property real step: width / (hours * hour)
+  readonly property var last: log[log.length - 1] ?? null
+  property var pointed: null
+  readonly property var told: pointed ?? last
+  readonly property int chosen: log.reduce((sum, one) => sum + Utils.Focus.minutesOf(one), 0)
+  readonly property var dots: {
+    const out = [];
+    log.forEach((one, i) => {
+      const end = log[i + 1]?.since ?? at;
+      for (let t = one.until + 150000; t < end - 100000; t += 300000) out.push(t);
+    });
+    return out;
+  }
+  implicitHeight: told ? head.height + band.height + Tokens.gapSmall + Tokens.fontSizeSmall + Tokens.gap * 2 : 0
+
+  Item {
+    id: head
+    width: parent.width
+    height: Tokens.rowHeight
+
+    Mark {
+      id: sign
+      anchors.verticalCenter: parent.verticalCenter
+      state: root.told?.done ? "done" : ""
+      fresh: true
+    }
+    ShellText {
+      anchors.left: sign.right
+      anchors.leftMargin: Tokens.gap * 2
+      anchors.verticalCenter: parent.verticalCenter
+      text: root.told?.name ?? ""
+      title: true
+    }
+    ShellText {
+      anchors.right: parent.right
+      anchors.verticalCenter: parent.verticalCenter
+      text: root.told ? Utils.Focus.length(Utils.Focus.minutesOf(root.told)) : ""
+      title: true
+    }
+  }
+
+  Item {
+    id: band
+    anchors.top: head.bottom
+    width: parent.width
+    height: Tokens.gap * 2
+
+    Repeater {
+      model: root.dots
+      Rectangle {
+        required property real modelData
+        x: (modelData - root.from) * root.step
+        anchors.verticalCenter: parent?.verticalCenter
+        width: Tokens.trackHeight
+        height: Tokens.trackHeight
+        color: Tokens.tx3
+      }
+    }
+
+    Repeater {
+      model: root.log
+      Rectangle {
+        required property var modelData
+        required property int index
+        x: (modelData.since - root.from) * root.step
+        width: Math.max(Tokens.trackHeight, (modelData.until - modelData.since) * root.step)
+        height: parent?.height ?? 0
+        color: (root.pointed ? modelData.since === root.pointed.since : index === root.log.length - 1) ? Tokens.tx2 : Tokens.ui3
+        HoverHandler { onHoveredChanged: root.pointed = hovered ? parent.modelData : null }
+      }
+    }
+  }
+
+  Repeater {
+    model: Math.floor(root.hours / 2) + 1
+    ShellText {
+      required property int index
+      readonly property real place: index * 2 * root.hour * root.step
+      visible: place < root.width - width
+      x: place
+      anchors.top: band.bottom
+      anchors.topMargin: Tokens.gapSmall
+      text: Qt.formatTime(new Date(root.from + index * 2 * root.hour), "HH")
+      small: true
+      color: Tokens.tx3
+    }
+  }
+}

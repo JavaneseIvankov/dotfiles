@@ -5,7 +5,7 @@ import qs.modules.sidebar
 
 pragma ComponentBehavior: Bound
 
-// The Now tab: what matters at this moment from the other tabs (utils/Overview.js).
+// The Updates tab: what matters at this moment from the other tabs (utils/Overview.js).
 // Each row does here what it does there. What is changed often stays at the bottom, so
 // that the hand finds it whatever arrives above.
 Item {
@@ -16,7 +16,7 @@ Item {
   required property var entries // the rows above as a view model
   required property var dock // the ids of those at the bottom, as a view model
   required property real now
-  readonly property int above: model.nowRows.filter((row) => row.kind !== "system").length
+  readonly property int above: model.updateRows.filter((row) => row.kind !== "system").length
 
   Component.onCompleted: Qt.callLater(root.look)
   Component.onDestruction: root.model.noticesInView = []
@@ -26,7 +26,7 @@ Item {
     list.forceLayout();
     const seen = [];
     for (let i = 0; i < list.count; i++) {
-      const row = list.itemAtIndex(i) as NowRow;
+      const row = list.itemAtIndex(i) as UpdateRow;
       if (row?.modelData.kind === "notice" && row.y >= list.contentY && row.y + row.height <= list.contentY + list.height) seen.push(row.modelData.id);
     }
     if (seen.join() !== root.model.noticesInView.join()) root.model.noticesInView = seen;
@@ -35,7 +35,7 @@ Item {
   // The part of the selection that is in the list.
   QtObject {
     id: upper
-    readonly property var itemIds: root.model.nowRows.filter((row) => row.kind !== "system").map((row) => row.id)
+    readonly property var itemIds: root.model.updateRows.filter((row) => row.kind !== "system").map((row) => row.id)
     readonly property int selectedIndex: root.model.selectedIndex < itemIds.length ? root.model.selectedIndex : -1
     readonly property bool focused: root.model.focused
     signal moved()
@@ -46,12 +46,12 @@ Item {
     function onMoved() { upper.moved(); }
   }
 
-  component NowRow: Item {
+  component UpdateRow: Item {
     id: row
     required property var modelData
     required property int index
     readonly property bool selected: root.model.focused && index === root.model.selectedIndex
-    objectName: `now-${modelData.id}`
+    objectName: `update-${modelData.id}`
     width: ListView.view?.width ?? 0
     height: body.y + body.height
 
@@ -60,6 +60,17 @@ Item {
       width: parent.width
       text: row.modelData.section
       first: row.index === 0
+
+      KeyButton {
+        visible: row.modelData.section === "Notifications"
+        anchors.right: parent.right
+        anchors.rightMargin: Tokens.margin - Tokens.gapSmall
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: Tokens.mark
+        key: "C"
+        label: "clear"
+        onClicked: root.model.cleared()
+      }
     }
 
     Loader {
@@ -73,6 +84,7 @@ Item {
       id: sessionCard
       SessionCard {
         session: row.modelData.data
+        grouped: true
         now: root.now
         selected: row.selected
         onClicked: root.model.choose(row.modelData.id)
@@ -117,6 +129,7 @@ Item {
           anchors.rightMargin: Tokens.margin
           anchors.verticalCenter: parent.verticalCenter
           text: "›"
+          rotation: row.modelData.data.open ? 90 : 0
           color: Tokens.tx2
         }
 
@@ -148,13 +161,13 @@ Item {
 
   SelectionList {
     id: list
-    objectName: "now"
+    objectName: "updates"
     selection: upper
     anchors.top: parent.top
     anchors.bottom: bottom.top
     width: parent.width
     model: root.entries
-    delegate: NowRow {}
+    delegate: UpdateRow {}
 
     onContentYChanged: Qt.callLater(root.look)
     onContentHeightChanged: Qt.callLater(root.look)
@@ -186,7 +199,7 @@ Item {
       SystemRow {
         required property string modelData
         required property int index
-        objectName: `now-${modelData}`
+        objectName: `update-${modelData}`
         width: bottom.width
         row: root.controls.row(modelData)
         selected: root.model.focused && root.above + index === root.model.selectedIndex

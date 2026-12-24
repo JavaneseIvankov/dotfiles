@@ -29,16 +29,18 @@ Item {
   TipButton {
     id: task
     objectName: "task"
-    visible: Focus.now !== null
+    readonly property bool idle: Focus.now === null
     height: parent.height
     x: clock.x - width
-    maximumTextWidth: Math.max(0, Math.min(Tokens.noticeNameWidth, clock.x - root.leftNeeds - noteWidth - Tokens.gap * 4))
+    maximumTextWidth: Math.max(0, Math.min(Tokens.noticeNameWidth * 1.5, clock.x - root.leftNeeds - noteWidth - Tokens.gap * 4))
     text: Focus.now?.name ?? ""
-    strong: true
+    label: idle ? "what now?" : ""
+    title: true
     note: Focus.spent
     alert: Focus.over
+    marked: false // the line below the bar says it
     active: MenuRequests.current?.name === "focus"
-    tip: `${text}\n${[Focus.now ? Utils.Focus.until(Focus.now) : "", "Click: done, stop or something else (Super+T)"].filter(Boolean).join(". ")}`
+    tip: idle ? ["Choose the one thing you do now (Super+T)", Focus.between ? `Last: ${Focus.last.name}, ${Utils.Focus.length(Focus.between)} ago` : ""].filter(Boolean).join("\n") : `${text}\n${[Focus.now ? Utils.Focus.until(Focus.now) : "", "Click: done, stop or something else (Super+T)"].filter(Boolean).join(". ")}`
     onClicked: MenuRequests.toggle("focus")
   }
 
@@ -48,10 +50,9 @@ Item {
     // The time is its last part, and that is what stands in the middle.
     x: Math.round(parent.width / 2 - width + Tokens.gap + textWidth / 2)
     readonly property string date: Qt.locale("en_US").toString(Time.date, "ddd d MMM")
-    label: task.visible ? "" : date
     text: Qt.locale("en_US").toString(Time.date, "HH:mm")
     title: true
-    tip: `${task.visible ? date + "\n" : ""}Calendar (Super+E, u, c)`
+    tip: "Calendar (Super+E, u, c)"
     active: MenuRequests.current?.name === "calendar"
     onClicked: MenuRequests.toggle("calendar")
   }
@@ -61,26 +62,12 @@ Item {
     x: clock.x + clock.width + Tokens.gap
     height: parent.height
 
-    Loader {
-      active: root.noticed
-      visible: active
-      height: parent.height
-      sourceComponent: NoticeView {
-        maximumWidth: root.width - after.x - root.rightNeeds - Tokens.gap * 2
-        session: AiSessions.notice
-        onChosen: AiSessions.jump(session.id)
-        onDismissed: AiSessions.dismiss()
-      }
-    }
-
+    // What day it is; nothing here moves when something is started.
     TipButton {
-      visible: !root.noticed && !Dictation.busy
-      marks: Utils.Sessions.marks(AiSessions.sessions)
-      label: AiSessions.status === "failed" ? "AI ?" : marks.length ? "" : "AI"
-      tip: AiSessions.status === "ok" ? `${Utils.Sessions.summary(AiSessions.sessions)}\nRight click: go to the one waiting longest`
-        : Utils.Sessions.emptyText(AiSessions.status)
-      active: root.sidebar.opened && root.sidebar.tab === "ai"
-      onClicked: (button) => button === Qt.RightButton ? AiSessions.jumpToWaiting() : root.sidebar.toggleByClick("ai")
+      visible: !Dictation.busy
+      label: clock.date
+      tip: "Calendar (Super+E, u, c)"
+      onClicked: MenuRequests.toggle("calendar")
     }
 
     TipButton {

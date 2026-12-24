@@ -151,7 +151,7 @@ Hanya aksi peluncur berfrekuensi tinggi (reflex) yang dipertahankan di level fla
 | `$MOD + t` | `launch` | `$TODO_MANAGER` | Panel Now: pilih tugas dari vault, atau ketik apa saja (`proposal 25m`), lalu `Enter` untuk mulai. Yang sedang berjalan ada di baris pertama; `Enter` di situ menyelesaikannya (lihat §5.2) |
 | `$MOD + Shift + t` | `launch` | `$QUICK_CAPTURE` | Parkir: ketik yang kepikiran, `Enter`, kembali ke window tadi |
 | `$MOD + e` | `helper` | `$CHORD_HELPER` | Buka leader key menu (`$LEADER`, lihat Section 5) |
-| `$MOD + a` | `toggle` | `$AI_SIDEBAR` `key` | Buka/tutup sidebar di tab Now: sesi AI yang aktif, notifikasi terbaru, dan kontrol yang sering dipakai. Panah memilih, `Enter` lompat ke sesi, `p` pin, `Esc` mengembalikan fokus. Mouse: klik hitungan AI di bar membuka tab AI, klik kanan = `jumpToWaiting` |
+| `$MOD + a` | `toggle` | `$AI_SIDEBAR` `key` | Buka/tutup sidebar di tab Updates: sesi AI yang aktif, notifikasi terbaru, dan kontrol yang sering dipakai. Panah memilih, `Enter` lompat ke sesi, `p` pin, `Esc` mengembalikan fokus. Mouse: klik hitungan AI di bar membuka tab AI, klik kanan = `jumpToWaiting` |
 | `$MOD + Shift + a` | `focus:session` | `$AI_SIDEBAR` `jumpToWaiting` | Lompat ke sesi AI yang paling lama menunggu jawaban |
 | `$MOD + g` | `launch` | `$MOUSELESS_POINTER` | Aktifkan keyboard grid pointer navigation (`wl-kbptr`) |
 | `$MOD + Space` / `$MOD + Alt + i` | `voice:dictate` | `$DICTATION` | Dikte suara multi-bahasa (Groq Whisper Turbo, auto-detect Bahasa/English): Tap toggle, Hold push-to-talk |
@@ -405,8 +405,8 @@ Berlaku saat permukaan itu memegang keyboard. Tombol panah, `Tab`, `Home`/`End`,
 | Sidebar | `gg` / `G` | Baris pertama / terakhir |
 | Sidebar | `Ctrl + d` / `Ctrl + u` | Lima baris turun / naik (juga `Page_Down` / `Page_Up`) |
 | Sidebar | `J` / `K` | Grup berikutnya / sebelumnya (mis. Controls → Power and network → Tray). Huruf besar = arah yang sama, tapi lebih jauh |
-| Sidebar | `H` / `L` | Tab sebelumnya / berikutnya: Now, AI, Notif, System |
-| Sidebar, tab Now | sama seperti di tab asalnya | Sesi: `Enter` lompat. Notifikasi: `x`, `1`–`9`, `Enter`. Kontrol: `Enter`, `h` / `l`, `m`. Baris `›`: `Enter` atau `l` membuka tab lengkapnya |
+| Sidebar | `H` / `L` | Tab sebelumnya / berikutnya: Updates, AI, Notif, System |
+| Sidebar, tab Updates | sama seperti di tab asalnya | Sesi: `Enter` lompat. Notifikasi: `x`, `1`–`9`, `Enter`. Kontrol: `Enter`, `h` / `l`, `m`. Baris `›`: `Enter` atau `l` membuka tab lengkapnya |
 | Sidebar, tab System | `Enter` | Melakukan fungsi baris itu; baris bawah sidebar menyebut apa (mute, turn on, open, choose). Baris bertanda `›` membuka isinya **di tempat**, tepat di bawahnya, dan menutupnya lagi |
 | Sidebar, tab System | `h` / `l` | Kecilkan / besarkan nilai; pada baris bertanda `›`: keluar / masuk |
 | Sidebar, tab System | `m` | Mixer (volume dan mikrofon) |

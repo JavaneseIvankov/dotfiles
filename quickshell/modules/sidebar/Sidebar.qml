@@ -20,14 +20,14 @@ Scope {
     systemIds: SystemControls.ids
     passive: SystemControls.passive
     systemHeads: SystemControls.ids.filter((id) => SystemControls.heading(id) !== "")
-    nowRows: Utils.Overview.rows({ sessions: AiSessions.sessions, status: AiSessions.status,
-      notices: Notifications.enabled ? Notifications.latest : null, system: SystemControls.nowIds })
+    updateRows: Utils.Overview.rows({ sessions: AiSessions.sessions, status: AiSessions.status,
+      notices: Notifications.enabled ? Notifications.latest : null, allNotices: Notifications.rows, unfolded: sidebarModel.unfolded })
     onChosen: (id) => AiSessions.jump(id)
     notifIds: Notifications.ids
     follow: (id) => Notifications.follow(id)
     onActivated: (id) => {
       // What it holds is shown on its own tab.
-      if (tab === "now" && SystemControls.holds(id)) {
+      if (tab === "updates" && SystemControls.holds(id)) {
         tab = "system";
         return SystemControls.open(id);
       }
@@ -108,13 +108,13 @@ Scope {
   Binding {
     target: Stats
     property: "watched"
-    value: sidebarModel.opened && ["now", "system"].includes(sidebarModel.tab)
+    value: sidebarModel.opened && ["updates", "system"].includes(sidebarModel.tab)
   }
 
   Binding {
     target: Brightness
     property: "watched"
-    value: sidebarModel.opened && ["now", "system"].includes(sidebarModel.tab)
+    value: sidebarModel.opened && ["updates", "system"].includes(sidebarModel.tab)
   }
 
   Binding {
@@ -193,8 +193,8 @@ Scope {
         sessionRows: ScriptModel { values: AiSessions.sessions; objectProp: "id" }
         aiStatus: AiSessions.status
         systemRows: ScriptModel { values: SystemControls.ids }
-        nowRows: ScriptModel { values: sidebarModel.nowRows.filter((row) => row.kind !== "system"); objectProp: "id" }
-        dockRows: ScriptModel { values: SystemControls.nowIds }
+        updateRows: ScriptModel { values: sidebarModel.updateRows.filter((row) => row.kind !== "system"); objectProp: "id" }
+        dockRows: ScriptModel { values: [] }
         notifications: Notifications
         notificationRows: ScriptModel { values: Notifications.rows; objectProp: "id" }
 

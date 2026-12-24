@@ -64,8 +64,8 @@ until_ok "Super+Shift+A did not go to the longest wait" last_command "jump n1"
 input tap:super+a
 until_ok "Super+A did not open the sidebar" layer shell-sidebar
 until_ok "the sidebar has no keyboard" sidebar_has_keyboard
-shot now-sessions
-has '"tab":"now"' || fail "Super+A did not open Now"
+shot updates-sessions
+has '"tab":"updates"' || fail "Super+A did not open Updates"
 input tap:shift+g tap:g tap:j tap:enter
 until_ok "G, g, j, Enter did not jump to the second session" last_command "jump n2"
 until_ok "the sidebar stayed after the jump" no_layer shell-sidebar

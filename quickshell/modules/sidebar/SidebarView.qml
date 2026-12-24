@@ -21,20 +21,20 @@ Item {
   property var notifications: null
   property var notificationRows: notifications?.rows ?? []
   property var systemRows: model.systemIds
-  // The Now tab: its list and what stays at the bottom, as view models.
-  property var nowRows: model.nowRows.filter((row) => row.kind !== "system")
-  property var dockRows: model.nowRows.filter((row) => row.kind === "system").map((row) => row.id)
+  // The Updates tab: its list and what stays at the bottom, as view models.
+  property var updateRows: model.updateRows.filter((row) => row.kind !== "system")
+  property var dockRows: model.updateRows.filter((row) => row.kind === "system").map((row) => row.id)
 
   readonly property var counts: Utils.Sessions.counts(model.sessions)
   // What the keys do to the selected row, two at most. The arrows do the same as hjkl.
   readonly property var hints: {
     const id = model.itemIds[model.selectedIndex];
-    if (id === undefined) return [["HL", "other tab"]];
+    if (id === undefined) return [];
     const kind = model.kindOf(id);
-    if (kind === "session") return [["jk", "choose"], ["enter", "go there"]];
-    if (kind === "more") return [["jk", "choose"], ["enter", "show all"]];
+    if (kind === "session") return [["enter", "go there"]];
+    if (kind === "more") return [["enter", "open"]];
     if (kind === "notice") {
-      const rows = model.tab === "now" ? model.nowRows.map((row) => row.data) : notifications?.rows;
+      const rows = model.tab === "updates" ? model.updateRows.map((row) => row.data) : notifications?.rows;
       return Utils.Notices.hint(rows?.find((row) => row?.id === id));
     }
     const row = controls?.row(id);
@@ -52,24 +52,37 @@ Item {
     }
   }
 
-  Row {
+  Item {
     id: header
-    x: Tokens.margin - Tokens.gap - Tokens.gapTiny // the words themselves start at the margin
+    width: parent.width
     height: Tokens.headHeight
 
-    Repeater {
-      model: root.model.tabs
+    ShellText {
+      objectName: "name"
+      x: Tokens.margin
+      anchors.verticalCenter: parent.verticalCenter
+      text: root.model.tab === "system" ? "System" : "Waiting"
+      title: true
+    }
 
-      TabButton {
-        required property string modelData
-        objectName: `tab-${modelData}`
-        anchors.verticalCenter: parent?.verticalCenter
-        text: ({ now: "Now", ai: "AI", notif: "Notif", system: "System" })[modelData]
-        note: modelData === "ai" ? (root.counts.needs ? `${root.counts.needs}!` : root.counts.fresh ? `✓${root.counts.fresh}` : "")
-          : modelData === "notif" && root.notifications?.unread ? String(root.notifications.unread) : ""
-        noteColor: modelData !== "ai" ? Tokens.tx2 : root.counts.needs ? Tokens.attention : Tokens.success
-        active: root.model.tab === modelData
-        onClicked: root.model.tab = modelData
+    Row {
+      anchors.right: parent.right
+      anchors.rightMargin: Tokens.margin - Tokens.gapSmall
+      anchors.verticalCenter: parent.verticalCenter
+      spacing: Tokens.gap
+
+      KeyButton {
+        objectName: "pin"
+        key: "p"
+        label: root.model.pinned ? "unpin" : "pin"
+        active: root.model.pinned
+        onClicked: root.model.togglePin()
+      }
+
+      KeyButton {
+        objectName: "close"
+        key: "esc"
+        onClicked: root.model.close()
       }
     }
   }
@@ -88,17 +101,10 @@ Item {
       anchors.verticalCenter: parent.verticalCenter
 
       KeyButton {
-        objectName: "pin"
-        key: "p"
-        label: root.model.pinned ? "unpin" : "pin"
-        active: root.model.pinned
-        onClicked: root.model.togglePin()
-      }
-
-      KeyButton {
-        objectName: "close"
-        key: "esc"
-        onClicked: root.model.close()
+        objectName: "other"
+        key: "tab"
+        label: root.model.tab === "system" ? "waiting" : "system"
+        onClicked: root.model.switchTab(1)
       }
     }
 
@@ -110,15 +116,7 @@ Item {
 
       Row {
         id: tools
-        visible: root.model.tab === "notif" && !!root.notifications && root.notifications.enabled !== false
-
-        KeyButton {
-          objectName: "clear"
-          visible: (root.notifications?.rows.length ?? 0) > 0
-          key: "C"
-          label: "clear all"
-          onClicked: root.model.cleared()
-        }
+        visible: root.model.tab === "updates" && !!root.notifications && root.notifications.enabled !== false
 
         KeyButton {
           objectName: "quiet"
@@ -146,13 +144,13 @@ Item {
 
   ShellText {
     objectName: "empty"
-    visible: root.model.tab === "ai" && root.model.sessions.length === 0
+    visible: root.model.tab === "updates" && root.model.updateRows.length === 0
     x: Tokens.textEdge
     width: parent.width - x - Tokens.margin
     anchors.top: header.bottom
     anchors.topMargin: Tokens.cardPadding
     wrapMode: Text.Wrap
-    text: Utils.Sessions.emptyText(root.aiStatus)
+    text: root.aiStatus === "failed" ? Utils.Sessions.emptyText(root.aiStatus) : "Nobody is waiting for you"
     color: root.aiStatus === "failed" ? Tokens.attention : Tokens.body
   }
 
@@ -201,12 +199,12 @@ Item {
   }
 
   Tab {
-    active: root.model.tab === "now"
+    active: root.model.tab === "updates"
 
-    sourceComponent: NowList {
+    sourceComponent: UpdateList {
       model: root.model
       controls: root.controls
-      entries: root.nowRows
+      entries: root.updateRows
       dock: root.dockRows
       now: root.now
     }

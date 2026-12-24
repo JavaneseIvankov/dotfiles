@@ -18,10 +18,11 @@ Rectangle {
   property bool strong: false // it is a name
   property string note: "" // small, after the value; an alert is about this one if there is
   property int reserve: 0 // characters to keep free, so that a longer value moves nothing
-  property var marks: [] // [{ state, count }], as in the list of sessions
+  property var marks: [] // [{ state, count, quiet: without colour }], as in the list of sessions
   property string tip: ""
   property bool active: false
   property bool alert: false
+  property bool marked: true // with a line above it
   property bool scrollable: false
   property real maximumTextWidth: Infinity // what does not fit is cut off
   readonly property real textWidth: value.implicitWidth // without that
@@ -103,13 +104,14 @@ Rectangle {
           anchors.verticalCenter: parent.verticalCenter
           size: Tokens.iconSize
           state: one.modelData.state
+          tone: one.modelData.quiet ? Tokens.tx3 : Tokens.attention
           fresh: true
         }
 
         ShellText {
           anchors.verticalCenter: parent.verticalCenter
           text: one.modelData.count
-          color: ({ needs: Tokens.attention, done: Tokens.success })[one.modelData.state] ?? Tokens.body
+          color: one.modelData.quiet ? Tokens.body : ({ needs: Tokens.attention, done: Tokens.success })[one.modelData.state] ?? Tokens.body
         }
       }
     }
@@ -149,7 +151,7 @@ Rectangle {
   // On the other side, so an urgent window says so whatever its picture looks like.
   Rectangle {
     objectName: "alert"
-    visible: root.alert
+    visible: root.alert && root.marked
     x: Tokens.gapSmall
     anchors.top: parent.top
     width: parent.width - x * 2

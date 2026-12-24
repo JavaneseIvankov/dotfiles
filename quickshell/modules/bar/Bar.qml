@@ -4,6 +4,7 @@ import Quickshell.Wayland
 import qs.modules.bar
 import qs.components
 import qs.services
+import qs.utils as Utils
 
 pragma ComponentBehavior: Bound
 
@@ -30,7 +31,7 @@ PanelWindow {
   anchors.top: true
   anchors.left: true
   anchors.right: true
-  implicitHeight: Tokens.barHeight + inset
+  implicitHeight: Tokens.barHeight + inset + Tokens.timeHeight
   color: "transparent"
   WlrLayershell.namespace: "shell-bar"
   WlrLayershell.layer: WlrLayer.Top
@@ -43,6 +44,7 @@ PanelWindow {
     anchors.topMargin: bar.inset
     anchors.leftMargin: bar.inset
     anchors.rightMargin: bar.inset
+    anchors.bottomMargin: Tokens.timeHeight
     color: Tokens.bg
     radius: BarState.floating ? Tokens.radius : 0
     readonly property int edge: Math.max(radius, Tokens.gapSmall)
@@ -75,6 +77,8 @@ PanelWindow {
       anchors.rightMargin: surface.edge
       height: parent.height
       sidebar: bar.sidebar
+      centerBusy: bar.leader.opened || MenuRequests.current !== null
+      noticeRoom: surface.width / 2 - Tokens.noticeNameWidth * 1.5
       onTipChanged: (button) => bar.showTip(button)
     }
 
@@ -94,6 +98,22 @@ PanelWindow {
       radius: surface.radius
       border.width: Tokens.border
       border.color: Tokens.ui2
+    }
+  }
+
+  // Time as a length, right below the bar: seen without reading.
+  Rectangle {
+    anchors.bottom: parent.bottom
+    x: bar.inset
+    width: parent.width - x * 2
+    height: Tokens.timeHeight
+    color: Tokens.bg
+
+    TimeLine {
+      anchors.fill: parent
+      chosen: Focus.now !== null
+      minutes: Focus.now ? Utils.Focus.elapsed(Focus.now, Focus.at) : Focus.between
+      limit: Focus.now?.minutes ?? 0
     }
   }
 

@@ -52,9 +52,9 @@ Singleton {
   readonly property var power: (Battery.present ? ["battery"] : []).concat(Power.available ? ["profile"] : [], Network.available ? ["network"] : [], ["awake"])
   // Nothing to do there: the keys pass over them.
   readonly property var passive: ["load"].concat(inside.filter((row) => !row.entry.enabled).map((row) => row.id))
-  // Those for the Now tab: what is not as it should be, then what is changed often. In
+  // Those for the Updates tab: what is not as it should be, then what is changed often. In
   // this order the last ones stay in their place.
-  readonly property var nowIds: (Network.available && !Network.online ? ["network"] : [])
+  readonly property var updateIds: (Network.available && !Network.online ? ["network"] : [])
     .concat(Battery.low ? ["battery"] : [], Stats.cpuHigh ? ["cpu"] : [], Stats.memoryHigh ? ["memory"] : [], Stats.hot ? ["temperature"] : [])
     .concat(["volume"], Brightness.available ? ["brightness"] : [], Media.player ? ["media"] : [])
   // NetworkManager's own icon has the networks in it: that is what the network row opens.

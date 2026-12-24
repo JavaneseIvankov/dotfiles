@@ -122,7 +122,7 @@ TestCase {
     keyClick(Qt.Key_L);
     compare([model.tab, model.selectedIndex, chosen.length], ["ai", 5, 0], "nothing to change or close here");
     keyClick(Qt.Key_H, Qt.ShiftModifier);
-    compare(model.tab, "now");
+    compare(model.tab, "updates");
     keyClick(Qt.Key_H, Qt.ShiftModifier);
     compare(model.tab, "system");
     keyClick(Qt.Key_L);
@@ -143,7 +143,7 @@ TestCase {
     keyClick(Qt.Key_J, Qt.ShiftModifier);
     compare(model.selectedId, "cpu");
     now([session("n", "needs", 1), session("w", "working", 1)], 2);
-    model.tab = "now";
+    model.tab = "updates";
     at.length = 0;
     for (let i = 0; i < 3; i++) { at.push(model.selectedId); keyClick(Qt.Key_J, Qt.ShiftModifier); }
     compare(at, ["n", "n:0", "volume"]);
@@ -319,7 +319,7 @@ TestCase {
   }
 
   function test_tabsSayWhatWaitsThere() {
-    model.toggleByClick("now");
+    model.toggleByClick("updates");
     compare([item("tab-ai").note, item("tab-notif").note], ["2!", "2"]);
     model.sessions = [session("c", "done", 1, { unread: true })];
     compare(item("tab-ai").note, "✓1");
@@ -358,10 +358,10 @@ TestCase {
     return { id: count > 1 ? "app:" + app : item.key, app: app, item: item, count: count, urgent: false };
   }
 
-  // What the shell gives the Now tab. `count` notifications from as many apps.
+  // What the shell gives the Updates tab. `count` notifications from as many apps.
   function now(sessions, count, more) {
     const notices = Array.from({ length: count }, (_, i) => message(i, "App " + i, 1)).concat(more || []);
-    model.nowRows = Overview.rows({ sessions: Sessions.order(sessions), status: "ok", notices: notices, system: ["volume", "cpu"] });
+    model.updateRows = Overview.rows({ sessions: Sessions.order(sessions), status: "ok", notices: notices, system: ["volume", "cpu"] });
   }
 
   function test_nowListsOnlyWhatMatters() {
@@ -387,7 +387,7 @@ TestCase {
   function test_nowByKeyboard() {
     now([session("n", "needs", 1), session("w", "working", 1), session("old1", "done", 9), session("old2", "done", 5)], 2, [message(7, "Chat", 3)]);
     model.toggleByKey();
-    compare([model.tab, model.selectedId], ["now", "n"]);
+    compare([model.tab, model.selectedId], ["updates", "n"]);
     keyClick(Qt.Key_X);
     keyClick(Qt.Key_L);
     keyClick(Qt.Key_C, Qt.ShiftModifier);
@@ -426,9 +426,9 @@ TestCase {
 
   function test_nowByMouse() {
     now([session("n", "needs", 1), session("old", "done", 1)], 1);
-    model.toggleByClick("now");
+    model.toggleByClick("updates");
     verify(!model.focused);
-    const row = (id) => { let found; tryVerify(() => (found = findChild(view, "now-" + id)) !== null); return found; };
+    const row = (id) => { let found; tryVerify(() => (found = findChild(view, "update-" + id)) !== null); return found; };
     const last = (id, button) => mouseClick(row(id), 60, row(id).height - 6, button || Qt.LeftButton);
     last("n:0", Qt.RightButton);
     mouseClick(row("volume"), 10, 10);
@@ -443,8 +443,8 @@ TestCase {
   function test_nowKnowsWhatWasSeen() {
     now([1, 2, 3, 4].map((i) => session("s" + i, "needs", i, { detail: "a long question ".repeat(20) })), 3);
     model.toggleByKey();
-    const list = item("now");
-    tryVerify(() => list.count === model.nowRows.filter((row) => row.kind !== "system").length);
+    const list = item("updates");
+    tryVerify(() => list.count === model.updateRows.filter((row) => row.kind !== "system").length);
     verify(list.contentHeight > list.height);
     tryVerify(() => model.noticesInView.length < 3);
     verify(!model.noticesInView.includes("n:2"), "below the edge");
@@ -474,7 +474,7 @@ TestCase {
     compare(did, ["volume 1", "volume -1", "activate cpu", "menu cpu", "back cpu"]);
     verify(model.opened, "stays open to change more");
     keyClick(Qt.Key_Tab);
-    compare(model.tab, "now");
+    compare(model.tab, "updates");
     keyClick(Qt.Key_Backtab);
     compare(model.tab, "system");
     model.tab = "ai";

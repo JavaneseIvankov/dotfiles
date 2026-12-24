@@ -1,6 +1,7 @@
 import QtQuick
 import qs.components
 import qs.modules.picker
+import qs.services
 import qs.utils as Utils
 
 pragma ComponentBehavior: Bound
@@ -182,12 +183,29 @@ CenterPanel {
     }
   }
 
+  readonly property bool strip: !!model.mode?.between && model.query === "" && Focus.log.length > 0
+  readonly property int sections: model.matches.filter((match) => model.items[match.index]?.section).length
+
+  Item {
+    visible: root.strip
+    width: parent.width
+    height: visible ? day.implicitHeight : 0
+    DayStrip {
+      id: day
+      x: Tokens.margin
+      width: parent.width - x * 2
+      height: implicitHeight
+      log: Focus.log
+      at: Focus.at
+    }
+  }
+
   // One area for the whole list: rows moving under a resting pointer must not
   // change the selection, only the pointer itself may.
   MouseArea {
     id: mouse
     width: parent.width
-    height: root.rows * Tokens.rowHeight
+    height: root.rows * Tokens.rowHeight + root.sections * (Tokens.margin + Tokens.fontSizeSmall + Tokens.gap * 2)
     hoverEnabled: true
     cursorShape: root.emptyText ? Qt.ArrowCursor : Qt.PointingHandCursor
     acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -200,8 +218,10 @@ CenterPanel {
     property var last: null
 
     onPositionChanged: (event) => {
-      const moved = last !== null && (last.x !== event.x || last.y !== event.y);
-      last = { x: event.x, y: event.y };
+      // On the screen, not in the list: that may move under a resting pointer.
+      const place = mouse.mapToItem(null, event.x, event.y);
+      const moved = last !== null && (last.x !== place.x || last.y !== place.y);
+      last = { x: place.x, y: place.y };
       const row = rowAt(event.y);
       if (moved && row >= 0) root.model.select(row, false);
     }
@@ -226,10 +246,17 @@ CenterPanel {
       reuseItems: true
       model: root.model.matches
 
-      delegate: PickerRow {
+      delegate: Column {
+        id: whole
         required property var modelData
         required property int index
         width: list.width
+        Heading { width: parent.width; text: whole.entry.section ?? "" }
+        readonly property var entry: root.model.items[modelData.index] || ({ label: "", icon: "" })
+        PickerRow {
+        width: list.width
+        readonly property var modelData: whole.modelData
+        readonly property int index: whole.index
         entry: root.model.items[modelData.index] || ({ label: "", icon: "" })
         spans: entry.typed ? [] : modelData.spans // all of it matches itself
         current: index === root.model.selected
@@ -239,6 +266,7 @@ CenterPanel {
         heading: modelData.heading ?? ""
         armed: root.model.armed !== "" && entry.id === root.model.armed
         iconSource: root.iconSource
+      }
       }
     }
 
