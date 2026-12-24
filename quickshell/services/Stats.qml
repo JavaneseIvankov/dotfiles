@@ -53,8 +53,8 @@ Singleton {
   // The number of the CPU's own sensor differs per boot.
   Process {
     id: finder
-    property string path: ""
-    running: true
+    property string path: Quickshell.env("SHELL_THERMAL") || ""
+    running: path === ""
     command: ["sh", "-c", "for t in x86_pkg_temp TCPU acpitz; do f=$(grep -lx $t /sys/class/thermal/thermal_zone*/type | head -1); [ -n \"$f\" ] && { echo \"${f%type}temp\"; exit; }; done"]
     stdout: StdioCollector {
       onStreamFinished: finder.path = text.trim()

@@ -11,14 +11,26 @@
 # runtime dir that exists only while it records, so state is a stat() away. After
 # that its `visualizer_state` says "processing" until the text is typed.
 #
+# Where hyprwhspr-id.service is not installed, hyprwhspr is the only one and answers
+# to both. It is the multilingual one if ~/.config/hyprwhspr is hyprwhspr-id's config.
+#
 # Callers are a Waybar module and niri mouse binds. Neither takes keyboard
 # focus, so the transcript lands in whatever window was focused before the click.
 set -euo pipefail
 
 run_dir="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 
+# The only instance, as id or en; empty when there are two. Also when systemd does not
+# say so: then nothing is taken for missing.
+only=""
+if [[ "$(systemctl --user show -p LoadState --value hyprwhspr-id.service 2>/dev/null || true)" == not-found ]]; then
+  config="${XDG_CONFIG_HOME:-$HOME/.config}"
+  if [[ "$config/hyprwhspr" -ef "$config/hyprwhspr-id" ]]; then only=id; else only=en; fi
+fi
+
 bin_of() {
-  case "$1" in
+  case "${only:+one}$1" in
+    oneid|oneen) echo hyprwhspr ;;
     id) echo hyprwhspr-id ;;
     en) echo hyprwhspr ;;
     *) echo "unknown instance: $1 (id|en)" >&2; exit 2 ;;
@@ -26,14 +38,16 @@ bin_of() {
 }
 
 dir_of() {
-  case "$1" in
+  case "${only:+one}$1" in
+    one*) echo "$run_dir/hyprwhspr" ;;
     id) echo "$run_dir/hyprwhspr-id" ;;
     en) echo "$run_dir/hyprwhspr" ;;
   esac
 }
 
 unit_of() {
-  case "$1" in
+  case "${only:+one}$1" in
+    one*) echo hyprwhspr.service ;;
     id) echo hyprwhspr-id.service ;;
     en) echo hyprwhspr.service ;;
   esac
@@ -42,7 +56,9 @@ unit_of() {
 is_recording() { [[ -e "$(dir_of "$1")/recording_status" ]]; }
 
 current() {
-  if is_recording id; then echo id
+  if [[ -n "$only" ]]; then
+    if is_recording "$only"; then echo "$only"; else echo idle; fi
+  elif is_recording id; then echo id
   elif is_recording en; then echo en
   else echo idle
   fi
@@ -70,7 +86,7 @@ cmd_toggle() {
   [[ "$want" == id ]] && other=en || other=id
 
   # Two mics at once would type two transcripts; stop the other one first.
-  if is_recording "$other"; then
+  if [[ -z "$only" ]] && is_recording "$other"; then
     notify "Stop the ${other^^} session first (click again or Esc)"
     exit 1
   fi
@@ -92,15 +108,16 @@ cmd_cancel() {
 # stat() every 200 ms costs nothing and needs no hook in hyprwhspr itself.
 cmd_waybar() {
   # nf-md-account_voice: the plain mic glyph already belongs to the mic widget.
-  local mic=$'\U000f05cb' last="" s json fd
+  local mic=$'\U000f05cb' last="" s json fd hint="click: multilingual · right: English" single="" stop="right-click"
+  if [[ -n "$only" ]]; then hint="click: start or stop" stop="click" single=',"single":true'; fi
   exec {fd}<> <(:)   # a never-ready fd: `read -t` sleeps without forking sleep(1)
   while :; do
     s="$(shown)"
     if [[ "$s" != "$last" ]]; then
       case "$s" in
-        idle) json="{\"text\":\"$mic\",\"class\":\"idle\",\"alt\":\"idle\",\"tooltip\":\"Dictation · click: multilingual · right: English · middle: cancel\"}" ;;
+        idle) json="{\"text\":\"$mic\",\"class\":\"idle\",\"alt\":\"idle\",\"tooltip\":\"Dictation · $hint · middle: cancel\"$single}" ;;
         id)   json="{\"text\":\"$mic ID\",\"class\":\"recording\",\"alt\":\"id\",\"tooltip\":\"Recording multilingual · click to stop · middle: cancel\"}" ;;
-        en)   json="{\"text\":\"$mic EN\",\"class\":\"recording\",\"alt\":\"en\",\"tooltip\":\"Recording English · right-click to stop · middle: cancel\"}" ;;
+        en)   json="{\"text\":\"$mic EN\",\"class\":\"recording\",\"alt\":\"en\",\"tooltip\":\"Recording English · $stop to stop · middle: cancel\"}" ;;
         transcribing) json="{\"text\":\"$mic …\",\"class\":\"transcribing\",\"alt\":\"transcribing\",\"tooltip\":\"Transcribing · the text is typed when it is ready\"}" ;;
       esac
       printf '%s\n' "$json"
