@@ -68,7 +68,8 @@ until_ok "Esc did not close it" has '"open":false'
 echo "system: the System tab and tray menus work with the keyboard alone"
 
 # The mouse: one click opens it, another closes it, either button.
-ipc sidebar system; sleep 0.4
+ipc sidebar system
+until_ok "the sidebar is not drawn" shows "$((width - 370))" 511 100f0f
 for button in click rclick; do
   input $button:"$((width - 200)),511"
   until_ok "a $button did not open the icon's menu" at "entry:0:Sync now"
