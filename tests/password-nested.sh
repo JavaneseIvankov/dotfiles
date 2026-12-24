@@ -74,16 +74,46 @@ until_ok "Escape did not close it" closed
 want "First of two"
 ask Ask "Second of two"; until_ok "the second did not come" grep -qxF "helper $USER cookie-6" "$COMMAND_LOG"
 until_ok "no window for the second" opened
-type "right horse"; input tap:enter
+input tap:enter; type "right horse"; input tap:enter
 until_ok "the second of two got no answer" logged "request 6 answered"
 until_ok "the first of two did not come back" opened
-type "right horse"; input tap:enter
+input tap:enter; type "right horse"; input tap:enter
 until_ok "one of two stayed" closed
 until_ok "the first of two got no answer" logged "request 5 answered"
 want "After that"; type "right horse"; input tap:enter
 until_ok "the next request got no answer" logged "request 7 answered"
 until_ok "it stayed" closed
 echo "password: two requests are both answered"
+
+# A second one comes while the first password is checked. Quickshell then loses the second:
+# it has to be refused, and must not leave a window that nothing can close.
+want "Being checked"
+type "right horse"; input tap:enter
+ask Ask "Meanwhile"
+until_ok "the one being checked got no answer" logged "request 8 answered"
+until_ok "the program that came meanwhile waits for ever" logged "request 9 refused"
+until_ok "a window stayed" closed
+want "Later"; type "right horse"; input tap:enter
+until_ok "a later request got no answer" logged "request 10 answered"
+until_ok "a dead window stayed" closed
+echo "password: one that comes during the check is refused, not forgotten"
+
+# Nothing may cover it: what is typed there would be sent as the password.
+want "Not to be covered"
+input tap:super+d; sleep 0.4
+no_layer shell-picker || fail "the launcher covers it"
+input tap:super+e; sleep 0.4
+ipc leader state | grep -qF '"open":false' || fail "the leader menu covers it"
+until_ok "it lost the keyboard" opened
+# A second request in the middle of a word gets none of it.
+type "right"; ask Ask "Taking over"; until_ok "the second did not come" grep -qxF "helper $USER cookie-12" "$COMMAND_LOG"; sleep 0.3
+type " horse"; type "right horse"; input tap:enter; sleep 0.8
+logged "request 12 answered" && fail "typing approved a request nobody has read"
+input tap:esc; until_ok "Escape did not refuse the second" logged "request 12 refused"
+until_ok "the first did not come back" opened
+input tap:esc; until_ok "Escape did not refuse the first" logged "request 11 refused"
+until_ok "it stayed" closed
+echo "password: nothing covers it, and typing does not reach a request that was not read"
 
 grep -rqF -e "right horse" -e "wrong" "$TMP/qs.log" "$COMMAND_LOG" && fail "a password is in a log"
 polkit use other > /dev/null

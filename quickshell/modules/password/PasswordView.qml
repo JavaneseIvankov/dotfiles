@@ -12,19 +12,29 @@ CenterPanel {
   required property var flow
 
   readonly property bool waiting: flow?.isResponseRequired ?? false
-  // Choosing whose password it is also counts as "failed" for polkit's side.
   property bool tried: false
-  readonly property bool wrong: waiting && tried && (flow?.failed ?? false)
+  // Not `flow.failed`: that stays true, and choosing whose password it is sets it too.
+  property bool refused: false
+  readonly property bool wrong: waiting && refused
+  // Another request took the place of the one on screen, maybe in the middle of a word.
+  // Nothing is taken for it before Enter or a click says that it was seen.
+  property bool unseen: false
+  property bool busy: false
+  // What polkit said since the last answer. `supplementaryMessage` keeps old ones.
+  property string said: ""
   // What polkit adds, like "The account is locked", is more precise than "wrong".
-  readonly property string note: !flow ? "" : !waiting ? (tried ? "Checking…" : "") : flow.supplementaryMessage || (wrong ? "Wrong password, try again" : "")
+  readonly property string note: unseen ? "Another program asks now. Read it first" : !flow ? "" : said || (!waiting ? (tried ? "Checking…" : "") : wrong ? "Wrong password, try again" : "")
 
   panelWidth: Tokens.passwordWidth
 
   function submit() {
+    if (unseen) { unseen = false; return; }
     if (!waiting || input.text === "") return;
     const answer = input.text;
     input.clear();
     tried = true;
+    refused = false;
+    said = "";
     flow.submit(answer);
   }
 
@@ -33,7 +43,21 @@ CenterPanel {
     flow?.cancelAuthenticationRequest();
   }
 
-  onFlowChanged: { input.clear(); tried = false; }
+  onFlowChanged: {
+    unseen = busy && flow !== null;
+    busy = flow !== null;
+    input.clear();
+    tried = refused = false;
+    said = flow?.supplementaryMessage ?? "";
+  }
+
+  Connections {
+    target: root.flow
+    // What was typed for a hidden answer must not show up in a visible one.
+    function onResponseVisibleChanged() { input.clear(); }
+    function onAuthenticationFailed() { root.refused = root.tried; }
+    function onSupplementaryMessageChanged() { root.said = root.flow.supplementaryMessage; }
+  }
 
   Item {
     width: parent.width
@@ -67,7 +91,8 @@ CenterPanel {
     width: parent.width - x * 2
     wrapMode: Text.Wrap
     maximumLineCount: 6
-    text: root.flow?.message ?? ""
+    // On one line: a made-up program name must not look like a line of ours.
+    text: (root.flow?.message ?? "").replace(/\s+/g, " ")
   }
 
   ShellText {
@@ -92,6 +117,7 @@ CenterPanel {
       verticalAlignment: Text.AlignVCenter
       clip: true
       focus: true
+      readOnly: root.unseen
       echoMode: root.flow?.responseVisible ? TextInput.Normal : TextInput.Password
       passwordMaskDelay: 0
       inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
@@ -143,7 +169,7 @@ CenterPanel {
       height: parent.height
       verticalAlignment: Text.AlignVCenter
       small: true
-      color: root.wrong || root.flow?.supplementaryIsError ? Tokens.attention : Tokens.tx2
+      color: root.wrong || root.said !== "" && root.flow?.supplementaryIsError ? Tokens.attention : Tokens.tx2
       text: root.note
     }
 
@@ -153,9 +179,9 @@ CenterPanel {
       anchors.right: parent.right
       anchors.rightMargin: Tokens.margin - Tokens.gapSmall
       anchors.verticalCenter: parent.verticalCenter
-      enabled: root.waiting && input.text !== ""
+      enabled: root.unseen || root.waiting && input.text !== ""
       key: "enter"
-      label: "confirm"
+      label: root.unseen ? "continue" : "confirm"
       onClicked: root.submit()
     }
   }

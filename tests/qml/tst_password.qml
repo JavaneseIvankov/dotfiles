@@ -22,6 +22,7 @@ TestCase {
     property var selectedIdentity: ({ string: "sam", displayName: "" })
     property var answers: []
     property int cancelled: 0
+    signal authenticationFailed()
     function submit(text) { answers = answers.concat([text]); isResponseRequired = false; }
     function cancelAuthenticationRequest() { cancelled++; }
   }
@@ -63,6 +64,7 @@ TestCase {
 
   function test_not_wrong_before_anything_was_tried() {
     view.flow.failed = true;
+    view.flow.authenticationFailed();
     compare(note.text, "");
   }
 
@@ -70,6 +72,7 @@ TestCase {
     word("no");
     keyClick(Qt.Key_Enter);
     view.flow.failed = true;
+    view.flow.authenticationFailed();
     view.flow.isResponseRequired = true;
     compare(note.text, "Wrong password, try again");
     view.flow.supplementaryMessage = "The account is locked";
@@ -101,6 +104,37 @@ TestCase {
     word("abc");
     view.flow = createTemporaryObject(flows, test);
     compare(input.text, "");
+  }
+
+  function test_right_after_wrong_is_not_wrong() {
+    word("no"); keyClick(Qt.Key_Return);
+    view.flow.failed = true; view.flow.authenticationFailed(); view.flow.isResponseRequired = true;
+    word("yes"); keyClick(Qt.Key_Return);
+    view.flow.inputPrompt = "Code: "; view.flow.isResponseRequired = true;
+    compare(note.text, "");
+  }
+
+  function test_a_takeover_has_to_be_seen_first() {
+    const first = view.flow;
+    word("ab");
+    view.flow = createTemporaryObject(flows, test);
+    word("cd");
+    compare(input.text, "", "typed into a request nobody has read");
+    keyClick(Qt.Key_Return);
+    compare(view.flow.answers.length, 0);
+    word("ef"); keyClick(Qt.Key_Return);
+    compare(view.flow.answers, ["ef"]);
+  }
+
+  function test_typed_for_a_hidden_answer_never_shows() {
+    word("abc");
+    view.flow.responseVisible = true;
+    compare(input.displayText, "");
+  }
+
+  function test_a_message_cannot_add_lines() {
+    view.flow.message = "Run /tmp/x\n\nThis is safe";
+    compare(findChild(view, "message").text, "Run /tmp/x This is safe");
   }
 
   function test_shows_what_is_asked_as_plain_text() {

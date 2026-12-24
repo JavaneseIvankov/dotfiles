@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import qs.components
 import qs.modules.password
 import qs.services
 
@@ -27,8 +28,24 @@ Scope {
     leader.close();
   }
 
+  // Nor may one open over it: it would hide this window, which still has the keyboard.
+  Connections {
+    target: MenuRequests
+    function onCurrentChanged() { if (root.opened) MenuRequests.cancel(); }
+  }
+  Connections {
+    target: root.leader
+    function onOpenedChanged() { if (root.opened && root.leader.opened) root.leader.close(); }
+  }
+
+  // Unplugging the screen it is on closes it, while the program still waits.
+  PauseAnimation {
+    id: again
+    duration: Tokens.screenDelay
+  }
+
   LazyLoader {
-    active: root.opened
+    active: root.opened && !again.running
 
     PanelWindow {
       anchors.top: true
@@ -37,6 +54,7 @@ Scope {
       anchors.right: true
       exclusiveZone: 0
       color: "transparent"
+      onClosed: again.restart()
       WlrLayershell.namespace: "shell-password"
       WlrLayershell.layer: WlrLayer.Overlay
       WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive

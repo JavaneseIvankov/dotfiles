@@ -26,17 +26,31 @@ Singleton {
   readonly property var newest: registration?.flow ?? null
 
   function settle() {
-    const left = open.filter((one) => one && !one.isCompleted);
+    const left = open.filter((one) => one?.isCompleted === false); // undefined: deleted by Quickshell
     if (newest && !newest.isCompleted && !left.includes(newest)) left.push(newest);
     open = left;
   }
 
+  function refuse(one) {
+    if (one?.isCompleted === false) one.cancelAuthenticationRequest();
+  }
+
+  // An older one that ends first (it was already being checked) makes Quickshell throw
+  // the newest away without an answer. It still exists at this moment, so refuse it.
+  property var before: null
+
   onNewestChanged: {
+    const lost = before;
+    before = newest;
+    if (!newest) refuse(lost);
     // Any administrator may answer. If this user is one, it is their password.
     const me = newest?.identities.find((identity) => identity.string === Quickshell.env("USER"));
     if (me && newest.selectedIdentity !== me) newest.selectedIdentity = me;
     settle();
   }
+
+  // Given up while requests are open: Quickshell only refuses the one it still knows.
+  onRegistrationChanged: if (!registration) for (const one of open.slice()) refuse(one);
 
   Connections {
     target: root.flow

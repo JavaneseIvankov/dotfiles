@@ -127,7 +127,8 @@ Baris yang selebar panel sengaja tetap lurus. Batas nilainya ada di `utils/Theme
 - Muncul saat program butuh hak admin (`pkexec`, NetworkManager, dan lainnya lewat polkit). Mati sampai dipilih: `scripts/polkit.sh use quickshell`. Hanya satu program per sesi yang bisa terdaftar, jadi skrip itu juga mematikan `polkit-mate-agent.service`, dan menyalakannya lagi jika shell gagal terdaftar.
 - Password hanya dikirim ke polkit, tidak pernah ke log atau IPC (`PasswordIpc` hanya menyebut keadaannya).
 - Klik di luar panel tidak melakukan apa pun, tidak seperti panel lain: itu akan menolak permintaan tanpa sengaja. Esc atau `cancel` yang menolak.
-- Quickshell 0.3.2 melupakan permintaan yang terbuka jika ada yang kedua. `services/Authorization.qml` menyimpan semuanya dan mendahulukan yang terbaru; urutan itu tidak boleh dibalik.
+- Quickshell 0.3.2 melupakan permintaan yang terbuka jika ada yang kedua. `services/Authorization.qml` menyimpan semuanya dan mendahulukan yang terbaru; urutan itu tidak boleh dibalik. Yang datang saat password lain sedang diperiksa tidak bisa diselamatkan, jadi ditolak (programnya mendapat jawaban).
+- Jika permintaan lain menggantikan yang sedang tampil, ketikan diabaikan sampai Enter ("continue"): password tidak boleh menyetujui sesuatu yang belum dibaca. Launcher dan menu lain tidak bisa terbuka di atasnya.
 - Tesnya (`tests/password-nested.sh`) memakai polkit dan pemeriksa password palsu di dalam `bwrap`. Yang asli menghitung password salah dan bisa mengunci akun.
 - Jika shell mati, tidak ada yang bertanya. `sudo` di terminal tetap jalan.
 

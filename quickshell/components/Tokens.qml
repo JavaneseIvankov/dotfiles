@@ -103,6 +103,7 @@ QtObject {
   property bool reducedMotion: false
   readonly property int tipDelay: 500
   readonly property int blurDelay: 50
+  readonly property int screenDelay: 300 // until a window is made again whose screen went away
   readonly property int leaderDelay: 30 // so that the keyboard is there first
   readonly property int waveStep: reducedMotion || theme.motion === 0 ? 0 : 700 // each step draws the bar again
   readonly property int motionNormal: reducedMotion ? 0 : theme.motion ?? 90
