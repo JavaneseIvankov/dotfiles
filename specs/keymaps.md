@@ -177,6 +177,8 @@ Hanya aksi peluncur berfrekuensi tinggi (reflex) yang dipertahankan di level fla
 >
 > *Catatan Kunci Layar:* di laptop, layar dikunci sebelum setiap sleep, juga saat tutupnya ditutup: `lock-before-sleep.service` (`swayidle`, dari paket Fedora) menjalankan [`scripts/lock-before-sleep`](../scripts/lock-before-sleep), dan sleep menunggu sampai niri melaporkan layar benar-benar tertutup (paling lama 5 detik). `loginctl lock-session` memakai jalur yang sama. Mati sampai dipilih per mesin: `systemctl --user enable --now lock-before-sleep`.
 >
+> *Catatan Idle:* `idle.service` mengunci layar setelah 5 menit tanpa input, mematikan layar 30 detik kemudian, dan menidurkan laptop setelah 15 menit hanya saat memakai baterai. Mati sampai dipilih per mesin: `systemctl --user enable --now idle`.
+>
 > *Catatan Viewer:* `$MOD + o` **tidak** dipakai. Posisi `o` sudah diinhibit kanata `ralt-layer` (`Right Alt + o` → `Backspace`), jadi kombinasi itu tidak pernah sampai ke compositor (lihat §0.2). Peluncuran viewer dokumen (`$DOC_VIEWER`) lewat **Leader Menu** `$LEADER → v`. Di lektra sendiri, `o` = file picker, `Shift+O` = recent files, dan `f` = follow link (paritas sioyek). Forward/reverse search LaTeX memakai lektra `--synctex-forward` (nvim vimtex) dan `[synctex].editor_command` (`kitty nvim +%l %f`).
 
 ### 3.2. Window Navigation (Focus)
