@@ -122,7 +122,7 @@ type ".v "; expect "not from one to the other" has '"locked":".v"'; input tap:es
 echo "modes: the same with labels"
 
 # Everything else is as before, and off is off.
-input tap:super+w; expect "Super+W does not work any more" has '"name":"switch"'
+input tap:super+w; expect "Super+W does not work any more" has '"name":"switch","keyboard":true'
 input tap:esc; expect "Esc did not close it" closed
 menus modes off > /dev/null; expect "it cannot be switched off" has '"style":"off"'
 open; type .a; expect "a prefix still works" has '"text":".a","count":0'; has '"mode":""' || fail "off is not off"
