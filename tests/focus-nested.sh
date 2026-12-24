@@ -27,7 +27,7 @@ tasks "$(task backup "Back up the old laptop")" "$(task mail "Answer the client"
 use_checkout_as_daily
 start_nested_pair "$REPO_ROOT/tests/fixtures/focus.kdl"
 width=${SCREEN_SIZE%x*} middle=$((${SCREEN_SIZE%x*} / 2))
-mkdir -p "$XDG_STATE_HOME/dotfiles-shell"; echo quickshell > "$XDG_STATE_HOME/dotfiles-shell/menus"
+mkdir -p "$XDG_STATE_HOME/dotfiles-shell"; echo quickshell | tee "$XDG_STATE_HOME/dotfiles-shell/menus" > "$XDG_STATE_HOME/dotfiles-shell/notifications"
 kept="$XDG_STATE_HOME/dotfiles-shell/now.json"
 use_bar "quickshell dock"
 : > "$TMP/typed"
@@ -46,6 +46,9 @@ type() { input $(keys "$1"); }
 shot() { [[ -z "${SHOTS:-}" ]] || { sleep 0.4; grim "$SHOTS/$1.png"; }; }
 # started <minutes ago> <limit> <name> [id]: as if the shell had kept it.
 started() { printf '{"name":"%s","id":"%s","path":"%s","since":%s,"minutes":%s}' "$3" "${4:-}" "${4:+$TASKFORGE_VAULT/$4.md}" "$((($(date +%s) - $1 * 60) * 1000))" "$2" > "$kept"; }
+news() { ipc notifications state | grep -qF -- "$1"; }
+session() { printf '[{"id":"a","name":"api-refactor","title":"Chat","agent":"claude","state":"%s","detail":"Which?","since":%s,"unread":true,"app":"orca-ide","active":false,"pids":[]}]\n' "$1" "$(($(date +%s) * 1000))" >> "$SESSIONS_FILE"; }
+ai() { ipc sidebar state | grep -qF -- "$1"; }
 restart() { kill "$SHELL_PID"; wait "$SHELL_PID" 2>/dev/null || true; start_shell; }
 
 start_shell
@@ -103,6 +106,26 @@ expect "the panel stayed" closed
 [[ ! -s "$kept" ]] || fail "it is still kept"
 echo "focus: time over the limit is seen, also after a restart"
 
+# While something is being done others have to wait: only their number is shown.
+started 5 0 "shell move"; restart
+/usr/bin/notify-send -a Chat "Budi" "look at this"; session needs
+expect "the notification did not arrive" news '"unread":1'
+expect "the session did not arrive" ai '"needs":1'
+news '"popups":[]' && ! layer shell-popups || fail "a notification came in between"
+ai '"notice":null' || fail "a session came in between"
+shot 7-held
+/usr/bin/notify-send -a Power -u critical "Battery empty" "x"
+expect "a critical one was held back" news '"popups":["Battery empty"]'
+session working; expect "the session did not go on" ai '"needs":0'
+open; input tap:enter; expect "Enter did not finish it" bar '"name":""'
+expect "the panel stayed" closed
+news '"popups":["Battery empty"]' || fail "what was held came all at once"
+/usr/bin/notify-send -a Chat "Budi" "done?"; session needs
+expect "nothing pops up afterwards" news '"popups":["Budi","Battery empty"]'
+expect "the session says nothing afterwards" ai '"notice":"a"'
+shot 8-after
+echo "focus: others wait until it is done"
+
 # Finishing, stopping and changing. Only finishing changes the vault.
 started 5 0 "Tidy the lecture notes" notes; restart
 open; has '"count":4,"selected":0,"label":"Tidy the lecture notes"' || fail "it is listed twice"
@@ -138,7 +161,7 @@ echo "focus: the mouse is enough"
 
 # A long name gives way.
 started 700 25 "Compare every kind of bread in the whole town and write down the best one"; restart
-expect "it is not over" bar '"spent":"11:40 of 0:25","over":true'; shot 7-long
+expect "it is not over" bar '"spent":"11:40 of 0:25","over":true'; shot 9-long
 
 # Without the shell the old list is still there.
 kill "$SHELL_PID"; wait "$SHELL_PID" 2>/dev/null || true; : > "$COMMAND_LOG"

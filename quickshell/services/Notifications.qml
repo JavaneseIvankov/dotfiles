@@ -15,11 +15,13 @@ Singleton {
 
   readonly property bool enabled: file.text().trim() === "quickshell"
   readonly property bool doNotDisturb: enabled && quiet.text().trim() === "on"
+  // Also by itself, as long as something is being done.
+  readonly property bool held: doNotDisturb || Focus.now !== null
   // The list is open and shows the place where a new one appears, which then needs no
   // popup and is not unread: the top for an app with a critical one, else below those.
   property bool topSeen: false
   property bool restSeen: false
-  // Rows that are on screen on the Now tab. Read by that, but a new one still pops up.
+  // Rows that are on screen on the Updates tab. Read by that, but a new one still pops up.
   property var glimpsed: []
   property var items: []
   property var openedApps: []
@@ -109,7 +111,7 @@ Singleton {
 
     function show() {
       time = Date.now();
-      popup = Utils.Notices.popsUp(urgency, root.doNotDisturb, root.seen(item), notification.hints["swaync-bypass-dnd"]);
+      popup = Utils.Notices.popsUp(urgency, root.held, root.seen(item), notification.hints["swaync-bypass-dnd"]);
       if (popup && !hovered) timer.restart();
       // Not from inside the server's own signal.
       if (!popup && passing) Qt.callLater(item.leave);

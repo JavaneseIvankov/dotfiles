@@ -18,21 +18,21 @@ Kontrol cepat atas seluruh desktop, dengan sesi AI sebagai fitur utama. Semua ha
 
 - **Bar** penuh di atas dan tidak bergeser saat ada yang dibuka.
 - **Tengah = pilih lalu tutup:** menu leader, Apps, Windows, Clipboard, panel Now. Panel turun dari tengah bar.
-- **Kanan = pantau dan atur:** satu sidebar dengan tab Now, AI, Notif, System. Bawaannya menutupi window; saat di-pin, window ikut menyempit.
+- **Kanan = pantau dan atur:** satu sidebar dengan tab Updates, AI, Notif, System. Bawaannya menutupi window; saat di-pin, window ikut menyempit.
 - Satu tool punya satu tempat.
 - Panel dibuka lewat klik atau tombol, tidak pernah lewat hover.
 
 **Siapa yang memakai tengah bar:**
 1. Tool yang terbuka selalu menang. Pesan baru hanya memberi warna pada penanda AI.
 2. Dikte mengalahkan pesan sesi AI, dari mulai merekam sampai teksnya diketik ("Transcribing").
-3. Pesan "sesi butuh kamu" hanya melebar ke ruang kosong, tidak mengambil fokus keyboard, dan tidak muncul jika sesi itu sedang dilihat. Sesi yang selesai hanya mengubah hitungan.
+3. Pesan "sesi butuh kamu" hanya melebar ke ruang kosong, tidak mengambil fokus keyboard, dan tidak muncul jika sesi itu sedang dilihat atau ada yang sedang dikerjakan di panel Now. Sesi yang selesai hanya mengubah hitungan.
 
 ## Gaya
 
 Pilihan pengguna: **lega, dengan hierarki huruf yang jelas**. Memperbaiki tampilan berarti merapikan dan mengurangi, bukan menambah isi.
 
 - **Tiga tingkat teks** (`ShellText`): nama (`title`, 17 tebal), isi (15), keterangan (`small`, 13 redup). Satu-satunya yang lebih besar: angka di grup Load.
-- **Ruang memisahkan, bukan garis atau kotak.** Garis hanya muncul jika daftar di atas kontrol Now masih berlanjut.
+- **Ruang memisahkan, bukan garis atau kotak.** Garis hanya muncul jika daftar di atas kontrol di tab Updates masih berlanjut.
 - **Satu tepi teks.** Tanda, ikon, dan logo berdiri di `Tokens.margin`; semua teks mulai di `Tokens.textEdge`.
 - **Ikon** selalu satu kolom, satu ukuran, dan redup, dengan kata di sebelahnya. Kecuali volume, mikrofon, brightness, dan lagu: ikonnya sudah cukup. Tab, nama grup, dan CPU/RAM tidak memakai ikon.
 - **Keadaan dibedakan dari bentuk, bukan hanya warna** (`Mark`): `!` terisi, `▶`, `✓`.
@@ -63,7 +63,7 @@ CPU dan RAM memakai kata, karena ikonnya terlalu mirip. Angka tanpa tanda `%`, d
 - **Shortcut yang sama** menutup tool; shortcut lain langsung berpindah. Tidak berlaku saat menu leader terbuka.
 - **Sidebar:** dibuka lewat shortcut mengambil fokus, lewat klik tidak. Tab mengganti tab, `p` untuk pin, Esc mengembalikan fokus tanpa menutup sidebar yang di-pin. Tanpa pin, sidebar tertutup sendiri begitu fokus pindah: ke window lain, workspace lain, dropdown terminal, atau menu lain. Klik di bar tidak dihitung, karena tombolnya sendiri yang menentukan.
 - **Tombol Vim** (`keymaps.md` §5.2) selalu tambahan: panah dan tombol lama tetap jalan. Di daftar yang memakai huruf untuk mencari, geraknya `Ctrl+j`/`Ctrl+k`.
-- **Shortcut baru** (masuk ke `keymaps.md` saat fiturnya dibuat): `Super+A` sidebar (tab Now), `Super+Shift+A` lompat ke sesi yang paling lama menunggu, `Super+V` clipboard.
+- **Shortcut baru** (masuk ke `keymaps.md` saat fiturnya dibuat): `Super+A` sidebar (tab Updates), `Super+Shift+A` lompat ke sesi yang paling lama menunggu, `Super+V` clipboard.
 
 **App launcher mengikuti fuzzel:** Enter selalu membuka baru, Shift+Enter menjalankan teks sebagai perintah, pencarian fuzzy. Hasil pencarian hanya berisi app, tanpa baris window, supaya tidak ambigu. Ide tambahan dibahas lagi menjelang implementasi.
 
@@ -87,16 +87,16 @@ CPU dan RAM memakai kata, karena ikonnya terlalu mirip. Angka tanpa tanda `%`, d
 | Tekstur | `texture`: `plain` atau `dots` (halftone). Dengan `dots`: `picture` (file gambar gelap dengan bagian terang) dan `pictureArea` (`[kiri, atas, lebar, tinggi]`, 0–1) |
 | Lainnya | `backdrop` (0–0.9), `motion` (milidetik) |
 
-**Tekstur `dots`** (tema `halftone`): semua yang berupa jumlah dihitung dengan titik (slider, progres, dan 100 titik untuk CPU, RAM, suhu), tepi baris terpilih dan yang butuh perhatian dicetak dengan titik, panel punya bayangan titik, dan sesi yang berjalan menjadi sembilan titik yang bergelombang. Letak dan ukuran apa pun tidak berubah. Hitungan titik ada di `utils/Dots.js`; digambar sekali per perubahan (`Dots`), bukan per frame. Yang bergerak berbagi satu ketukan (`Wave`), karena tiap ketukan menggambar ulang bar. Gambar dilukis sekali setelah sidebar selesai bergeser, lalu hasil jadinya dipakai ulang (`DotPicture`): melukisnya lebih lama daripada animasi sidebar. Gambar hanya muncul di tab Now jika tempatnya cukup, tidak pernah di belakang teks.
+**Tekstur `dots`** (tema `halftone`): semua yang berupa jumlah dihitung dengan titik (slider, progres, dan 100 titik untuk CPU, RAM, suhu), tepi baris terpilih dan yang butuh perhatian dicetak dengan titik, panel punya bayangan titik, dan sesi yang berjalan menjadi sembilan titik yang bergelombang. Letak dan ukuran apa pun tidak berubah. Hitungan titik ada di `utils/Dots.js`; digambar sekali per perubahan (`Dots`), bukan per frame. Yang bergerak berbagi satu ketukan (`Wave`), karena tiap ketukan menggambar ulang bar. Gambar dilukis sekali setelah sidebar selesai bergeser, lalu hasil jadinya dipakai ulang (`DotPicture`): melukisnya lebih lama daripada animasi sidebar. Gambar hanya muncul di tab Updates jika tempatnya cukup, tidak pernah di belakang teks.
 
 Baris yang selebar panel sengaja tetap lurus. Batas nilainya ada di `utils/Theme.js`. Tema yang ikut di repo harus lolos tes keterbacaan (`tests/theme.test.mjs`).
 
-## Tab Now
+## Tab Updates
 
 - Isinya hanya yang penting saat ini, dari tab lain (`utils/Overview.js`): sesi yang butuh kamu, berjalan, atau baru selesai (paling banyak 4), 3 notifikasi terbaru (satu baris per aplikasi), dan di bagian bawah yang tidak pernah bergeser: volume, brightness, musik, dan di atasnya item sistem yang sedang bermasalah.
 - Bukan salinan hitungan di bar: tiap baris bisa langsung dipakai, dengan tombol yang sama seperti di tab asalnya. Sisanya satu baris `›` yang membuka tab lengkapnya.
-- `Super+A` membuka Now. Tombol di bar tetap membuka tabnya sendiri, jadi tidak ada langkah tambahan.
-- Notifikasi yang terlihat utuh di Now dianggap sudah dibaca. Yang baru datang tetap muncul sebagai popup.
+- `Super+A` membuka Updates. Tombol di bar tetap membuka tabnya sendiri, jadi tidak ada langkah tambahan.
+- Notifikasi yang terlihat utuh di Updates dianggap sudah dibaca. Yang baru datang tetap muncul sebagai popup, kecuali ada yang sedang dikerjakan.
 
 ## Bar dan sidebar System
 
@@ -116,10 +116,11 @@ Baris yang selebar panel sengaja tetap lurus. Batas nilainya ada di `utils/Theme
 
 ## Panel Now: satu hal yang sedang dikerjakan
 
-Tujuannya kembali ke hal yang penting dan melihat waktu berjalan, tanpa harus mengurus apa pun. Bukan tab Now di sidebar: yang itu berisi kabar dari tempat lain.
+Tujuannya kembali ke hal yang penting dan melihat waktu berjalan, tanpa harus mengurus apa pun. "Now" hanya berarti ini; kabar dari tempat lain ada di tab Updates.
 
 - **Satu hal, tidak lebih.** `Super+T` memilihnya dari tugas di vault, atau dari apa pun yang diketik; yang tidak penting pun boleh, asal sengaja. Memulai yang lain menggantikan yang berjalan.
 - **Waktu berjalan naik.** Batas (`90m`) opsional, dan melewatinya hanya mengubah waktunya menjadi oranye. Tidak ada bunyi, popup, atau siklus pomodoro: sesi kerja pengguna 15 sampai 100 menit, dan memotong fokus ada ruginya. Yang dihitung adalah jam dinding, jadi laptop yang tidur ikut terhitung.
+- **Yang lain menunggu.** Selama ada yang berjalan, notifikasi tidak muncul sebagai popup dan pesan "needs you" tidak tampil; hanya angkanya di bar yang naik. Notifikasi kritis tetap muncul. Setelah selesai atau berhenti semuanya kembali seperti biasa, dan yang tertahan tidak muncul sekaligus. Aturannya sama dengan do not disturb, tanpa harus menyalakannya (`Notifications.held`, `AiSessions.apply`). Hanya berlaku jika notifikasi dipegang shell, bukan swaync.
 - **Enter memulai**, tidak lagi menyelesaikan seperti di daftar todo lama. Di baris pertama, yaitu yang sedang berjalan, Enter menyelesaikannya.
 - **Parkir** (`Super+Shift+T`): satu baris menjadi satu catatan di `20-Inbox`, lalu fokus kembali ke window tadi. Jika gagal, notifikasinya memuat teks yang diketik.
 - Yang tampil hanya tugas yang bisa dimulai: tanpa habit, tanpa yang masih menunggu tugas lain. Yang lewat tanggal di atas, lalu menurut tanggal (due atau scheduled, mana yang lebih dulu), lalu prioritas.
