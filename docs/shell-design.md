@@ -147,7 +147,7 @@ Mencakup Claude Code dan Pi, di Orca maupun terminal biasa, dimulai dari Orca. M
 5. Notifikasi, menggantikan swaync
 6. Apps, Windows, Clipboard, menggantikan fuzzel
 
-swaylock dan nirimap tetap dipakai.
+Semua langkah selesai dan dipakai sehari-hari sejak 23 Desember 2026. swaylock dan nirimap tetap dipakai.
 
 **Bagian baru boleh menggantikan yang lama jika:** semua fungsi lama jalan lewat keyboard dan mouse, sudah dipakai 3 hari tanpa masalah yang mengganggu, rollback satu perintah sudah diuji, total RAM di bawah 200 MB, dan CPU saat diam tidak lebih tinggi dari Waybar. Tool lama tetap disimpan sebagai cadangan.
 
