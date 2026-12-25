@@ -114,7 +114,7 @@ var WORDS = [["late", /(^|\s)(late|overdue)(?=\s|$)/i]].concat(["this week", "ne
 
 // The first and the last day of it, from today. A week ends on Sunday, and what is late is
 // also for this week and this month.
-function span(word, at) {
+function daysOf(word, at) {
   var today = new Date(at), left = (7 - today.getDay()) % 7;
   function lastOf(month) { return Math.round((new Date(today.getFullYear(), today.getMonth() + month + 1, 0) - new Date(today.getFullYear(), today.getMonth(), today.getDate())) / Focus.DAY); }
   return { "late": [-Infinity, -1], "this week": [-Infinity, left], "next week": [left + 1, left + 7],
@@ -146,7 +146,7 @@ function fits(task, only, at) {
   if (only.priority && task.priority !== only.priority && !(only.priority === "high" && task.priority === "highest")) return false;
   var days = daysUntil(task.day, at);
   if (only.word) {
-    var asked = span(only.word, at);
+    var asked = daysOf(only.word, at);
     return days !== null && days >= asked[0] && days <= asked[1];
   }
   if (only.day === 0) return days !== null && days <= 0;

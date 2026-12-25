@@ -50,7 +50,7 @@ function minutesOf(one) {
 }
 
 // Minutes since then, as long as it is a pause: two hours at most, and then -1.
-function pause(since, at) {
+function pausedFor(since, at) {
   var minutes = elapsed({ since: since }, at);
   return minutes <= 120 ? minutes : -1;
 }
@@ -321,7 +321,7 @@ function resetting(one, state, at) {
 
 // What there is to say now, and which minute it is about: { kind, moment }, or null. The
 // same minute is only said once, so nothing has to be counted.
-function due(state, at) {
+function reminder(state, at) {
   var minute = Math.floor(at / MINUTE), settings = state.settings;
   function every(kind, passed, step) { return passed < 0 ? null : { kind: kind, moment: minute - (step ? passed % step : passed) }; }
   if (state.now) return settings.every && state.now.minutes ? every("over", elapsed(state.now, at) - state.now.minutes, settings.every) : null;

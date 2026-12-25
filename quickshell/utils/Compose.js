@@ -130,12 +130,12 @@ function dated(text, at, past) {
 
 // ------------------------------------------------------------------ one order
 
-function order(line, known) {
+function commandOf(line, known) {
   var t = line.trim(), found;
   // Over since a while already: "done -20m", "pause -14:20: figure 3".
   var cut = new RegExp("^((?:break|rest|pause|stop)(?: (?:" + LONG + "))?|done|finished|drop|cancel) -(" + LONG + "|" + CLOCK + ")( ?:.*)?$", "i").exec(t);
   if (cut) {
-    var over = order(cut[1] + (cut[3] || ""), known), ended = new RegExp("^(?:" + LONG + ")$", "i").test(cut[2]) ? minutes(cut[2]) : passed(cut[2], known.clock);
+    var over = commandOf(cut[1] + (cut[3] || ""), known), ended = new RegExp("^(?:" + LONG + ")$", "i").test(cut[2]) ? minutes(cut[2]) : passed(cut[2], known.clock);
     return over && ended >= 0 ? Object.assign(over, { ended: ended }) : null;
   }
   function is(pattern) { return (found = new RegExp("^(?:" + pattern + ")$", "i").exec(t)); }
@@ -196,7 +196,7 @@ function compose(line, at, known) {
   line = String(line);
   var date = new Date(at), clock = date.getHours() * 60 + date.getMinutes(), weekday = -1;
   known = { projects: (known && known.projects) || [], running: !!(known && known.running), task: !!(known && known.task), plain: !!(known && known.plain), clock: clock };
-  var command = known.task ? null : order(line, known);
+  var command = known.task ? null : commandOf(line, known);
   if (command) {
     command.marks = [[0, line.length]];
     return command;

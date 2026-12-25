@@ -8,8 +8,8 @@ import qs.utils as Utils
 
 // The one thing you do now, what is paused, and the tasks of the vault. It is kept in files,
 // so that it is still there when the shell starts again. Tasks are read and written by
-// scripts/tasks.sh; the rules are in utils/Focus.js, what can be typed in utils/Compose.js, and what the
-// panel lists in utils/FocusPanel.js.
+// scripts/tasks.sh; the rules are in utils/Focus.js, what can be typed in utils/Compose.js,
+// and what the panel lists in utils/FocusPanel.js.
 Singleton {
   id: root
 
@@ -37,7 +37,7 @@ Singleton {
   property var last: null // of those, also when that was before midnight
   property var owed: [] // time that the notes of the tasks do not have yet: utils/Focus.js
   // How long nothing has been chosen; -1 when that is no pause (any more), such as after a night.
-  readonly property int between: !now && last ? Utils.Focus.pause(last.until, at) : -1
+  readonly property int between: !now && last ? Utils.Focus.pausedFor(last.until, at) : -1
 
   // A time as it is wanted: "42m" or "0:42".
   function length(minutes) {
@@ -293,7 +293,7 @@ Singleton {
   // The same moment is only said once. During a call, or while something else is open, it
   // waits until that is over.
   function consider() {
-    const t = Date.now(), found = Presence.away ? null : Utils.Focus.due(state, t), open = MenuRequests.current;
+    const t = Date.now(), found = Presence.away ? null : Utils.Focus.reminder(state, t), open = MenuRequests.current;
     const moment = found ? `${found.kind} ${found.moment}` : "";
     if (found && open?.name === "focus") told = { moment: moment, at: 0 }; // it is all in there
     else if (found && told.moment !== moment && !open && !Audio.micUsed) told = { moment: moment, at: t };

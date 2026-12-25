@@ -131,7 +131,7 @@ TestCase {
     compare([Focus.until(limited), Focus.until(open)], ["until 19:50", ""]);
     compare([89, 90, 112].map((m) => Focus.spent(limited, after(m)) + Focus.isOver(limited, after(m))), ["1h 29mfalse", "1h 30m of 1h 30mtrue", "1h 52m of 1h 30mtrue"]);
     compare(Focus.spent(limited, after(112), "clock"), "1:52 of 1:30");
-    compare([0, 120, 121].map((m) => Focus.pause(at, after(m))), [0, 120, -1], "after a night it is no pause any more");
+    compare([0, 120, 121].map((m) => Focus.pausedFor(at, after(m))), [0, 120, -1], "after a night it is no pause any more");
     compare([5, 59, 60, 90].map(Focus.told), ["5 min", "59 min", "1h", "1h 30m"]);
   }
 
@@ -309,7 +309,7 @@ TestCase {
   }
 
   function test_whenThereIsSomethingToSay() {
-    const said = (more) => { const found = Focus.due(state(more), at); return found ? found.kind + (Math.floor(at / 60000) - found.moment) : ""; };
+    const said = (more) => { const found = Focus.reminder(state(more), at); return found ? found.kind + (Math.floor(at / 60000) - found.moment) : ""; };
     compare([49, 50, 53, 60, 61].map((m) => said({ now: thing("x", m, 50) })), ["", "over0", "over3", "over0", "over1"], "at the limit, and each ten minutes after it");
     compare(said({ now: thing("x", 300) }), "", "no limit");
     compare(said({ now: thing("x", 60, 50), settings: { every: 0, ask: 20, limit: 50 } }), "", "not wanted");
