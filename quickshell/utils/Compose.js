@@ -1,18 +1,15 @@
 .pragma library
+.import "vendor/chrono.js" as Dates
 
-// What a typed line means, in English and Indonesian. Pure: the time is always given.
-// Symbols and words follow the TaskNotes plugin (`+project`, `#tag`, `@context`, "due",
-// "every"); a length, a start and the short orders are ours.
+// What a typed line means, in English. Pure: the time is always given. Symbols and words
+// follow the TaskNotes plugin (`+project`, `#tag`, `@context`, "due", "every"), and dates are
+// read by the library it uses; a length, a start and the short orders are ours.
 //
-// A line is either one order as a whole ("+10m", "jeda: fix figure 3") or a name with
+// A line is either one order as a whole ("+10m", "break: fix figure 3") or a name with
 // details. Details are only read at the end, symbols anywhere, "quoted" text never: so a
 // name may have a day or a number in it. `marks` says what was read, for all to see.
-var DAYS = [["sun", "sunday", "minggu"], ["mon", "monday", "senin"], ["tue", "tues", "tuesday", "selasa"], ["wed", "wednesday", "rabu"],
-  ["thu", "thurs", "thursday", "kamis"], ["fri", "friday", "jumat", "jum'at", "jum"], ["sat", "saturday", "sabtu"]];
-var MONTHS = [["jan", "january", "januari"], ["feb", "february", "februari"], ["mar", "march", "maret"], ["apr", "april"], ["may", "mei"],
-  ["jun", "june", "juni"], ["jul", "july", "juli"], ["aug", "august", "agu", "agt", "agustus"], ["sep", "sept", "september"],
-  ["oct", "october", "okt", "oktober"], ["nov", "november"], ["dec", "december", "des", "desember"]];
-var UNITS = { day: ["day", "days", "hari"], week: ["week", "weeks", "minggu", "pekan"], month: ["month", "months", "bulan"], year: ["year", "years", "tahun"] };
+var DAYS = [["sun", "sunday"], ["mon", "monday"], ["tue", "tues", "tuesday"], ["wed", "wednesday"], ["thu", "thurs", "thursday"], ["fri", "friday"], ["sat", "saturday"]];
+var UNITS = { day: ["day", "days"], week: ["week", "weeks"], month: ["month", "months"], year: ["year", "years"] };
 var ENGLISH = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 function any(words) {
@@ -24,37 +21,30 @@ function indexIn(lists, word) {
   return -1;
 }
 
-var LONG = "\\d+(?:[.,]\\d+)?h(?:\\d+m?| \\d+ ?(?:minutes|menit|min|m))?|\\d+ ?(?:minutes|minute|menit|mins|min|mnt|m)|\\d+(?:[.,]\\d+)? ?(?:hours|hour|hrs|hr|jam)(?: \\d+ ?(?:minutes|menit|min|m))?";
-var HOUR = "\\d{1,2}[:.]\\d\\d(?: ?(?:am|pm|pagi|siang|sore|malam))?|\\d{1,2} ?(?:am|pm)";
-var SPOKEN = "\\d{1,2}(?: ?(?:pagi|siang|sore|malam))?"; // only after "jam" or "at"
-var NAMED = "(?:hari )?(?:" + any(DAYS) + ")";
-var SOON = "today|tonight|hari ini|nanti malam|tomorrow|tmr|besok|lusa";
-var DAY = SOON + "|next week|minggu depan|next month|bulan depan|(?:this )?weekend|akhir pekan|end of (?:the )?month|akhir bulan|in \\d+ days|\\d+ hari lagi"
-  + "|(?:next )?" + NAMED + "(?: depan)?|\\d{1,2} (?:" + any(MONTHS) + ")|(?:" + any(MONTHS) + ") \\d{1,2}|\\d{4}-\\d\\d-\\d\\d|\\d{1,2}/\\d{1,2}";
+var LONG = "\\d+(?:[.,]\\d+)?h(?:\\d+m?| \\d+ ?(?:minutes|min|m))?|\\d+ ?(?:minutes|minute|mins|min|m)|\\d+(?:[.,]\\d+)? ?(?:hours|hour|hrs|hr)(?: \\d+ ?(?:minutes|min|m))?";
+var HOUR = "\\d{1,2}[:.]\\d\\d(?: ?(?:am|pm))?|\\d{1,2} ?(?:am|pm)|noon|midnight";
+var SPOKEN = "\\d{1,2}"; // only after "at"
+var SOON = "today|tonight|tomorrow|tmrw?";
 // Which of the two days it is. Without a word it is the last one, `due`.
-var DUE = "due (?:on |by )?|deadline |must be done by |by |before |tenggat |paling lambat |sebelum ";
-var PLANNED = "scheduled? (?:for |on )?|start(?:s|ing)? (?:on )?|begin (?:on )?|on |(?:di)?jadwal(?:kan|in)? |mulai |(?:di)?kerja(?:in|kan) |pada ";
-var WHICH = "(" + DUE + "|" + PLANNED + ")?";
-var EVERY = "(?:every|each|setiap|tiap) (?:(\\d+) )?(" + any([UNITS.day, UNITS.week, UNITS.month, UNITS.year, ["weekday", "hari kerja"]].concat(DAYS, DAYS.map(function (list) { return list.map(function (name) { return "hari " + name; }); }))) + ")";
+var DUE = "due (?:on |by )?|deadline |must be done by |by |before ";
+var PLANNED = "scheduled? (?:for |on )?|start(?:s|ing)? (?:on )?|begin (?:on )?|on ";
+var EVERY = "(?:every|each) (?:(\\d+) )?(" + any([UNITS.day, UNITS.week, UNITS.month, UNITS.year, ["weekday"]].concat(DAYS)) + ")";
 
 function minutes(text) {
   var t = String(text).toLowerCase().replace(",", ".");
-  var both = /^(\d+) ?(?:h|hours?|hrs?|jam) ?(\d+) ?(?:m|min|minutes|menit)?$/.exec(t);
+  var both = /^(\d+) ?(?:h|hours?|hrs?) ?(\d+) ?(?:m|min|minutes)?$/.exec(t);
   if (both) return both[1] * 60 + Number(both[2]);
-  return Math.round(parseFloat(t) * (/h|jam/.test(t) ? 60 : 1));
+  return Math.round(parseFloat(t) * (/h/.test(t) ? 60 : 1));
 }
 
 // Minutes since midnight, or -1.
 function hour(text) {
-  var parts = /^(\d{1,2})(?:[:.](\d\d))? ?(am|pm|pagi|siang|sore|malam)?$/i.exec(String(text).trim());
+  var t = String(text).trim().toLowerCase(), parts = /^(\d{1,2})(?:[:.](\d\d))? ?(am|pm)?$/.exec(t);
+  if (t === "noon" || t === "midnight") return t === "noon" ? 720 : 0;
   if (!parts) return -1;
-  var h = Number(parts[1]), m = Number(parts[2] || 0), part = (parts[3] || "").toLowerCase();
+  var h = Number(parts[1]), m = Number(parts[2] || 0), part = h > 12 ? "" : parts[3];
   if (h > 23 || m > 59) return -1;
-  if (part && h > 12) part = "";
-  if (part === "pm" || part === "sore") h = h % 12 + 12;
-  else if (part === "siang") h = h < 10 ? h + 12 : h;
-  else if (part === "malam") h = h === 12 ? 0 : h > 4 ? h + 12 : h;
-  else if (part === "am" || part === "pagi") h = h % 12;
+  if (part) h = h % 12 + (part === "pm" ? 12 : 0);
   return h * 60 + m;
 }
 
@@ -63,42 +53,37 @@ function midnight(at) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
-function apart(date, at) {
-  return Math.round((date - midnight(at)) / 86400000);
-}
-
-// This day of this month, or of the next year when it is over. null for 31 February.
-function dated(month, day, at) {
-  var today = midnight(at), date = new Date(today.getFullYear(), month, day);
-  if (month < 0 || date.getMonth() !== month) return null;
-  return apart(date < today ? new Date(today.getFullYear() + 1, month, day) : date, at);
-}
-
-// Days from today, or null. `past`: also a date that is over.
-function days(text, at, past) {
-  var t = String(text).toLowerCase().replace(/^this /, ""), found, today = midnight(at), of = today.getDay();
-  if (/^(today|tonight|hari ini|nanti malam)$/.test(t)) return 0;
-  if (/^(tomorrow|tmr|besok)$/.test(t)) return 1;
-  if (t === "lusa") return 2;
-  if (/^(next week|minggu depan)$/.test(t)) return 7;
-  if (/^(next month|bulan depan)$/.test(t)) return apart(new Date(today.getFullYear(), today.getMonth() + 1, Math.min(today.getDate(), new Date(today.getFullYear(), today.getMonth() + 2, 0).getDate())), at);
-  if (/^(weekend|akhir pekan)$/.test(t)) return (6 - of + 7) % 7;
-  if (/^(end of (the )?month|akhir bulan)$/.test(t)) return apart(new Date(today.getFullYear(), today.getMonth() + 1, 0), at);
-  if ((found = /^(?:in )?(\d+) (?:days|hari lagi)$/.exec(t))) return Number(found[1]);
-  if ((found = /^(\d{4})-(\d\d)-(\d\d)$/.exec(t))) {
-    var exact = new Date(Number(found[1]), found[2] - 1, Number(found[3]));
-    return exact.getMonth() === found[2] - 1 && (past || exact >= today) ? apart(exact, at) : null;
+// "next friday 2pm" as a whole -> { day (from today, or null when only a time is said), time },
+// or null. The library finds a date in nearly everything ("the money" is next month), so here
+// is what does not count. `past`: a day that is over does.
+var seen = {}, many = 0;
+function when(text, at, past) {
+  var key = (past ? "<" : "") + Math.floor(at / 60000) + " " + text;
+  if (seen[key] === undefined) {
+    if (++many > 300) { seen = {}; many = 1; }
+    seen[key] = dated(text.toLowerCase(), at, past);
+    if (!seen[key] && /^(at )?the /i.test(text)) seen[key] = dated(text.toLowerCase().replace(/^(at )?the /, ""), at, past);
   }
-  if ((found = /^(\d+)\/(\d+)$/.exec(t))) return dated(found[2] - 1, Number(found[1]), at);
-  if ((found = /^(\d+) (\S+)$/.exec(t))) return dated(indexIn(MONTHS, found[2]), Number(found[1]), at);
-  if ((found = /^(\S+) (\d+)$/.exec(t)) && indexIn(MONTHS, found[1]) >= 0) return dated(indexIn(MONTHS, found[1]), Number(found[2]), at);
-  var week = /^next | depan$/.test(t);
-  var day = indexIn(DAYS, t.replace(/^next | depan$/g, "").replace(/^hari /, ""));
-  if (day < 0) return null;
-  // "friday" said on a Friday is the next one; "next monday" is the one of next week.
-  var ahead = (day - of + 7) % 7;
-  if (!week) return ahead || 7;
-  return ahead + (ahead === 0 || (of + 6) % 7 < (day + 6) % 7 ? 7 : 0);
+  return seen[key];
+}
+
+function dated(text, at, past) {
+  var asked = /^day (after|before) /.test(text) ? "the " + text : text;
+  // 3/1 is in January, but "jan 28" is a day and not a year.
+  var all = Dates.Chrono[/\d\/\d/.test(text) ? "GB" : "casual"].parse(asked, new Date(at), { forwardDate: true }), start = all.length === 1 ? all[0].start : null;
+  if (!start || all[0].end || all[0].text.length !== asked.length) return null;
+  var date = start.date(), day = Math.round((midnight(date.getTime()) - midnight(at)) / 86400000);
+  var has = {};
+  ["weekday", "day", "month", "year", "hour", "meridiem"].forEach(function (name) { has[name] = start.isCertain(name); });
+  var counted = all[0].tags().has("result/relativeDate");
+  if (counted ? !/\b(in|within|next|after|later|from|end|ago|before)\b/.test(text) // "10 minutes", "a day"
+    : /^now$|^this (week|month|year)$|^(on )?(last|past) (?!day)/.test(text)) return null;
+  if (!counted && !has.day && !has.weekday && !has.hour && has.month) return null; // "may"
+  if (!counted && has.weekday && has.day && /\b(today|tomorrow|tmrw?|tonight)\b/.test(text)) return null; // "monday tomorrow" is two
+  if (has.hour && !has.meridiem && !/[:.]\d|\bat\b|clock|noon|midnight/.test(text)) return null; // "12 friday"
+  if (day < 0 && !past) return null;
+  var only = has.hour && !has.day && !has.weekday; // no day was said
+  return { day: only ? null : day, time: has.hour ? date.getHours() * 60 + date.getMinutes() : -1 };
 }
 
 // ------------------------------------------------------------------ one order
@@ -106,24 +91,24 @@ function days(text, at, past) {
 function order(line, known) {
   var t = line.trim(), found;
   function is(pattern) { return (found = new RegExp("^(?:" + pattern + ")$", "i").exec(t)); }
-  function amount(text) { return /^(off|mati|never|jangan)$/i.test(text) ? 0 : /^\d+$/.test(text) ? Number(text) : minutes(text); }
-  var SOME = "(" + LONG + "|\\d{1,3}|off|mati|never|jangan)";
+  function amount(text) { return /^(off|never)$/i.test(text) ? 0 : /^\d+$/.test(text) ? Number(text) : minutes(text); }
+  var SOME = "(" + LONG + "|\\d{1,3}|off|never)";
   if (known.running && is("\\+ ?(" + LONG + "|\\d+)?")) return { kind: "more", minutes: found[1] ? minutes(found[1]) : 10 };
-  if (known.running && is("(?:tambah|extend|lanjut)(?: lagi)? (" + LONG + ")|(" + LONG + ") (?:more|lagi)")) return { kind: "more", minutes: minutes(found[1] || found[2]) };
-  if (is("(?:break|rest|istirahat|rehat|pause|jeda|stop|berhenti)(?: (" + LONG + "))?(?: ?: *(.*))?"))
+  if (known.running && is("(?:add|extend)(?: by)? (" + LONG + ")|(" + LONG + ") more")) return { kind: "more", minutes: minutes(found[1] || found[2]) };
+  if (is("(?:break|rest|pause|stop)(?: (" + LONG + "))?(?: ?: *(.*))?"))
     return { kind: "break", minutes: found[1] ? minutes(found[1]) : 0, line: (found[2] || "").trim() };
-  if (is("resume|continue|go on|lanjut|lanjutin")) return { kind: "resume" };
-  if (is("done|finished|beres|selesai|kelar")) return { kind: "done" };
-  if (is("drop|cancel|batal|batalin|(?:ga|gak|nggak|tidak) jadi")) return { kind: "drop" };
-  if (is("(?:not working|santai|off)(?: (" + LONG + "))?")) return { kind: "quiet", minutes: found[1] ? minutes(found[1]) : 60 };
-  if (is("(?:remind|ingetin|ingatkan)(?: me)?(?: every| tiap| setiap)? " + SOME)) return { kind: "set", name: "every", value: amount(found[1]) };
-  if (is("(?:ask|tanya|tanyain)(?: me)?(?: after| every| setelah| tiap| setiap)? " + SOME)) return { kind: "set", name: "ask", value: amount(found[1]) };
-  if (is("(?:default|usually|biasanya) " + SOME)) return { kind: "set", name: "limit", value: amount(found[1]) };
-  // Shown by an example: "time format 1:20", "format waktu 42m".
-  if (is("(?:time format|format waktu)(?: as| pakai)? (?:(\\d{1,2}:\\d\\d|h{1,2}:mm)|" + LONG + "|h{1,2} ?mm?)")) return { kind: "set", name: "time", value: found[1] ? "clock" : "words" };
-  if (is("settings|atur|pengaturan")) return { kind: "settings" };
-  if (is("reset|ulang|ulangi")) return { kind: "resets" };
-  if (is("(?:>|(?:park|parkir|catat):) *(.+)")) return { kind: "park", title: found[1].trim() };
+  if (is("resume|continue|go on")) return { kind: "resume" };
+  if (is("done|finished")) return { kind: "done" };
+  if (is("drop|cancel")) return { kind: "drop" };
+  if (is("(?:not working|off)(?: (" + LONG + "))?")) return { kind: "quiet", minutes: found[1] ? minutes(found[1]) : 60 };
+  if (is("remind(?: me)?(?: every)? " + SOME)) return { kind: "set", name: "every", value: amount(found[1]) };
+  if (is("ask(?: me)?(?: after| every)? " + SOME)) return { kind: "set", name: "ask", value: amount(found[1]) };
+  if (is("(?:default|usually) " + SOME)) return { kind: "set", name: "limit", value: amount(found[1]) };
+  // Shown by an example: "time format 1:20", "time format 42m".
+  if (is("time format(?: as)? (?:(\\d{1,2}:\\d\\d|h{1,2}:mm)|" + LONG + "|h{1,2} ?mm?)")) return { kind: "set", name: "time", value: found[1] ? "clock" : "words" };
+  if (is("settings")) return { kind: "settings" };
+  if (is("reset")) return { kind: "resets" };
+  if (is("(?:>|(?:park|note):) *(.+)")) return { kind: "park", title: found[1].trim() };
   return null;
 }
 
@@ -198,69 +183,89 @@ function compose(line, at, known) {
   function kindOf(word) { return !word ? "" : new RegExp("^(?:" + DUE + ")", "i").test(word) ? "due" : "scheduled"; }
   function isTaken(kind) { return dates.length > 1 || dates.some(function (one) { return one.kind === kind; }); }
   function soonest(time) { return { day: time > clock ? 0 : 1, time: time }; }
-  function day(f) {
-    var kind = kindOf(f[2]), found = days(f[3], at, known.task), said = f[4] || f[5], time = said ? hour(said) : -1;
-    if (found === null || said && time < 0 || isTaken(kind)) return false;
-    if (!said && alone >= 0) { time = alone; alone = -1; }
-    dates.push({ kind: kind, day: found, time: time });
+  // As much of the end as is one date: "due friday 2pm" before "friday 2pm" before "2pm".
+  function day() {
+    var line = left.replace(/\s+$/, ""), starts = [], word = /(^|\s)(?=\S)/g, found;
+    while ((found = word.exec(line))) { starts.push(found.index + found[1].length); word.lastIndex = found.index + 1; }
+    return starts.slice(-8).some(function (start) {
+      var text = line.slice(start), said = new RegExp("^(?:" + DUE + "|" + PLANNED + ")", "i").exec(text);
+      if (/\s\s|\u0001/.test(text) || /\b(last|past)\s$/i.test(line.slice(0, start))) return false;
+      return !!said && read(start, kindOf(said[0]), text.slice(said[0].length)) || read(start, "", text);
+    });
+  }
+  function read(start, kind, text) {
+    var it = text ? when(text, at, known.task) : null;
+    if (!it || !(it.day === null ? time(kind, it.time) : dates.length < 2 && !isTaken(kind))) return false;
+    if (it.day !== null) {
+      dates.push({ kind: kind, day: it.day, time: it.time < 0 ? alone : it.time });
+      if (it.time < 0) alone = -1;
+    }
+    out.marks.push([start, left.replace(/\s+$/, "").length]);
+    left = left.slice(0, start) + blank(left.length - start, " ");
+    return true;
   }
   function length(f) {
+    if (/\b(in|within|after|next)\s*$/i.test(left.slice(0, f.index + f[1].length))) return false; // that is a date
     var long = minutes(f[2]);
     if (out.minutes || !long || long > 1440) return false;
     out.minutes = long;
   }
-  function time(f) {
-    var kind = kindOf(f[2]), found = hour(f[3]), whose = kind ? null : dates.filter(function (one) { return one.time < 0; })[0];
-    if (found < 0 || alone >= 0 || (kind ? isTaken(kind) : dates.length && !whose)) return false;
+  function time(kind, found) {
+    var whose = kind ? null : dates.filter(function (one) { return one.time < 0; })[0];
+    if (alone >= 0 || (kind ? isTaken(kind) : dates.length && !whose)) return false;
     if (kind) dates.push(Object.assign({ kind: kind }, soonest(found)));
     else if (whose) whose.time = found;
     else alone = found;
+    return true;
   }
-  var WORD = "(^|\\s)", END = "\\s*$", HOURS = "\\s+(?:(?:at|jam|pukul|pkl) (" + HOUR + "|" + SPOKEN + ")|(" + HOUR + "))";
+  var WORD = "(^|\\s)", END = "\\s*$", HOURS = "\\s+(?:at (" + HOUR + "|" + SPOKEN + ")|(" + HOUR + "))";
   var begun = [
-    [WORD + "(?:until|till|sampai|sampe|s/d) (?:(?:jam|pukul) )?(" + HOUR + "|" + SPOKEN + ")" + END, function (f) {
-      var end = hour(f[2]);
+    [WORD + "(?:until|till) (" + HOUR + "|" + SPOKEN + ")" + END, function (f) {
+      var end = hour(f[2]) || 1440;
       if (out.minutes || end <= clock) return false;
       out.minutes = end - clock;
     }],
-    [WORD + "(?:since|from|dari|sejak) (?:(?:jam|pukul) )?(" + HOUR + "|" + SPOKEN + ")" + END, function (f) {
+    [WORD + "(?:since|from) (" + HOUR + "|" + SPOKEN + ")" + END, function (f) {
       var start = hour(f[2]);
       if (out.ago || start < 0 || start > clock) return false;
       out.ago = clock - start;
     }],
-    [WORD + "(?:-(" + LONG + ")|(" + LONG + ") (?:ago|yang lalu|lalu))" + END, function (f) {
+    [WORD + "(?:-(" + LONG + ")|(" + LONG + ") ago)" + END, function (f) {
       if (out.ago) return false;
       out.ago = minutes(f[2] || f[3]);
     }],
-    [WORD + "(?:now|sekarang|baru mulai)" + END, function () { if (out.fresh) return false; out.fresh = true; }]
+    [WORD + "now" + END, function (f) {
+      if (out.fresh || /\bfrom\s*$/i.test(left.slice(0, f.index + f[1].length))) return false; // "3 days from now"
+      out.fresh = true;
+    }]
   ];
   var details = (known.task ? [] : begun).concat([
-    [WORD + "(?:(?:for|selama) )?(" + LONG + ")" + END, length],
+    [WORD + "(?:for )?(" + LONG + ")" + END, length],
     [WORD + EVERY + "(?:" + HOURS + ")?" + END, function (f) {
       var said = f[4] || f[5];
       if (out.every || said && (alone >= 0 || hour(said) < 0)) return false;
       var unit = Object.keys(UNITS).filter(function (name) { return UNITS[name].indexOf(f[3].toLowerCase()) >= 0; })[0];
-      var named = unit ? -1 : indexIn(DAYS, f[3].toLowerCase().replace(/^hari /, "")), many = Number(f[2] || 1);
+      var named = unit ? -1 : indexIn(DAYS, f[3].toLowerCase()), many = Number(f[2] || 1);
       if (many < 1 || many > 1 && !unit) return false;
       out.every = unit ? "every " + (many > 1 ? many + " " + unit + "s" : unit) : named >= 0 ? "every week on " + ENGLISH[named] : "every weekday";
       out.said = named >= 0 ? "every " + ENGLISH[named] : out.every;
       weekday = named;
       if (said) alone = hour(said);
     }],
-    [WORD + "(?:daily|harian)" + END, function () { if (out.every) return false; out.every = out.said = "every day"; }],
-    [WORD + WHICH + "(" + DAY + ")" + HOURS + END, day],
-    [WORD + WHICH + "(?:(?:at|jam|pukul|pkl) )?(" + HOUR + ")" + END, time],
-    [WORD + WHICH + "(?:at|jam|pukul|pkl) (" + SPOKEN + ")" + END, time],
-    [WORD + WHICH + "(" + DAY + ")" + END, day],
-    [WORD + "(urgent|mendesak|penting|important|(?:highest|high|medium|normal|lowest|low) priority|prioritas (?:tinggi|sedang|rendah))" + END, function (f) {
+    [WORD + "daily" + END, function () { if (out.every) return false; out.every = out.said = "every day"; }],
+    [WORD + "(urgent|important|(?:highest|high|medium|normal|lowest|low) priority)" + END, function (f) {
       if (out.priority) return false;
       var said = f[2].toLowerCase(), named = /^(highest|high|medium|lowest|low) /.exec(said);
-      out.priority = named ? named[1] : /urgent|mendesak/.test(said) ? "highest" : /rendah/.test(said) ? "low" : /normal|sedang/.test(said) ? "medium" : "high";
+      out.priority = named ? named[1] : said === "urgent" ? "highest" : /normal/.test(said) ? "medium" : "high";
     }]
   ]);
-  while (details.some(function (one) { return take(one[0], one[1]); })) { }
-  // "besok kirim proposal" is how people say it; "friday report" is a name.
-  take("^(\\s*)()(" + SOON + ")(?=\\s+\\S)", day);
+  while (details.some(function (one) { return take(one[0], one[1]); }) || day()) { }
+  // "tomorrow send the proposal" is how people say it; "friday report" is a name.
+  take("^(\\s*)(" + SOON + ")(?=\\s+\\S)", function (f) {
+    if (isTaken("")) return false;
+    dates.push({ kind: "", day: /^t(om|m)/i.test(f[2]) ? 1 : 0, time: alone });
+    alone = -1;
+  });
 
   dates.forEach(function (one) { if (one.kind) out[one.kind] = { day: one.day, time: one.time }; });
   var open = dates.filter(function (one) { return !one.kind; })[0] || (alone >= 0 ? soonest(alone) : null);

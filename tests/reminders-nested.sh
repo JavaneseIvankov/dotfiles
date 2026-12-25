@@ -63,7 +63,7 @@ nothing; restart; expect "nobody asks again" card "Tidy the lecture notes?"
 open; shot 15-asked; input tap:alt+n; expect "the panel stayed" closed
 restart; sleep 0.5; card "" || fail "it asks although Alt+N said no"
 nothing; restart; expect "nobody asks once more" card "Tidy the lecture notes?"
-open; type "santai 2 jam"; expect "it is not understood" has '"label":"Not working"'
+open; type "not working 2 hours"; expect "it is not understood" has '"label":"Not working"'
 input tap:enter; expect "the panel stayed" closed; restart; sleep 0.5; card "" || fail "it asks although nobody works"
 open; type "ask after 0"; expect "the question cannot be turned off" has '"label":"Ask what you do, after"'
 input tap:enter; expect "the panel stayed" closed
@@ -79,7 +79,7 @@ echo "focus: it asks what you do, and lets you be"
 started 700 25 "Compare every kind of bread in the whole town and write down the best one"; restart
 expect "it is not over" bar '"spent":"11h 40m of 25m","over":true'; shot 14-long
 # How a time is written is a choice, and it is kept.
-open; type atur; expect "the settings are not listed" has '"count":4,"selected":0,"label":"Remind past the limit, every"'
+open; type settings; expect "the settings are not listed" has '"count":4,"selected":0,"label":"Remind past the limit, every"'
 input tap:down tap:down tap:down; expect "it is not among them" has '"label":"How a time is written"'
 has '"note":"1h 20m → 1:20"' || fail "it does not say what Enter does: $(ipc menus state)"; shot 16-settings
 input tap:enter; expect "the time is written as before" bar_like '"spent":"11:4[0-9] of 0:25"'

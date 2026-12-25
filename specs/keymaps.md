@@ -476,25 +476,27 @@ Awalan hanya berlaku jika setelah hurufnya ada spasi atau tidak ada apa-apa, jad
 
 ### 5.4. Yang Bisa Diketik di Panel Now
 
-Satu baris, Indonesia atau Inggris, boleh campur. Tandanya mengikuti plugin TaskNotes. Yang dikenali diberi latar dan disebut lagi di bawah kotak ketik. Tanggal, jam, dan lama hanya dibaca di **akhir** baris, tanda di mana saja, dan teks di antara `"kutip"` tidak pernah. Aturannya: `quickshell/utils/Compose.js`, contohnya di `tests/compose.test.mjs`.
+Satu baris, dalam bahasa Inggris; nama tugasnya boleh bahasa apa saja. Tandanya mengikuti plugin TaskNotes. Yang dikenali diberi latar dan disebut lagi di bawah kotak ketik. Tanggal, jam, dan lama hanya dibaca di **akhir** baris, tanda di mana saja, dan teks di antara `"kutip"` tidak pernah. Tanggal dibaca oleh `chrono` (`quickshell/utils/vendor/chrono.js`, library yang juga dipakai TaskNotes); aturannya di `quickshell/utils/Compose.js`, contohnya di `tests/compose.test.mjs`.
 
 | Ketik | Artinya |
 | :--- | :--- |
-| `50m`, `1h30m`, `1h 30m`, `1 jam`, `sampai 16:00` | Batas waktu. Saat ada yang berjalan dan hanya ini yang diketik: batas baru, dihitung dari sekarang |
-| `dari 14:20`, `-20m` / `sekarang`, `now` | Mulainya sudah dari tadi / baru sekarang, walau shell mengira sudah dari tadi |
-| `besok`, `jumat 14:00`, `besok jam 2 siang`, `next week` | Untuk nanti: ditambahkan ke vault, tidak dimulai. Tanpa kata lain ini batas akhir (`due`). Kalau namanya sama dengan tugas yang ada: tanggal tugas itu dipindah; yang hanya punya `scheduled` tetap `scheduled` |
-| `due monday`, `paling lambat rabu` | Batas akhir (`due`) |
-| `scheduled monday`, `mulai besok`, `kerjain rabu`, `on friday`, `start 28 dec` | Kapan dikerjakan (`scheduled`). Boleh keduanya: `mulai besok due jumat`. Yang berulang selalu `scheduled` |
-| `every monday`, `tiap hari`, `tiap 2 minggu` | Berulang |
+| `50m`, `1h30m`, `1h 30m`, `2 hours`, `until 16:00` | Batas waktu. Saat ada yang berjalan dan hanya ini yang diketik: batas baru, dihitung dari sekarang |
+| `from 14:20`, `-20m`, `20m ago` / `now` | Mulainya sudah dari tadi / baru sekarang, walau shell mengira sudah dari tadi |
+| `tomorrow`, `friday 14:00`, `tomorrow at 2pm`, `in 3 weeks`, `january 1st`, `day after tomorrow`, `friday of next week` | Untuk nanti: ditambahkan ke vault, tidak dimulai. Tanpa kata lain ini batas akhir (`due`). Kalau namanya sama dengan tugas yang ada: tanggal tugas itu dipindah; yang hanya punya `scheduled` tetap `scheduled`. `3/1` adalah 3 Januari |
+| `due monday`, `by friday`, `before friday`, `deadline 28 dec` | Batas akhir (`due`) |
+| `scheduled monday`, `start tomorrow`, `on friday` | Kapan dikerjakan (`scheduled`). Boleh keduanya: `start tomorrow due friday`. Yang berulang selalu `scheduled` |
+| `every monday`, `every day`, `every 2 weeks`, `every weekday 10:00` | Berulang |
 | `+project`, `#tag`, `@context`, `!` / `!!` | Proyek (dengan pilihan saat mengetik), tag, konteks, prioritas tinggi / tertinggi |
-| `/` di depan | Saring daftar, tidak pernah membuat tugas baru. `/` saja menampilkan pilihannya beserta jumlahnya. Boleh digabung: `/+thesis !`, `/telat bab` |
-| `/telat`, `/hari ini`, `/minggu ini`, `/besok`, `/!`, `/+project`, `/#tag`, `/kata` | Yang lewat tanggalnya, hari ini dan minggu ini (termasuk yang telat), hari itu saja, prioritas tinggi, proyek, tag, atau kata di nama, proyek, dan tag. Inggrisnya `late`, `today`, `this week`, `tomorrow` |
-| `+`, `+25m`, `tambah 15 menit` | Tambah waktu untuk yang berjalan |
-| `break`, `break 15m`, `jeda: figure 3` | Jeda, dengan lama istirahat atau satu baris untuk nanti |
-| `lanjut` / `beres`, `done` / `ga jadi`, `drop` | Lanjut / selesai / batal |
-| `santai 2 jam`, `not working` | Tidak ditanya dulu selama itu (bawaannya satu jam) |
-| `ingetin tiap 5m`, `tanya setelah 30m`, `biasanya 45m`, `format waktu 1:20`, `atur` | Pengaturan: jarak pengingat, kapan ditanya, batas bawaan (`off` mematikannya), cara waktu ditulis (`1h 20m` atau `1:20`), dan daftar semuanya |
-| `reset`, `ulang` | Daftar yang bisa direset: yang berjalan, yang dijeda, dan yang selesai atau batal seminggu ini |
+| `/` di depan | Saring daftar, tidak pernah membuat tugas baru. `/` saja menampilkan pilihannya beserta jumlahnya. Boleh digabung: `/+thesis !`, `/late chapter` |
+| `/late`, `/today`, `/this week`, `/this month` | Yang lewat tanggalnya; sampai hari ini, Minggu, atau akhir bulan, termasuk yang telat |
+| `/next week`, `/next month` | Senin sampai Minggu depan; seluruh bulan depan |
+| `/tomorrow`, `/28 dec`, `/!`, `/+project`, `/#tag`, `/word` | Hari itu saja, prioritas tinggi, proyek, tag, atau kata di nama, proyek, dan tag |
+| `+`, `+25m`, `add 15m`, `15m more` | Tambah waktu untuk yang berjalan |
+| `break`, `break 15m`, `pause: figure 3` | Jeda, dengan lama istirahat atau satu baris untuk nanti |
+| `go on` / `done` / `drop` | Lanjut / selesai / batal |
+| `not working`, `not working 2 hours` | Tidak ditanya dulu selama itu (bawaannya satu jam) |
+| `remind every 5m`, `ask after 30m`, `usually 45m`, `time format 1:20`, `settings` | Pengaturan: jarak pengingat, kapan ditanya, batas bawaan (`off` mematikannya), cara waktu ditulis (`1h 20m` atau `1:20`), dan daftar semuanya |
+| `reset` | Daftar yang bisa direset: yang berjalan, yang dijeda, dan yang selesai atau batal seminggu ini |
 | `> teks` | Parkir ke `20-Inbox`, sama dengan `$MOD + Shift + t` |
 
 ---

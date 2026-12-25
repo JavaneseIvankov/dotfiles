@@ -277,7 +277,16 @@ function meaning(typed, state, at) {
 // "/thesis", "/+thesis !", "/late": only some of the tasks. What is after the slash is read
 // like any other line, but it is about what is looked for (`only`), and never something new.
 // What is left of it is searched in the names, projects and tags.
-var WORDS = [["late", /(^|\s)(late|overdue|telat|terlambat)(?=\s|$)/i], ["this week", /(^|\s)(this week|minggu ini)(?=\s|$)/i]];
+var WORDS = [["late", /(^|\s)(late|overdue)(?=\s|$)/i]].concat(["this week", "next week", "this month", "next month"].map(function (word) { return [word, new RegExp("(^|\\s)(" + word + ")(?=\\s|$)", "i")]; }));
+
+// The first and the last day of it, from today. A week ends on Sunday, and what is late is
+// also for this week and this month.
+function span(word, at) {
+  var today = new Date(at), left = (7 - today.getDay()) % 7;
+  function lastOf(month) { return Math.round((new Date(today.getFullYear(), today.getMonth() + month + 1, 0) - new Date(today.getFullYear(), today.getMonth(), today.getDate())) / DAY); }
+  return { "late": [-Infinity, -1], "this week": [-Infinity, left], "next week": [left + 1, left + 7],
+    "this month": [-Infinity, lastOf(0)], "next month": [lastOf(0) + 1, lastOf(1)] }[word];
+}
 
 function finding(typed, from, state, at) {
   var line = typed.slice(from), word = "", marks = [[from - 1, from]];
@@ -296,21 +305,24 @@ function finding(typed, from, state, at) {
     only: { projects: it.projects, tags: it.tags, contexts: it.contexts, priority: it.priority, word: word, day: when && !word ? when.day : null } };
 }
 
-// Today is also what should have been before, and the week ends on Sunday.
+// Today is also what should have been before.
 function fits(task, only, at) {
   if (!task) return !only.projects.length && !only.tags.length && !only.contexts.length && !only.priority && !only.word && only.day === null;
   function has(name) { return only[name].every(function (value) { return (task[name] || []).some(function (other) { return other.toLowerCase() === value.toLowerCase(); }); }); }
   if (!has("projects") || !has("tags") || !has("contexts")) return false;
   if (only.priority && task.priority !== only.priority && !(only.priority === "high" && task.priority === "highest")) return false;
   var days = daysUntil(task.day, at);
-  if (only.word) return days !== null && days < (only.word === "late" ? 0 : (7 - new Date(at).getDay()) % 7 + 1);
+  if (only.word) {
+    var asked = span(only.word, at);
+    return days !== null && days >= asked[0] && days <= asked[1];
+  }
   if (only.day === 0) return days !== null && days <= 0;
   return only.day === null || [task.day, task.due, task.scheduled].some(function (day) { return daysUntil(day, at) === only.day; });
 }
 
 // What there is to look for, with how many that are. Choosing one types it.
 function ways(state, at) {
-  return [["late", "late"], ["today", "today"], ["this week", "this week"], ["high priority", "!"]].concat(state.projects.map(function (name) { return [name, "+" + Compose.slug(name)]; }))
+  return [["late", "late"], ["today", "today"], ["this week", "this week"], ["next week", "next week"], ["high priority", "!"]].concat(state.projects.map(function (name) { return [name, "+" + Compose.slug(name)]; }))
     .map(function (one) {
       var type = "/" + one[1] + " ", only = finding(type, 1, state, at).only, many = state.tasks.filter(function (task) { return fits(task, only, at); }).length;
       return { id: "find:" + one[1], kind: "project", label: one[0], note: many + (many === 1 ? " task" : " tasks"), mark: "", many: many, type: type };

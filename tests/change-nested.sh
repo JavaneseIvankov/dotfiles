@@ -15,7 +15,7 @@ open; expect "the tasks are not there" has '"count":2,'; type proposal
 input tap:alt+e; expect "Alt+E does not show the task as a line" has "\"text\":\"Send the revised proposal due $(day -2) \",\"count\":1"
 has '"note":"nothing changed"' || fail "it says that something changed"
 input tap:esc; expect "Esc did not go back to the list" has '"text":"proposal","count":2,"selected":0,"label":"Send the revised proposal"'
-input tap:alt+e tap:ctrl+backspace; type "besok mulai hari ini 45m"
+input tap:alt+e tap:ctrl+backspace; type "tomorrow start today 45m"
 expect "the change is not understood" has '"note":"scheduled today, due tomorrow, 45 min"'; shot 1-edit
 input tap:enter; expect "Enter did not go back to the list" has '"open":true,"name":"focus","keyboard":true,"due":false,"text":"proposal"'
 expect "the vault was not changed" vault "Send the revised proposal" ".due == \"$(day 1)\" and .scheduled == \"$(day 0)\" and .duration_minutes == 45"
@@ -24,7 +24,7 @@ input tap:esc; expect "Esc did not close the list" closed
 # Also what runs, whether the vault has it or not.
 started 5 50 "shell move"; restart
 open; input tap:alt+e; expect "what runs cannot be changed" has '"text":"shell move 50m "'
-input tap:ctrl+backspace; type "20m due besok"; expect "it does not say where it goes" has '"note":"due tomorrow, 20 min, to the vault"'
+input tap:ctrl+backspace; type "20m due tomorrow"; expect "it does not say where it goes" has '"note":"due tomorrow, 20 min, to the vault"'
 input tap:enter; expect "it is not in the vault" vault "shell move" ".due == \"$(day 1)\" and .duration_minutes == 20"
 expect "what runs is not the task" grep -q '"id":"new.*"minutes":20' "$kept"
 input tap:esc; expect "Esc did not close the list" closed

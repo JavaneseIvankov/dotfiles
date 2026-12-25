@@ -92,7 +92,7 @@ type "answer"; expect "the task is not found" has '"label":"Answer the client"'
 input tap:alt+w; expect "Alt+W did not cancel it" grep -qF '"status": "cancelled"' "$TASKS_FILE"
 input tap:esc; expect "Esc did not close it" closed
 open; expect "a cancelled one is still listed" has '"count":2'
-type "buy cable besok !"; expect "it is not offered for tomorrow" has '"note":"new, due tomorrow"'; has '"label":"buy cable"' || fail "wrong name"; shot 11-add
+type "buy cable tomorrow !"; expect "it is not offered for tomorrow" has '"note":"new, due tomorrow"'; has '"label":"buy cable"' || fail "wrong name"; shot 11-add
 input tap:ctrl+s; expect "Ctrl+S did not add it" listed "buy cable"
 expect "the panel stayed" closed; bar '"name":""' || fail "adding started it"
 vault "buy cable" ".due == \"$(day 1)\" and .scheduled == null and .priority == \"high\"" || fail "the details are not in the vault: $(cat "$TASKS_FILE")"
