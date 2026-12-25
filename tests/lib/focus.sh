@@ -38,7 +38,7 @@ keys() {
   local i letter
   for ((i = 0; i < ${#1}; i++)); do
     letter="${1:i:1}"
-    case "$letter" in ' ') letter=space ;; '!') letter=shift+1 ;; '+') letter=shift+equal ;; ':') letter=shift+semicolon ;; '>') letter=shift+dot ;; '/') letter=slash ;; esac
+    case "$letter" in ' ') letter=space ;; '!') letter=shift+1 ;; '+') letter=shift+equal ;; ':') letter=shift+semicolon ;; '>') letter=shift+dot ;; '/') letter=slash ;; '-') letter=minus ;; esac
     printf 'tap:%s ' "$letter"
   done
 }

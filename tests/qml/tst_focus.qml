@@ -187,6 +187,16 @@ TestCase {
     compare([Focus.extended(thing("x", 20, 30), 10, at).minutes, Focus.extended(thing("x", 40, 30), 10, at).minutes], [40, 50]);
   }
 
+  function test_beganSooner() {
+    // Four things: what is typed, how long it ran, when the last one ended, and from before the pause.
+    const moved = (typed, ran, last, before) => { const now = Object.assign(thing("x", ran), { since: after(-ran - (before || 0)) }), it = state({ now: now, last: last === undefined ? null : { until: after(-last) } });
+      const next = Focus.sooner(now, Focus.meaning(typed, it, at), it, at); return [(at - next.began) / 60000, (at - next.since) / 60000].join(); };
+    compare([moved("-10m", 5), moved("-10m", 5, undefined, 20), moved("-18:00", 5), moved("-18:18", 5)], ["15,15", "15,35", "20,20", "2,2"]);
+    compare([moved("-30m", 5, 12), moved("-17:00", 5, 12), moved("-10m", 5, 5), moved("-10m", 20, 5)], ["12,12", "12,12", "5,5", "20,20"], "never within what was noted before");
+    const row = (typed, last) => { const one = Focus.rows(state({ now: thing("x", 5), last: last }), typed, at)[0]; return [one.kind, one.label, one.note].join(); };
+    compare([row("-10m"), row("-18:00"), row("-10m", { until: after(-8) })], ["earlier,10 min earlier,since 18:05 \u00b7 15m", "earlier,Since 18:00,since 18:00 \u00b7 20m", "earlier,10 min earlier,since 18:12 \u00b7 8m"]);
+  }
+
   function test_theTimeOfATask() {
     const entry = (id, from, to, more) => Object.assign({ name: "n " + id, id: id, since: after(from), until: after(to) }, more);
     // By its id, whatever it is called now; a name only counts between two that are no task.

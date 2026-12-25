@@ -24,6 +24,7 @@ function indexIn(lists, word) {
 var LONG = "\\d+(?:[.,]\\d+)?h(?:\\d+m?| \\d+ ?(?:minutes|min|m))?|\\d+ ?(?:minutes|minute|mins|min|m)|\\d+(?:[.,]\\d+)? ?(?:hours|hour|hrs|hr)(?: \\d+ ?(?:minutes|min|m))?";
 var HOUR = "\\d{1,2}[:.]\\d\\d(?: ?(?:am|pm))?|\\d{1,2} ?(?:am|pm)|noon|midnight";
 var SPOKEN = "\\d{1,2}"; // only after "at"
+var CLOCK = "\\d{1,2}:\\d\\d(?: ?(?:am|pm))?|\\d{1,2} ?(?:am|pm)"; // after "-", where a number alone is a name
 var SOON = "today|tonight|tomorrow|tmrw?";
 // Which of the two days it is. Without a word it is the last one, `due`.
 var DUE = "due (?:on |by )?|deadline |must be done by |by |before ";
@@ -46,6 +47,15 @@ function hour(text) {
   if (h > 23 || m > 59) return -1;
   if (part) h = h % 12 + (part === "pm" ? 12 : 0);
   return h * 60 + m;
+}
+
+// How long ago it was that time, the last time it was: "2:20" is twice a day, "14:20", "02:20"
+// and "2:20pm" once. -1 when that is more than twelve hours, which nobody means.
+function passed(text, clock) {
+  var said = hour(text), twice = /^[1-9]:|^1[0-2]:/.test(text) && !/m$/i.test(text);
+  if (said < 0) return -1;
+  var ago = (clock - said + 1440) % (twice ? 720 : 1440);
+  return ago <= 720 ? ago : -1;
 }
 
 function midnight(at) {
@@ -95,6 +105,8 @@ function order(line, known) {
   var SOME = "(" + LONG + "|\\d{1,3}|off|never)";
   if (known.running && is("\\+ ?(" + LONG + "|\\d+)?")) return { kind: "more", minutes: found[1] ? minutes(found[1]) : 10 };
   if (known.running && is("(?:add|extend)(?: by)? (" + LONG + ")|(" + LONG + ") more")) return { kind: "more", minutes: minutes(found[1] || found[2]) };
+  if (known.running && is("-(" + LONG + "|\\d+)?")) return { kind: "earlier", minutes: found[1] ? minutes(found[1]) : 10, ago: 0 };
+  if (known.running && is("-(" + CLOCK + ")") && passed(found[1], known.clock) >= 0) return { kind: "earlier", minutes: 0, ago: passed(found[1], known.clock) };
   if (is("(?:break|rest|pause|stop)(?: (" + LONG + "))?(?: ?: *(.*))?"))
     return { kind: "break", minutes: found[1] ? minutes(found[1]) : 0, line: (found[2] || "").trim() };
   if (is("resume|continue|go on")) return { kind: "resume" };
@@ -143,20 +155,20 @@ function blank(length, mark) {
 // null. A day without a word for which of them is `due`, and `loose` says so.
 function compose(line, at, known) {
   line = String(line);
-  known = { projects: (known && known.projects) || [], running: !!(known && known.running), task: !!(known && known.task) };
+  var date = new Date(at), clock = date.getHours() * 60 + date.getMinutes(), weekday = -1;
+  known = { projects: (known && known.projects) || [], running: !!(known && known.running), task: !!(known && known.task), clock: clock };
   var command = known.task ? null : order(line, known);
   if (command) {
     command.marks = [[0, line.length]];
     return command;
   }
   // "go on from 14:20", "go on now", "go on 25m". With anything else it is a name.
-  var rest = known.task ? null : /^\s*(?:resume|continue|go on)\s+(.+)$/i.exec(line), how = rest ? compose(rest[1], at, known) : null;
+  var rest = known.task ? null : /^\s*(?:resume|continue|go on)\s+(.+)$/i.exec(line), how = rest ? compose(rest[1], at, { projects: known.projects }) : null;
   if (how && how.kind === "task" && !how.title && (how.ago || how.fresh || how.minutes) && !how.due && !how.scheduled && !how.every && !how.choices
     && !how.priority && !(how.projects.length + how.tags.length + how.contexts.length))
     return { kind: "resume", minutes: how.minutes, ago: how.ago, fresh: how.fresh, marks: [[0, line.length]] };
   var out = { kind: "task", title: "", minutes: 0, ago: 0, fresh: false, due: null, scheduled: null, loose: false, every: "", said: "", projects: [], tags: [], contexts: [],
     priority: "", choices: null, marks: [] };
-  var date = new Date(at), clock = date.getHours() * 60 + date.getMinutes(), weekday = -1;
   // Same length as the line, with what must not be read (again) blanked out.
   var left = line.replace(/"[^"]*("|$)/g, function (all) { return blank(all.length, "\u0001"); });
 
@@ -195,6 +207,10 @@ function compose(line, at, known) {
     return starts.slice(-8).some(function (start) {
       var text = line.slice(start), said = new RegExp("^(?:" + DUE + "|" + PLANNED + ")", "i").exec(text);
       if (/\s\s|\u0001/.test(text) || /\b(last|past)\s$/i.test(line.slice(0, start))) return false;
+      // What has been is no last day: "since 15:20", "started at 2pm", "an hour ago". But
+      // "get started tomorrow" is one.
+      if (!known.task && (/\bsince( this| last)?( at)?\s$/i.test(line.slice(0, start)) || /\bago$/i.test(text)
+        || /\bstarted( at)?\s$/i.test(line.slice(0, start)) && (when(text, at, true) || {}).day === null)) return false;
       return !!said && read(start, kindOf(said[0]), text.slice(said[0].length)) || read(start, "", text);
     });
   }
@@ -238,6 +254,12 @@ function compose(line, at, known) {
     [WORD + "(?:-(" + LONG + ")|(" + LONG + ") ago)" + END, function (f) {
       if (out.ago) return false;
       out.ago = minutes(f[2] || f[3]);
+    }],
+    [WORD + "-(" + CLOCK + ")" + END, function (f) {
+      var long = passed(f[2], clock);
+      if (out.ago || out.fresh || long < 0 || /\d(:\d\d( ?[ap]m)?| ?[ap]m)\s*$/i.test(left.slice(0, f.index))) return false; // "9:00 -14:20"
+      if (long) out.ago = long;
+      else out.fresh = true;
     }],
     [WORD + "now" + END, function (f) {
       if (out.fresh || /\bfrom\s*$/i.test(left.slice(0, f.index + f[1].length))) return false; // "3 days from now"

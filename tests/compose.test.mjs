@@ -151,6 +151,28 @@ test('when it began', () => each({
   'fix the clock from 15:20': { title: 'fix the clock', ago: 0, due: on(0, 920) },
 }));
 
+test('a minus is when it began', () => {
+  each({
+    'x -14:20': { title: 'x', ago: 30 }, 'x -2:20': { title: 'x', ago: 30 }, 'x -2pm': { title: 'x', ago: 50 }, 'x -9:00': { title: 'x', ago: 350 }, 'x -14:50': { title: 'x', ago: 0, fresh: true },
+    'x -14:20 25m': { title: 'x', ago: 30, minutes: 25 }, 'x 25m -14:20': { title: 'x', ago: 30, minutes: 25 }, 'x due friday -14:20': { title: 'x', ago: 30, due: on(7) },
+    'chapter 2 -14:20': { title: 'chapter 2', ago: 30 }, 'go on -14:20': { kind: 'resume', ago: 30 },
+    // More than twelve hours, a number alone, from one time to another, and in quotes: a name.
+    'x -15:20': { title: 'x -15:20', due: null }, 'x -2am': { title: 'x -2am' }, 'x -02:20': { title: 'x -02:20' }, 'covid -19': { title: 'covid -19', ago: 0 }, 'x -14.20': { title: 'x -14.20' },
+    'x 9:00 -14:20': { title: 'x 9:00 -14:20', due: null }, 'x "-14:20"': { title: 'x -14:20', ago: 0 },
+  });
+  const night = new Date(2026, 11, 26, 1, 10).getTime();
+  assert.deepEqual(['x -23:00', 'x -11pm', 'x -11:00', 'x -0:30'].map((line) => compose(line, night, known).ago), [130, 130, 130, 40], 'before midnight');
+  // Alone it is about what runs.
+  each({ '-': { kind: 'earlier', minutes: 10 }, '-10m': { kind: 'earlier', minutes: 10 }, '-20': { kind: 'earlier', minutes: 20 }, '-14:20': { kind: 'earlier', minutes: 0, ago: 30 }, '-15:20': { kind: 'task', title: '-15:20' } });
+  each({ '-10m': { kind: 'task', title: '', ago: 10 }, '-14:20': { kind: 'task', title: '', ago: 30 }, '-20': { kind: 'task', title: '-20' } }, free);
+});
+
+test('what has been is never a last day', () => {
+  for (const said of ['since 15:20', 'since 23:00', 'since yesterday', 'since friday', 'since this morning', 'an hour ago', 'half an hour ago', '2 days ago', 'started 14:20', 'started at 2pm'])
+    each({ [`x ${said}`]: { title: `x ${said}`, due: null, scheduled: null, ago: 0 } });
+  each({ 'get started tomorrow': { title: 'get started', due: on(1) }, 'x from 15:20': { title: 'x', due: on(0, 920) } });
+});
+
 test('orders are a line of their own', () => {
   each({
     '+': { kind: 'more', minutes: 10 }, '+25': { kind: 'more', minutes: 25 }, '+ 1h': { kind: 'more', minutes: 60 },

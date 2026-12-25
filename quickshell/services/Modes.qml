@@ -225,6 +225,7 @@ Singleton {
       case "add": return act("add to the vault", (one) => Focus.add(one.label, one.it));
       case "move": return act("move", (one) => Focus.move(one.task, one.it));
       case "more": return act("go on", (one) => Focus.extend(one.it.minutes));
+      case "earlier": return act("move the start", (one) => Focus.sooner(one.it));
       case "limit": return act("set the limit", (one) => Focus.limit(one.it.minutes));
       case "break": return act(row.it.minutes ? "take a break" : "pause", (one) => Focus.pause(one.it.line, one.it.minutes));
       case "done": return act("done", (one) => finish(one), { stay: true, says: () => "" });

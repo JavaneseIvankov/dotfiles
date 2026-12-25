@@ -24,7 +24,10 @@ type "+"; expect "+ is not more time" has '"label":"10 min more"'
 input tap:enter; expect "+ did not give more time" bar '"name":"shell move","spent":"1h 5'
 expect "the panel stayed" closed; bar '"over":false' || fail "it is still over with more time"
 grep -q '"minutes":12[2-4]' "$kept" || fail "not ten minutes from now: $(cat "$kept")"
-open; type 30m; input tap:enter; expect "a new limit was not taken" grep -q '"minutes":14[2-4]' "$kept"
+open; type "-10m"; expect "- does not move the start" has '"label":"10 min earlier"'; shot 6-earlier
+input tap:enter; expect "- did not move the start" bar '"name":"shell move","spent":"2h '
+expect "the panel stayed" closed
+open; type 30m; input tap:enter; expect "a new limit was not taken" grep -q '"minutes":15[2-4]' "$kept"
 expect "the panel stayed" closed
 # The same with the mouse.
 started 60 50 "shell move"; restart; expect "nobody says so" card "10 min over"

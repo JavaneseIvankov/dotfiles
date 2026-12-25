@@ -217,6 +217,14 @@ function extended(now, minutes, at) {
   return Object.assign({}, now, { minutes: Math.max(now.minutes, elapsed(now, at)) + minutes });
 }
 
+// It began earlier than when it was started here, or at another time that is said. Never within
+// what was noted before.
+function sooner(now, it, state, at) {
+  var wanted = it.minutes ? now.began - it.minutes * MINUTE : at - it.ago * MINUTE;
+  var began = wanted > now.began ? wanted : Math.min(now.began, Math.max(wanted, state.last ? state.last.until : 0));
+  return Object.assign({}, now, { began: began, since: now.since + began - now.began });
+}
+
 // Done or cancelled lately, the newest first, so that it can be opened again.
 function closing(one, how, closed, at) {
   return [{ name: one.name, id: one.id || "", how: how, at: at }].concat(closed.filter(function (other) { return !same(other, one); })).slice(0, 20);
@@ -616,6 +624,10 @@ function rows(state, typed, at) {
   switch (it.kind) {
   case "more":
     row("more", told(it.minutes) + " more", "until " + clock(at + (Math.max(0, now.minutes - elapsed(now, at)) + it.minutes) * MINUTE));
+    return out;
+  case "earlier":
+    var moved = sooner(now, it, state, at);
+    row("earlier", it.minutes ? told(it.minutes) + " earlier" : "Since " + clock(moved.began), "since " + clock(moved.began) + " \u00b7 " + length(elapsed(moved, at), state.settings.time));
     return out;
   case "break":
     row("break", it.minutes ? "Break for " + told(it.minutes) : "Pause", it.line ? "next: " + it.line : it.minutes ? "until " + clock(at + it.minutes * MINUTE) : now ? now.name : "");

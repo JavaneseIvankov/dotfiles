@@ -194,6 +194,10 @@ Singleton {
     if (now) keep(Utils.Focus.extended(now, minutes, Date.now()));
   }
 
+  function sooner(it) {
+    if (now) keep(Utils.Focus.sooner(now, it, state, Date.now()));
+  }
+
   // This long from now on.
   function limit(minutes) {
     keep(Object.assign({}, now, { minutes: Utils.Focus.elapsed(now, Date.now()) + minutes }));
