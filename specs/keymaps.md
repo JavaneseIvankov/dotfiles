@@ -417,8 +417,10 @@ Berlaku saat permukaan itu memegang keyboard. Tombol panah, `Tab`, `Home`/`End`,
 | Now, tugas atau yang dijeda | `Enter` | Mulai, atau lanjut dari waktu tadi. Yang sedang berjalan otomatis dijeda |
 | Now, yang sedang berjalan | `Enter` | Jeda. `+` lalu `Enter`: tambah 10 menit |
 | Now, ketiganya | `Alt + 1` / `Alt + 2` / `Alt + 4` | Selesai / buka catatannya / batal (`cancelled` di vault, catatannya tetap ada) |
+| Now, ketiganya | `Alt + e` | Ubah: barisnya terisi dengan tugas itu, seperti yang bisa diketik di §5.4. `Enter` menyimpan, `Esc` kembali ke daftar |
+| Now, yang punya waktu atau sudah selesai | `Alt + r` | Reset, bertanya dulu: waktunya kembali nol dan statusnya kembali `open`. `Enter` = ya, `Esc` = tidak jadi |
 | Now, setelah ditanya "Doing what?" | `Enter` / `Alt + 3` | Ya, mulai tugas yang ditebak (baris pertama) / tidak sedang kerja, jangan tanya selama satu jam |
-| Now | `Ctrl + s` | Tambahkan yang diketik sebagai tugas di vault, tanpa memulainya |
+| Now | `Ctrl + s` | Tambahkan yang diketik sebagai tugas di vault, tanpa memulainya. Tombolnya tertulis saat namanya baru |
 | Kartu di bawah bar (lewat batas, istirahat habis, "Doing what?") | - | Tidak menangkap tombol apa pun, mengetik jalan terus. Jawab lewat `$MOD + t`, atau klik |
 
 Menu leader tidak punya tombol gerak: tiap huruf langsung menjalankan pilihannya.
@@ -438,11 +440,11 @@ Diketik di awal kotak pencarian `$APP_LAUNCHER`. Hidupkan dengan `~/scripts/menu
 | `.e` | Commands: semua isi `$LEADER` beserta tombolnya | Jalankan; yang berbahaya butuh Enter dua kali | - |
 | `.s` | System: suara, layar, daya. `volume 40` mengatur nilainya | Fungsi baris itu | - |
 | `.f` | Folders: dari zoxide | Terminal di situ | `Alt+1` yazi, `Alt+2` salin path |
-| `.t` | Now: sama dengan `$MOD + t` | Mulai | `Alt+1` selesai, `Alt+2` buka catatan, `Alt+4` batal, `Ctrl+S` tambah ke vault |
+| `.t` | Now: sama dengan `$MOD + t` | Mulai | `Alt+1` selesai, `Alt+2` buka catatan, `Alt+E` ubah, `Alt+R` reset, `Alt+4` batal, `Ctrl+S` tambah ke vault |
 | `.x` | Kill: proses, bertanya dulu | Hentikan | - |
 | `=` | Calculate: `=80+10%` | Salin hasilnya | - |
 
-Awalan hanya berlaku jika setelah hurufnya ada spasi atau tidak ada apa-apa, jadi `.config` tetap pencarian biasa. Spasi di depan juga mematikannya. `Backspace` di label yang kosong keluar dari mode, `Esc` selalu menutup semuanya.
+Awalan hanya berlaku jika setelah hurufnya ada spasi atau tidak ada apa-apa, jadi `.config` tetap pencarian biasa. Spasi di depan juga mematikannya. `Backspace` di label yang kosong keluar dari mode, `Esc` menutup semuanya, kecuali saat mengubah atau mereset tugas: di situ ia kembali ke daftar.
 
 ### 5.4. Yang Bisa Diketik di Panel Now
 
@@ -452,8 +454,9 @@ Satu baris, Indonesia atau Inggris, boleh campur. Tandanya mengikuti plugin Task
 | :--- | :--- |
 | `50m`, `1h30m`, `1h 30m`, `1 jam`, `sampai 16:00` | Batas waktu. Saat ada yang berjalan dan hanya ini yang diketik: batas baru, dihitung dari sekarang |
 | `dari 14:20`, `-20m` / `sekarang`, `now` | Mulainya sudah dari tadi / baru sekarang, walau shell mengira sudah dari tadi |
-| `besok`, `jumat 14:00`, `besok jam 2 siang`, `next week` | Untuk nanti: ditambahkan ke vault, tidak dimulai. Kalau namanya sama dengan tugas yang ada: pindahkan ke hari itu |
-| `due monday`, `paling lambat rabu` | Batas akhir |
+| `besok`, `jumat 14:00`, `besok jam 2 siang`, `next week` | Untuk nanti: ditambahkan ke vault, tidak dimulai. Tanpa kata lain ini batas akhir (`due`). Kalau namanya sama dengan tugas yang ada: tanggal tugas itu dipindah; yang hanya punya `scheduled` tetap `scheduled` |
+| `due monday`, `paling lambat rabu` | Batas akhir (`due`) |
+| `scheduled monday`, `mulai besok`, `kerjain rabu`, `on friday`, `start 28 dec` | Kapan dikerjakan (`scheduled`). Boleh keduanya: `mulai besok due jumat`. Yang berulang selalu `scheduled` |
 | `every monday`, `tiap hari`, `tiap 2 minggu` | Berulang |
 | `+project`, `#tag`, `@context`, `!` / `!!` | Proyek (dengan pilihan saat mengetik), tag, konteks, prioritas tinggi / tertinggi |
 | `+`, `+25m`, `tambah 15 menit` | Tambah waktu untuk yang berjalan |
@@ -461,6 +464,7 @@ Satu baris, Indonesia atau Inggris, boleh campur. Tandanya mengikuti plugin Task
 | `lanjut` / `beres`, `done` / `ga jadi`, `drop` | Lanjut / selesai / batal |
 | `santai 2 jam`, `not working` | Tidak ditanya dulu selama itu (bawaannya satu jam) |
 | `ingetin tiap 5m`, `tanya setelah 30m`, `biasanya 45m`, `format waktu 1:20`, `atur` | Pengaturan: jarak pengingat, kapan ditanya, batas bawaan (`off` mematikannya), cara waktu ditulis (`1h 20m` atau `1:20`), dan daftar semuanya |
+| `reset`, `ulang` | Daftar yang bisa direset: yang berjalan, yang dijeda, dan yang selesai atau batal seminggu ini |
 | `> teks` | Parkir ke `20-Inbox`, sama dengan `$MOD + Shift + t` |
 
 ---

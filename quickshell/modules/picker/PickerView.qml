@@ -18,7 +18,7 @@ CenterPanel {
   readonly property bool icons: model.items.some((item) => !!item.icon || !!item.mark) // then all texts line up
   readonly property bool pictured: !!model.item && (model.item.icon || "")[0] === "/" && model.request.name !== "apps"
   // "Delete history?" is a question, "Search clipboard..." a hint about typing.
-  readonly property bool question: !model.request?.prompt && /\?\s*$/.test(model.request?.placeholder ?? "")
+  readonly property bool question: model.step ? !!model.step.question : !model.request?.prompt && /\?\s*$/.test(model.request?.placeholder ?? "")
   readonly property string emptyText: {
     if (!model.request || model.matches.length) return "";
     if (!model.items.length) return model.mode?.empty ?? "Nothing here";
@@ -44,7 +44,7 @@ CenterPanel {
   ]
 
   rightClickCloses: true
-  onDismissed: model.act("cancel")
+  onDismissed: model.cancelled()
 
   Connections {
     target: root.model
@@ -88,7 +88,7 @@ CenterPanel {
       width: Math.min(implicitWidth, count.x - x - Tokens.gap * 2 - Tokens.rowHeight)
       height: parent.height
       verticalAlignment: Text.AlignVCenter
-      text: root.model.mode ? [root.model.mode.name, root.model.mode.filters[root.model.filter]].filter(Boolean).join(" · ") : Utils.PickerKeys.title(root.model.request)
+      text: root.model.step ? root.model.step.label : root.model.mode ? [root.model.mode.name, root.model.mode.filters[root.model.filter]].filter(Boolean).join(" · ") : Utils.PickerKeys.title(root.model.request)
       small: !root.question
       color: root.question || root.model.mode ? Tokens.tx : Tokens.tx2
     }
@@ -154,7 +154,7 @@ CenterPanel {
         anchors.fill: parent
         anchors.leftMargin: input.text ? input.contentWidth + Tokens.gap * 2 : 0
         verticalAlignment: Text.AlignVCenter
-        visible: root.model.mode ? root.model.query === "" : input.text === "" && !root.question
+        visible: root.question ? false : root.model.mode ? root.model.query === "" : input.text === ""
         text: root.model.mode?.hint ?? root.model.request?.placeholder ?? ""
         color: Tokens.tx2
       }
@@ -274,7 +274,7 @@ CenterPanel {
     }
     onClicked: (event) => {
       const row = rowAt(event.y);
-      if (event.button === Qt.RightButton) root.model.act("cancel");
+      if (event.button === Qt.RightButton) root.model.cancelled();
       else if (row >= 0) { root.model.select(row, false); root.model.act("execute"); }
     }
     onWheel: (event) => {

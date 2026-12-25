@@ -86,11 +86,11 @@ type "answer"; expect "the task is not found" has '"label":"Answer the client"'
 input tap:alt+4; expect "Alt+4 did not cancel it" grep -qF '"status": "cancelled"' "$TASKS_FILE"
 input tap:esc; expect "Esc did not close it" closed
 open; expect "a cancelled one is still listed" has '"count":2'
-type "buy cable besok !"; expect "it is not offered for tomorrow" has '"note":"new, tomorrow"'; has '"label":"buy cable"' || fail "wrong name"; shot 11-add
+type "buy cable besok !"; expect "it is not offered for tomorrow" has '"note":"new, due tomorrow"'; has '"label":"buy cable"' || fail "wrong name"; shot 11-add
 input tap:ctrl+s; expect "Ctrl+S did not add it" listed "buy cable"
 expect "the panel stayed" closed; bar '"name":""' || fail "adding started it"
-grep -qF "\"scheduled\": \"$(day 1)\"" "$TASKS_FILE" && grep -qF '"priority": "high"' "$TASKS_FILE" || fail "the details are not in the vault: $(cat "$TASKS_FILE")"
-open; input tap:alt+2; expect "Alt+2 did not open the note" last_command "$SHELL_TASKS open $TASKFORGE_VAULT/notes.md"
+vault "buy cable" ".due == \"$(day 1)\" and .scheduled == null and .priority == \"high\"" || fail "the details are not in the vault: $(cat "$TASKS_FILE")"
+open; input tap:alt+2; expect "Alt+2 did not open the note" last_command "$SHELL_TASKS open $TASKFORGE_VAULT/TaskNotes/Tasks/Tidy the lecture notes.md"
 expect "the panel stayed" closed
 echo "focus: done, cancel, change, add and open"
 

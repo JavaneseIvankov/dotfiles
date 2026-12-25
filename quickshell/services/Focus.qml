@@ -19,6 +19,7 @@ Singleton {
   // added there, and gets its id when that is done) }
   property var now: null
   property var paused: [] // { name, id, path, spent, minutes, line, at }, the newest first
+  property var closed: [] // { name, id, how: "done" or "cancelled", at }, for when that was a mistake
   property var rest: null // a break of so long: { since, minutes }
   property real quiet: 0 // no questions until then
   property var settings: Utils.Focus.DEFAULTS
@@ -27,7 +28,7 @@ Singleton {
   readonly property string spent: now ? Utils.Focus.spent(now, at, settings.time) : ""
   readonly property bool over: now !== null && Utils.Focus.isOver(now, at)
 
-  property var log: [] // of today: { name, since, until, done }
+  property var log: [] // of today: { name, since, until, done, void (it was reset) }
   readonly property var last: log[log.length - 1] ?? null
   // How long nothing has been chosen; -1 when that is no pause (any more), such as after a night.
   readonly property int between: !now && last ? Utils.Focus.pause(last.until, at) : -1
@@ -39,7 +40,7 @@ Singleton {
 
   property string front: "" // the title of the window in use, looked at now and then
   // For the rules.
-  readonly property var state: ({ now: now, paused: paused, rest: rest, quiet: quiet, settings: settings, tasks: tasks, projects: projects,
+  readonly property var state: ({ now: now, paused: paused, closed: closed, log: log, rest: rest, quiet: quiet, settings: settings, tasks: tasks, projects: projects,
     last: last, present: Presence.away ? 0 : Presence.since, front: front })
 
   // Until when the time is known to be right: the laptop may have slept since.
@@ -59,7 +60,7 @@ Singleton {
   }
 
   function keepRest() {
-    aside.setText(JSON.stringify({ paused: paused, rest: rest, quiet: quiet, settings: settings }) + "\n");
+    aside.setText(JSON.stringify({ paused: paused, closed: closed, rest: rest, quiet: quiet, settings: settings }) + "\n");
   }
 
   // `it` is what was read from the line, if anything was typed.
@@ -107,6 +108,8 @@ Singleton {
       keep(null);
     }
     paused = paused.filter((other) => !Utils.Focus.same(other, one));
+    // One that comes back is only done for this time.
+    if (!done || !listed.find((task) => task.id === id)?.every) closed = Utils.Focus.closing(one, done ? "done" : "cancelled", closed, Date.now());
     keepRest();
     if (!id) return;
     gone = gone.concat([id]);
@@ -120,6 +123,46 @@ Singleton {
   // It will not be done after all.
   function drop(name, id) {
     leave(name, id, false);
+  }
+
+  // As if it had never begun. `found` is what utils/Focus.js says that changes.
+  function reset(found) {
+    const one = { name: found.name, id: found.id };
+    if (found.running) {
+      note(false, Date.now()); // the time has passed, but not for this
+      keep(null);
+      rest = null;
+    }
+    log = log.map((entry) => entry.name === one.name ? Object.assign({}, entry, { void: true }) : entry);
+    book.setText(JSON.stringify(log) + "\n");
+    paused = paused.filter((other) => !Utils.Focus.same(other, one));
+    // Nothing else knows what is not in the vault.
+    if (!one.id) {
+      paused = Utils.Focus.pausing({ name: one.name, id: "", path: "", since: Date.now(), minutes: found.limit }, "", paused, Date.now());
+      closed = closed.filter((other) => !Utils.Focus.same(other, one));
+    }
+    gone = gone.filter((id) => id !== one.id);
+    keepRest();
+    if (one.id && found.status) ask(["reset", one.id, one.name]);
+  }
+
+  // `found` is what utils/Focus.js made of the changed line.
+  function edit(task, found) {
+    const old = { id: task.id, name: task.title }, name = found.task.title, vault = !task.id && Utils.Focus.isForVault(found.it);
+    const more = Object.assign({ name: name }, found.task.minutes !== task.minutes ? { minutes: found.task.minutes } : {}, vault ? { vault: true } : {});
+    const renew = (one) => Utils.Focus.same(one, old) ? Object.assign({}, one, more) : one;
+    if (now) keep(renew(now));
+    paused = paused.map(renew);
+    keepRest();
+    if (name !== old.name) {
+      log = log.map((entry) => entry.name === old.name ? Object.assign({}, entry, { name: name }) : entry);
+      book.setText(JSON.stringify(log) + "\n");
+    }
+    if (vault) add(name, found.it);
+    else if (task.id && found.flags.length) {
+      edited = Object.assign({}, edited, { [task.id]: found.task });
+      ask(["edit", task.id, old.name].concat(found.flags));
+    }
   }
 
   function extend(minutes) {
@@ -147,7 +190,7 @@ Singleton {
   }
 
   function move(task, it) {
-    ask(["move", task.id, Utils.Compose.stamp(it, Date.now()), it.due ? "due" : task.by || "scheduled", task.title]);
+    ask(["edit", task.id, task.title].concat(Utils.Focus.moving(task, it, Date.now())));
   }
 
   function park(text) {
@@ -241,7 +284,8 @@ Singleton {
 
   property var listed: [] // as the vault says
   property var gone: [] // done or dropped here, and the vault does not know yet
-  readonly property var tasks: listed.filter((task) => !gone.includes(task.id))
+  property var edited: ({}) // by id, the same
+  readonly property var tasks: listed.filter((task) => !gone.includes(task.id)).map((task) => edited[task.id] ?? task)
   property var projects: []
   property string status: "starting" // "ok", "failed"
   property var waiting: [] // for the one at work
@@ -266,6 +310,22 @@ Singleton {
     worker.running = true;
   }
 
+  // The vault knows best what a task is called and where its note is.
+  function follow(found) {
+    const renew = (one) => {
+      const task = found.find((other) => one.vault ? other.title === one.name : one.id && other.id === one.id);
+      if (!task || waiting.length && !one.vault || task.id === one.id && task.title === one.name && task.path === one.path) return one;
+      return Object.assign({}, one, { name: task.title, id: task.id, path: task.path, vault: false });
+    };
+    const next = now ? renew(now) : null, others = paused.map(renew);
+    const open = closed.filter((one) => !one.id || gone.includes(one.id) || !found.some((task) => task.id === one.id));
+    if (next !== now) keep(next);
+    if (others.every((one, i) => one === paused[i]) && open.length === closed.length) return;
+    paused = others;
+    closed = open;
+    keepRest();
+  }
+
   Process {
     id: worker
     stdout: StdioCollector { id: answer }
@@ -275,8 +335,7 @@ Singleton {
       if (found) {
         root.listed = found.tasks;
         root.projects = found.projects;
-        const added = root.now?.vault ? found.tasks.find((task) => task.title === root.now.name) : null;
-        if (added) root.keep(Object.assign({}, root.now, { id: added.id, path: added.path, vault: false }));
+        root.follow(found.tasks);
       }
       root.status = found ? "ok" : "failed";
     }
@@ -285,7 +344,10 @@ Singleton {
       if (running) return;
       if (!root.answered) root.status = "failed";
       if (root.waiting.length) Qt.callLater(root.work);
-      else root.gone = [];
+      else {
+        root.gone = [];
+        root.edited = {};
+      }
     }
   }
 
@@ -304,6 +366,7 @@ Singleton {
     const t = Date.now(), others = Utils.Focus.readRest(aside.text(), t), alive = Number(pulse.text().trim());
     log = Utils.Focus.readLog(book.text(), t);
     paused = others.paused;
+    closed = others.closed;
     rest = others.rest;
     quiet = others.quiet;
     settings = others.settings;

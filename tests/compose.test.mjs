@@ -10,6 +10,7 @@ const at = new Date(2026, 11, 25, 14, 50).getTime(); // a Friday
 const known = { projects: ['Client Work', 'Thesis', 'Home Lab', 'Home Repairs'], running: true };
 const free = { ...known, running: false };
 const read = (line, about = known) => compose(line, at, about);
+const on = (day, time = -1) => ({ day, time });
 function each(cases, about) {
   for (const [line, wanted] of Object.entries(cases)) {
     const found = read(line, about);
@@ -35,58 +36,83 @@ test('a length is read at the end only', () => each({
 }));
 
 test('days and times, in both languages', () => each({
-  'besok kirim proposal': { title: 'kirim proposal', day: 1, due: false },
-  'kirim proposal jumat': { title: 'kirim proposal', day: 7 },
-  'kirim proposal hari senin': { title: 'kirim proposal', day: 3 },
-  'send it next monday': { title: 'send it', day: 3 },
-  'send it next saturday': { day: 8 },
-  'kirim senin depan': { title: 'kirim', day: 3 },
-  'bayar kos minggu depan': { title: 'bayar kos', day: 7 },
-  'bayar kos minggu': { title: 'bayar kos', day: 2 },
-  'bayar kos lusa': { day: 2 },
-  'send it due monday': { title: 'send it', day: 3, due: true },
-  'kirim paling lambat rabu': { title: 'kirim', day: 5, due: true },
-  'send it by 28 dec': { title: 'send it', day: 3, due: true },
-  'laporan 12 jan': { title: 'laporan', day: 18 },
-  'laporan 3/1': { day: 9 },
-  'laporan 2026-12-28': { day: 3 },
-  'laporan 3 hari lagi': { title: 'laporan', day: 3 },
-  'laporan akhir bulan': { day: 6 },
-  'fix it this weekend': { title: 'fix it', day: 1 },
-  'call the bank tomorrow 14:00': { title: 'call the bank', day: 1, time: 840 },
-  'telpon bank besok jam 2 siang': { title: 'telpon bank', day: 1, time: 840 },
-  'rapat jam 8 malam': { title: 'rapat', day: 0, time: 1200 },
-  'standup 09:00': { day: 1, time: 540 },
-  'laporan 31 feb': { title: 'laporan 31 feb', day: -1 },
-  'makan jumat sama budi': { title: 'makan jumat sama budi', day: -1 },
-  'friday report': { title: 'friday report', day: -1 },
-  '"meeting jumat" 30m': { title: 'meeting jumat', day: -1, minutes: 30 },
+  'besok kirim proposal': { title: 'kirim proposal', due: on(1), scheduled: null, loose: true },
+  'kirim proposal jumat': { title: 'kirim proposal', due: on(7) },
+  'kirim proposal hari senin': { title: 'kirim proposal', due: on(3) },
+  'send it next monday': { title: 'send it', due: on(3) },
+  'send it next saturday': { due: on(8) },
+  'kirim senin depan': { title: 'kirim', due: on(3) },
+  'bayar kos minggu depan': { title: 'bayar kos', due: on(7) },
+  'bayar kos minggu': { title: 'bayar kos', due: on(2) },
+  'bayar kos lusa': { due: on(2) },
+  'laporan 12 jan': { title: 'laporan', due: on(18) },
+  'laporan 3/1': { due: on(9) },
+  'laporan 2026-12-28': { due: on(3) },
+  'laporan 2026-12-20': { title: 'laporan 2026-12-20', due: null },
+  'laporan 3 hari lagi': { title: 'laporan', due: on(3) },
+  'laporan akhir bulan': { due: on(6) },
+  'fix it this weekend': { title: 'fix it', due: on(1) },
+  'call the bank tomorrow 14:00': { title: 'call the bank', due: on(1, 840) },
+  'call the bank 14:00 tomorrow': { title: 'call the bank', due: on(1, 840) },
+  'telpon bank besok jam 2 siang': { title: 'telpon bank', due: on(1, 840) },
+  'rapat jam 8 malam': { title: 'rapat', due: on(0, 1200) },
+  'standup 09:00': { due: on(1, 540) },
+  'laporan 31 feb': { title: 'laporan 31 feb', due: null },
+  'makan jumat sama budi': { title: 'makan jumat sama budi', due: null },
+  'friday report': { title: 'friday report', due: null },
+  '"meeting jumat" 30m': { title: 'meeting jumat', due: null, minutes: 30 },
 }));
+
+test('a day is the last one, unless it is said that it is planned then', () => {
+  for (const line of ['x monday', 'x due monday', 'x due on monday', 'x by 28 dec', 'x paling lambat senin', 'x sebelum senin', 'x deadline senin']) {
+    each({ [line]: { title: 'x', due: on(3), scheduled: null, loose: line === 'x monday' } });
+  }
+  for (const line of ['x scheduled monday', 'x scheduled for monday', 'x schedule monday', 'x on monday', 'x start monday', 'x starting on 28 dec', 'x mulai senin', 'x kerjain senin', 'x dikerjakan hari senin',
+    'x jadwalin senin', 'x dijadwalkan 28 des', 'x pada hari senin']) {
+    each({ [line]: { title: 'x', due: null, scheduled: on(3), loose: false } });
+  }
+  each({
+    'kirim laporan mulai besok due jumat': { title: 'kirim laporan', due: on(7), scheduled: on(1) },
+    'kirim laporan due jumat 14:00 mulai besok': { due: on(7, 840), scheduled: on(1) },
+    'kirim laporan due jumat mulai besok jam 9 pagi 50m': { due: on(7), scheduled: on(1, 540), minutes: 50 },
+    'kirim laporan besok due jumat': { title: 'kirim laporan', due: on(7), scheduled: on(1), loose: false },
+    'kirim laporan mulai besok jumat': { due: on(7), scheduled: on(1), loose: false },
+    'x due 17:00': { title: 'x', due: on(0, 1020), scheduled: null },
+    'x mulai jam 4 sore': { title: 'x', due: null, scheduled: on(0, 960) },
+    'x besok jumat': { title: 'x besok', due: on(7) },
+    'kerjain pr besok': { title: 'kerjain pr', due: on(1) },
+    'work on the shell': { title: 'work on the shell', scheduled: null },
+    'olahraga tiap hari besok': { title: 'olahraga', due: null, scheduled: on(1) },
+    'laporan every monday due wednesday': { due: on(5), scheduled: on(3) },
+  });
+});
 
 test('what comes back', () => each({
   'proposal 1h 20m': { title: 'proposal', minutes: 80 },
   'proposal 1h 20 pages': { title: 'proposal 1h 20 pages', minutes: 0 },
-  'olahraga tiap hari': { title: 'olahraga', every: 'every day', day: 0 },
-  'weekly review every monday': { title: 'weekly review', every: 'every week on Monday', said: 'every Monday', day: 3 },
+  'olahraga tiap hari': { title: 'olahraga', every: 'every day', due: null, scheduled: on(0) },
+  'weekly review every monday': { title: 'weekly review', every: 'every week on Monday', said: 'every Monday', scheduled: on(3) },
   'bersih-bersih tiap 2 minggu': { title: 'bersih-bersih', every: 'every 2 weeks' },
-  'gereja tiap hari minggu': { title: 'gereja', every: 'every week on Sunday', day: 2 },
+  'gereja tiap hari minggu': { title: 'gereja', every: 'every week on Sunday', scheduled: on(2) },
   'bayar kos tiap bulan': { every: 'every month' },
-  'standup setiap hari kerja 10:00': { title: 'standup', every: 'every weekday', time: 600 },
+  'standup setiap hari kerja 10:00': { title: 'standup', every: 'every weekday', scheduled: on(1, 600) },
+  'weekly review every monday 10:00': { scheduled: on(3, 600) },
   'every day counts': { title: 'every day counts', every: '' },
 }));
 
 test('symbols are those of TaskNotes, anywhere in the line', () => {
   each({
-    'kirim invoice +client besok !': { title: 'kirim invoice', projects: ['Client Work'], day: 1, priority: 'high' },
+    'kirim invoice +client besok !': { title: 'kirim invoice', projects: ['Client Work'], due: on(1), priority: 'high' },
     '+thesis baca bab 3 !!': { title: 'baca bab 3', projects: ['Thesis'], priority: 'highest' },
     'x +[[Client Work]]': { title: 'x', projects: ['Client Work'] },
     'x +client-work': { projects: ['Client Work'] },
     'buy cable #errand @town': { title: 'buy cable', tags: ['errand'], contexts: ['town'] },
     'balas email penting': { title: 'balas email', priority: 'high' },
+    'x medium priority': { title: 'x', priority: 'medium' }, 'x lowest priority': { priority: 'lowest' }, 'x prioritas rendah': { priority: 'low' },
     'mail a@b.com': { title: 'mail a@b.com', contexts: [] },
     'wow! really': { title: 'wow! really', priority: '' },
   });
-  each({ 'x +nothing besok': { title: 'x +nothing', projects: [], day: 1, choices: null } });
+  each({ 'x +nothing besok': { title: 'x +nothing', projects: [], due: on(1), choices: null } });
 });
 
 test('a project that is not clear yet is offered', () => {
@@ -102,7 +128,7 @@ test('when it began', () => each({
   'fix the clock dari 14:20': { title: 'fix the clock', ago: 30 },
   'fix the clock 20m lalu 50m': { title: 'fix the clock', ago: 20, minutes: 50 },
   'fix the clock now': { title: 'fix the clock', fresh: true, ago: 0 },
-  'fix the clock dari 15:20': { title: 'fix the clock dari', ago: 0, time: 920 },
+  'fix the clock dari 15:20': { title: 'fix the clock dari', ago: 0, due: on(0, 920) },
 }));
 
 test('orders are a line of their own', () => {
@@ -139,8 +165,19 @@ test('every mark is on its own, and what is not marked is the name', () => {
 
 test('later is not now, and the vault gets a date', () => {
   const later = (line) => isLater(read(line), at);
-  assert.deepEqual(['x', 'x 50m', 'x today', 'x 16:00', 'x besok', 'x due fri', 'x tiap hari'].map(later), [false, false, false, true, true, true, true]);
-  assert.equal(stamp(read('x besok jam 2 siang'), at), '2026-12-26T14:00');
-  assert.equal(stamp(read('x 12 jan'), at), '2027-01-12');
-  assert.equal(stamp(read('x'), at), '');
+  assert.deepEqual(['x', 'x 50m', 'x today', 'x 16:00', 'x besok', 'x due fri', 'x tiap hari', 'x mulai hari ini due fri'].map(later), [false, false, false, true, true, true, true, false]);
+  assert.equal(stamp(read('x besok jam 2 siang').due, at), '2026-12-26T14:00');
+  assert.equal(stamp(read('x mulai 12 jan').scheduled, at), '2027-01-12');
+  assert.equal(stamp(read('x').due, at), '');
+});
+
+test('the line of a task that is there is no order, and may have a day that is over', () => {
+  const task = { ...known, task: true };
+  each({
+    'done': { kind: 'task', title: 'done' }, 'break 10m': { kind: 'task', title: 'break', minutes: 10 }, 'reset': { kind: 'task' },
+    'x due 2026-12-20': { title: 'x', due: on(-5) }, 'x scheduled 2026-12-24 09:00 due 2026-12-25': { due: on(0), scheduled: on(-1, 540) },
+    'fix the clock dari 14:20': { title: 'fix the clock dari', ago: 0 },
+  }, task);
+  assert.equal(stamp(read('x due 2026-12-20', task).due, at), '2026-12-20');
+  each({ 'reset': { kind: 'resets' }, 'ulang': { kind: 'resets' }, 'reset the router': { kind: 'task', title: 'reset the router' } });
 });

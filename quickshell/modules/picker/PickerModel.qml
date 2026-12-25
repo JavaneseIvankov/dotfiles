@@ -26,6 +26,8 @@ QtObject {
   readonly property var reading: mode?.reads ? mode.reading(query) : []
   // Which letters of the text were understood as something: [[from, to]].
   readonly property var marks: mode?.reads ? mode.marks(query).map((mark) => mark.map((place) => place + text.length - query.length)) : []
+  // What was opened from a row and goes back to it: { label, question, from }.
+  readonly property var step: mode?.step ?? null
   property string armed: "" // the dangerous row that Enter was pressed on once
 
   readonly property int lines: request ? (request.lines ?? 15) : 0
@@ -90,14 +92,35 @@ QtObject {
       textReplaced(action.type(row));
       return;
     }
+    if (action.step) {
+      const from = { text: query, id: row.id }, next = action.step(row);
+      mode.step = Object.assign({ from: from }, next);
+      retype(next.text ?? "");
+      select(0, false);
+      return;
+    }
     if (row?.danger && armed !== row.id) {
       armed = row.id;
       return;
     }
-    const says = action.says ? text.slice(0, text.length - query.length) + action.says(row) : null; // also when the row goes
+    const says = action.says ? action.says(row) : null; // also when the row goes
     action.run(row);
-    if (says !== null) textReplaced(says);
-    if (!action.stay) cancelled();
+    if (says !== null) retype(says);
+    if (step) back();
+    else if (!action.stay) cancelled();
+  }
+
+  // The prefix stays.
+  function retype(words) {
+    textReplaced(text.slice(0, text.length - query.length) + words);
+  }
+
+  // To the row it was opened from.
+  function back() {
+    const from = step.from;
+    mode.step = null;
+    retype(from.text);
+    select(matches.findIndex((match) => items[match.index]?.id === from.id), false);
   }
 
   // The same keys as elsewhere, for whatever the mode does with them.
@@ -135,6 +158,10 @@ QtObject {
   // True when the action was one for the list; the others edit the text.
   function act(action) {
     if (!request) return false;
+    if (step && action === "cancel") {
+      back();
+      return true;
+    }
     if (mode && actInMode(action)) return true;
     const custom = /^custom-(\d+)$/.exec(action);
     if (custom) {

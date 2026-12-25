@@ -27,7 +27,8 @@ Singleton {
   // (it is the text itself, so nothing in it was found).
   // An action: { key, label, run(row) } and maybe `stay` (the list remains) or
   // `type(row)`, new text instead of something to do; `says(row)`, what is typed after it,
-  // without the prefix; `off` when it cannot be done now, `unsaid` when no
+  // without the prefix; `step(row)`, something to change or to answer first: { label, text,
+  // question }, and what the mode needs; `off` when it cannot be done now, `unsaid` when no
   // button should tell about it.
   component Mode: QtObject {
     property string key
@@ -43,6 +44,7 @@ Singleton {
     property bool reads: false // it understands words in the text: `marks` which, `reading` how
     property string help: "" // what those can be, while there is no text
     property var day: null // what was done today: { log, at }
+    property var step: null // the step that is open; Esc and every action in it go back to the list
     function reading(query) { return []; }
     function marks(query) { return []; }
     function opened() {}
@@ -153,24 +155,27 @@ Singleton {
     key: ".t"
     name: "Now"
     about: "The one thing you do, and your tasks"
-    hint: Focus.now ? "another task, or + for more time" : "what are you doing?"
+    hint: step ? "what is it called?" : Focus.now ? "another task, or + for more time" : "what are you doing?"
     empty: Focus.status === "ok" ? "No tasks. Type what you want to do" : Focus.status === "starting" ? "Looking for tasks…" : "The tasks cannot be read. Type what you want to do"
     keepOrder: true
     asks: true
     reads: true
-    help: "50m   besok, fri 14:00   due monday   +project   !   every monday   > to the inbox"
+    help: step ? "" : "50m   due fri 14:00   mulai besok   +project   !   every monday   > to the inbox"
     // Between two things: what is next, and what has waited meanwhile.
     readonly property bool between: Focus.now === null
-    day: between && Focus.log.length ? { log: Focus.log, at: Focus.at, length: Focus.length } : null
+    readonly property var log: Focus.log.filter((one) => !one.void)
+    day: between && log.length && !step ? { log: log, at: Focus.at, length: Focus.length } : null
     property string unfolded: ""
     property real changed: 0 // when something was finished: Enter twice must not begin the next
 
     function opened() {
       unfolded = "";
+      step = null;
       Focus.refresh();
     }
 
     function rows(filter, query) {
+      if (step) return step.found ? Utils.Focus.resetRows(step.found, Focus.settings.time) : Utils.Focus.editRows(step.task, step.text, query, Focus.state, Focus.at);
       const all = Utils.Focus.rows(Focus.state, query, Focus.at);
       if (!between || query.trim()) return all;
       const others = AiSessions.sessions.filter((s) => s.state === "needs" || Utils.Sessions.isNew(s))
@@ -189,9 +194,25 @@ Singleton {
       return shown.map((row, i) => i ? row : Object.assign({}, row, { section: section }));
     }
 
-    function search(query) { return Utils.Focus.wanted(query, Focus.state, Focus.at); }
-    function reading(query) { return Utils.Focus.reading(query, Focus.state, Focus.at); }
-    function marks(query) { return Utils.Focus.meaning(query, Focus.state, Focus.at).marks; }
+    function search(query) { return step ? step.found ? query : "" : Utils.Focus.wanted(query, Focus.state, Focus.at); }
+    function reading(query) { return !step ? Utils.Focus.reading(query, Focus.state, Focus.at) : step.found ? [] : Utils.Focus.editReading(step.task, step.text, query, Focus.state, Focus.at); }
+    function marks(query) { return !step ? Utils.Focus.meaning(query, Focus.state, Focus.at).marks : step.found ? [] : Utils.Focus.changed(query, Focus.state, Focus.at).marks; }
+
+    // The task as a line that can be changed.
+    function editing(row) {
+      const task = Utils.Focus.editable(row.task, Focus.state);
+      return { label: "Edit", task: task, text: Utils.Focus.lineOf(task, Focus.state, Focus.at) };
+    }
+
+    function doubting(found) {
+      return { label: `Reset \u201c${found.name}\u201d?`, question: true, found: found };
+    }
+
+    // Something changed: Enter twice must not begin what is there now.
+    function settle(run) {
+      run();
+      changed = Date.now();
+    }
 
     // What Enter does with a row of this kind.
     function enter(row) {
@@ -211,6 +232,10 @@ Singleton {
       case "quiet": return act("fine", (one) => Focus.hush(one.it.minutes));
       case "set": return act("set", (one) => Focus.set(one.it.name, one.it.value));
       case "park": return act("park", (one) => Focus.park(one.label));
+      case "reset": return act("reset\u2026", null, { step: (one) => doubting(one.found) });
+      case "yes": return act("reset", (one) => settle(() => Focus.reset(one.found)));
+      case "no": return act("keep it", () => settle(() => {}));
+      case "save": return act("save", (one) => settle(() => Focus.edit(step.task, one.found)), { off: !row.found.it.title });
       case "project":
       case "setting": return act("choose", () => {}, { stay: true, says: (one) => one.type });
       case "fold": return act("show", (one) => unfolded = one.fold, { stay: true });
@@ -227,10 +252,11 @@ Singleton {
 
     function actions(row, query) {
       const first = enter(row), out = first ? [first] : [];
+      if (step) return out;
       // The short answers to "Doing what?": Enter for the guess, and this one.
       const asked = !query.trim() && Utils.Focus.isAsked(Focus.state, Focus.at);
       const no = { key: "alt+3", label: "not working", always: true, run: () => Focus.hush(60) };
-      if (first && ["task", "paused"].includes(row.kind)) {
+      if (first && ["now", "task", "paused"].includes(row.kind)) {
         const begin = first.run;
         first.run = (one) => {
           first.stay = Date.now() - changed < 500;
@@ -239,17 +265,20 @@ Singleton {
       }
       if (row?.kind === "notice") return out.concat([{ key: "alt+1", label: "close", stay: true, run: (one) => Notifications.dismiss(one.key) }]);
       if (row?.task && !["done", "drop", "move"].includes(row.kind)) {
+        const found = Utils.Focus.resetting(row.task, Focus.state, Focus.at);
         out.push({ key: "alt+1", label: "done", stay: true, says: () => "", run: (one) => finish(one) });
         if (row.task.path) out.push({ key: "alt+2", label: "open note", run: (one) => Focus.open(one.task.path) });
         if (asked) out.push(no);
+        if (Utils.Focus.editable(row.task, Focus.state)) out.push({ key: "alt+e", label: "edit", unsaid: asked, step: (one) => editing(one) });
+        if (found) out.push({ key: "alt+r", label: "reset", unsaid: asked, step: () => doubting(found) });
         out.push({ key: "alt+4", label: "cancel it", stay: true, run: (one) => Focus.drop(one.label, one.task.id) });
       }
       if (asked && !out.includes(no)) out.push(no);
       if (asked) return out;
-      // Always there, so that it is known; only for a name, and not twice.
+      // Only for a name. The button is for something new: next to all that can be done with a
+      // task there is no room for it.
       const it = Utils.Focus.meaning(query, Focus.state, Focus.at), off = it.kind !== "task" || !it.title || !!it.choices;
-      // What Enter does already is not said twice.
-      if (!row || ["now", "task", "paused", "new", "add"].includes(row.kind)) out.push({ key: "ctrl+s", label: "only add", always: !off, off: off, unsaid: row?.kind === "add", run: () => Focus.add(it.title, it) });
+      if (!row || ["now", "task", "paused", "new", "add"].includes(row.kind)) out.push({ key: "ctrl+s", label: "only add", always: !off, off: off, unsaid: row?.kind === "add" || !!row?.task, run: () => Focus.add(it.title, it) });
       return out;
     }
   }

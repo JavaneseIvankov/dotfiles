@@ -136,7 +136,7 @@ TestCase {
     compare(Focus.read('{"name":"x","since":5,"minutes":25}'), { name: "x", id: "", path: "", since: 5, began: 5, minutes: 25, vault: false }, "also from before there were pauses");
     compare(["", "{", "null", "[]", '{"name":""}', '{"name":"x"}', '{"name":5,"since":5}'].map(Focus.read), Array(7).fill(null));
     compare([Focus.parseVault(""), Focus.parseVault("[]"), Focus.parseVault('{"tasks":[{"id":"a","title":"b"},{"id":"a"},null],"projects":["P",5]}')], [null, null, { tasks: [{ id: "a", title: "b" }], projects: ["P"] }]);
-    const nothing = { paused: [], rest: null, quiet: 0, settings: Focus.DEFAULTS };
+    const nothing = { paused: [], closed: [], rest: null, quiet: 0, settings: Focus.DEFAULTS };
     compare(["", "{", "null", "[]", '{"paused":5,"rest":{},"quiet":"x","settings":{"every":-1,"ask":"x","time":5}}'].map((text) => Focus.readRest(text, at)), Array(5).fill(nothing));
     const kept = Focus.readRest(JSON.stringify({ paused: [aside("a", 5, "go on"), Object.assign(aside("old", 5), { at: at - 9 * 86400000 })], rest: { since: at, minutes: 5 }, quiet: after(5), settings: { every: 0, time: "clock" } }), at);
     compare([kept.paused.map((one) => one.name + one.spent + one.line).join(), kept.rest.minutes, kept.quiet, kept.settings], ["a5go on", 5, after(5), { every: 0, ask: 20, limit: 50, time: "clock" }]);
@@ -270,8 +270,119 @@ TestCase {
     compare(Focus.rows(state(), "atur", at).map((row) => row.note), ["10 min", "20 min", "50 min", "1h 20m \u2192 1:20"]);
     compare(Focus.rows(state({ settings: clock }), "atur", at).map((row) => [row.kind, row.note, row.it.value].join()).pop(), "set,1:20 \u2192 1h 20m,words", "Enter takes the other one");
     compare(first("> kitty font"), "park,kitty font,to the inbox");
-    compare(first("beli kabel besok jam 2 siang"), "add,beli kabel,new, tomorrow 14:00");
-    compare(first("late besok", { tasks: tasks }), "move,late,\u2192 tomorrow", "a task that is there gets the new day");
+    compare(first("beli kabel besok jam 2 siang"), "add,beli kabel,new, due tomorrow 14:00");
+    compare(first("beli kabel mulai besok"), "add,beli kabel,new, scheduled tomorrow");
+    compare(Focus.rows(state(), "beli kabel besok", at).map((row) => row.kind), ["add", "new"], "a last day does not say when to begin");
+    compare(Focus.rows(state(), "beli kabel mulai besok", at).map((row) => row.kind), ["add"]);
+    compare(first("late besok", { tasks: tasks }), "move,late,\u2192 due tomorrow", "a task that is there gets the new day");
+    const planned = Object.assign(task("late", "2026-12-22"), { due: "", scheduled: "2026-12-22" }), both = Object.assign({}, planned, { due: "2026-12-23" });
+    compare(first("late besok", { tasks: [planned] }), "move,late,\u2192 scheduled tomorrow", "the day it has is the one that moves");
+    compare(first("late besok", { tasks: [both] }), "move,late,\u2192 due tomorrow");
+    compare(first("late due besok", { tasks: [planned] }), "move,late,\u2192 due tomorrow");
+    const moving = (one, typed) => Focus.moving(one, Focus.meaning(typed, state(), at), at).join(" ");
+    compare([moving(planned, "late besok"), moving(both, "late besok !"), moving(planned, "late mulai besok due 14:00 30m +thesis")],
+      ["--set-scheduled 2026-12-25", "--due 2026-12-25 --set-priority high", "--due 2026-12-25T14:00 --set-scheduled 2026-12-25 --duration 30 --add-project Thesis"]);
+  }
+
+  function full(more) {
+    return Object.assign(task("Read chapter 4", "2026-12-26"), { due: "2026-12-28T14:00", scheduled: "2026-12-26", status: "todo", minutes: 80, every: "", projects: ["Thesis"], tags: ["deep"], contexts: ["home"], priority: "high" }, more);
+  }
+
+  function test_aTaskAsALine() {
+    const line = (more) => Focus.lineOf(full(more), state(), at);
+    compare(line(), "Read chapter 4 +thesis #deep @home ! 1h 20m scheduled 26 dec due 28 dec 14:00 ");
+    const bare = { due: "", scheduled: "", minutes: 0, projects: [], tags: [], contexts: [], priority: "none" };
+    const named = (title, more) => line(Object.assign({ title: title }, bare, more));
+    compare([named("x"), named("x", { due: "2026-12-24" }), named("x", { due: "2026-12-20" }), named("x", { every: "every week on Monday", scheduled: "2026-12-25" }), named("x", { priority: "medium" })],
+      ["x ", "x due today ", "x due 2026-12-20 ", "x every monday scheduled tomorrow ", "x medium priority "]);
+    compare([named("friday report"), named("report friday"), named("call at 14:00", { due: "2026-12-24" }), named("fix #12"), named('the 5" screen', { due: "2026-12-24" })],
+      ["friday report ", '"report friday" ', '"call at 14:00" due today ', '"fix #12" ', '"the 5\u201d screen" due today '], "a name is never read as something else");
+    // Whatever it is, a line that was not touched changes nothing.
+    const odd = [full(), full(bare), full({ every: "every month on the 5th" }), full({ every: "every 2 weeks" }), full({ title: 'Read "Dune" on friday' }), full({ title: "the 5\" screen +1 @x" }), full({ projects: ["Thesis", "Unknown one"] }),
+      full({ contexts: ["at home"] }), full({ due: "2025-01-02", scheduled: "2028-02-29T09:00" }), full({ title: "done" }), full({ title: "50m" }), full({ priority: "lowest" }), full({ title: "due", due: "2026-12-24" })];
+    odd.forEach((one) => { const text = Focus.lineOf(one, state(), at); compare(Focus.changes(one, text, text, state(), at).flags, [], text); });
+  }
+
+  function test_changingATask() {
+    const change = (typed, more) => { const one = full(more), found = Focus.changes(one, Focus.lineOf(one, state(), at), typed, state(), at); return [found.flags.join(" "), found.said.join(", ")]; };
+    compare(change("Read chapter 5 +thesis #deep @home ! 1h 20m scheduled 26 dec due 28 dec 14:00"), ["--set-title=Read chapter 5", "new name"]);
+    compare(change("Read chapter 4 +thesis #deep @home ! 1h 20m scheduled 26 dec due 28 dec"), ["--due 2026-12-28T", "due Mon"], "the time goes too");
+    compare(change("Read chapter 4 +thesis #deep @home ! 1h 20m due tomorrow"), ["--clear-scheduled --due 2026-12-25T", "not scheduled, due tomorrow"]);
+    compare(change("Read chapter 4 #far 30m every monday scheduled 26 dec due 28 dec 14:00"),
+      ["--recurrence every week on Monday --duration 30 --set-priority none --remove-project Thesis --remove-tag deep --add-tag far --remove-context home", "every Monday, 30 min, no priority, not Thesis, not #deep, #far, not @home"]);
+    compare(change("Read chapter 4 +thesis #deep @home ! scheduled 26 dec due 28 dec 14:00 "), ["--clear-duration", "no limit"]);
+    const planned = { due: "" };
+    compare(change("Read chapter 4 +thesis #deep @home ! 1h 20m besok", planned), ["--set-scheduled 2026-12-25", "scheduled tomorrow"], "it keeps the day it has");
+    const one = full(), found = Focus.changes(one, Focus.lineOf(one, state(), at), "Read it due tomorrow", state(), at).task;
+    compare([found.title, found.due, found.scheduled, found.day, found.minutes, found.projects.length, found.id], ["Read it", "2026-12-25", "", "2026-12-25", 0, 0, one.id], "shown before the vault answers");
+    const rows = (typed) => Focus.editRows(one, Focus.lineOf(one, state(), at), typed, state(), at).map((row) => [row.kind, row.label, row.note].join());
+    compare([rows(Focus.lineOf(one, state(), at)), rows("  "), rows("done")].map((all) => all[0].split(",")[0] + all[0].split(",")[1]), ["saveRead chapter 4", "saveWhat is it called?", "savedone"], "and no order");
+    compare(rows("Read chapter 4 +"), ["project,Thesis,project"]);
+    compare(Focus.editReading(full({ every: "every month on the 5th" }), Focus.lineOf(full({ every: "every month on the 5th" }), state(), at), "x due 26 dec", state(), at), ["every month on the 5th"], "what cannot be typed is at least said");
+    compare([Focus.editable({ id: "nobody", name: "x" }, state()), Focus.editable(thing("x", 5, 50), state()).minutes, Focus.editable({ id: one.id }, state({ tasks: [one] })).title], [null, 50, one.title]);
+    compare(Focus.changes({ id: "", title: "x", minutes: 0 }, "x ", "x due tomorrow", state(), at).said, ["due tomorrow", "to the vault"]);
+  }
+
+  function test_goingBackToTheStart() {
+    const entry = (name, from, to, more) => Object.assign({ name: name, since: after(from), until: after(to), done: false }, more);
+    const log = [entry("api", -100, -70), entry("api", -60, -50), entry("api", -200, -190, { void: true })];
+    const busy = state({ now: Object.assign(thing("api", 42, 50), { id: "api" }), tasks: [Object.assign(task("api"), { status: "in_progress" }), task("new")], log: log });
+    const reset = (one, where) => { const found = Focus.resetting(one, where, at); return found ? [found.minutes, found.status, found.running, found.limit].join() : null; };
+    compare(reset({ id: "api", name: "api" }, busy), "42,in progress,true,50");
+    compare(reset({ id: "new", title: "new" }, busy), null, "there is nothing to go back from");
+    compare(reset({ id: "api", title: "api" }, state({ tasks: [task("api")], log: log })), "40,,false,0", "what today says, without what was reset before");
+    compare(reset({ id: "b", name: "b" }, state({ closed: [{ id: "b", name: "b", how: "cancelled", at: at }] })), "0,cancelled,false,0");
+    compare([reset(Object.assign(aside("x", 0), { id: "" }), state({ paused: [Object.assign(aside("x", 0), { id: "" })] })), reset(aside("x", 5), state({ paused: [aside("x", 5)] }))], [null, "5,,false,0"]);
+    compare(Focus.resetRows(Focus.resetting({ id: "api", name: "api" }, busy, at)).map((row) => row.kind + " " + row.note), ["yes 42m \u2192 0m, in progress \u2192 open, stops", "no "]);
+    const closed = [{ id: "b", name: "beli kabel", how: "done", at: at }, { id: "new", name: "new", how: "done", at: at }];
+    const list = (typed, more) => Focus.rows(state(Object.assign({ closed: closed, tasks: [task("new")], paused: [aside("later", 25)] }, more)), typed, at).map((row) => [row.kind, row.label, row.note].join());
+    compare(list("reset"), ["reset,later,25m", "reset,beli kabel,done"], "not what is open again already");
+    verify(list("beli").includes("reset,beli kabel,done") && !list("").join().includes("beli kabel") && !list("beli besok").join().includes("reset"), "found by its name only");
+    compare(list("beli kabel")[2], "new,beli kabel,new", "and the same can be done once more");
+    compare(Focus.closing({ name: "b", id: "b" }, "cancelled", closed, at).map((one) => one.id + one.how), ["bcancelled", "newdone"]);
+    const kept = Focus.readRest(JSON.stringify({ closed: closed.concat([{ name: "old", at: at - 9 * 86400000 }, null, { name: 5 }]) }), at).closed;
+    compare(kept.map((one) => one.name), ["beli kabel", "new"]);
+  }
+
+  // Into something that belongs to a row, and back to that row.
+  QtObject {
+    id: stepping
+    property var step: null
+    property string name: "Now"
+    property bool keepOrder: true
+    property bool reads: true
+    readonly property var filters: ({})
+    function rows() { return step ? [{ id: "yes", label: "Yes, reset it" }, { id: "no", label: "No" }] : ["a", "b", "c"].map((name) => ({ id: name, label: name + " task" })); }
+    function search(query) { return step ? "" : query; }
+    function reading() { return []; }
+    function marks() { return []; }
+    function actions() {
+      return step ? [{ key: "enter", label: "reset", run: (row) => test.did.push(row.id) }]
+        : [{ key: "enter", label: "start", run: (row) => test.did.push("start " + row.id) }, { key: "alt+r", label: "reset", step: (row) => ({ label: `Reset ${row.id}?`, question: true }) },
+          { key: "alt+e", label: "edit", step: (row) => ({ label: "Edit", text: row.label }) }];
+    }
+  }
+
+  function test_aStepAndBack() {
+    model.only = stepping;
+    model.items = Qt.binding(() => stepping.rows());
+    open();
+    type("task");
+    keyClick(Qt.Key_Down);
+    keyClick(Qt.Key_R, Qt.AltModifier);
+    compare([findChild(view, "prompt").text, model.text, model.item.id, findChild(view, "hint").visible, did.length], ["Reset b?", "", "yes", false, 0]);
+    keyClick(Qt.Key_Escape);
+    compare([model.text, model.item.id, did.length, findChild(view, "prompt").text], ["task", "b", 0, "Now"], "Esc goes back, and does not close");
+    mouseClick(findChild(view, "button-press:alt+r"));
+    mouseClick(findChild(view, "button-press:enter"));
+    compare([did.join(), model.item.id, model.text], ["yes", "b", "task"], "so does the answer, and the mouse is enough");
+    keyClick(Qt.Key_E, Qt.AltModifier);
+    compare([findChild(view, "input").text, findChild(view, "input").cursorPosition], ["b task", 6], "ready to be changed");
+    mouseClick(view, 5, 600);
+    compare(did.slice(-1)[0], "closed", "a click beside it closes all of it");
+    stepping.step = null;
+    model.only = Qt.binding(() => test.mode);
+    model.items = Qt.binding(() => test.mode.rows("", model.query));
   }
 
   function test_adding() {
@@ -284,8 +395,9 @@ TestCase {
     keyClick(Qt.Key_S, Qt.ControlModifier);
     compare(did, ["add buy cable 2m", "closed"], "every letter that was typed");
     const details = (typed) => { const it = state(); return Focus.details(Focus.meaning(typed, it, at), at).join(" "); };
-    compare(details("read paper besok 09:00 +Thesis #read !! 45m"), "--scheduled 2026-12-25T09:00 --project Thesis --tag read --priority highest --duration 45");
-    compare(details("bayar listrik due monday"), "--due 2026-12-28");
+    compare(details("read paper besok 09:00 +Thesis #read !! 45m"), "--due 2026-12-25T09:00 --project Thesis --tag read --priority highest --duration 45");
+    compare(details("bayar listrik mulai besok due monday"), "--due 2026-12-28 --scheduled 2026-12-25");
+    compare(details("lari tiap hari"), "--scheduled 2026-12-24 --recurrence every day");
     compare(details("just a name"), "");
     tasks = [];
     open();

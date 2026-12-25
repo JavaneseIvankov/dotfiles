@@ -26,6 +26,7 @@ var ACTIONS = {
   "ctrl+left": "left-word", "ctrl+right": "right-word", "ctrl+a": "home", "ctrl+e": "end",
   "ctrl+u": "delete-before", "ctrl+k": "delete-after", "ctrl+shift+backspace": "delete-all",
   "ctrl+h": "delete-left", "alt+backspace": "delete-left-word", "ctrl+backspace": "delete-left-word", "ctrl+w": "delete-left-word",
+  "alt+e": "press:alt+e", "alt+r": "press:alt+r", // only where a mode has them
   "alt+d": "delete-right-word", "ctrl+delete": "delete-right-word"
 };
 

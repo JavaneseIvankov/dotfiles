@@ -27,7 +27,8 @@ has() { ipc menus state | grep -qF -- "$1"; }
 bar() { ipc focus state | grep -qF -- "$1"; }
 bar_like() { ipc focus state | grep -qE -- "$1"; } # for a time that goes on
 closed() { has '"open":false' && ! layer shell-picker; }
-listed() { grep -qF "\"title\": \"$1\"" "$TASKS_FILE" || grep -qF "\"title\":\"$1\"" "$TASKS_FILE"; }
+vault() { jq -e --arg title "$1" "[.[] | select(.title == \$title)] | last | ${2:-.}" "$TASKS_FILE" > /dev/null; } # vault <title> [jq condition]
+listed() { vault "$1" '. != null and .status != "done"'; }
 not_listed() { ! listed "$1"; }
 focused() { "$NIRI_BIN" msg -j focused-window | grep -qF "\"app_id\":\"$1\""; }
 last_command() { [[ "$(tail -n 1 "$COMMAND_LOG")" == "$1" ]]; }

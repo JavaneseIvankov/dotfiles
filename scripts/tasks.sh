@@ -8,6 +8,9 @@
 #   tasks.sh drop ID       it will not be done: "cancelled", the note stays
 #   tasks.sh move ID DAY due|scheduled
 #                          another day for it
+#   tasks.sh edit ID TITLE OPTION [VALUE]…
+#                          change it, with the options of "taskforge edit"; TITLE is as it was
+#   tasks.sh reset ID      open again, whatever it was
 #   tasks.sh open PATH     show a note in Obsidian
 #   tasks.sh park TEXT     keep a thought as a note in 20-Inbox
 #
@@ -37,16 +40,22 @@ projects() {
 
 # Habits return every day and are ticked off elsewhere; blocked ones cannot be started.
 # `day` is when it is due or planned, whichever comes first, and `by` which of the two;
-# `minutes` is how long it should take.
+# `minutes` is how long it should take. The rest is what can be changed: `due` and
+# `scheduled` with their time, `tags` without the one that makes a note a task, and `every`
+# in the words taskforge reads.
 list() {
   forge query 'status:open blocked:false path:!^80-Archived/ NOT tag:habit source:tasknotes' |
     jq -c --arg vault "$vault" --argjson wide "$wide" --arg projects "$( ((!wide)) || projects)" '
+      def name: gsub("^\\[\\[|\\]\\]$"; "") | split("|")[0] | split("/")[-1];
+      def at($time): if . and $time then "\(.)T\($time)" else . // "" end;
       [.tasks[] | ([.due, .scheduled | values] | min // "") as $day | {
         id: (.stable_id // .id), title, priority, day: $day, by: (if $day != "" and .scheduled != $day then "due" else "scheduled" end),
-        minutes: (.duration_minutes // 0), path: "\($vault)/\(.file_path)"
+        minutes: (.duration_minutes // 0), path: "\($vault)/\(.file_path)", status, every: (.recurrence // ""),
+        due: (.due_time as $time | .due | at($time)), scheduled: (.scheduled_time as $time | .scheduled | at($time)),
+        projects: [.projects[]? | name], tags: ((.tags // []) - ["task"]), contexts: (.contexts // [])
       }] as $tasks |
       if $wide == 0 then $tasks else {tasks: $tasks, projects:
-        ([.tasks[].projects[]? | gsub("^\\[\\[|\\]\\]$"; "") | split("|")[0] | split("/")[-1]] + ($projects | split("\n")) | map(select(. != "")) | unique)} end'
+        ([.tasks[].projects[]? | name] + ($projects | split("\n")) | map(select(. != "")) | unique)} end'
 }
 
 # taskforge only takes how long it takes once the task is there.
@@ -69,6 +78,8 @@ case "${1:-}" in
   done) forge done "$2" > /dev/null || trouble "Not finished in the vault" "${3:-$2}"; list ;;
   drop) forge status "$2" --set cancelled > /dev/null || trouble "Not cancelled in the vault" "${3:-$2}"; list ;;
   move) forge edit "$2" "$([[ "$4" == due ]] && echo --due || echo --set-scheduled)" "$3" > /dev/null || trouble "Not moved in the vault" "${5:-$2}"; list ;;
+  edit) forge edit "$2" "${@:4}" > /dev/null || trouble "Not changed in the vault" "$3"; list ;;
+  reset) forge status "$2" --set todo > /dev/null || trouble "Not opened again in the vault" "${3:-$2}"; list ;;
   open)
     xdg-open "obsidian://open?path=$(jq -rn --arg path "$2" '$path | @uri')"
     # An Obsidian that runs already shows the note but stays where it is.

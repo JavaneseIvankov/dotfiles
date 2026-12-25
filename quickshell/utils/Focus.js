@@ -3,7 +3,7 @@
 
 // The one thing you do now, what waits for you to go on with it, and the tasks to choose
 // from. Pure: the time is always given. `state` in here is what services/Focus.qml knows:
-// { now, paused, rest, quiet, settings, tasks, projects, last, present, front }.
+// { now, paused, closed, rest, quiet, settings, tasks, projects, log, last, present, front }.
 var MINUTE = 60000;
 var DAY = 1440 * MINUTE;
 var PRIORITIES = ["highest", "high", "medium", "none", "low", "lowest"];
@@ -77,7 +77,7 @@ function read(text) {
   }
 }
 
-// Everything else that is kept: what is paused, the break, and the settings.
+// Everything else that is kept: what is paused or closed, the break, and the settings.
 function readRest(text, at) {
   var kept = {};
   try { kept = JSON.parse(text) || {}; } catch (error) { }
@@ -90,6 +90,8 @@ function readRest(text, at) {
   return {
     paused: (Array.isArray(kept.paused) ? kept.paused : []).filter(function (one) { return one && typeof one.name === "string" && one.name && one.at > at - 7 * DAY; })
       .map(function (one) { return { name: one.name, id: String(one.id || ""), path: String(one.path || ""), spent: Math.max(0, one.spent | 0), minutes: Math.max(0, one.minutes | 0), line: String(one.line || ""), at: one.at }; }),
+    closed: (Array.isArray(kept.closed) ? kept.closed : []).filter(function (one) { return one && typeof one.name === "string" && one.name && one.at > at - 7 * DAY; })
+      .map(function (one) { return { name: one.name, id: String(one.id || ""), how: one.how === "cancelled" ? "cancelled" : "done", at: one.at }; }),
     rest: kept.rest && kept.rest.since > 0 && kept.rest.minutes > 0 ? { since: kept.rest.since, minutes: kept.rest.minutes } : null,
     quiet: kept.quiet > at && kept.quiet < at + DAY ? kept.quiet : 0,
     settings: settings
@@ -109,8 +111,13 @@ function dayText(day, at) {
   if (days === null) return "";
   if (days < 0) return days === -1 ? "1 day late" : -days + " days late";
   if (days < 2) return days ? "tomorrow" : "today";
+  if (days < 7) return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][new Date(day.slice(0, 10) + "T12:00").getDay()];
+  return dayNumber(day);
+}
+
+// "31 Dec"
+function dayNumber(day) {
   var date = new Date(day.slice(0, 10) + "T12:00");
-  if (days < 7) return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][date.getDay()];
   return date.getDate() + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][date.getMonth()];
 }
 
@@ -184,6 +191,31 @@ function extended(now, minutes, at) {
   return Object.assign({}, now, { minutes: Math.max(now.minutes, elapsed(now, at)) + minutes });
 }
 
+// Done or cancelled lately, the newest first, so that it can be opened again.
+function closing(one, how, closed, at) {
+  return [{ name: one.name, id: one.id || "", how: how, at: at }].concat(closed.filter(function (other) { return !same(other, one); })).slice(0, 20);
+}
+
+// How long it was done: as it runs, as it waits, or what today says.
+function tracked(one, state, at) {
+  if (state.now && same(state.now, one)) return elapsed(state.now, at);
+  var waits = state.paused.filter(function (other) { return same(other, one); })[0];
+  return waits ? waits.spent : (state.log || []).filter(function (entry) { return !entry.void && entry.name === one.name; })
+    .reduce(function (sum, entry) { return sum + minutesOf(entry); }, 0);
+}
+
+// What going back to the start would change: { name, id, minutes, limit, status, running },
+// or null when it is there already. `one` has a name and maybe an id.
+function resetting(one, state, at) {
+  var about = { name: one.name || one.title, id: one.id || "" };
+  function find(list) { return (list || []).filter(function (other) { return same(other, { id: about.id, name: about.name }); })[0]; }
+  var task = about.id ? state.tasks.filter(function (other) { return other.id === about.id; })[0] : null, over = task ? null : find(state.closed);
+  var running = !!state.now && same(state.now, about), waits = find(state.paused), minutes = tracked(about, state, at);
+  var status = over ? over.how : task && task.status === "in_progress" ? "in progress" : "";
+  if (!minutes && !status && !running && !(waits && about.id)) return null;
+  return { name: about.name, id: about.id, minutes: minutes, limit: running ? state.now.minutes : waits ? waits.minutes : 0, status: status, running: running };
+}
+
 // ------------------------------------------------------------------ reminders
 
 // What there is to say now, and which minute it is about: { kind, moment }, or null. The
@@ -241,15 +273,31 @@ function meaning(typed, state, at) {
   return Compose.compose(typed, at, known(state));
 }
 
+// The same for a task that is there already.
+function changed(typed, state, at) {
+  return Compose.compose(typed, at, Object.assign({ task: true }, known(state)));
+}
+
 // What the rows are searched for: the name, or nothing when it is an order.
 function wanted(typed, state, at) {
   var it = meaning(typed, state, at);
   return it.kind === "task" && !it.choices ? it.title : "";
 }
 
-function dateText(it, at) {
-  var stamp = Compose.stamp(it, at);
-  return stamp ? dayText(stamp, at) + (it.time >= 0 ? " " + stamp.slice(11) : "") : "";
+// "tomorrow 14:00", of `it.due` or `it.scheduled`.
+function dateText(when, at) {
+  var stamp = Compose.stamp(when, at);
+  return stamp ? dayText(stamp, at) + (when.time >= 0 ? " " + stamp.slice(11) : "") : "";
+}
+
+// "scheduled tomorrow, due Fri"
+function datesText(it, at) {
+  return [it.scheduled ? "scheduled " + dateText(it.scheduled, at) : "", it.due ? "due " + dateText(it.due, at) : ""].filter(Boolean).join(", ");
+}
+
+// A day without a word moves the day a task has; with both or none it is the last one.
+function forTask(it, task) {
+  return it.loose && task.scheduled && !task.due ? Object.assign({}, it, { scheduled: it.due, due: null }) : it;
 }
 
 // What was read from the line besides the name, in words.
@@ -259,8 +307,11 @@ function reading(typed, state, at) {
   var later = Compose.isLater(it, at), earlier = later ? 0 : ago(it, state, at);
   if (earlier) out.push("since " + clock(at - earlier * MINUTE));
   if (it.minutes) out.push(told(it.minutes));
-  if (it.every) out.push(it.said + (it.day > 0 ? ", first " + dateText(it, at) : it.time >= 0 ? " " + dateText(it, at).split(" ").pop() : ""));
-  else if (it.day >= 0) out.push((it.due ? "due " : "") + dateText(it, at));
+  if (it.every) {
+    var first = it.scheduled;
+    out.push(it.said + (first.day > 0 ? ", first " + dateText(first, at) : first.time >= 0 ? " " + dateText(first, at).split(" ").pop() : ""));
+    if (it.due) out.push("due " + dateText(it.due, at));
+  } else if (it.due || it.scheduled) out.push(datesText(it, at));
   it.projects.forEach(function (name) { out.push(name); });
   it.tags.forEach(function (name) { out.push("#" + name); });
   it.contexts.forEach(function (name) { out.push("@" + name); });
@@ -270,9 +321,10 @@ function reading(typed, state, at) {
 
 // The same for scripts/tasks.sh.
 function details(it, at) {
-  var out = [], stamp = Compose.stamp(it, at);
+  var out = [];
   function add(flag, value) { out.push(flag, String(value)); }
-  if (stamp) add(it.due ? "--due" : "--scheduled", stamp);
+  if (it.due) add("--due", Compose.stamp(it.due, at));
+  if (it.scheduled) add("--scheduled", Compose.stamp(it.scheduled, at));
   if (it.every) add("--recurrence", it.every);
   it.projects.forEach(function (name) { add("--project", name); });
   it.tags.forEach(function (name) { add("--tag", name); });
@@ -284,7 +336,119 @@ function details(it, at) {
 
 // More than a name and a time was said, so it is worth keeping.
 function isForVault(it) {
-  return it.day >= 0 || !!it.every || !!it.priority || it.projects.length + it.tags.length + it.contexts.length > 0;
+  return !!it.due || !!it.scheduled || !!it.every || !!it.priority || it.projects.length + it.tags.length + it.contexts.length > 0;
+}
+
+// ------------------------------------------------------------------ changing a task
+
+// What can be changed: the task as the vault has it, or the name and limit of what is not
+// in there. null when the vault does not list it (now).
+function editable(one, state) {
+  if (!one.id) return { id: "", title: one.name, minutes: one.minutes || 0 };
+  var task = state.tasks.filter(function (other) { return other.id === one.id; })[0];
+  return task && task.due !== undefined ? task : null;
+}
+
+function dayWords(stamp, at) {
+  var days = daysUntil(stamp, at), text = days === 0 ? "today" : days === 1 ? "tomorrow" : days > 1 && days < 300 ? dayNumber(stamp).toLowerCase() : stamp.slice(0, 10);
+  return text + (stamp.length > 10 ? " " + stamp.slice(11, 16) : "");
+}
+
+// The way it could have been typed. What cannot be said that way is left out, and stays as
+// it is: only what differs from this line is changed.
+function lineOf(task, state, at) {
+  var every = /^every week on (\w+)$/.exec(task.every || ""), level = { highest: "!!", high: "!" }[task.priority];
+  every = every ? "every " + every[1].toLowerCase() : task.every || "";
+  if (every && changed("x " + every, state, at).every !== task.every) every = "";
+  var details = [].concat((task.projects || []).map(function (name) { return "+" + Compose.slug(name); }),
+    (task.tags || []).map(function (name) { return "#" + name; }), (task.contexts || []).filter(function (name) { return !/\s/.test(name); }).map(function (name) { return "@" + name; }),
+    level || (task.priority && task.priority !== "none" ? task.priority + " priority" : ""), task.minutes ? length(task.minutes) : "", every,
+    task.scheduled ? "scheduled " + dayWords(task.scheduled, at) : "", task.due ? "due " + dayWords(task.due, at) : "").filter(Boolean).join(" ");
+  // A name with a day or a sign in it has to be quoted, and then has no quotes of its own.
+  var names = [task.title, '"' + task.title + '"', '"' + task.title.replace(/"/g, "\u201d") + '"'];
+  var lines = names.map(function (name) { return name + (details ? " " + details : "") + " "; });
+  return lines.filter(function (line, i) { return changed(line, state, at).title === names[i].replace(/"/g, "").replace(/\s+/g, " ").trim(); })[0] || lines[2];
+}
+
+// What a changed line means for the task: { it, task (as it will be), flags (for
+// scripts/tasks.sh), said (in words) }. `line` is what lineOf() made of it.
+function changes(task, line, typed, state, at) {
+  var before = changed(line, state, at), it = forTask(changed(typed, state, at), task), flags = [], said = [], next = Object.assign({}, task);
+  var renamed = !!it.title && it.title !== before.title;
+  if (renamed) { flags.push("--set-title=" + it.title); next.title = it.title; said.push("new name"); }
+  [["scheduled", "--set-scheduled", "--clear-scheduled"], ["due", "--due", "--clear-due"]].forEach(function (one) {
+    var name = one[0], to = Compose.stamp(it[name], at), from = Compose.stamp(before[name], at);
+    if (to === from) return;
+    // A day alone would keep the time it had.
+    if (to) flags.push(one[1], to + (to.length === 10 && from.length > 10 ? "T" : ""));
+    else flags.push(one[2]);
+    next[name] = to;
+    said.push(to ? name + " " + dateText(it[name], at) : "not " + name);
+  });
+  if (it.every !== before.every) {
+    if (it.every) flags.push("--recurrence", it.every);
+    else flags.push("--clear-recurrence");
+    next.every = it.every;
+    said.push(it.every ? it.said : "only once");
+  }
+  if (it.minutes !== before.minutes) {
+    if (it.minutes) flags.push("--duration", String(it.minutes));
+    else flags.push("--clear-duration");
+    next.minutes = it.minutes;
+    said.push(it.minutes ? told(it.minutes) : "no limit");
+  }
+  if (it.priority !== before.priority) {
+    flags.push("--set-priority", it.priority || "none");
+    next.priority = it.priority || "none";
+    said.push((it.priority || "no") + " priority");
+  }
+  [["projects", "project", ""], ["tags", "tag", "#"], ["contexts", "context", "@"]].forEach(function (one) {
+    var name = one[0], gone = before[name].filter(function (value) { return it[name].indexOf(value) < 0; }), fresh = it[name].filter(function (value) { return before[name].indexOf(value) < 0; });
+    gone.forEach(function (value) { flags.push("--remove-" + one[1], value); said.push("not " + one[2] + value); });
+    fresh.forEach(function (value) { flags.push("--add-" + one[1], value); said.push(one[2] + value); });
+    if (gone.length || fresh.length) next[name] = (task[name] || []).filter(function (value) { return gone.indexOf(value) < 0; }).concat(fresh);
+  });
+  next.day = [next.due, next.scheduled].filter(Boolean).sort()[0] || "";
+  next.day = next.day.slice(0, 10);
+  if (!task.id && isForVault(it)) said.push("to the vault");
+  return { it: it, task: next, flags: flags, said: said };
+}
+
+// For a task that gets another day: that, and what else was said.
+function moving(task, typed, at) {
+  var it = forTask(typed, task), flags = [];
+  if (it.due) flags.push("--due", Compose.stamp(it.due, at));
+  if (it.scheduled) flags.push("--set-scheduled", Compose.stamp(it.scheduled, at));
+  if (it.priority) flags.push("--set-priority", it.priority);
+  if (it.minutes) flags.push("--duration", String(it.minutes));
+  it.projects.forEach(function (name) { flags.push("--add-project", name); });
+  it.tags.forEach(function (name) { flags.push("--add-tag", name); });
+  it.contexts.forEach(function (name) { flags.push("--add-context", name); });
+  return flags;
+}
+
+function editRows(task, line, typed, state, at) {
+  var found = changes(task, line, typed, state, at);
+  if (found.it.choices) return choices(found.it, typed);
+  return [{ id: "save", kind: "save", label: found.it.title || "What is it called?", note: found.said.join(", ") || "nothing changed", mark: "", found: found }];
+}
+
+// The row below says what changes and the line what there is, but not a rhythm that cannot
+// be typed.
+function editReading(task, line, typed, state, at) {
+  return task.every && !changed(line, state, at).every && !changed(typed, state, at).every ? [task.every] : [];
+}
+
+function resetRows(found, time) {
+  var note = [found.minutes ? length(found.minutes, time) + " \u2192 " + length(0, time) : "", found.status ? found.status + " \u2192 " + (found.id ? "open" : "waiting") : "", found.running ? "stops" : ""];
+  return [{ id: "yes", kind: "yes", label: "Yes, reset it", note: note.filter(Boolean).join(", "), mark: "", found: found }, { id: "no", kind: "no", label: "No, keep it", note: "", mark: "" }];
+}
+
+// The projects a "+word" can mean; choosing one types it.
+function choices(it, typed) {
+  return it.choices.names.map(function (name) {
+    return { id: "project:" + name, kind: "project", label: name, note: "project", mark: "", it: it, type: String(typed).slice(0, it.choices.from) + "+" + Compose.slug(name) + " " };
+  });
 }
 
 var SETTINGS = {
@@ -307,6 +471,13 @@ function rows(state, typed, at) {
   }
   function setting(name, value) {
     row("set", SETTINGS[name].label, setText(name, state.settings[name]) + " \u2192 " + setText(name, value), { id: "set:" + name, it: { kind: "set", name: name, value: value } });
+  }
+  function isListed(one) { return state.paused.some(function (other) { return same(other, { id: one.id, name: one.title || one.name }); }) || now && same(now, { id: one.id, name: one.title || one.name }); }
+  // What was done or cancelled, and is not there again.
+  function closed() { return (state.closed || []).filter(function (one) { return !isListed(one) && !state.tasks.some(function (task) { return one.id && task.id === one.id; }); }); }
+  function again(one) {
+    var found = resetting(one, state, at);
+    if (found) row("reset", found.name, [found.status, found.minutes ? length(found.minutes, state.settings.time) : ""].filter(Boolean).join(" \u00b7 "), { id: "reset:" + (found.id || found.name), mark: found.status === "done" ? "done" : "", found: found });
   }
   function running() {
     row("now", now.name, spent(now, at, state.settings.time), { mark: "working", alert: isOver(now, at), task: now });
@@ -341,15 +512,15 @@ function rows(state, typed, at) {
       else row("setting", SETTINGS[name].label, setText(name, state.settings[name]), { id: "setting:" + name, type: SETTINGS[name].type });
     });
     return out;
+  case "resets":
+    [now].concat(state.paused, state.tasks.filter(function (one) { return one.status === "in_progress" && !isListed(one); }), closed()).filter(Boolean).forEach(again);
+    return out;
   case "park":
     row("park", it.title, "to the inbox");
     return out;
   }
 
-  if (it.choices) {
-    it.choices.names.forEach(function (name) { row("project", name, "project", { id: "project:" + name, type: String(typed).slice(0, it.choices.from) + "+" + Compose.slug(name) + " " }); });
-    return out;
-  }
+  if (it.choices) return choices(it, typed);
 
   // Only a time was typed: that is about what runs.
   if (now && !it.title && it.minutes) {
@@ -365,9 +536,8 @@ function rows(state, typed, at) {
   }
   function task(one, note) {
     var late = daysUntil(one.day, at) < 0 && !!one.day;
-    row(later ? "move" : "task", one.title, note || (later ? "\u2192 " + dateText(it, at) : ends || dayText(one.day, at)), { id: "task:" + one.id, mark: late && !later ? "needs" : "", task: one });
+    row(later ? "move" : "task", one.title, note || (later ? "\u2192 " + datesText(forTask(it, one), at) : ends || dayText(one.day, at)), { id: "task:" + one.id, mark: late && !later ? "needs" : "", task: one });
   }
-  function isListed(one) { return state.paused.some(function (other) { return same(other, { id: one.id, name: one.title }); }) || now && same(now, { id: one.id, name: one.title }); }
 
   // A new day is for what is in the vault, and a rhythm for something new.
   if (now && !later) running();
@@ -382,9 +552,11 @@ function rows(state, typed, at) {
 
   var name = it.title.toLowerCase();
   if (it.title && !out.some(function (one) { return one.label.toLowerCase() === name; })) {
-    if (later) row("add", it.title, "new, " + (it.every ? it.said : dateText(it, at)), { typed: true });
+    if (later) row("add", it.title, "new, " + (it.every ? it.said : datesText(it, at)), { typed: true });
     // A last day does not say when to begin.
-    if (!later || it.due && !it.every) row("new", it.title, later ? "new, start now" : ["new", ends].filter(Boolean).join(", "), { typed: true });
+    if (!later || !it.scheduled) row("new", it.title, later ? "new, start now" : ["new", ends].filter(Boolean).join(", "), { typed: true });
   }
+  // Finished by mistake: found by its name.
+  if (it.title && !later) closed().forEach(again);
   return out;
 }
