@@ -10,10 +10,17 @@ answer, or for an option it does not know, the real fuzzel takes over.
   fuzzel --focus             open or close the "Now" panel; exit 1 when there is none
   fuzzel --press NAME        exit 0 when the menu NAME was open; it is closed now
 """
-import json
 import os
-import socket
 import sys
+
+# The start of this is part of every list's delay, and these two would double it: the
+# parts of them written in C are enough, and `json` comes in when there is time.
+try:
+    import _socket as socket
+    from _json import encode_basestring_ascii as quoted
+except ImportError:
+    import socket
+    from json import dumps as quoted
 
 # option -> name in the request, and how to read its value (None: takes none)
 OPTIONS = {
@@ -47,16 +54,45 @@ def real(data=None):
 def ask(request):
     """Returns the connection and its lines once the shell has confirmed, else None."""
     try:
-        shell = socket.socket(socket.AF_UNIX)
+        shell = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         shell.settimeout(1)
         shell.connect(os.environ.get("XDG_RUNTIME_DIR", "") + "/dotfiles-menus.sock")
-        shell.sendall(json.dumps(request).encode() + b"\n")
-        lines = shell.makefile("rb")
-        confirmed = json.loads(lines.readline())
+        shell.sendall(written(request).encode() + b"\n")
+        read = reader(shell)
+        confirmed = read()
         shell.settimeout(None)
-        return lines, confirmed
+        return read, confirmed
     except (OSError, ValueError):
         return None
+
+
+def written(value):
+    """JSON for what a request is made of."""
+    if isinstance(value, dict):
+        return "{" + ",".join(f"{written(key)}:{written(one)}" for key, one in value.items()) + "}"
+    if isinstance(value, list):
+        return "[" + ",".join(map(written, value)) + "]"
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    return quoted(value) if isinstance(value, str) else str(value)
+
+
+def reader(shell):
+    """A function that returns the next answer; hanging up is a ValueError."""
+    left = b""
+
+    def read():
+        nonlocal left
+        while b"\n" not in left:
+            part = shell.recv(65536)
+            if not part:
+                raise ValueError("the shell went away")
+            left += part
+        line, _, left = left.partition(b"\n")
+        import json
+        return json.loads(line)
+
+    return read
 
 
 def parse(args):
@@ -110,7 +146,7 @@ def main():
     if answer is None:
         real(data)
     try:
-        chosen = json.loads(answer[0].readline())
+        chosen = answer[0]()
     except (OSError, ValueError):
         return 2  # the shell went away
     if chosen["code"] == 2:

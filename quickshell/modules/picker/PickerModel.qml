@@ -50,10 +50,37 @@ QtObject {
   signal forgotten(int index)
   signal textReplaced(string text)
 
+  // The panel can be there before its rows are ("due", services/MenuRequests.qml). What
+  // is typed until then stays, and Enter after it waits for them.
+  property bool late: false // they should have come by now
+  property string dueName: "" // the one that waits
+  readonly property bool due: dueName !== ""
+  property string early: ""
+  signal began()
+
   onRequestChanged: {
+    const came = due && request?.name === dueName && !request.due;
+    dueName = request?.due ? request.name : "";
+    if (!came) {
+      reset();
+      return;
+    }
+    if (!text && request.search) textReplaced(request.search);
+    if (early) Qt.callLater(finishEarly);
+  }
+
+  function reset() {
+    early = "";
     selected = 0;
     locked = "";
     text = request ? request.search || "" : "";
+    began();
+  }
+
+  function finishEarly() {
+    const action = early;
+    early = "";
+    if (action) act(action);
   }
 
   onKeyChanged: selected = 0
@@ -161,6 +188,10 @@ QtObject {
     if (step && action === "cancel") {
       back();
       return true;
+    }
+    if (due && action !== "cancel") {
+      if (action === "execute" && text !== "") early = action;
+      return Utils.PickerKeys.edit("", 0, action) === null;
     }
     if (mode && actInMode(action)) return true;
     if (action.startsWith("press:")) return act(buttons.find((one) => one.key === action.slice(6))?.action ?? "nothing");

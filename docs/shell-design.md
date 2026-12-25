@@ -61,7 +61,7 @@ CPU dan RAM memakai kata, karena ikonnya terlalu mirip. Angka tanpa tanda `%`, d
 ## Keyboard
 
 - **Menu leader:** satu huruf langsung jalan. Esc menutup dari level mana pun, Backspace naik satu level. `Super` yang masih ditahan diabaikan, jadi `Super+E` lalu `e` tetap membuka Launch.
-- **Mengetik tidak menunggu tampilan.** `Super+E` lalu huruf berikutnya sering lebih cepat dari sebuah window. Karena itu `leader-menu.sh` bicara lewat socket, bukan lewat `qs ipc` (66 ms); keyboard ditangkap surface kecil yang selalu ada; gambarnya menyusul 30 ms kemudian; dan perintah langsung jalan begitu cocok. Hanya screenshot yang menunggu menunya hilang dulu.
+- **Mengetik tidak menunggu tampilan.** `Super+E` lalu huruf berikutnya sering lebih cepat dari gambarnya. Karena itu keyboard ditangkap surface kecil yang selalu ada, dan perintah langsung jalan begitu cocok. Hanya screenshot yang menunggu menunya hilang dulu.
 - **Apps, Windows, Clipboard:** huruf untuk mencari. Panah (atau Caps + h/j/k/l) bergerak, Enter memilih, Esc langsung menutup.
 - **Shortcut yang sama** menutup tool; shortcut lain langsung berpindah. Tidak berlaku saat menu leader terbuka.
 - **Sidebar:** dibuka lewat shortcut mengambil fokus, lewat klik tidak. Tab mengganti tab, `p` untuk pin, Esc mengembalikan fokus tanpa menutup sidebar yang di-pin. Tanpa pin, sidebar tertutup sendiri begitu fokus pindah: ke window lain, workspace lain, dropdown terminal, atau menu lain. Klik di bar tidak dihitung, karena tombolnya sendiri yang menentukan.
@@ -109,6 +109,17 @@ Baris yang selebar panel sengaja tetap lurus. Batas nilainya ada di `utils/Theme
 - Ikon tray **tidak** "diaktifkan" jika punya menu: banyak yang tidak bisa (semua yang memakai libappindicator), jadi Enter di situ dulu tidak melakukan apa pun. Hanya ikon tanpa menu yang diaktifkan.
 - Baris Network membuka menu `nm-applet`, jadi ikon itu tidak muncul lagi di grup Tray. Ikon dengan nama yang hanya dimengerti program (`tray_linux_release`) memakai baris pertama menunya sebagai nama (`utils/Tray.js`).
 - Tes nested memakai pengganti untuk Waybar, suara, layar, tray, dan pemutar musik (`tests/lib/nested.sh`), jadi tidak pernah menyentuh yang asli.
+
+## Kecepatan muncul
+
+Diukur di laptop pengguna (tema `halftone`), dari tombol sampai gambar pertama: `Super+D` dari 210–250 ms menjadi sekitar 20 ms. Cara mengukur, trik, dan jebakannya ada di skill [`shell-latency`](../.agents/skills/shell-latency/SKILL.md).
+
+- **Tombol:** niri menjalankan `scripts/shell-key`, satu proses zsh yang menulis satu baris ke socket (6 ms; lewat bash dan Python 65 ms, 90 saat mesin sibuk). Jika shell diam selama satu detik, cadangannya yang muncul, dan permintaan yang sudah basi diabaikan shell.
+- **Jendela:** membuat window dan gambar pertamanya butuh 90–180 ms. `modules/WarmWindow.qml` selalu ada sebagai satu piksel bening di layar yang sedang fokus, dan hanya membesar. Isinya tetap tergambar di sebelah piksel itu, jadi launcher muncul dalam satu frame. Dipakai picker, gambar menu leader, dan sidebar.
+- **Isi sidebar tetap dibuat setiap kali**, karena hampir semuanya berubah. Surface keyboard-nya menyusul setelah gambar pertama.
+- **Harganya memori:** sekitar 7 MB per jendela dan paling banyak 30 MB untuk isi launcher. Karena itu kalender dan jendela password tidak memakainya.
+- **Daftar `fuzzel-utils`** (switch, cliphist, todo, pkill, park) terbuka langsung, setinggi terakhir kali, dan barisnya menyusul. Yang sudah diketik tidak hilang. Enter setelah mengetik menunggu barisnya; Enter tanpa mengetik diabaikan, supaya tidak ada yang terpilih tanpa terlihat. Menu ganti nama tidak boleh begini: ia harus melihat window yang fokus sebelum panel mengambil fokus itu.
+- **Bayangan `dots`** adalah dua strip tipis yang hanya bergeser saat tinggi panel berubah. Satu gambar sebesar panel butuh 80–100 ms.
 
 ## Apps, Windows, Clipboard, dan menu lain
 

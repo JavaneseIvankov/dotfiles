@@ -1,13 +1,13 @@
 import QtQuick
 import Quickshell
-import Quickshell.Wayland
+import qs.modules
 import qs.modules.picker
 import qs.services
 
 pragma ComponentBehavior: Bound
 
 // Apps, windows, clipboard and every other list that used to be fuzzel's. Hangs from
-// the top centre over the focused output, and exists only while open.
+// the top centre over the focused output.
 Scope {
   id: root
 
@@ -15,15 +15,19 @@ Scope {
   readonly property bool opened: MenuRequests.current !== null && MenuRequests.current.name !== "calendar"
   readonly property alias model: pickerModel
   // Installed apps come from the shell itself, everything else with the request.
-  readonly property bool apps: opened && MenuRequests.current.name === "apps"
+  readonly property bool apps: request.name === "apps"
+  // While closed it holds what Super+D shows, drawn already.
+  readonly property var request: opened ? MenuRequests.current : MenuRequests.launcher
+  onOpenedChanged: if (!opened) pickerModel.reset()
 
   // The one thing you do now, and the tasks: a mode of the launcher with its own panel.
-  readonly property bool focus: opened && MenuRequests.current.name === "focus"
+  readonly property bool focus: request.name === "focus"
   onFocusChanged: if (focus) Modes.focus.opened()
 
   PickerModel {
     id: pickerModel
-    request: root.opened ? MenuRequests.current : null
+    request: root.request
+    late: MenuRequests.late
     keys: Config.keys
     modes: root.apps ? Modes.all : []
     only: root.focus ? Modes.focus : null
@@ -45,7 +49,7 @@ Scope {
   }
 
   // Also when the launcher closes: then it is "" again.
-  readonly property string mode: apps ? pickerModel.key : ""
+  readonly property string mode: opened && apps ? pickerModel.key : ""
   onModeChanged: Modes.enter(mode)
 
   // The centre belongs to one tool at a time.
@@ -58,28 +62,16 @@ Scope {
     function onOpenedChanged() { if (root.leader.opened) MenuRequests.cancel(); }
   }
 
-  LazyLoader {
-    active: root.opened
+  WarmWindow {
+    name: "shell-picker"
+    turn: 1
+    opened: root.opened
+    onKeyboardChanged: pickerModel.keyboard = keyboard
 
-    PanelWindow {
-      anchors.top: true
-      anchors.bottom: true
-      anchors.left: true
-      anchors.right: true
-      exclusiveZone: 0
-      color: "transparent"
-      WlrLayershell.namespace: "shell-picker"
-      WlrLayershell.layer: WlrLayer.Overlay
-      WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-
-      PickerView {
-        anchors.fill: parent
-        model: pickerModel
-        iconSource: Apps.iconSource
-        property bool held: Window.active
-        onHeldChanged: pickerModel.keyboard = held
-        Component.onDestruction: pickerModel.keyboard = false
-      }
+    content: PickerView {
+      model: pickerModel
+      shown: root.opened
+      iconSource: Apps.iconSource
     }
   }
 }

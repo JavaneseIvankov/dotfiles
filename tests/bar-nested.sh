@@ -17,6 +17,7 @@ until_ok "the bar is not on screen" layer shell-bar
 until_ok "the bar is not drawn" shows 25 8 100f0f
 shot bar
 
+leader_closed() { ipc leader state | grep -qF '"open":false'; } # where the calendar covers it
 # Left: menu, apps, workspaces 1 and 2, the two windows, terminal; about 32 px each.
 # At once, also right after the shell started: reading the applications one by one
 # once kept it busy for five seconds.
@@ -71,7 +72,7 @@ until_ok "the calendar stayed below the menu" no_layer shell-calendar
 until_ok "the menu did not open" leader_has_keyboard
 input click:"$((width / 2)),15"
 until_ok "the clock did not open the calendar over the menu" layer shell-calendar
-until_ok "the menu stayed below the calendar" no_layer shell-leader
+until_ok "the menu stayed below the calendar" leader_closed
 until_ok "the calendar has no keyboard" calendar_has_keyboard
 input tap:esc
 until_ok "Esc did not close the calendar over the menu" no_layer shell-calendar

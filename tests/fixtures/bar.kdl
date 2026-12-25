@@ -5,7 +5,7 @@ hotkey-overlay { skip-at-startup; }
 animations { off; }
 binds {
     Super+A { spawn-sh "$REPO_ROOT/scripts/shell-ipc.sh sidebar key"; }
-    Ctrl+Alt+Super+A { spawn-sh "$REPO_ROOT/scripts/shell-ipc.sh sidebar systemKey"; }
+    Ctrl+Alt+Super+A { spawn-sh "exec $REPO_ROOT/scripts/shell-key system"; }
     Super+H { focus-column-left; }
     Super+L { focus-column-right; }
     Super+S { spawn "fuzzel" "--dmenu" "--namespace" "drop-down"; }

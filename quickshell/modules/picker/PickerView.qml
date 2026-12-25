@@ -11,16 +11,19 @@ CenterPanel {
   id: root
 
   required property var model
+  property bool shown: true // it stays when its window is closed
+  onShownChanged: mouse.last = null
   // Icon name or file -> image source.
   property var iconSource: (icon) => ""
 
-  readonly property int rows: model.lines > 0 ? Math.max(1, Math.min(model.lines, model.items.length)) : 0
+  readonly property int rows: model.lines > 0 ? Math.max(1, Math.min(model.lines, model.due ? model.request.rows : model.items.length)) : 0
   readonly property bool icons: model.items.some((item) => !!item.icon || !!item.mark) // then all texts line up
   readonly property bool pictured: !!model.item && (model.item.icon || "")[0] === "/" && model.request.name !== "apps"
   // "Delete history?" is a question, "Search clipboard..." a hint about typing.
   readonly property bool question: model.step ? !!model.step.question : !model.request?.prompt && /\?\s*$/.test(model.request?.placeholder ?? "")
   readonly property string emptyText: {
     if (!model.request || model.matches.length) return "";
+    if (model.due) return model.late ? "Looking…" : "";
     if (!model.items.length) return model.mode?.empty ?? "Nothing here";
     if (model.mode) return "No match";
     return model.request.name === "apps" ? `No match. Enter runs “${model.text}” as a command` : "No match";
@@ -48,7 +51,7 @@ CenterPanel {
 
   Connections {
     target: root.model
-    function onRequestChanged() { root.reset(); }
+    function onBegan() { root.reset(); }
     function onTextReplaced(text) { root.type({ text: text, cursor: text.length }); }
     function onSelectedChanged() { list.positionViewAtIndex(root.model.selected, ListView.Contain); }
   }
@@ -166,7 +169,7 @@ CenterPanel {
       anchors.rightMargin: Tokens.gap
       height: parent.height
       verticalAlignment: Text.AlignVCenter
-      visible: root.model.lines > 0
+      visible: root.model.lines > 0 && !root.model.due
       text: `${root.model.matches.length}/${root.model.items.length}`
       small: true
     }
@@ -261,14 +264,14 @@ CenterPanel {
       return list.indexAt(1, y + list.contentY);
     }
 
-    // Where it was: a list that opens under a resting pointer reports it as well.
+    // Where it was in the window: a list that opens under a resting pointer reports it
+    // as well, and so does one that gets its size.
     property var last: null
 
     onPositionChanged: (event) => {
-      // On the screen, not in the list: that may move under a resting pointer.
-      const place = mouse.mapToItem(null, event.x, event.y);
-      const moved = last !== null && (last.x !== place.x || last.y !== place.y);
-      last = { x: place.x, y: place.y };
+      const at = mapToItem(null, event.x, event.y);
+      const moved = last !== null && Math.abs(last.x - at.x) + Math.abs(last.y - at.y) >= 1;
+      if (moved || last === null) last = at;
       const row = rowAt(event.y);
       if (moved && row >= 0) root.model.select(row, false);
     }

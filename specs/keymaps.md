@@ -141,6 +141,8 @@ Daftar peran abstrak sistem dan implementasi default pada sistem saat ini (Linux
 | `$TASK_STORE` | Tugas di vault Obsidian: baca, tambah, selesaikan | `~/scripts/tasks.sh` (memakai `taskforge`; vault dari `$TASKFORGE_VAULT`) | - |
 | `$CALENDAR` | Kalender bulan di bawah jam (klik jam juga membukanya) | `~/scripts/menus.sh calendar` | `cal` di terminal jika shell mati |
 
+Shortcut di niri tidak memanggil perintah di atas langsung, tetapi `~/scripts/shell-key <nama>`, yang memberi tahu shell lewat socket dalam 6 ms. Skrip di tabel tetap jalur untuk menu leader, bar, dan cadangan jika shell tidak menjawab.
+
 ---
 
 ## 3. Core Keymaps (Direct Bindings)

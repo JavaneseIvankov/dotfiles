@@ -13,6 +13,13 @@ Singleton {
 
   property var state: Utils.Format.niriInitialState()
 
+  // Where a shortcut opens something.
+  readonly property var focusedScreen: {
+    const output = root.state.workspaces.find((one) => one.is_focused)?.output;
+    const screens = Array.from(Quickshell.screens);
+    return screens.find((screen) => screen.name === output) ?? screens[0] ?? null;
+  }
+
   function workspacesOnOutput(output) {
     return Utils.Format.workspacesForOutput(root.state, output);
   }
