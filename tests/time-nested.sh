@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# Where the time goes that the "Now" panel tracks: every day has a file, a task has it in its
+# note as well, and what is no task says so.
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+export REPO_ROOT QS_BIN="${QS_BIN:-qs}"
+NIRI_BIN="${NIRI_BIN:-niri}"
+source "$REPO_ROOT/tests/lib/nested.sh"
+source "$REPO_ROOT/tests/lib/focus.sh"
+
+notes="$TASKFORGE_VAULT/TaskNotes/Tasks"
+today() { jq -e "$1" "$state_dir/days/$(date +%F).json" > /dev/null; }
+tracked() { [[ "$(grep -c 'startTime: ' "$notes/$1.md" 2>/dev/null)" == "$2" ]]; } # tracked <task> <how many stretches>
+owes() { jq -e ".owed | length == $1" "$state_dir/focus.json" > /dev/null; }
+
+# A task: in the file of today by its id, and in its note.
+started 30 90 "Tidy the lecture notes" notes; restart
+open; expect "a task is marked" has '"label":"Tidy the lecture notes","mode":"","filter":"","locked":"","armed":false,"note":"30m"'
+input tap:enter; expect "today does not have it" today '.[-1] | .name == "Tidy the lecture notes" and .id == "notes" and .until - .since >= 1800000'
+expect "its note does not have it" tracked "Tidy the lecture notes" 1
+grep -q '^status: open$' "$notes/Tidy the lecture notes.md" || fail "something else changed: $(cat "$notes/Tidy the lecture notes.md")"
+expect "it is still to be written" owes 0
+expect "the panel stayed" closed
+# Going on for a moment is not worth a line.
+open; input tap:enter; expect "it did not go on" bar '"name":"Tidy the lecture notes"'; expect "the panel stayed" closed
+open; input tap:enter; expect "it did not pause" bar '"name":""'; expect "the panel stayed" closed
+tracked "Tidy the lecture notes" 1 || fail "a few seconds are in the note"
+# Back to the start takes back what was written.
+open; input tap:alt+r; expect "it does not ask" has '"label":"Yes, reset it"'; input tap:enter
+expect "the note still has it" tracked "Tidy the lecture notes" 0
+today 'all(.void)' || fail "today still has it"
+input tap:esc; expect "the panel stayed" closed
+echo "time: a task has its time in its note"
+
+# The vault cannot be written: it is kept, also over a restart, and tried again.
+started 20 90 "Send the revised proposal" proposal; restart; touch "$TASKS_FILE.fail"
+open; input tap:enter; expect "it is not kept for later" owes 1; expect "the panel stayed" closed
+restart; sleep 0.5; owes 1 || fail "it was forgotten"
+rm "$TASKS_FILE.fail"; open; expect "it is not tried again" tracked "Send the revised proposal" 1
+expect "it is still to be written" owes 0
+input tap:esc; expect "the panel stayed" closed
+echo "time: nothing is lost when the vault cannot be written"
+
+# No task: only its time, and that is said. When it becomes one, the time comes along.
+started 15 90 "shell move"; restart
+open; expect "it is not said that only the time is kept" has '"note":"time only · 15m"'
+input tap:enter; expect "today does not have it" today '.[-1] | .name == "shell move" and .id == ""'
+expect "the panel stayed" closed; [[ ! -e "$notes/shell move.md" ]] || fail "it is in the vault"
+open; input tap:alt+e; expect "Alt+E does not show the line" has '"text":"shell move'
+type "due tomorrow"; expect "the change is not understood" has 'to the vault'; input tap:enter
+expect "it is not in the vault" listed "shell move"
+expect "the time did not come along" tracked "shell move" 1
+today '.[-1].id | startswith("new")' || fail "today does not know the task"
+expect "it is still said to be time only" has '"label":"shell move","mode":"","filter":"","locked":"","armed":false,"note":"15m"'
+input tap:esc; expect "the panel stayed" closed
+echo "time: what is no task says so, and can become one"
+
+# Switched off yesterday: that is where it belongs, and today is empty.
+nothing; late="$(($(date -d 'yesterday 23:00' +%s) * 1000))"
+printf '{"name":"Answer the client","id":"mail","path":"","since":%s,"minutes":90}' "$late" > "$kept"; echo "$((late + 1800000))" > "$state_dir/now.seen"; restart
+yesterday() { jq -e '.[0].id == "mail"' "$state_dir/days/$(date -d yesterday +%F).json" > /dev/null 2>&1; }; expect "yesterday does not have it" yesterday
+[[ ! -s "$state_dir/days/$(date +%F).json" ]] || fail "today has it"
+expect "its note does not have it" tracked "Answer the client" 1
+grep -qF "startTime: $(date -u -d "@$((late / 1000))" +%FT%T.000Z)" "$notes/Answer the client.md" || fail "not at that time: $(cat "$notes/Answer the client.md")"
+
+# The day as a line: a task is a full block, the rest a low one.
+nothing; mkdir -p "$state_dir/days"; end="$(($(date +%s) * 1000))"
+at() { echo "$((end - $1 * 60000))"; }
+printf '[{"name":"Tidy the lecture notes","id":"notes","since":%s,"until":%s,"done":true},{"name":"tidy the cables","id":"","since":%s,"until":%s},{"name":"Answer the client","id":"mail","since":%s,"until":%s},{"name":"relax","id":"","since":%s,"until":%s}]' \
+  "$(at 400)" "$(at 310)" "$(at 300)" "$(at 270)" "$(at 220)" "$(at 100)" "$(at 60)" "$(at 5)" > "$state_dir/days/$(date +%F).json"
+restart; open; shot 1-day
+type "tidy cables"; expect "it is not said before Enter" has '"note":"time only"'; shot 2-typed
+input tap:esc tap:esc; expect "the panel stayed" closed
+
+if grep -nE '(^|[[:space:]])(ERROR|FATAL):|ReferenceError|TypeError|Unable to assign|Binding loop' "$TMP/qs.log"; then fail "QML errors in the log"; fi
+echo "time: PASS"

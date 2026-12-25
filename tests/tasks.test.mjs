@@ -52,6 +52,32 @@ test('projects are those that are active, and those a task already has', (t) => 
   assert.deepEqual(JSON.parse(run('--projects', 'list').stdout).projects, ['Client Work', 'Garden', 'Old House']);
 });
 
+test('the time of a task is in its note, and nothing else changes there', (t) => {
+  const { run, dir, said } = world(t, [task('a')]), path = join(dir, 'vault/T/a.md');
+  mkdirSync(join(dir, 'vault/T'));
+  const hour = (n) => `2026-12-26T0${n}:00:00.000Z`, head = '---\nstatus: open\n', tail = '---\n\ntext\n---\ntimeEntries: in the text\n';
+  const own = `  - startTime: ${hour(1)}\n    endTime: ${hour(2)}\n    description: |-\n      - mine\n`, entry = (n) => `  - startTime: ${hour(n)}\n    endTime: ${hour(n + 1)}\n    description: Now panel\n`;
+  const track = (...words) => { const result = run('--projects', 'track', 'a', ...words); return result.status ? 'failed' : readFileSync(path, 'utf8'); };
+  writeFileSync(path, head + tail);
+  assert.equal(track('add', hour(3), hour(4)), `${head}timeEntries:\n${entry(3)}${tail}`);
+  assert.equal(track('add', hour(3), hour(4)), `${head}timeEntries:\n${entry(3)}${tail}`, 'twice is once');
+  assert.equal(track('drop', hour(3)), head + tail, 'as if it had never been');
+  for (const other of ['', '  \n']) {
+    writeFileSync(path, `${head}timeEntries:\n${other}${own}${tail}`);
+    assert.equal(track('add', hour(3), hour(4), 'add', hour(5), hour(6)), `${head}timeEntries:\n${own}${entry(3)}${entry(5)}${tail}`);
+    assert.equal(track('drop', hour(3), 'drop', hour(5), 'drop', hour(7)), `${head}timeEntries:\n${own}${tail}`, 'what someone else wrote stays');
+  }
+  writeFileSync(path, `${head}timeEntries: []\n${tail}`);
+  assert.equal(track('add', hour(3), hour(4)), `${head}timeEntries:\n${entry(3)}${tail}`);
+  for (const strange of ['timeEntries: [{startTime: x}]', 'timeEntries:\n  startTime: x']) {
+    writeFileSync(path, `${head}${strange}\n${tail}`);
+    assert.equal(track('add', hour(3), hour(4)), 'failed');
+    assert.equal(readFileSync(path, 'utf8'), `${head}${strange}\n${tail}`, 'better nothing than a guess');
+  }
+  assert.equal(run('track', 'gone', 'add', hour(3), hour(4)).status, 0, 'a task that is gone has nowhere to keep it');
+  assert.equal(said(), '', 'it is tried again, so nobody has to know');
+});
+
 test('what changes a task answers with the new list', (t) => {
   const { run, kept } = world(t, [task('a'), task('b', { due: '2026-12-28' })]);
   const titles = (...args) => { const result = run('--projects', ...args); assert.equal(result.status, 0, result.stderr); return JSON.parse(result.stdout).tasks.map((one) => one.title); };

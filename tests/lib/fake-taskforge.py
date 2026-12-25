@@ -3,6 +3,7 @@
 
 Knows only what scripts/tasks.sh uses. "fail" in $TASKS_FILE.fail makes writing fail.
 """
+import hashlib
 import json
 import os
 import sys
@@ -20,6 +21,38 @@ if verb == "query":
 
     json.dump({"ok": True, "tasks": [told(task) for task in tasks if task.get("status", "todo") in ("todo", "in_progress")]}, sys.stdout)
     sys.exit()
+if verb in ("read-note", "patch-note-frontmatter"):
+    # A note is only there once there is something to keep in it.
+    note = os.path.join(vault, words)
+    if not os.path.exists(note):
+        os.makedirs(os.path.dirname(note), exist_ok=True)
+        with open(note, "w") as file:
+            file.write("---\nstatus: open\n---\n")
+    with open(note) as file:
+        text = file.read()
+    digest = hashlib.sha256(text.encode()).hexdigest()
+    if verb == "read-note":
+        json.dump({"ok": True, "note": {"content_digest": digest}}, sys.stdout)
+        sys.exit()
+    told = dict(zip(given[::2], given[1::2]))
+    if os.path.exists(path + ".fail") or told["--expected-digest"] != digest:
+        sys.exit("taskforge: could not write")
+    lines, inside, out = text.split("\n"), False, []
+    end = lines.index("---", 1)
+    for line in lines[:end]:
+        inside = line.startswith(told["--key"] + ":") or inside and not line[:1].isalpha()
+        if not inside:
+            out.append(line)
+    if told["--op"] == "set":
+        out += [told["--key"] + ":"] + ["  " + one for one in told["--raw-yaml"].split("\n")]
+    out += lines[end:]
+    with open(note, "w") as file:
+        file.write("\n".join(out))
+    sys.exit()
+if verb == "show":
+    found = [one for one in tasks if one["stable_id"] == words]
+    json.dump({"ok": bool(found), "task": (found or [None])[0]}, sys.stdout)
+    sys.exit(0 if found else 66)
 if os.path.exists(path + ".fail"):
     sys.exit("taskforge: could not write")
 

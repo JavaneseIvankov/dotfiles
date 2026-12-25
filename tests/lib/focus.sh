@@ -48,10 +48,10 @@ shot() { [[ -z "${SHOTS:-}" ]] || { sleep 0.4; grim "$SHOTS/$1.png"; }; }
 state_dir="$XDG_STATE_HOME/dotfiles-shell"
 # started <minutes ago> <limit> <name> [id]: as if the shell had kept it, just now.
 started() {
-  rm -f "$state_dir"/{now.seen,focus.json,day.json}
+  rm -rf "$state_dir"/{now.seen,focus.json,days}
   printf '{"name":"%s","id":"%s","path":"%s","since":%s,"minutes":%s}' "$3" "${4:-}" "${4:+$TASKFORGE_VAULT/$4.md}" "$((($(date +%s) - $1 * 60) * 1000))" "$2" > "$kept"
 }
-nothing() { rm -f "$kept" "$state_dir"/{now.seen,focus.json,day.json}; }
+nothing() { rm -rf "$kept" "$state_dir"/{now.seen,focus.json,days}; }
 card() { bar "\"card\":\"$1\""; }
 news() { ipc notifications state | grep -qF -- "$1"; }
 session() { printf '[{"id":"a","name":"api-refactor","title":"Chat","agent":"claude","state":"%s","detail":"Which?","since":%s,"unread":true,"app":"orca-ide","active":false,"pids":[]}]\n' "$1" "$(($(date +%s) * 1000))" >> "$SESSIONS_FILE"; }

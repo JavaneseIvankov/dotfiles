@@ -5,10 +5,11 @@ import qs.utils as Utils
 pragma ComponentBehavior: Bound
 
 // The day so far: what was chosen as blocks, the time between as dots, one for five minutes.
+// A task fills its block; what is no task, and only has its time, is a low one.
 Item {
   id: root
 
-  property var log: [] // [{ name, since, until, done }]
+  property var log: [] // [{ name, id, since, until, done }]
   property real at: 0
   property var length: Utils.Focus.length // how a time is written
   readonly property real hour: 3600000
@@ -41,6 +42,8 @@ Item {
       fresh: true
     }
     ShellText {
+      id: name
+      width: Math.min(implicitWidth, head.width - x - kind.width - time.width - Tokens.gap * 4)
       anchors.left: sign.right
       anchors.leftMargin: Tokens.gap * 2
       anchors.verticalCenter: parent.verticalCenter
@@ -48,6 +51,17 @@ Item {
       title: true
     }
     ShellText {
+      id: kind
+      objectName: "kind"
+      anchors.left: name.right
+      anchors.leftMargin: Tokens.gap * 2
+      anchors.baseline: name.baseline
+      text: root.told && Utils.Focus.isTimeOnly(root.told) ? "time only" : ""
+      small: true
+      color: Tokens.tx3
+    }
+    ShellText {
+      id: time
       anchors.right: parent.right
       anchors.verticalCenter: parent.verticalCenter
       text: root.told ? root.length(Utils.Focus.minutesOf(root.told)) : ""
@@ -66,7 +80,8 @@ Item {
       Rectangle {
         required property real modelData
         x: (modelData - root.from) * root.step
-        anchors.verticalCenter: parent?.verticalCenter
+        anchors.bottom: parent?.bottom
+        anchors.bottomMargin: Tokens.trackHeight
         width: Tokens.trackHeight
         height: Tokens.trackHeight
         color: Tokens.tx3
@@ -80,7 +95,8 @@ Item {
         required property int index
         x: (modelData.since - root.from) * root.step
         width: Math.max(Tokens.trackHeight, (modelData.until - modelData.since) * root.step)
-        height: parent?.height ?? 0
+        height: (parent?.height ?? 0) / (Utils.Focus.isTimeOnly(modelData) ? 3 : 1)
+        anchors.bottom: parent?.bottom
         color: (root.pointed ? modelData.since === root.pointed.since : index === root.log.length - 1) ? Tokens.tx2 : Tokens.ui3
         HoverHandler { onHoveredChanged: root.pointed = hovered ? parent.modelData : null }
       }

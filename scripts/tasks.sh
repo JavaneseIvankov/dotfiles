@@ -11,11 +11,14 @@
 #   tasks.sh edit ID TITLE OPTION [VALUE]…
 #                          change it, with the options of "taskforge edit"; TITLE is as it was
 #   tasks.sh reset ID      open again, whatever it was
+#   tasks.sh track ID [add START END | drop START]…
+#                          when it was worked on, in the note: "timeEntries", as TaskNotes
+#                          has them. Nothing else in the note changes, and twice is once
 #   tasks.sh open PATH     show a note in Obsidian
 #   tasks.sh park TEXT     keep a thought as a note in 20-Inbox
 #
 # What changes a task answers with the list again. Words after an ID are only for the
-# message when it fails. With --projects first the answer is { tasks, projects }; an older
+# message when it fails. "track" answers nothing and shows no message. With --projects first the answer is { tasks, projects }; an older
 # shell, which does not ask for that, still gets the list alone.
 #
 # taskforge knows the rules of the vault (status, dates, ids, what is blocked), so tasks
@@ -70,6 +73,72 @@ add() {
   [[ -z "$minutes" ]] || forge edit "$id" --duration "$minutes" > /dev/null
 }
 
+# The list as it should be, without indentation, from the note and the changes. Fails with 3
+# when nothing would change, and 4 when it is written in a way this does not know.
+entries() {
+  python3 -I -c '
+import re, sys
+
+path, *words = sys.argv[1:]
+add, drop = [], set()
+while words:
+    if words.pop(0) == "add":
+        add.append((words.pop(0), words.pop(0)))
+    else:
+        drop.add(words.pop(0))
+with open(path, encoding="utf-8", newline="") as note:
+    lines = note.read().replace("\r\n", "\n").split("\n")
+end = lines.index("---", 1) if lines[0] == "---" and "---" in lines[1:] else sys.exit(4)
+at = next((i for i in range(1, end) if lines[i].startswith("timeEntries:")), None)
+items = []
+if at is not None:
+    if lines[at].partition(":")[2].strip() not in ("", "[]", "null"):
+        sys.exit(4)
+    block = []
+    for line in lines[at + 1:end]:
+        if line.strip() and not line.startswith((" ", "-")):
+            break
+        block.append(line)
+    while block and not block[-1].strip():
+        block.pop()
+    while block and not block[0].strip():
+        block.pop(0)
+    indent = len(block[0]) - len(block[0].lstrip()) if block else 0
+    for line in block:
+        if line[indent:].startswith("- "):
+            items.append([])
+        elif not items or line.strip() and line[:indent].strip():
+            sys.exit(4)
+        items[-1].append(line[indent:])
+def start(item):
+    found = re.search(r"^(?:- |  )startTime: *[\"\x27]?([^\"\x27\s]+)", "\n".join(item), re.M)
+    return found and found[1]
+kept = [item for item in items if start(item) not in drop]
+known = {start(item) for item in kept}
+kept += [[f"- startTime: {since}", f"  endTime: {until}", "  description: Now panel"] for since, until in add if since not in known]
+if kept == items:
+    sys.exit(3)
+print("\n".join("\n".join(item) for item in kept))
+' "$@"
+}
+
+track() {
+  local id="$1" task path digest list code=0
+  shift
+  task="$(forge show "$id")" || code=$?
+  ((code != 66)) || return 0 # a task that is gone has nowhere to keep it
+  ((code == 0)) && path="$(jq -er '.task.file_path' <<< "$task")" || return 1
+  for _ in 1 2 3; do
+    # Read before the note is: what changes after this is not written over.
+    digest="$(forge read-note "$path" | jq -er '[.. | objects | .content_digest // empty][0]')" || return 1
+    code=0; list="$(entries "$vault/$path" "$@")" || code=$?
+    case "$code" in 0) ;; 3) return 0 ;; *) echo "tasks: timeEntries of $id cannot be read" >&2; return 1 ;; esac
+    if [[ -n "$list" ]]; then forge patch-note-frontmatter "$path" --key timeEntries --op set --raw-yaml "$list" --expected-digest "$digest" > /dev/null && return
+    else forge patch-note-frontmatter "$path" --key timeEntries --op remove --expected-digest "$digest" > /dev/null && return; fi
+  done
+  return 1
+}
+
 wide=0
 if [[ "${1:-}" == --projects ]]; then wide=1; shift; fi
 case "${1:-}" in
@@ -80,6 +149,7 @@ case "${1:-}" in
   move) forge edit "$2" "$([[ "$4" == due ]] && echo --due || echo --set-scheduled)" "$3" > /dev/null || trouble "Not moved in the vault" "${5:-$2}"; list ;;
   edit) forge edit "$2" "${@:4}" > /dev/null || trouble "Not changed in the vault" "$3"; list ;;
   reset) forge status "$2" --set todo > /dev/null || trouble "Not opened again in the vault" "${3:-$2}"; list ;;
+  track) track "${@:2}" ;;
   open)
     xdg-open "obsidian://open?path=$(jq -rn --arg path "$2" '$path | @uri')"
     # An Obsidian that runs already shows the note but stays where it is.
@@ -100,5 +170,5 @@ case "${1:-}" in
       file="$inbox/$name $n.md"
     done
     ;;
-  *) sed -n '2,22p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
+  *) sed -n '2,25p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
 esac

@@ -135,10 +135,10 @@ TestCase {
   }
 
   function test_whatWasKept() {
-    compare(Focus.read('{"name":"x","since":5,"minutes":25}'), { name: "x", id: "", path: "", since: 5, began: 5, minutes: 25, vault: false }, "also from before there were pauses");
+    compare(Focus.read('{"name":"x","since":5,"minutes":25}'), { name: "x", id: "", path: "", since: 5, began: 5, minutes: 25, vault: false, parts: [] }, "also from before there were pauses");
     compare(["", "{", "null", "[]", '{"name":""}', '{"name":"x"}', '{"name":5,"since":5}'].map(Focus.read), Array(7).fill(null));
     compare([Focus.parseVault(""), Focus.parseVault("[]"), Focus.parseVault('{"tasks":[{"id":"a","title":"b"},{"id":"a"},null],"projects":["P",5]}')], [null, null, { tasks: [{ id: "a", title: "b" }], projects: ["P"] }]);
-    const nothing = { paused: [], closed: [], rest: null, quiet: 0, settings: Focus.DEFAULTS };
+    const nothing = { paused: [], closed: [], rest: null, quiet: 0, settings: Focus.DEFAULTS, owed: [] };
     compare(["", "{", "null", "[]", '{"paused":5,"rest":{},"quiet":"x","settings":{"every":-1,"ask":"x","time":5}}'].map((text) => Focus.readRest(text, at)), Array(5).fill(nothing));
     const kept = Focus.readRest(JSON.stringify({ paused: [aside("a", 5, "go on"), Object.assign(aside("old", 5), { at: at - 9 * 86400000 })], rest: { since: at, minutes: 5 }, quiet: after(5), settings: { every: 0, time: "clock" } }), at);
     compare([kept.paused.map((one) => one.name + one.spent + one.line).join(), kept.rest.minutes, kept.quiet, kept.settings], ["a5go on", 5, after(5), { every: 0, ask: 20, limit: 50, time: "clock" }]);
@@ -185,6 +185,37 @@ TestCase {
     compare(next.map((one) => one.name + one.spent + one.line), ["C12fig 3", "a1", "b1", "d1", "e1"], "the same one once, by name as it has no id");
     compare(Focus.pausing(thing("z", 1), "", list, at).length, 5);
     compare([Focus.extended(thing("x", 20, 30), 10, at).minutes, Focus.extended(thing("x", 40, 30), 10, at).minutes], [40, 50]);
+  }
+
+  function test_theTimeOfATask() {
+    const entry = (id, from, to, more) => Object.assign({ name: "n " + id, id: id, since: after(from), until: after(to) }, more);
+    // By its id, whatever it is called now; a name only counts between two that are no task.
+    const of = (one, other) => Focus.isOf(one, other);
+    compare([of(entry("a", 0, 1), { id: "a", name: "other" }), of(entry("", 0, 1), { id: "", name: "n " }), of(entry("", 0, 1), { id: "a", name: "n " }), of({ name: "old" }, { id: "a", name: "old" })], [true, true, false, true]);
+    compare([Focus.isTimeOnly({ id: "" }), Focus.isTimeOnly({ id: "", vault: true }), Focus.isTimeOnly({ id: "a" }), Focus.isTimeOnly({})], [true, false, false, false]);
+    // What the vault does not know yet.
+    let owed = Focus.owe([], "a", [[1, 60001], [70000, 129999]], []);
+    compare(owed, [{ id: "a", add: [[1, 60001]], drop: [] }], "less than a minute is a slip");
+    compare(Focus.owe([], "a", [[1, 2]], []), []);
+    owed = Focus.owe(Focus.owe(owed, "b", [[5, 90000]], []), "a", [[200000, 300000]], []);
+    const sent = owed.find((one) => one.id === "a");
+    compare(Focus.owedWords(sent), ["add", "1970-01-01T00:00:00.001Z", "1970-01-01T00:01:00.001Z", "add", "1970-01-01T00:03:20.000Z", "1970-01-01T00:05:00.000Z"]);
+    const more = Focus.owe(owed, "a", [[400000, 500000]], []);
+    compare(Focus.paid(more, sent), [{ id: "b", add: [[5, 90000]], drop: [] }, { id: "a", add: [[400000, 500000]], drop: [] }], "what came meanwhile stays");
+    compare(Focus.owe(owed, "a", [], [1, 200000]).pop(), { id: "a", add: [], drop: [1, 200000] }, "a reset takes back what is not written, and what may be");
+    compare(Focus.owedWords({ add: [], drop: [1] }), ["drop", "1970-01-01T00:00:00.001Z"]);
+    compare(Focus.readRest(JSON.stringify({ owed: [{ id: "a", add: [[1, 2], [3], "x"], drop: [4, null] }, { id: "" }, null] }), at).owed, [{ id: "a", add: [[1, 2]], drop: [4] }]);
+    // A pause keeps when its stretches began, also over midnight.
+    const first = Focus.pausing(Object.assign(thing("x", 30), { id: "x" }), "", [], at, after(-30))[0];
+    const next = Focus.goOn(first, null, state(), after(5)), second = Focus.pausing(next, "", [], after(9), after(5))[0];
+    compare(second.parts, [after(-30), after(5)]);
+    compare(Focus.stretches({ id: "x", name: "x" }, state({ paused: [second], log: [entry("x", 5, 9), entry("x", -90, -80), entry("x", -70, -60, { void: true }), entry("y", 1, 2)] })), [after(-30), after(5), after(-90)]);
+    compare([Focus.dayOf(new Date(2026, 0, 2, 23, 59).getTime()), Focus.dayOf(new Date(2026, 0, 3, 0, 0).getTime())], ["2026-01-02", "2026-01-03"]);
+    // Said where it is chosen and where it waits; a task has no sign.
+    const note = (typed, more) => Focus.rows(state(more), typed, at)[0].note;
+    compare([note("cable"), note("cable 25m"), note("cable +thesis"), note("cable !")], ["time only", "time only, until 18:45", "new task", "new task"]);
+    const label = Object.assign(aside("x", 5), { id: "" });
+    compare([note("", { paused: [label] }), note("", { paused: [aside("x", 5)] }), note("", { now: thing("x", 5) }), note("", { now: Object.assign(thing("x", 5), { vault: true }) })], ["time only \u00b7 5m", "5m", "time only \u00b7 5m", "5m"]);
   }
 
   function test_whenThereIsSomethingToSay() {
@@ -275,13 +306,13 @@ TestCase {
     type("late");
     compare(shown(), ["late, 2 days late", "later, Sat"], "a task with this name is not offered as something new");
     type("x 25m");
-    compare(shown(), ["latex, new, until 18:45", "later, until 18:45"], "what is right before what is close");
+    compare(shown(), ["latex, time only, until 18:45", "later, until 18:45"], "what is right before what is close");
     compare(findChild(view, "reading").text, "25 min");
     keyClick(Qt.Key_Return);
     compare(did, ["new latex 25", "closed"]);
     open();
     type("urg 1h");
-    compare(shown(), ["urgent, until 19:20", "urg, new, until 19:20"]);
+    compare(shown(), ["urgent, until 19:20", "urg, time only, until 19:20"]);
     keyClick(Qt.Key_Return);
     compare(did, ["task urgent 60", "closed"], "a limit for a task");
   }
@@ -336,8 +367,8 @@ TestCase {
     compare(Focus.rows(state(), "settings", at).map((row) => row.note), ["10 min", "20 min", "50 min", "1h 20m \u2192 1:20"]);
     compare(Focus.rows(state({ settings: clock }), "settings", at).map((row) => [row.kind, row.note, row.it.value].join()).pop(), "set,1:20 \u2192 1h 20m,words", "Enter takes the other one");
     compare(first("> kitty font"), "park,kitty font,to the inbox");
-    compare(first("buy cable tomorrow at 2pm"), "add,buy cable,new, due tomorrow 14:00");
-    compare(first("buy cable start tomorrow"), "add,buy cable,new, scheduled tomorrow");
+    compare(first("buy cable tomorrow at 2pm"), "add,buy cable,new task, due tomorrow 14:00");
+    compare(first("buy cable start tomorrow"), "add,buy cable,new task, scheduled tomorrow");
     compare(Focus.rows(state(), "buy cable tomorrow", at).map((row) => row.kind), ["add", "new"], "a last day does not say when to begin");
     compare(Focus.rows(state(), "buy cable start tomorrow", at).map((row) => row.kind), ["add"]);
     compare(first("late tomorrow", { tasks: tasks }), "move,late,\u2192 due tomorrow", "a task that is there gets the new day");
@@ -404,7 +435,7 @@ TestCase {
     const list = (typed, more) => Focus.rows(state(Object.assign({ closed: closed, tasks: [task("new")], paused: [aside("later", 25)] }, more)), typed, at).map((row) => [row.kind, row.label, row.note].join());
     compare(list("reset"), ["reset,later,25m", "reset,buy cable,done"], "not what is open again already");
     verify(list("buy").includes("reset,buy cable,done") && !list("").join().includes("buy cable") && !list("buy tomorrow").join().includes("reset"), "found by its name only");
-    compare(list("buy cable")[2], "new,buy cable,new", "and the same can be done once more");
+    compare(list("buy cable")[2], "new,buy cable,time only", "and the same can be done once more");
     compare(Focus.closing({ name: "b", id: "b" }, "cancelled", closed, at).map((one) => one.id + one.how), ["bcancelled", "newdone"]);
     const kept = Focus.readRest(JSON.stringify({ closed: closed.concat([{ name: "old", at: at - 9 * 86400000 }, null, { name: 5 }]) }), at).closed;
     compare(kept.map((one) => one.name), ["buy cable", "new"]);

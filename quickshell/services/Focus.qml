@@ -16,9 +16,9 @@ Singleton {
   readonly property string control: Quickshell.env("SHELL_TASKS") || `${Quickshell.env("HOME")}/scripts/tasks.sh`
 
   // { name, id and path (of a task), since, began, minutes (0: no limit), vault (it is being
-  // added there, and gets its id when that is done) }
+  // added there, and gets its id when that is done), parts (when its earlier stretches began) }
   property var now: null
-  property var paused: [] // { name, id, path, spent, minutes, line, at }, the newest first
+  property var paused: [] // { name, id, path, spent, minutes, line, at, vault, parts }, the newest first
   property var closed: [] // { name, id, how: "done" or "cancelled", at }, for when that was a mistake
   property var rest: null // a break of so long: { since, minutes }
   property real quiet: 0 // no questions until then
@@ -28,8 +28,12 @@ Singleton {
   readonly property string spent: now ? Utils.Focus.spent(now, at, settings.time) : ""
   readonly property bool over: now !== null && Utils.Focus.isOver(now, at)
 
-  property var log: [] // of today: { name, since, until, done, void (it was reset) }
-  readonly property var last: log[log.length - 1] ?? null
+  // Of today: { name, id ("" when only its time is kept), since, until, done, vault, void (it
+  // was reset) }. Every day has a file of its own.
+  property var log: []
+  property string day: ""
+  property var last: null // of those, also when that was before midnight
+  property var owed: [] // time that the notes of the tasks do not have yet: utils/Focus.js
   // How long nothing has been chosen; -1 when that is no pause (any more), such as after a night.
   readonly property int between: !now && last ? Utils.Focus.pause(last.until, at) : -1
 
@@ -46,11 +50,34 @@ Singleton {
   // Until when the time is known to be right: the laptop may have slept since.
   property real seen: Date.now()
 
+  // Answers since when, or 0 when there was nothing to write down.
   function note(done, until) {
-    if (!now) return;
-    const from = Math.max(now.began, last?.until ?? 0);
-    if (until > from) log = log.concat([{ name: now.name, since: from, until: until, done: done }]);
+    const from = Math.max(now?.began ?? 0, last?.until ?? 0);
+    if (!now || until <= from) return 0;
+    last = Object.assign({ name: now.name, id: now.id, since: from, until: until, done: done }, now.vault ? { vault: true } : {});
+    keepLog(log.concat([last]));
+    if (now.id) owe(now.id, [[from, until]], []);
+    return from;
+  }
+
+  function keepLog(next) {
+    log = next;
     book.setText(JSON.stringify(log) + "\n");
+  }
+
+  // Another day has another file.
+  function turn(t) {
+    const today = Utils.Focus.dayOf(t);
+    if (day === today) return;
+    day = today;
+    log = Utils.Focus.readLog(book.text());
+    last = log[log.length - 1] ?? last;
+  }
+
+  function owe(id, add, drop) {
+    owed = Utils.Focus.owe(owed, id, add, drop);
+    keepRest();
+    Qt.callLater(pay);
   }
 
   function keep(next) {
@@ -60,7 +87,7 @@ Singleton {
   }
 
   function keepRest() {
-    aside.setText(JSON.stringify({ paused: paused, closed: closed, rest: rest, quiet: quiet, settings: settings }) + "\n");
+    aside.setText(JSON.stringify({ paused: paused, closed: closed, rest: rest, quiet: quiet, settings: settings, owed: owed }) + "\n");
   }
 
   // `it` is what was read from the line, if anything was typed.
@@ -82,8 +109,8 @@ Singleton {
   function pause(line, minutes, at) {
     const t = at || Date.now();
     if (now) {
-      note(false, t);
-      paused = Utils.Focus.pausing(now, line, paused, t);
+      const from = note(false, t);
+      paused = Utils.Focus.pausing(now, line, paused, t, from);
       keep(null);
     }
     rest = minutes ? { since: t, minutes: minutes } : null;
@@ -128,13 +155,14 @@ Singleton {
   // As if it had never begun. `found` is what utils/Focus.js says that changes.
   function reset(found) {
     const one = { name: found.name, id: found.id };
+    if (found.running) note(false, Date.now()); // the time has passed, but not for this
+    const parts = Utils.Focus.stretches(one, state);
     if (found.running) {
-      note(false, Date.now()); // the time has passed, but not for this
       keep(null);
       rest = null;
     }
-    log = log.map((entry) => entry.name === one.name ? Object.assign({}, entry, { void: true }) : entry);
-    book.setText(JSON.stringify(log) + "\n");
+    keepLog(log.map((entry) => Utils.Focus.isOf(entry, one) ? Object.assign({}, entry, { void: true }) : entry));
+    if (one.id) owe(one.id, [], parts);
     paused = paused.filter((other) => !Utils.Focus.same(other, one));
     // Nothing else knows what is not in the vault.
     if (!one.id) {
@@ -154,10 +182,7 @@ Singleton {
     if (now) keep(renew(now));
     paused = paused.map(renew);
     keepRest();
-    if (name !== old.name) {
-      log = log.map((entry) => entry.name === old.name ? Object.assign({}, entry, { name: name }) : entry);
-      book.setText(JSON.stringify(log) + "\n");
-    }
+    if (name !== old.name) keepLog(log.map((entry) => Utils.Focus.isOf(entry, old) ? Object.assign({}, entry, { name: name }) : entry));
     if (vault) add(name, found.it);
     else if (task.id && found.flags.length) {
       edited = Object.assign({}, edited, { [task.id]: found.task });
@@ -185,7 +210,17 @@ Singleton {
     keepRest();
   }
 
+  // Whether what has this name and is no task is about to be one. Its time comes along.
+  function promise(title, vault) {
+    const mark = (one) => !one.id && one.name === title && !!one.vault !== vault ? Object.assign({}, one, { id: "", vault: vault }) : one;
+    if (now && mark(now) !== now) keep(mark(now));
+    paused = paused.map(mark);
+    keepLog(log.map(mark));
+    keepRest();
+  }
+
   function add(title, it) {
+    promise(title, true);
     ask(["add", title].concat(it ? Utils.Focus.details(it, Date.now()) : []));
   }
 
@@ -254,11 +289,14 @@ Singleton {
       Presence.reset();
     } else if (passed < -60000) {
       if (now) keep(Object.assign({}, now, { since: now.since + passed, began: now.began + passed }));
-      log = log.map((one) => Object.assign({}, one, { since: one.since + passed, until: one.until + passed }));
+      const back = (one) => Object.assign({}, one, { since: one.since + passed, until: one.until + passed });
+      log = log.map(back);
+      if (last) last = back(last);
       rest = null;
       quiet = 0;
       Presence.reset();
     }
+    turn(t);
     if (now) pulse.setText(`${t}\n`);
     consider();
   }
@@ -289,12 +327,21 @@ Singleton {
   property var projects: []
   property string status: "starting" // "ok", "failed"
   property var waiting: [] // for the one at work
+  property var doing: [] // what that is
+  property var sent: null // the time that is being written
   property bool answered: false
 
   // The list shown meanwhile is the one from last time.
   function refresh() {
     look();
     if (!worker.running) ask(["list"]);
+    pay();
+  }
+
+  // The time that was tracked, in the note of its task. What fails is tried again with the
+  // next one, or when the panel is opened.
+  function pay() {
+    owed.filter((one) => ![doing].concat(waiting).some((words) => words[0] === "track" && words[1] === one.id)).forEach((one) => ask(["track", one.id]));
   }
 
   function ask(words) {
@@ -304,10 +351,20 @@ Singleton {
 
   function work() {
     if (worker.running || !waiting.length) return;
-    worker.command = [control, "--projects"].concat(waiting[0]);
+    doing = waiting[0];
     waiting = waiting.slice(1);
+    sent = doing[0] === "track" ? owed.find((one) => one.id === doing[1]) ?? null : null;
+    if (doing[0] === "track" && !sent) return idle(); // it was reset meanwhile
+    worker.command = [control, "--projects"].concat(doing, sent ? Utils.Focus.owedWords(sent) : []);
     answered = false;
     worker.running = true;
+  }
+
+  function idle() {
+    doing = [];
+    if (waiting.length) return void Qt.callLater(work);
+    gone = [];
+    edited = {};
   }
 
   // The vault knows best what a task is called and where its note is.
@@ -317,7 +374,13 @@ Singleton {
       if (!task || waiting.length && !one.vault || task.id === one.id && task.title === one.name && task.path === one.path) return one;
       return Object.assign({}, one, { name: task.title, id: task.id, path: task.path, vault: false });
     };
-    const next = now ? renew(now) : null, others = paused.map(renew);
+    const next = now ? renew(now) : null, others = paused.map(renew), before = log;
+    const entries = log.map((one) => {
+      const same = renew(one);
+      return same === one || same.id === one.id && same.name === one.name ? one : Object.assign({}, one, { name: same.name, id: same.id, vault: undefined });
+    });
+    if (entries.some((one, i) => one !== log[i])) keepLog(entries);
+    entries.forEach((one, i) => { if (one.id && !before[i].id && !one.void) owe(one.id, [[one.since, one.until]], []); });
     const open = closed.filter((one) => !one.id || gone.includes(one.id) || !found.some((task) => task.id === one.id));
     if (next !== now) keep(next);
     if (others.every((one, i) => one === paused[i]) && open.length === closed.length) return;
@@ -331,6 +394,13 @@ Singleton {
     stdout: StdioCollector { id: answer }
     onExited: (code) => {
       root.answered = true;
+      const words = root.doing;
+      if (words[0] === "track") {
+        if (code === 0) root.owed = Utils.Focus.paid(root.owed, root.sent);
+        root.keepRest();
+        return;
+      }
+      if (words[0] === "add" && code !== 0) root.promise(words[1], false);
       const found = code === 0 ? Utils.Focus.parseVault(answer.text) : null;
       if (found) {
         root.listed = found.tasks;
@@ -343,11 +413,7 @@ Singleton {
     onRunningChanged: {
       if (running) return;
       if (!root.answered) root.status = "failed";
-      if (root.waiting.length) Qt.callLater(root.work);
-      else {
-        root.gone = [];
-        root.edited = {};
-      }
+      root.idle();
     }
   }
 
@@ -359,20 +425,23 @@ Singleton {
   readonly property string folder: `${Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state"}/dotfiles-shell`
   Kept { id: file; path: `${root.folder}/now.json` }
   Kept { id: aside; path: `${root.folder}/focus.json` }
-  Kept { id: book; path: `${root.folder}/day.json` }
+  Kept { id: book; path: root.day ? `${root.folder}/days/${root.day}.json` : "" }
   Kept { id: pulse; path: `${root.folder}/now.seen` } // until when it surely went on
 
   Component.onCompleted: {
     const t = Date.now(), others = Utils.Focus.readRest(aside.text(), t), alive = Number(pulse.text().trim());
-    log = Utils.Focus.readLog(book.text(), t);
     paused = others.paused;
     closed = others.closed;
     rest = others.rest;
     quiet = others.quiet;
     settings = others.settings;
+    owed = others.owed;
     now = Utils.Focus.read(file.text());
-    // Switched off meanwhile.
-    if (now && alive >= now.began && t - alive > 180000) pause("", 0, alive);
+    // Switched off meanwhile, maybe on another day.
+    const off = now && alive >= now.began && t - alive > 180000;
+    turn(off ? alive : t);
+    if (off) pause("", 0, alive);
+    turn(t);
     refresh();
   }
 }

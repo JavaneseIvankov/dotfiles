@@ -480,6 +480,7 @@ Satu baris, dalam bahasa Inggris; nama tugasnya boleh bahasa apa saja. Tandanya 
 
 | Ketik | Artinya |
 | :--- | :--- |
+| Nama saja, misalnya `relax` | Mulai, dan hanya waktunya yang dicatat (`time only`). Dengan proyek, tanggal, tag, konteks, atau prioritas: tugas baru di vault (`new task`). `Ctrl + s` menambahkannya ke vault tanpa memulai |
 | `50m`, `1h30m`, `1h 30m`, `2 hours`, `until 16:00` | Batas waktu. Saat ada yang berjalan dan hanya ini yang diketik: batas baru, dihitung dari sekarang |
 | `from 14:20`, `-20m`, `20m ago` / `now` | Mulainya sudah dari tadi / baru sekarang, walau shell mengira sudah dari tadi |
 | `tomorrow`, `friday 14:00`, `tomorrow at 2pm`, `in 3 weeks`, `january 1st`, `day after tomorrow`, `friday of next week` | Untuk nanti: ditambahkan ke vault, tidak dimulai. Tanpa kata lain ini batas akhir (`due`). Kalau namanya sama dengan tugas yang ada: tanggal tugas itu dipindah; yang hanya punya `scheduled` tetap `scheduled`. `3/1` adalah 3 Januari |
