@@ -142,6 +142,10 @@ Sebelum mengubah `quickshell/`, baca [`docs/shell-design.md`](docs/shell-design.
 
 ## Agent skills
 
+### Project skills
+
+`.agents/skills/` (Pi reads it directly, Claude Code through the symlinks in `.claude/skills/`). `shell-latency`: measuring and removing delay in the Quickshell shell; use it too when adding a window that a key opens.
+
 ### Issue tracker
 
 Issues live as local markdown files under `.scratch/<feature-slug>/`. See `docs/agents/issue-tracker.md`.

@@ -109,9 +109,9 @@ Baris yang selebar panel sengaja tetap lurus. Batas nilainya ada di `utils/Theme
 
 ## Kecepatan muncul
 
-Diukur di laptop pengguna (tema `halftone`), dari tombol sampai gambar pertama: `Super+D` dari sekitar 250 ms menjadi sekitar 20 ms.
+Diukur di laptop pengguna (tema `halftone`), dari tombol sampai gambar pertama: `Super+D` dari 210–250 ms menjadi sekitar 20 ms. Cara mengukur, trik, dan jebakannya ada di skill [`shell-latency`](../.agents/skills/shell-latency/SKILL.md).
 
-- **Tombol:** niri menjalankan `scripts/shell-key`, satu proses zsh yang menulis satu baris ke socket (6 ms; lewat bash dan Python 90 ms). Jika shell diam selama satu detik, cadangannya yang muncul, dan permintaan yang sudah basi diabaikan shell.
+- **Tombol:** niri menjalankan `scripts/shell-key`, satu proses zsh yang menulis satu baris ke socket (6 ms; lewat bash dan Python 65 ms, 90 saat mesin sibuk). Jika shell diam selama satu detik, cadangannya yang muncul, dan permintaan yang sudah basi diabaikan shell.
 - **Jendela:** membuat window dan gambar pertamanya butuh 90–180 ms. `modules/WarmWindow.qml` selalu ada sebagai satu piksel bening di layar yang sedang fokus, dan hanya membesar. Isinya tetap tergambar di sebelah piksel itu, jadi launcher muncul dalam satu frame. Dipakai picker, gambar menu leader, dan sidebar.
 - **Isi sidebar tetap dibuat setiap kali**, karena hampir semuanya berubah. Surface keyboard-nya menyusul setelah gambar pertama.
 - **Harganya memori:** sekitar 7 MB per jendela dan paling banyak 30 MB untuk isi launcher. Karena itu kalender dan jendela password tidak memakainya.
