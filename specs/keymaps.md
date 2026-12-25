@@ -434,7 +434,7 @@ Berlaku saat permukaan itu memegang keyboard. Tombol panah, `Tab`, `Home`/`End`,
 | Now | `Ctrl + s` | Tambahkan yang diketik sebagai tugas di vault, tanpa memulainya. Tombolnya tertulis saat namanya baru |
 | Kartu di bawah bar (lewat batas, istirahat habis, "Doing what?") | - | Tidak menangkap tombol apa pun, mengetik jalan terus. Jawab lewat `$MOD + t`, atau klik |
 
-Menahan tombol hanya mengulang gerak dan ketikan. `Enter`, `Esc`, dan aksi (§5.2.1) jalan sekali per tekanan, dan `Alt + d` / `Alt + w` dua kali dalam setengah detik dihitung sekali: baris berikutnya langsung menempati tempat yang hilang.
+Menahan tombol hanya mengulang gerak dan ketikan. `Enter`, `Esc`, dan aksi (§5.2.1) jalan sekali per tekanan, dan `Alt + d` / `Alt + w` dua kali dalam setengah detik, tanpa mengetik di antaranya, dihitung sekali: baris berikutnya langsung menempati tempat yang hilang.
 
 Menu leader tidak punya tombol gerak: tiap huruf langsung menjalankan pilihannya.
 
