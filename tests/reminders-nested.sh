@@ -97,5 +97,5 @@ input tap:enter; expect "the time is written as before" bar_like '"spent":"11:4[
 expect "the panel stayed" closed; shot 17-clock
 restart; expect "it was not kept" bar_like '"spent":"11:4[0-9] of 0:25"'
 
-if grep -nE '(^|[[:space:]])(ERROR|FATAL):|ReferenceError|TypeError|Unable to assign|Binding loop' "$TMP/qs.log"; then fail "QML errors in the log"; fi
+no_qml_errors
 echo "reminders: PASS"

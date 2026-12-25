@@ -46,18 +46,15 @@ left=$((width / 2 - 300))
 menus() { "$REPO_ROOT/scripts/menus.sh" "$@"; }
 has() { ipc menus state | grep -qF -- "$1"; }
 menu_has_keyboard() { menu_takes_keys; }
-last_command() { [[ "$(tail -n 1 "$COMMAND_LOG")" == "$1" ]]; }
 on_screen() { layer shell-picker; }
 off_screen() { ! on_screen; }
 closed() { has '"open":false' && off_screen; }
-focused() { "$NIRI_BIN" msg -j focused-window | grep -qF "\"app_id\":\"$1\""; }
 fail_menu() { fail "$1 (menus: $(ipc menus state), last command: $(tail -n 1 "$COMMAND_LOG"))"; }
 expect() { local what="$1"; shift; for _ in $(seq 1 100); do "$@" && return; sleep 0.05; done; fail_menu "$what"; }
 # open <key> <menu name>
 open() { input "tap:super+$1"; expect "Super+$1 did not open $2" has "\"name\":\"$2\""; expect "$2 has no keyboard" menu_has_keyboard; }
 row() { echo "$left,$((57 + 40 * $1 - 20))"; }
 drawn() { expect "the menu is not drawn" shows "$((width / 2 + 200))" 15 100f0f; }
-shot() { [[ -z "${SHOTS:-}" ]] || { sleep 0.4; grim "$SHOTS/$1.png"; }; }
 window() { kitty --config NONE --class "$1" --title "$2" -o confirm_os_window_close=0 sh -c "exec cat" > /dev/null 2>&1 & NIRI_PIDS+=("$!"); }
 
 # fuzzel is chosen until told otherwise, and cannot be left without a shell.
@@ -183,5 +180,5 @@ start_shell; menus use fuzzel > /dev/null; : > "$COMMAND_LOG"
 input tap:super+t; expect "going back to fuzzel does nothing" grep -q "^fuzzel --dmenu -p TODO" "$COMMAND_LOG"
 echo "menus: fuzzel steps in whenever the shell cannot, and one command goes back"
 
-if grep -nE '(^|[[:space:]])(ERROR|FATAL):|ReferenceError|TypeError|Unable to assign|Binding loop' "$TMP/qs.log"; then fail "QML errors in the log"; fi
+no_qml_errors
 echo "menus: PASS"

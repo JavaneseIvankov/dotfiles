@@ -111,6 +111,14 @@ ipc() { timeout 5 "$QS_BIN" ipc -p "$SHELL_PATH" call "$@" 2>/dev/null; }
 sidebar_has_keyboard() { ipc sidebar state | grep -qF '"keyboard":true'; }
 calendar_has_keyboard() { ipc menus state | grep -qF '"name":"calendar","keyboard":true'; }
 leader_has_keyboard() { ipc leader state | grep -qF '"keyboard":true'; }
+last_command() { [[ "$(tail -n 1 "$COMMAND_LOG")" == "$1" ]]; }
+focused() { "$NIRI_BIN" msg -j focused-window | grep -qF "\"app_id\":\"$1\""; }
+# shot <name>: a picture to look at, only when SHOTS is a folder.
+shot() { [[ -z "${SHOTS:-}" ]] || { sleep 0.4; grim "$SHOTS/$1.png"; }; }
+# Nothing went wrong in the log of the shell.
+no_qml_errors() {
+  if grep -nE "(^|[[:space:]])(ERROR|FATAL):|ReferenceError|TypeError|Unable to assign|Binding loop" "$TMP/qs.log"; then fail "QML errors in the log"; fi
+}
 # menu_takes_keys [name]: it is open and what is typed goes there. When a window closes and
 # opens again at once Qt can miss that it is active. The keys come all the same, so a second
 # later being open is enough.

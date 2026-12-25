@@ -19,7 +19,6 @@ chmod +x "$TMP/bin/wlr-which-key"
 start_nested_pair "$FIXTURE"
 
 state_has() { ipc leader state | grep -qF -- "$1"; }
-last_command() { [[ "$(tail -n 1 "$COMMAND_LOG")" == "$1" ]]; }
 on_screen() { layer shell-leader; }
 off_screen() { ! on_screen; }
 open_menu() { input tap:super+e; until_ok "Super+E did not open the menu" state_has '"open":true'; until_ok "menu is open but not on screen" on_screen; until_ok "the menu does not get the keyboard" leader_has_keyboard; }
@@ -141,5 +140,5 @@ until_ok "Super+E did not fall back to the old menu when the shell is stuck" las
 kill -CONT "$SHELL_PID"
 echo "leader: niri runs the command, and the old menu opens when the shell cannot"
 
-if grep -nE '(^|[[:space:]])(ERROR|FATAL):|ReferenceError|TypeError|Unable to assign' "$TMP/qs.log"; then fail "QML errors in the log"; fi
+no_qml_errors
 echo "leader: PASS"

@@ -123,7 +123,7 @@ test('smoke exercises status, explicit leader open-close, and fails on QML runti
   assert.match(smoke, /call shell status/);
   assert.match(smoke, /call leader open/);
   assert.match(smoke, /call leader close/);
-  assert.match(smoke, /ERROR:.*QML|ReferenceError|TypeError/);
+  assert.match(smoke, /^no_qml_errors$/m);
 });
 
 test('qmllint policy uses default system Qt imports and resolves local qs modules', () => {

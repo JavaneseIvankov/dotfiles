@@ -30,8 +30,6 @@ closed() { has '"open":false' && ! layer shell-picker; }
 vault() { jq -e --arg title "$1" "[.[] | select(.title == \$title)] | last | ${2:-.}" "$TASKS_FILE" > /dev/null; } # vault <title> [jq condition]
 listed() { vault "$1" '. != null and .status != "done"'; }
 not_listed() { ! listed "$1"; }
-focused() { "$NIRI_BIN" msg -j focused-window | grep -qF "\"app_id\":\"$1\""; }
-last_command() { [[ "$(tail -n 1 "$COMMAND_LOG")" == "$1" ]]; }
 expect() { local what="$1"; shift; for _ in $(seq 1 100); do "$@" && return; sleep 0.05; done; fail "$what (menus: $(ipc menus state), focus: $(ipc focus state), last command: $(tail -n 1 "$COMMAND_LOG"))"; }
 open() { input tap:super+t; expect "Super+T did not open the panel" menu_takes_keys focus; }
 keys() {
@@ -43,7 +41,6 @@ keys() {
   done
 }
 type() { input $(keys "$1"); }
-shot() { [[ -z "${SHOTS:-}" ]] || { sleep 0.4; grim "$SHOTS/$1.png"; }; }
 # started <minutes ago> <limit> <name> [id]: as if the shell had kept it.
 state_dir="$XDG_STATE_HOME/dotfiles-shell"
 # started <minutes ago> <limit> <name> [id]: as if the shell had kept it, just now.

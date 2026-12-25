@@ -12,7 +12,6 @@ start_nested_pair "$REPO_ROOT/tests/fixtures/sidebar.kdl"
 width=${SCREEN_SIZE%x*} height=${SCREEN_SIZE#*x}
 
 has() { ipc sidebar state | grep -qF -- "$1"; }
-last_command() { [[ "$(tail -n 1 "$COMMAND_LOG")" == "$1" ]]; }
 window_width() { "$NIRI_BIN" msg -j windows | python3 -c 'import json,sys; print(int(json.load(sys.stdin)[0]["layout"]["tile_size"][0]))'; }
 narrower() { (( $(window_width) <= full - 370 )); }
 full_width() { [[ "$(window_width)" == "$full" ]]; }
@@ -21,7 +20,6 @@ typed() { [[ "$(cat "$TMP/typed")" == "$1" ]]; }
 session() { printf '{"id":"%s","name":"%s","title":"Chat about %s","agent":"claude","state":"%s","detail":"%s","since":%s,"unread":true,"app":"orca-ide","active":%s,"pids":[]}' \
   "$1" "${4:-$1}" "$1" "$2" "Which layout should I use?" "$(( ($(date +%s) - $3 * 60) * 1000 ))" "${ACTIVE:-false}"; }
 sessions() { local IFS=,; echo "[$*]" >> "$SESSIONS_FILE"; }
-shot() { [[ -z "${SHOTS:-}" ]] || { sleep 0.3; grim "$SHOTS/$1.png"; }; }
 
 # A window standing in for Orca; what it is typed ends up in a file.
 : > "$TMP/typed"
@@ -114,5 +112,5 @@ input click:"200,$((height - 60))"
 until_ok "clicking outside did not close it" no_layer shell-sidebar
 echo "sidebar: usable with the mouse alone"
 
-if grep -nE '(^|[[:space:]])(ERROR|FATAL):|ReferenceError|TypeError|Unable to assign' "$TMP/qs.log"; then fail "QML errors in the log"; fi
+no_qml_errors
 echo "sidebar: PASS"

@@ -32,7 +32,6 @@ ask() { dbus-send --session --type=method_call --dest=org.freedesktop.PolicyKit1
 closed() { state_has '"open":false' && no_layer shell-password; }
 opened() { state_has '"open":true,"keyboard":true,"waiting":true' && layer shell-password; }
 want() { ask Ask "$1"; until_ok "no password window ($(ipc password state))" opened; }
-shot() { [[ -z "${PASSWORD_SHOTS:-}" ]] || { sleep 0.2; grim "$PASSWORD_SHOTS/$1.png"; }; }
 type() { local keys=() i; for ((i = 0; i < ${#1}; i++)); do case "${1:i:1}" in ' ') keys+=(tap:space) ;; *) keys+=("tap:${1:i:1}") ;; esac; done; input "${keys[@]}"; }
 
 state_has '"chosen":false,"registered":false' || fail "in use before it was chosen"
@@ -125,5 +124,5 @@ polkit use quickshell > /dev/null 2>&1 && fail "it says it is used while another
 [[ "$(cat "$XDG_STATE_HOME/dotfiles-shell/polkit")" == other ]] || fail "the choice stayed on a window that cannot appear"
 [[ "$(tail -n 1 "$COMMAND_LOG")" == "systemctl --user enable --now polkit-mate-agent.service" ]] || fail "the other one did not come back"
 echo "password: gives way to another one"
-grep -E "TypeError|ReferenceError|ERROR.*QML" "$TMP/qs.log" && fail "errors in the log"
+no_qml_errors
 echo "password: PASS"

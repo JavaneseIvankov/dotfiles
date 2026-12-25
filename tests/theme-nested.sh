@@ -94,5 +94,5 @@ for name in flexoki-soft gruvbox-dark halftone; do
   input tap:super+a; until_ok "no sidebar" sidebar_has_keyboard; shot "$name"; input tap:esc
   ipc menus calendar; until_ok "no calendar" calendar_has_keyboard; sleep 0.2; shot "$name-calendar"; input tap:esc
 done
-if grep -nE '(^|[[:space:]])(ERROR|FATAL):|ReferenceError|TypeError|Unable to assign|Binding loop' "$TMP/qs.log"; then fail "QML errors in the log"; fi
+no_qml_errors
 echo "theme: PASS"

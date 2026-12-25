@@ -60,5 +60,5 @@ expect "nobody says that it failed" grep -q "^notify-send --urgency=critical.*No
 expect "it still has the new name" has '"label":"Tidy the lecture notes"'
 rm "$TASKS_FILE.fail"
 
-if grep -nE '(^|[[:space:]])(ERROR|FATAL):|ReferenceError|TypeError|Unable to assign|Binding loop' "$TMP/qs.log"; then fail "QML errors in the log"; fi
+no_qml_errors
 echo "change: PASS"

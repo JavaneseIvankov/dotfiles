@@ -51,9 +51,7 @@ mkdir -p "$TMP/state/dotfiles-shell"; echo quickshell > "$TMP/state/dotfiles-she
 
 menus() { "$REPO_ROOT/scripts/menus.sh" "$@"; }
 has() { ipc menus state | grep -qF -- "$1"; }
-last_command() { [[ "$(tail -n 1 "$COMMAND_LOG")" == "$1" ]]; }
 closed() { has '"open":false' && ! layer shell-picker; }
-focused() { "$NIRI_BIN" msg -j focused-window | grep -qF "\"app_id\":\"$1\""; }
 expect() { local what="$1"; shift; for _ in $(seq 1 100); do "$@" && return; sleep 0.05; done; fail "$what (menus: $(ipc menus state), last command: $(tail -n 1 "$COMMAND_LOG"))"; }
 open() { input tap:super+d; expect "Super+D did not open the launcher" menu_takes_keys apps; }
 # shot <name> [height] [width]: only the picker, or also what stands beside it.

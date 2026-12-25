@@ -198,5 +198,5 @@ has '"open":true' || fail "the pinned one went away"
 ipc sidebar close
 echo "bar: the sidebar closes when the focus goes elsewhere, unless pinned"
 
-if grep -nE '(^|[[:space:]])(FATAL):|ReferenceError|TypeError|Unable to assign|Binding loop' "$TMP/qs.log"; then fail "QML errors in the log"; fi
+no_qml_errors
 echo "bar: PASS"

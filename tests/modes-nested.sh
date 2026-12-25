@@ -131,5 +131,5 @@ input tap:esc; expect "Esc did not close it" closed
 menus modes off > /dev/null; expect "it cannot be switched off" has '"style":"off"'
 open; type .a; expect "a prefix still works" has '"text":".a","count":0'; has '"mode":""' || fail "off is not off"
 input tap:esc
-if grep -nE '(^|[[:space:]])(ERROR|FATAL):|ReferenceError|TypeError|Unable to assign|Binding loop' "$TMP/qs.log"; then fail "QML errors in the log"; fi
+no_qml_errors
 echo "modes: PASS"

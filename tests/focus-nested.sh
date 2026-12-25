@@ -120,5 +120,5 @@ kill "$SHELL_PID"; wait "$SHELL_PID" 2>/dev/null || true; : > "$COMMAND_LOG"
 input tap:super+t; expect "Super+T does nothing without the shell" last_command "fuzzel-utils todo"
 input tap:super+shift+t; expect "Super+Shift+T does nothing without the shell" grep -q "^fuzzel --dmenu --lines 0 --prompt PARK" "$COMMAND_LOG"
 start_shell
-if grep -nE '(^|[[:space:]])(ERROR|FATAL):|ReferenceError|TypeError|Unable to assign|Binding loop' "$TMP/qs.log"; then fail "QML errors in the log"; fi
+no_qml_errors
 echo "focus: PASS"

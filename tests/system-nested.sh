@@ -149,5 +149,5 @@ until_ok "going back did not start Waybar" waybar_runs
 until_ok "going back left this bar on screen" no_layer shell-bar
 echo "system: one command back to Waybar, and Waybar steps in when the shell is gone"
 
-if grep -nE '(^|[[:space:]])(FATAL):|ReferenceError|TypeError|Unable to assign|Binding loop' "$TMP/qs.log"; then fail "QML errors in the log"; fi
+no_qml_errors
 echo "system: PASS"

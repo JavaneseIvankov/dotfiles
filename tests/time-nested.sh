@@ -113,5 +113,5 @@ open; expect "the day is not drawn" has '"text":""'; sleep 0.4; shot 8-line; inp
 input tap:esc; expect "the panel stayed" closed
 echo "time: what was forgotten or wrong can be corrected"
 
-if grep -nE '(^|[[:space:]])(ERROR|FATAL):|ReferenceError|TypeError|Unable to assign|Binding loop' "$TMP/qs.log"; then fail "QML errors in the log"; fi
+no_qml_errors
 echo "time: PASS"

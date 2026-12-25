@@ -151,5 +151,5 @@ part toggle
 until_ok "toggle did not reach swaync" last_command "swaync-client -t"
 echo "notifications: one command back to swaync"
 
-if grep -nE '(^|[[:space:]])(FATAL):|ReferenceError|TypeError|Unable to assign|Binding loop' "$TMP/qs.log"; then fail "QML errors in the log"; fi
+no_qml_errors
 echo "notifications: PASS"
