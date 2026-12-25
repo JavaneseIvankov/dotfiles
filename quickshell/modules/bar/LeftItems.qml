@@ -48,7 +48,7 @@ Row {
 
       TipButton {
         required property var modelData
-        text: Utils.Format.workspaceLabel(modelData) + (alert ? "!" : "")
+        text: Utils.Niri.workspaceLabel(modelData) + (alert ? "!" : "")
         tip: alert ? "A window here wants attention" : ""
         active: modelData.is_active
         alert: !!modelData.is_urgent
