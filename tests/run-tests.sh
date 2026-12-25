@@ -93,6 +93,9 @@ python3 "$REPO_ROOT/tests/dictation-mouse.test.py"
 echo "== thumbs of the keyboard"
 python3 "$REPO_ROOT/tests/kanata.test.py"
 
+echo "== focus guard of niri"
+bash "$REPO_ROOT/tests/niri-focus-guard.test.sh"
+
 echo "== QML logic tests"
 (cd "$REPO_ROOT/tests/qml" && "$QMLTESTRUNNER" -platform offscreen -input .)
 

@@ -51,8 +51,12 @@ test('public module declarations resolve to real QML or JavaScript files', () =>
 });
 
 test('services that own external state are singletons and surfaces do not own sources', () => {
-  const singletonNames = ['Apps', 'AiSessions', 'Audio', 'Authorization', 'BarState', 'Battery', 'Brightness', 'Commands', 'Config', 'Dictation', 'Focus', 'Idle', 'Media', 'MenuRequests', 'Modes', 'Network', 'Niri', 'Notifications', 'Power', 'Stats', 'SystemControls', 'Themes', 'Time', 'Tray'];
   const services = readModuleFile('services');
+  const singletonNames = [...services.matchAll(/^singleton (\w+) /gm)].map(([, name]) => name);
+  for (const file of readdirSync(resolve(root, 'services')).filter((name) => name.endsWith('.qml'))) {
+    const kind = readFileSync(resolve(root, 'services', file), 'utf8').startsWith('pragma Singleton\n') ? 'singleton ' : '';
+    assert.match(services, new RegExp(`^${kind}\\w+ 1\\.0 ${file}$`, 'm'), `services/qmldir must export ${kind}${file}`);
+  }
   for (const name of singletonNames) {
     assert.ok(services.split(/\r?\n/).includes(`singleton ${name} 1.0 ${name}.qml`), `services/qmldir must export ${name} as singleton`);
     const source = readFileSync(resolve(root, 'services', `${name}.qml`), 'utf8');
@@ -86,16 +90,6 @@ test('runner rejects a Qt 5 qmltestrunner override before running suites', () =>
 });
 
 test('Qt 6 lint gate rejects a Qt 5 binary before running suites', () => {
-  const runnerPath = resolve(root, '..', 'tests', 'run-tests.sh');
-  const result = spawnSync('bash', [runnerPath, '--check-lint-tool'], {
-    encoding: 'utf8',
-    env: { ...process.env, QMLLINT: '/usr/bin/qmllint' },
-  });
-  assert.notEqual(result.status, 0);
-  assert.match(result.stderr + result.stdout, /Qt 6 qmllint required/);
-});
-
-test('runner rejects a Qt 5 qmllint override before lint execution', () => {
   const runnerPath = resolve(root, '..', 'tests', 'run-tests.sh');
   const result = spawnSync('bash', [runnerPath, '--check-lint-tool'], {
     encoding: 'utf8',
