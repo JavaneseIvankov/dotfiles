@@ -111,6 +111,15 @@ ipc() { timeout 5 "$QS_BIN" ipc -p "$SHELL_PATH" call "$@" 2>/dev/null; }
 sidebar_has_keyboard() { ipc sidebar state | grep -qF '"keyboard":true'; }
 calendar_has_keyboard() { ipc menus state | grep -qF '"name":"calendar","keyboard":true'; }
 leader_has_keyboard() { ipc leader state | grep -qF '"keyboard":true'; }
+# menu_takes_keys [name]: it is open and what is typed goes there. When a window closes and
+# opens again at once Qt can miss that it is active. The keys come all the same, so a second
+# later being open is enough.
+menu_takes_keys() {
+  local wanted='"open":true,"name":"'"${1:+$1\"}" state
+  state="$(ipc menus state)"
+  [[ "$state" == *"$wanted"* ]] || return
+  [[ "$state" == *'"keyboard":true'* ]] || { sleep 1; [[ "$(ipc menus state)" == *"$wanted"* ]]; }
+}
 # The whole answer first: grep -q hangs up at the first match, and with pipefail that
 # makes "it is there" look like "it is not".
 # Some windows are always there, as one clear pixel (quickshell/modules/WarmWindow.qml).

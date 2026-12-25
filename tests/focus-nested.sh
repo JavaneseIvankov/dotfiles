@@ -40,16 +40,16 @@ shot 3-bar
 echo "focus: so can anything that is typed, with a limit"
 
 # A thought on the way: it is kept and the work goes on.
-input tap:super+shift+t; expect "Super+Shift+T does not ask" has '"name":"park","keyboard":true'
+input tap:super+shift+t; expect "Super+Shift+T does not ask" menu_takes_keys park
 type "another font for kitty"; shot 4-park
 input tap:enter; expect "the question stayed" closed
 expect "the thought was not kept" test -s "$TASKFORGE_VAULT/20-Inbox/another font for kitty.md"
 expect "the window has no focus again" focused editor
 input tap:o tap:k tap:enter; expect "typing does not go on in the window" grep -qx ok "$TMP/typed"
 bar '"name":"shell move"' || fail "parking changed what runs"
-input tap:super+shift+t; expect "Super+Shift+T does not ask" has '"name":"park","keyboard":true'
+input tap:super+shift+t; expect "Super+Shift+T does not ask" menu_takes_keys park
 input tap:space tap:enter; expect "the question stayed" closed
-input tap:super+shift+t; expect "Super+Shift+T does not ask" has '"name":"park","keyboard":true'
+input tap:super+shift+t; expect "Super+Shift+T does not ask" menu_takes_keys park
 input tap:super+shift+t; expect "the same key did not close it" closed
 sleep 0.3; [[ "$(ls "$TASKFORGE_VAULT/20-Inbox" | wc -l)" == 1 ]] || fail "nothing was written down as a thought"
 open; type "> a second one"; input tap:enter; expect "> does not park" test -s "$TASKFORGE_VAULT/20-Inbox/a second one.md"
@@ -111,7 +111,7 @@ input tap:esc; expect "Esc did not close it" closed; rm "$TASKS_FILE.fail"
 open; expect "the panel is not drawn" shows "$((middle + 200))" 47 100f0f
 sleep 0.3; input click:"$((middle - 200)),195"; expect "a click did not start the task" bar '"name":"Tidy the lecture notes"'
 expect "the panel stayed" closed
-input click:"$((middle - 60)),15"; expect "a click on the name did not open the panel" has '"name":"focus","keyboard":true'
+input click:"$((middle - 60)),15"; expect "a click on the name did not open the panel" menu_takes_keys focus
 input click:"$((middle - 60)),15"; expect "a click on the bar did not close it" closed
 echo "focus: the mouse is enough"
 

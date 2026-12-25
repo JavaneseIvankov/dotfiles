@@ -55,7 +55,7 @@ last_command() { [[ "$(tail -n 1 "$COMMAND_LOG")" == "$1" ]]; }
 closed() { has '"open":false' && ! layer shell-picker; }
 focused() { "$NIRI_BIN" msg -j focused-window | grep -qF "\"app_id\":\"$1\""; }
 expect() { local what="$1"; shift; for _ in $(seq 1 100); do "$@" && return; sleep 0.05; done; fail "$what (menus: $(ipc menus state), last command: $(tail -n 1 "$COMMAND_LOG"))"; }
-open() { input tap:super+d; expect "Super+D did not open the launcher" has '"name":"apps","keyboard":true'; }
+open() { input tap:super+d; expect "Super+D did not open the launcher" menu_takes_keys apps; }
 # shot <name> [height] [width]: only the picker, or also what stands beside it.
 shot() { [[ -z "${SHOTS:-}" ]] || { sleep 0.4; grim -g "$((width / 2 - 376)),0 ${3:-752}x${2:-420}" "$SHOTS/$1.png"; }; }
 window() { kitty --config NONE --class "$1" --title "$2" -o confirm_os_window_close=0 sh -c "exec cat" > /dev/null 2>&1 & NIRI_PIDS+=("$!"); expect "no window $1" focused "$1"; }

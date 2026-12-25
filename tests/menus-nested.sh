@@ -45,7 +45,7 @@ left=$((width / 2 - 300))
 
 menus() { "$REPO_ROOT/scripts/menus.sh" "$@"; }
 has() { ipc menus state | grep -qF -- "$1"; }
-menu_has_keyboard() { has '"keyboard":true'; }
+menu_has_keyboard() { menu_takes_keys; }
 last_command() { [[ "$(tail -n 1 "$COMMAND_LOG")" == "$1" ]]; }
 on_screen() { layer shell-picker; }
 off_screen() { ! on_screen; }
@@ -170,7 +170,7 @@ echo "menus: they survive a screen that was gone"
 
 # Whoever asked goes away, the shell goes away, the shell is stuck.
 printf 'a\nb\n' | MENU_NAME=test "$REPO_ROOT/scripts/menu-bin/fuzzel" --dmenu > "$TMP/out" & asker=$!
-expect "a list from elsewhere did not open" has '"name":"test","keyboard":true'
+expect "a list from elsewhere did not open" menu_takes_keys test
 kill "$asker"; expect "the list outlived the one who asked" closed
 : > "$COMMAND_LOG"
 kill -STOP "$SHELL_PID"

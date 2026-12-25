@@ -33,7 +33,7 @@ not_listed() { ! listed "$1"; }
 focused() { "$NIRI_BIN" msg -j focused-window | grep -qF "\"app_id\":\"$1\""; }
 last_command() { [[ "$(tail -n 1 "$COMMAND_LOG")" == "$1" ]]; }
 expect() { local what="$1"; shift; for _ in $(seq 1 100); do "$@" && return; sleep 0.05; done; fail "$what (menus: $(ipc menus state), focus: $(ipc focus state), last command: $(tail -n 1 "$COMMAND_LOG"))"; }
-open() { input tap:super+t; expect "Super+T did not open the panel" has '"name":"focus","keyboard":true'; }
+open() { input tap:super+t; expect "Super+T did not open the panel" menu_takes_keys focus; }
 keys() {
   local i letter
   for ((i = 0; i < ${#1}; i++)); do

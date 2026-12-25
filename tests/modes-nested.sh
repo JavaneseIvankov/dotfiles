@@ -36,7 +36,7 @@ open; type .calen; expect "a dot before a word is a mode" has '"mode":""'
 input tap:esc; expect "Esc did not close it" closed
 input tap:super+a; expect "a shortcut does not open a mode" has '"count":3,"selected":0,"label":"api-refactor","mode":".a"'
 # The list changes while it is open: Enter still means the same session.
-expect "no keyboard" has '"keyboard":true'
+expect "no keyboard" menu_takes_keys
 input tap:down; expect "Down did not move" has '"label":"docs-cleanup"'
 sessions "$(session new-one needs 1 "Just asked" "Yes?")" "$(session api-refactor needs 6 "Split" "Keep?")" "$(session docs-cleanup working 11 "Tidy the docs")"
 expect "the selection moved to another session" has '"selected":2,"label":"docs-cleanup"'
@@ -97,7 +97,7 @@ type " call home"; input tap:ctrl+s; expect "Ctrl+S did not add" grep -q '"call 
 open; type ".t water"; input tap:enter; expect "Enter did not start it" bash -c "ipc focus state | grep -qF '\"name\":\"water the plants\"'"
 # What is asked after the choice is a menu of its own.
 open; type ".x sleep"; expect "processes did not come" has '"count":1,"selected":0,"label":"99999002 sleep","mode":".x"'
-input tap:enter; expect "it did not ask first" has '"name":"pkill","keyboard":true'
+input tap:enter; expect "it did not ask first" menu_takes_keys pkill
 has '"count":2,"selected":0,"label":"Yes"' || fail "not the question"
 input tap:enter; expect "Yes did not kill it" last_command "kill -9 99999002"
 open; type ".b"; expect "no browser tabs" has '"count":3,"selected":0,"label":"Quickshell documentation (quickshell.example)","mode":".b"'
@@ -126,7 +126,7 @@ type ".v "; expect "not from one to the other" has '"locked":".v"'; input tap:es
 echo "modes: the same with labels"
 
 # Everything else is as before, and off is off.
-input tap:super+w; expect "Super+W does not work any more" has '"name":"switch","keyboard":true'
+input tap:super+w; expect "Super+W does not work any more" menu_takes_keys switch
 input tap:esc; expect "Esc did not close it" closed
 menus modes off > /dev/null; expect "it cannot be switched off" has '"style":"off"'
 open; type .a; expect "a prefix still works" has '"text":".a","count":0'; has '"mode":""' || fail "off is not off"
