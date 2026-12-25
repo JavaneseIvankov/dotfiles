@@ -221,6 +221,12 @@ Singleton {
     target: Audio
     function onMicUsedChanged() { root.consider(); }
   }
+  // The windows may be known only after the question is there. Once one is, the guess stays:
+  // on the way to the card the pointer may bring another window forward.
+  Connections {
+    target: Niri
+    function onStateChanged() { if (root.card?.kind === "ask" && !root.front) root.consider(); }
+  }
   Connections {
     target: MenuRequests
     function onCurrentChanged() { root.consider(); }
