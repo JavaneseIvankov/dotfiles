@@ -417,6 +417,7 @@ Berlaku saat permukaan itu memegang keyboard. Tombol panah, `Tab`, `Home`/`End`,
 | Now, tugas atau yang dijeda | `Enter` | Mulai, atau lanjut dari waktu tadi. Yang sedang berjalan otomatis dijeda |
 | Now, yang sedang berjalan | `Enter` | Jeda. `+` lalu `Enter`: tambah 10 menit |
 | Now, ketiganya | `Alt + 1` / `Alt + 2` / `Alt + 4` | Selesai / buka catatannya / batal (`cancelled` di vault, catatannya tetap ada) |
+| Now, setelah ditanya "Doing what?" | `Enter` / `Alt + 3` | Ya, mulai tugas yang ditebak (baris pertama) / tidak sedang kerja, jangan tanya selama satu jam |
 | Now | `Ctrl + s` | Tambahkan yang diketik sebagai tugas di vault, tanpa memulainya |
 | Kartu di bawah bar (lewat batas, istirahat habis, "Doing what?") | - | Tidak menangkap tombol apa pun, mengetik jalan terus. Jawab lewat `$MOD + t`, atau klik |
 

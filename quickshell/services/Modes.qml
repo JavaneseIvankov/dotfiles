@@ -227,6 +227,9 @@ Singleton {
 
     function actions(row, query) {
       const first = enter(row), out = first ? [first] : [];
+      // The short answers to "Doing what?": Enter for the guess, and this one.
+      const asked = !query.trim() && Utils.Focus.isAsked(Focus.state, Focus.at);
+      const no = { key: "alt+3", label: "not working", always: true, run: () => Focus.hush(60) };
       if (first && ["task", "paused"].includes(row.kind)) {
         const begin = first.run;
         first.run = (one) => {
@@ -238,8 +241,11 @@ Singleton {
       if (row?.task && !["done", "drop", "move"].includes(row.kind)) {
         out.push({ key: "alt+1", label: "done", stay: true, says: () => "", run: (one) => finish(one) });
         if (row.task.path) out.push({ key: "alt+2", label: "open note", run: (one) => Focus.open(one.task.path) });
+        if (asked) out.push(no);
         out.push({ key: "alt+4", label: "cancel it", stay: true, run: (one) => Focus.drop(one.label, one.task.id) });
       }
+      if (asked && !out.includes(no)) out.push(no);
+      if (asked) return out;
       // Always there, so that it is known; only for a name, and not twice.
       const it = Utils.Focus.meaning(query, Focus.state, Focus.at), off = it.kind !== "task" || !it.title || !!it.choices;
       // What Enter does already is not said twice.

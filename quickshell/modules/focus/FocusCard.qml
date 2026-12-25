@@ -48,6 +48,7 @@ Rectangle {
       objectName: "act-open"
       anchors.verticalCenter: parent.verticalCenter
       key: "super+t"
+      label: root.card?.kind === "ask" ? "tasks" : ""
       onClicked: root.chosen("open")
     }
   }

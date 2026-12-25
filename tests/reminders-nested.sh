@@ -28,7 +28,7 @@ open; type 30m; input tap:enter; expect "a new limit was not taken" grep -q '"mi
 expect "the panel stayed" closed
 # The same with the mouse.
 started 60 50 "shell move"; restart; expect "nobody says so" card "10 min over"
-expect "the card is not drawn" shows "$middle" 60 100f0f
+expect "the card is not drawn" shows "$((middle - 100))" 38 100f0f
 input click:"$((middle - 15)),48"; expect "a click on +10 min did nothing" bar '"over":false'
 expect "the card stayed" no_layer shell-focus
 echo "focus: past the limit it is said softly, and one key or click gives more time"
@@ -55,11 +55,14 @@ expect "nobody asks" card "Doing what?"; expect "the question is not there" laye
 kitty --config NONE --class reader -T "lecture-notes.md - tidy" -o confirm_os_window_close=0 sleep 999 > /dev/null 2>&1 & NIRI_PIDS+=("$!")
 expect "no second window" focused reader; restart
 expect "it does not see what is in front" card "Tidy the lecture notes?"; shot 13-guess
-expect "the card is not drawn" shows "$middle" 60 100f0f
+expect "the card is not drawn" shows "$((middle - 100))" 38 100f0f
 open; has '"selected":0,"label":"Tidy the lecture notes"' && has '"note":"in front of you"' || fail "it is not the first answer"
 input tap:enter; expect "it did not begin back then" bar '"name":"Tidy the lecture notes","spent":"0:3'
 expect "the panel stayed" closed
 nothing; restart; expect "nobody asks again" card "Tidy the lecture notes?"
+open; shot 15-asked; input tap:alt+3; expect "the panel stayed" closed
+restart; sleep 0.5; card "" || fail "it asks although Alt+3 said no"
+nothing; restart; expect "nobody asks once more" card "Tidy the lecture notes?"
 open; type "santai 2 jam"; expect "it is not understood" has '"label":"Not working"'
 input tap:enter; expect "the panel stayed" closed; restart; sleep 0.5; card "" || fail "it asks although nobody works"
 open; type "ask after 0"; expect "the question cannot be turned off" has '"label":"Ask what you do, after"'

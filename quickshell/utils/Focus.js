@@ -375,6 +375,5 @@ function rows(state, typed, at) {
     // A last day does not say when to begin.
     if (!later || it.due && !it.every) row("new", it.title, later ? "new, start now" : ["new", ends].filter(Boolean).join(", "), { typed: true });
   }
-  if (empty && !now && asked) row("quiet", "Not working", "no questions for an hour", { it: { minutes: 60 } });
   return out;
 }

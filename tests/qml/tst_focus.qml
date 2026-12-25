@@ -201,7 +201,7 @@ TestCase {
     compare(did, ["more", "break", "open"]);
     card.card = Focus.card("ask", state({ tasks: [task("Compare every kind of bread in the whole town")], front: "compare bread kind whole town" }), at);
     waitForRendering(card);
-    verify(card.implicitWidth < 480 && findChild(card, "text").truncated, "a long name gives way");
+    verify(card.implicitWidth < 520 && findChild(card, "text").truncated, "a long name gives way");
   }
 
   function test_theLine() {
@@ -267,7 +267,6 @@ TestCase {
     compare(first("> kitty font"), "park,kitty font,to the inbox");
     compare(first("beli kabel besok jam 2 siang"), "add,beli kabel,new, tomorrow 14:00");
     compare(first("late besok", { tasks: tasks }), "move,late,\u2192 tomorrow", "a task that is there gets the new day");
-    compare(first("", { present: after(-30) }), "quiet,Not working,no questions for an hour", "after the question what you do");
   }
 
   function test_adding() {
