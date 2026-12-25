@@ -450,7 +450,7 @@ Satu baris, Indonesia atau Inggris, boleh campur. Tandanya mengikuti plugin Task
 
 | Ketik | Artinya |
 | :--- | :--- |
-| `50m`, `1h30m`, `1 jam`, `sampai 16:00` | Batas waktu. Saat ada yang berjalan dan hanya ini yang diketik: batas baru, dihitung dari sekarang |
+| `50m`, `1h30m`, `1h 30m`, `1 jam`, `sampai 16:00` | Batas waktu. Saat ada yang berjalan dan hanya ini yang diketik: batas baru, dihitung dari sekarang |
 | `dari 14:20`, `-20m` / `sekarang`, `now` | Mulainya sudah dari tadi / baru sekarang, walau shell mengira sudah dari tadi |
 | `besok`, `jumat 14:00`, `besok jam 2 siang`, `next week` | Untuk nanti: ditambahkan ke vault, tidak dimulai. Kalau namanya sama dengan tugas yang ada: pindahkan ke hari itu |
 | `due monday`, `paling lambat rabu` | Batas akhir |
@@ -460,7 +460,7 @@ Satu baris, Indonesia atau Inggris, boleh campur. Tandanya mengikuti plugin Task
 | `break`, `break 15m`, `jeda: figure 3` | Jeda, dengan lama istirahat atau satu baris untuk nanti |
 | `lanjut` / `beres`, `done` / `ga jadi`, `drop` | Lanjut / selesai / batal |
 | `santai 2 jam`, `not working` | Tidak ditanya dulu selama itu (bawaannya satu jam) |
-| `ingetin tiap 5m`, `tanya setelah 30m`, `biasanya 45m`, `atur` | Pengaturan: jarak pengingat, kapan ditanya, batas bawaan, dan daftar ketiganya. `off` mematikannya |
+| `ingetin tiap 5m`, `tanya setelah 30m`, `biasanya 45m`, `format waktu 1:20`, `atur` | Pengaturan: jarak pengingat, kapan ditanya, batas bawaan (`off` mematikannya), cara waktu ditulis (`1h 20m` atau `1:20`), dan daftar semuanya |
 | `> teks` | Parkir ke `20-Inbox`, sama dengan `$MOD + Shift + t` |
 
 ---

@@ -10,6 +10,7 @@ Item {
 
   property var log: [] // [{ name, since, until, done }]
   property real at: 0
+  property var length: Utils.Focus.length // how a time is written
   readonly property real hour: 3600000
   readonly property real from: Math.floor((log[0]?.since ?? at) / hour) * hour
   readonly property int hours: Math.max(10, Math.ceil((at - from) / hour))
@@ -49,7 +50,7 @@ Item {
     ShellText {
       anchors.right: parent.right
       anchors.verticalCenter: parent.verticalCenter
-      text: root.told ? Utils.Focus.length(Utils.Focus.minutesOf(root.told)) : ""
+      text: root.told ? root.length(Utils.Focus.minutesOf(root.told)) : ""
       title: true
     }
   }

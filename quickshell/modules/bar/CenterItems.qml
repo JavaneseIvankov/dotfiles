@@ -38,11 +38,11 @@ Item {
     label: text ? "" : "what now?"
     title: !idle
     tone: idle ? Tokens.tx2 : Tokens.tx
-    note: idle ? paused ? `break ${Utils.Focus.length(Focus.between)}` : "" : Utils.Focus.length(Focus.elapsed)
+    note: idle ? paused ? `break ${Focus.length(Focus.between)}` : "" : Focus.length(Focus.elapsed)
     alert: Focus.over
     marked: false // the line below the bar says it
     active: MenuRequests.current?.name === "focus"
-    tip: (idle ? [paused ? `Paused at ${Utils.Focus.length(paused.spent)}. Click to go on (Super+T)` : "Choose the one thing you do now (Super+T)"]
+    tip: (idle ? [paused ? `Paused after ${Focus.length(paused.spent)}. Click to go on (Super+T)` : "Choose the one thing you do now (Super+T)"]
       : [text, [Utils.Focus.until(Focus.now), "Click: pause, done or something else (Super+T)"].filter(Boolean).join(". ")]).join("\n")
     onClicked: MenuRequests.toggle("focus")
   }

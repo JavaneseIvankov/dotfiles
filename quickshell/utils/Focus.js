@@ -8,8 +8,8 @@ var MINUTE = 60000;
 var DAY = 1440 * MINUTE;
 var PRIORITIES = ["highest", "high", "medium", "none", "low", "lowest"];
 // In minutes: a reminder past the limit, the question what you do, and the limit when none
-// was said. 0 is never.
-var DEFAULTS = { every: 10, ask: 20, limit: 50 };
+// was said. 0 is never. `time` is how a time is written: "words" (1h 20m) or "clock" (1:20).
+var DEFAULTS = { every: 10, ask: 20, limit: 50, time: "words" };
 
 function two(number) {
   return (number < 10 ? "0" : "") + number;
@@ -20,8 +20,10 @@ function clock(at) {
   return two(date.getHours()) + ":" + two(date.getMinutes());
 }
 
-function length(minutes) {
-  return Math.floor(minutes / 60) + ":" + two(minutes % 60);
+function length(minutes, time) {
+  var hours = Math.floor(minutes / 60), rest = minutes % 60;
+  if (time === "clock") return hours + ":" + two(rest);
+  return [hours ? hours + "h" : "", rest || !hours ? rest + "m" : ""].filter(Boolean).join(" ");
 }
 
 // Whole minutes on the clock, so that 18:20 to 18:22 is always two.
@@ -33,9 +35,9 @@ function isOver(now, at) {
   return now.minutes > 0 && elapsed(now, at) >= now.minutes;
 }
 
-// "0:42", and from the limit on "1:52 of 1:30".
-function spent(now, at) {
-  return length(elapsed(now, at)) + (isOver(now, at) ? " of " + length(now.minutes) : "");
+// "42m", and from the limit on "1h 52m of 1h 30m".
+function spent(now, at, time) {
+  return length(elapsed(now, at), time) + (isOver(now, at) ? " of " + length(now.minutes, time) : "");
 }
 
 function minutesOf(one) {
@@ -82,7 +84,8 @@ function readRest(text, at) {
   var settings = {};
   for (var name in DEFAULTS) {
     var given = (kept.settings || {})[name];
-    settings[name] = typeof given === "number" && given >= 0 && given <= 1440 ? Math.round(given) : DEFAULTS[name];
+    if (name === "time") settings.time = given === "clock" ? "clock" : DEFAULTS.time;
+    else settings[name] = typeof given === "number" && given >= 0 && given <= 1440 ? Math.round(given) : DEFAULTS[name];
   }
   return {
     paused: (Array.isArray(kept.paused) ? kept.paused : []).filter(function (one) { return one && typeof one.name === "string" && one.name && one.at > at - 7 * DAY; })
@@ -227,7 +230,7 @@ function card(kind, state, at) {
 // ------------------------------------------------------------------ the panel
 
 function told(minutes) {
-  return minutes < 60 ? minutes + " min" : Math.floor(minutes / 60) + "h" + (minutes % 60 ? " " + minutes % 60 + "m" : "");
+  return minutes < 60 ? minutes + " min" : length(minutes);
 }
 
 function known(state) {
@@ -287,11 +290,12 @@ function isForVault(it) {
 var SETTINGS = {
   every: { label: "Remind past the limit, every", type: "remind every " },
   ask: { label: "Ask what you do, after", type: "ask after " },
-  limit: { label: "The limit when none is said", type: "usually " }
+  limit: { label: "The limit when none is said", type: "usually " },
+  time: { label: "How a time is written" }
 };
 
-function setText(minutes) {
-  return minutes ? told(minutes) : "never";
+function setText(name, value) {
+  return name === "time" ? length(80, value) : value ? told(value) : "never";
 }
 
 // What the panel lists. `kind` says what Enter does with it (services/Modes.qml), `it` is
@@ -301,8 +305,11 @@ function rows(state, typed, at) {
   function row(kind, label, note, more) {
     out.push(Object.assign({ id: kind, kind: kind, label: label, note: note || "", mark: "", it: it }, more || {}));
   }
+  function setting(name, value) {
+    row("set", SETTINGS[name].label, setText(name, state.settings[name]) + " \u2192 " + setText(name, value), { id: "set:" + name, it: { kind: "set", name: name, value: value } });
+  }
   function running() {
-    row("now", now.name, spent(now, at), { mark: "working", alert: isOver(now, at), task: now });
+    row("now", now.name, spent(now, at, state.settings.time), { mark: "working", alert: isOver(now, at), task: now });
   }
 
   switch (it.kind) {
@@ -316,7 +323,7 @@ function rows(state, typed, at) {
     if (state.paused.length && !now) paused(state.paused[0]);
     return out;
   case "done":
-    if (now) row("done", now.name, spent(now, at), { task: now, mark: "done" });
+    if (now) row("done", now.name, spent(now, at, state.settings.time), { task: now, mark: "done" });
     return out;
   case "drop":
     if (now) row("drop", now.name, now.id ? "cancelled in the vault" : "forgotten", { task: now });
@@ -325,10 +332,14 @@ function rows(state, typed, at) {
     row("quiet", "Not working", "no questions until " + clock(at + it.minutes * MINUTE));
     return out;
   case "set":
-    row("set", SETTINGS[it.name].label, setText(state.settings[it.name]) + " \u2192 " + setText(it.minutes));
+    setting(it.name, it.value);
     return out;
   case "settings":
-    Object.keys(SETTINGS).forEach(function (name) { row("setting", SETTINGS[name].label, setText(state.settings[name]), { id: "setting:" + name, type: SETTINGS[name].type }); });
+    Object.keys(SETTINGS).forEach(function (name) {
+      // There are only two ways to write a time, so Enter takes the other one.
+      if (name === "time") setting(name, state.settings.time === "clock" ? "words" : "clock");
+      else row("setting", SETTINGS[name].label, setText(name, state.settings[name]), { id: "setting:" + name, type: SETTINGS[name].type });
+    });
     return out;
   case "park":
     row("park", it.title, "to the inbox");
@@ -350,7 +361,7 @@ function rows(state, typed, at) {
   var ends = it.minutes ? "until " + clock(at + it.minutes * MINUTE) : "";
 
   function paused(one) {
-    row("paused", one.name, [one.line, length(one.spent)].filter(Boolean).join(" \u00b7 "), { id: "paused:" + (one.id || one.name), mark: "paused", task: one });
+    row("paused", one.name, [one.line, length(one.spent, state.settings.time)].filter(Boolean).join(" \u00b7 "), { id: "paused:" + (one.id || one.name), mark: "paused", task: one });
   }
   function task(one, note) {
     var late = daysUntil(one.day, at) < 0 && !!one.day;

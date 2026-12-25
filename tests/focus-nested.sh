@@ -15,7 +15,7 @@ open; has '"count":4,"selected":0,"label":"Send the revised proposal"' || fail "
 has '"note":"2 days late"' || fail "it is not said that it is late"
 shot 1-panel
 input tap:super+t; expect "the same key did not close it" closed
-open; input tap:down tap:enter; expect "Enter did not start the second task" bar '"name":"Tidy the lecture notes","spent":"0:0'
+open; input tap:down tap:enter; expect "Enter did not start the second task" bar_like '"name":"Tidy the lecture notes","spent":"[0-9]m"'
 expect "the panel stayed" closed
 expect "the window has no focus again" focused editor
 listed "Tidy the lecture notes" || fail "starting changed the task"
@@ -29,7 +29,7 @@ shot 2-typed
 input tap:enter; expect "Enter did not start it" bar '"name":"shell move"'
 expect "the panel stayed" closed
 grep -q '"minutes":90' "$kept" || fail "the limit was not kept"
-bar '"paused":["Tidy the lecture notes, 0:00"]' || fail "what ran before does not wait: $(ipc focus state)"
+bar_like '"paused":\["Tidy the lecture notes, [0-9]m"\]' || fail "what ran before does not wait: $(ipc focus state)"
 shot 3-bar
 echo "focus: so can anything that is typed, with a limit"
 
@@ -77,7 +77,7 @@ started 5 0 "Tidy the lecture notes" notes; restart
 open; has '"count":4,"selected":0,"label":"Tidy the lecture notes"' || fail "it is listed twice"
 input tap:down tap:enter; expect "Enter on another task did not change to it" bar '"name":"Send the revised proposal"'
 expect "the panel stayed" closed; listed "Tidy the lecture notes" || fail "changing finished the task"
-bar '"paused":["Tidy the lecture notes, 0:0' || fail "the first one does not wait"
+bar_like '"paused":\["Tidy the lecture notes, [0-9]m' || fail "the first one does not wait"
 open; input tap:alt+1; expect "Alt+1 did not finish the task" bar '"name":""'
 expect "the vault does not know" not_listed "Send the revised proposal"
 has '"open":true,"name":"focus"' || fail "it closed after one"

@@ -64,6 +64,8 @@ test('days and times, in both languages', () => each({
 }));
 
 test('what comes back', () => each({
+  'proposal 1h 20m': { title: 'proposal', minutes: 80 },
+  'proposal 1h 20 pages': { title: 'proposal 1h 20 pages', minutes: 0 },
   'olahraga tiap hari': { title: 'olahraga', every: 'every day', day: 0 },
   'weekly review every monday': { title: 'weekly review', every: 'every week on Monday', said: 'every Monday', day: 3 },
   'bersih-bersih tiap 2 minggu': { title: 'bersih-bersih', every: 'every 2 weeks' },
@@ -112,8 +114,11 @@ test('orders are a line of their own', () => {
     'break up the task': { kind: 'task', title: 'break up the task' }, 'stop motion video': { kind: 'task' },
     'lanjut': { kind: 'resume' }, 'beres': { kind: 'done' }, 'ga jadi': { kind: 'drop' }, 'cancel the order': { kind: 'task' },
     'santai': { kind: 'quiet', minutes: 60 }, 'santai 2 jam': { kind: 'quiet', minutes: 120 },
-    'ingetin tiap 5m': { kind: 'set', name: 'every', minutes: 5 }, 'remind off': { kind: 'set', name: 'every', minutes: 0 }, 'ask after 0': { kind: 'set', name: 'ask', minutes: 0 }, 'remind every 5': { kind: 'set', name: 'every', minutes: 5 },
-    'tanya setelah 30m': { kind: 'set', name: 'ask', minutes: 30 }, 'biasanya 45m': { kind: 'set', name: 'limit', minutes: 45 },
+    'ingetin tiap 5m': { kind: 'set', name: 'every', value: 5 }, 'remind off': { kind: 'set', name: 'every', value: 0 }, 'ask after 0': { kind: 'set', name: 'ask', value: 0 }, 'remind every 5': { kind: 'set', name: 'every', value: 5 },
+    'tanya setelah 30m': { kind: 'set', name: 'ask', value: 30 }, 'biasanya 45m': { kind: 'set', name: 'limit', value: 45 },
+    'time format 1:20': { kind: 'set', name: 'time', value: 'clock' }, 'format waktu 0:42': { kind: 'set', name: 'time', value: 'clock' },
+    'time format 1h 20m': { kind: 'set', name: 'time', value: 'words' }, 'format waktu pakai 42m': { kind: 'set', name: 'time', value: 'words' },
+    'time format of the api 20m': { kind: 'task', title: 'time format of the api', minutes: 20 },
     'remind mom 5m': { kind: 'task', title: 'remind mom', minutes: 5 },
     '> ide font kitty': { kind: 'park', title: 'ide font kitty' }, 'catat: a, b': { kind: 'park', title: 'a, b' },
   });

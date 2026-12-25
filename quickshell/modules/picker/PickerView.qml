@@ -237,6 +237,7 @@ CenterPanel {
       height: implicitHeight
       log: root.day?.log ?? []
       at: root.day?.at ?? 0
+      length: root.day?.length ?? Utils.Focus.length
     }
   }
 

@@ -161,7 +161,7 @@ Singleton {
     help: "50m   besok, fri 14:00   due monday   +project   !   every monday   > to the inbox"
     // Between two things: what is next, and what has waited meanwhile.
     readonly property bool between: Focus.now === null
-    day: between && Focus.log.length ? { log: Focus.log, at: Focus.at } : null
+    day: between && Focus.log.length ? { log: Focus.log, at: Focus.at, length: Focus.length } : null
     property string unfolded: ""
     property real changed: 0 // when something was finished: Enter twice must not begin the next
 
@@ -209,7 +209,7 @@ Singleton {
       case "done": return act("done", (one) => finish(one), { stay: true, says: () => "" });
       case "drop": return act("cancel it", (one) => Focus.drop(one.label, one.task.id));
       case "quiet": return act("fine", (one) => Focus.hush(one.it.minutes));
-      case "set": return act("set", (one) => Focus.set(one.it.name, one.it.minutes));
+      case "set": return act("set", (one) => Focus.set(one.it.name, one.it.value));
       case "park": return act("park", (one) => Focus.park(one.label));
       case "project":
       case "setting": return act("choose", () => {}, { stay: true, says: (one) => one.type });

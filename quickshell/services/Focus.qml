@@ -24,13 +24,18 @@ Singleton {
   property var settings: Utils.Focus.DEFAULTS
   readonly property real at: Time.date.getTime()
   readonly property int elapsed: now ? Utils.Focus.elapsed(now, at) : 0
-  readonly property string spent: now ? Utils.Focus.spent(now, at) : ""
+  readonly property string spent: now ? Utils.Focus.spent(now, at, settings.time) : ""
   readonly property bool over: now !== null && Utils.Focus.isOver(now, at)
 
   property var log: [] // of today: { name, since, until, done }
   readonly property var last: log[log.length - 1] ?? null
   // How long nothing has been chosen; -1 when that is no pause (any more), such as after a night.
   readonly property int between: !now && last ? Utils.Focus.pause(last.until, at) : -1
+
+  // A time as it is wanted: "42m" or "0:42".
+  function length(minutes) {
+    return Utils.Focus.length(minutes, settings.time);
+  }
 
   property string front: "" // the title of the window in use, looked at now and then
   // For the rules.
@@ -132,8 +137,8 @@ Singleton {
     keepRest();
   }
 
-  function set(name, minutes) {
-    settings = Object.assign({}, settings, { [name]: minutes });
+  function set(name, value) {
+    settings = Object.assign({}, settings, { [name]: value });
     keepRest();
   }
 

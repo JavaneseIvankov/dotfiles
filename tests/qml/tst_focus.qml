@@ -111,13 +111,15 @@ TestCase {
 
   function test_time() {
     const open = { name: "x", since: at, minutes: 0 };
-    compare([0, 1, 42, 60, 605].map((m) => Focus.spent(open, after(m))), ["0:00", "0:01", "0:42", "1:00", "10:05"]);
-    compare(Focus.spent(open, at + 30000), "0:01", "minutes as on the clock: 18:20 to 18:21");
-    compare(Focus.spent(open, at - 5000000), "0:00", "a clock that was set back");
+    compare([0, 1, 42, 60, 605].map((m) => Focus.spent(open, after(m))), ["0m", "1m", "42m", "1h", "10h 5m"]);
+    compare([0, 1, 42, 60, 605].map((m) => Focus.spent(open, after(m), "clock")), ["0:00", "0:01", "0:42", "1:00", "10:05"]);
+    compare(Focus.spent(open, at + 30000), "1m", "minutes as on the clock: 18:20 to 18:21");
+    compare(Focus.spent(open, at - 5000000), "0m", "a clock that was set back");
     verify(!Focus.isOver(open, after(9999)));
     const limited = { name: "x", since: at, minutes: 90 };
     compare([Focus.until(limited), Focus.until(open)], ["until 19:50", ""]);
-    compare([89, 90, 112].map((m) => Focus.spent(limited, after(m)) + Focus.isOver(limited, after(m))), ["1:29false", "1:30 of 1:30true", "1:52 of 1:30true"]);
+    compare([89, 90, 112].map((m) => Focus.spent(limited, after(m)) + Focus.isOver(limited, after(m))), ["1h 29mfalse", "1h 30m of 1h 30mtrue", "1h 52m of 1h 30mtrue"]);
+    compare(Focus.spent(limited, after(112), "clock"), "1:52 of 1:30");
     compare([0, 120, 121].map((m) => Focus.pause(at, after(m))), [0, 120, -1], "after a night it is no pause any more");
     compare([5, 59, 60, 90].map(Focus.told), ["5 min", "59 min", "1h", "1h 30m"]);
   }
@@ -135,9 +137,9 @@ TestCase {
     compare(["", "{", "null", "[]", '{"name":""}', '{"name":"x"}', '{"name":5,"since":5}'].map(Focus.read), Array(7).fill(null));
     compare([Focus.parseVault(""), Focus.parseVault("[]"), Focus.parseVault('{"tasks":[{"id":"a","title":"b"},{"id":"a"},null],"projects":["P",5]}')], [null, null, { tasks: [{ id: "a", title: "b" }], projects: ["P"] }]);
     const nothing = { paused: [], rest: null, quiet: 0, settings: Focus.DEFAULTS };
-    compare(["", "{", "null", "[]", '{"paused":5,"rest":{},"quiet":"x","settings":{"every":-1,"ask":"x"}}'].map((text) => Focus.readRest(text, at)), Array(5).fill(nothing));
-    const kept = Focus.readRest(JSON.stringify({ paused: [aside("a", 5, "go on"), Object.assign(aside("old", 5), { at: at - 9 * 86400000 })], rest: { since: at, minutes: 5 }, quiet: after(5), settings: { every: 0 } }), at);
-    compare([kept.paused.map((one) => one.name + one.spent + one.line).join(), kept.rest.minutes, kept.quiet, kept.settings], ["a5go on", 5, after(5), { every: 0, ask: 20, limit: 50 }]);
+    compare(["", "{", "null", "[]", '{"paused":5,"rest":{},"quiet":"x","settings":{"every":-1,"ask":"x","time":5}}'].map((text) => Focus.readRest(text, at)), Array(5).fill(nothing));
+    const kept = Focus.readRest(JSON.stringify({ paused: [aside("a", 5, "go on"), Object.assign(aside("old", 5), { at: at - 9 * 86400000 })], rest: { since: at, minutes: 5 }, quiet: after(5), settings: { every: 0, time: "clock" } }), at);
+    compare([kept.paused.map((one) => one.name + one.spent + one.line).join(), kept.rest.minutes, kept.quiet, kept.settings], ["a5go on", 5, after(5), { every: 0, ask: 20, limit: 50, time: "clock" }]);
     compare(Focus.readRest(JSON.stringify({ quiet: after(-1) }), at).quiet, 0);
   }
 
@@ -223,14 +225,14 @@ TestCase {
     compare(shown(), ["late, 2 days late", "today, today", "later, Sat", "urgent", "some day"]);
     compare(model.items.map((row) => row.mark), ["needs", "", "", "", ""]);
     paused = [aside("later", 25, "fig 3"), aside("api", 5)];
-    compare(shown(), ["later, fig 3 \u00b7 0:25", "api, 0:05", "late, 2 days late", "today, today", "urgent", "some day"], "what waits for you is first, and only once");
+    compare(shown(), ["later, fig 3 \u00b7 25m", "api, 5m", "late, 2 days late", "today, today", "urgent", "some day"], "what waits for you is first, and only once");
     now = Object.assign(thing("today", 42), { id: "today" });
-    compare(shown().slice(0, 4), ["today, 0:42", "later, fig 3 \u00b7 0:25", "api, 0:05", "late, 2 days late"]);
+    compare(shown().slice(0, 4), ["today, 42m", "later, fig 3 \u00b7 25m", "api, 5m", "late, 2 days late"]);
     compare(findChild(view, "prompt").text, "Now");
     paused = [];
     now = Object.assign(thing("today", 42, 30), { id: "today" });
     model.select(0, false);
-    compare([model.item.note, model.item.alert], ["0:42 of 0:30", true]);
+    compare([model.item.note, model.item.alert], ["42m of 30m", true]);
     type("25m");
     compare([shown().join(), model.item.kind, model.item.it.minutes], ["today, until 18:45", "limit", 25], "a new limit for what runs");
   }
@@ -258,12 +260,15 @@ TestCase {
     compare(first("+25m", busy), "more,25 min more,until 18:53");
     compare(first("break 15m", busy), "break,Break for 15 min,until 18:35");
     compare(first("jeda: fix figure 3", busy), "break,Pause,next: fix figure 3");
-    compare(first("beres", busy), "done,thesis,0:42");
+    compare(first("beres", busy), "done,thesis,42m");
+    const clock = Object.assign({}, Focus.DEFAULTS, { time: "clock" });
+    compare(first("beres", Object.assign({ settings: clock }, busy)), "done,thesis,0:42", "as it is wanted");
     compare(first("ga jadi", busy), "drop,thesis,forgotten");
-    compare(first("lanjut", { paused: [aside("api", 5, "the tests")] }), "paused,api,the tests \u00b7 0:05");
+    compare(first("lanjut", { paused: [aside("api", 5, "the tests")] }), "paused,api,the tests \u00b7 5m");
     compare(first("santai 2 jam"), "quiet,Not working,no questions until 20:20");
     compare(first("ingetin tiap 5m"), "set,Remind past the limit, every,10 min \u2192 5 min");
-    compare(Focus.rows(state(), "atur", at).map((row) => row.note), ["10 min", "20 min", "50 min"]);
+    compare(Focus.rows(state(), "atur", at).map((row) => row.note), ["10 min", "20 min", "50 min", "1h 20m \u2192 1:20"]);
+    compare(Focus.rows(state({ settings: clock }), "atur", at).map((row) => [row.kind, row.note, row.it.value].join()).pop(), "set,1:20 \u2192 1h 20m,words", "Enter takes the other one");
     compare(first("> kitty font"), "park,kitty font,to the inbox");
     compare(first("beli kabel besok jam 2 siang"), "add,beli kabel,new, tomorrow 14:00");
     compare(first("late besok", { tasks: tasks }), "move,late,\u2192 tomorrow", "a task that is there gets the new day");

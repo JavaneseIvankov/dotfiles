@@ -24,7 +24,7 @@ function indexIn(lists, word) {
   return -1;
 }
 
-var LONG = "\\d+(?:[.,]\\d+)?h(?:\\d+m?)?|\\d+ ?(?:minutes|minute|menit|mins|min|mnt|m)|\\d+(?:[.,]\\d+)? ?(?:hours|hour|hrs|hr|jam)(?: \\d+ ?(?:minutes|menit|min|m))?";
+var LONG = "\\d+(?:[.,]\\d+)?h(?:\\d+m?| \\d+ ?(?:minutes|menit|min|m))?|\\d+ ?(?:minutes|minute|menit|mins|min|mnt|m)|\\d+(?:[.,]\\d+)? ?(?:hours|hour|hrs|hr|jam)(?: \\d+ ?(?:minutes|menit|min|m))?";
 var HOUR = "\\d{1,2}[:.]\\d\\d(?: ?(?:am|pm|pagi|siang|sore|malam))?|\\d{1,2} ?(?:am|pm)";
 var SPOKEN = "\\d{1,2}(?: ?(?:pagi|siang|sore|malam))?"; // only after "jam" or "at"
 var NAMED = "(?:hari )?(?:" + any(DAYS) + ")";
@@ -112,9 +112,11 @@ function order(line, known) {
   if (is("done|finished|beres|selesai|kelar")) return { kind: "done" };
   if (is("drop|cancel|batal|batalin|(?:ga|gak|nggak|tidak) jadi")) return { kind: "drop" };
   if (is("(?:not working|santai|off)(?: (" + LONG + "))?")) return { kind: "quiet", minutes: found[1] ? minutes(found[1]) : 60 };
-  if (is("(?:remind|ingetin|ingatkan)(?: me)?(?: every| tiap| setiap)? " + SOME)) return { kind: "set", name: "every", minutes: amount(found[1]) };
-  if (is("(?:ask|tanya|tanyain)(?: me)?(?: after| every| setelah| tiap| setiap)? " + SOME)) return { kind: "set", name: "ask", minutes: amount(found[1]) };
-  if (is("(?:default|usually|biasanya) " + SOME)) return { kind: "set", name: "limit", minutes: amount(found[1]) };
+  if (is("(?:remind|ingetin|ingatkan)(?: me)?(?: every| tiap| setiap)? " + SOME)) return { kind: "set", name: "every", value: amount(found[1]) };
+  if (is("(?:ask|tanya|tanyain)(?: me)?(?: after| every| setelah| tiap| setiap)? " + SOME)) return { kind: "set", name: "ask", value: amount(found[1]) };
+  if (is("(?:default|usually|biasanya) " + SOME)) return { kind: "set", name: "limit", value: amount(found[1]) };
+  // Shown by an example: "time format 1:20", "format waktu 42m".
+  if (is("(?:time format|format waktu)(?: as| pakai)? (?:(\\d{1,2}:\\d\\d|h{1,2}:mm)|" + LONG + "|h{1,2} ?mm?)")) return { kind: "set", name: "time", value: found[1] ? "clock" : "words" };
   if (is("settings|atur|pengaturan")) return { kind: "settings" };
   if (is("(?:>|(?:park|parkir|catat):) *(.+)")) return { kind: "park", title: found[1].trim() };
   return null;

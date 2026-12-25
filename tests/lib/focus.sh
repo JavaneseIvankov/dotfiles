@@ -25,6 +25,7 @@ use_bar "quickshell dock"
 
 has() { ipc menus state | grep -qF -- "$1"; }
 bar() { ipc focus state | grep -qF -- "$1"; }
+bar_like() { ipc focus state | grep -qE -- "$1"; } # for a time that goes on
 closed() { has '"open":false' && ! layer shell-picker; }
 listed() { grep -qF "\"title\": \"$1\"" "$TASKS_FILE" || grep -qF "\"title\":\"$1\"" "$TASKS_FILE"; }
 not_listed() { ! listed "$1"; }
