@@ -19,7 +19,6 @@ Singleton {
   // are listed below the text.
   readonly property string style: ["inline", "chips"].find((name) => name === choice.text().trim()) ?? "off"
   readonly property var all: style === "off" ? [] : [list, everything, agents, windows, tabs, clipboard, commands, system, folders, focus, processes, calculator]
-  readonly property string menus: Quickshell.env("SHELL_MENUS") || `${Quickshell.env("HOME")}/scripts/menus.sh`
 
   // One thing to search. `rows` is only asked while the mode is in use, and again when
   // what it reads changes. A row: { id, label } and maybe icon, mark, note, others

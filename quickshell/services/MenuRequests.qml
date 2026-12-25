@@ -78,6 +78,7 @@ Singleton {
   property string awaited: ""
   property string answered: ""
   property int turn: 0
+  readonly property string menus: Quickshell.env("SHELL_MENUS") || `${Quickshell.env("HOME")}/scripts/menus.sh`
 
   function borrow(name) {
     giveBack();
@@ -86,7 +87,7 @@ Singleton {
     awaited = `${name}@${turn}`;
     borrowState = "Looking…";
     patience.restart();
-    Quickshell.execDetached([Modes.menus, "mode", name, awaited]);
+    Quickshell.execDetached([menus, "mode", name, awaited]);
   }
 
   function giveBack() {

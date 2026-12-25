@@ -79,6 +79,25 @@ test('services that own external state are singletons and surfaces do not own so
   }
 });
 
+test('services only use each other in one direction, and nothing of what is on screen', () => {
+  const source = (dir, file) => readFileSync(resolve(root, dir, file), 'utf8').replace(/^\s*\/\/.*$|\s\/\/ .*$/gm, '').replace(/\bUtils\.\w+/g, '');
+  const filesOf = (dir) => readdirSync(resolve(root, dir)).filter((name) => name.endsWith('.qml'));
+  for (const dir of ['services', 'daemons']) {
+    for (const file of filesOf(dir)) assert.doesNotMatch(source(dir, file), /^import qs\.modules/m, `${dir}/${file}`);
+  }
+  const names = filesOf('services').map((file) => file.replace('.qml', ''));
+  const uses = new Map(names.map((name) => [name, names.filter((other) => other !== name && new RegExp(`(?<![\\w.$"])${other}(?:\\.|\\s*\\{)`).test(source('services', `${name}.qml`)))]));
+  const done = new Set();
+  function follow(name, path) {
+    assert.ok(!path.includes(name), `services go round in a circle: ${[...path, name].join(' -> ')}`);
+    if (done.has(name)) return;
+    for (const other of uses.get(name)) follow(other, [...path, name]);
+    done.add(name);
+  }
+  names.forEach((name) => follow(name, []));
+  assert.ok(uses.get('Modes').includes('Focus'), 'the check no longer sees who uses whom');
+});
+
 test('runner rejects a Qt 5 qmltestrunner override before running suites', () => {
   const runnerPath = resolve(root, '..', 'tests', 'run-tests.sh');
   const result = spawnSync('bash', [runnerPath, '--check-runner-tool'], {
