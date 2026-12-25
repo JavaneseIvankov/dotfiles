@@ -69,6 +69,7 @@ ShellRoot {
   }
 
   KeepAwake {}
+  BatteryWarning {}
 
   ShellIpc {}
   ThemeIpc {}

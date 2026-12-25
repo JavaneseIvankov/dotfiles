@@ -1,5 +1,6 @@
 module qs.daemons
 KeepAwake 1.0 KeepAwake.qml
+BatteryWarning 1.0 BatteryWarning.qml
 ShellIpc 1.0 ShellIpc.qml
 LeaderIpc 1.0 LeaderIpc.qml
 SidebarIpc 1.0 SidebarIpc.qml
