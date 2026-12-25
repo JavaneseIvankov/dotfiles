@@ -2,7 +2,6 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import Quickshell.Services.Notifications
 import qs.utils as Utils
 
@@ -29,7 +28,6 @@ Singleton {
   readonly property var rows: Utils.Notices.rows(items.filter((item) => !item.passing), openedApps)
   readonly property var ids: rows.map((row) => row.id)
   readonly property var latest: Utils.Notices.rows(items.filter((item) => !item.passing), []) // each app one row, for the Super+T panel
-  readonly property string folder: `${Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state"}/dotfiles-shell`
 
   // Not at once: while the list moves its rows they are in the wrong places for a moment.
   onGlimpsedChanged: Qt.callLater(root.markRead)
@@ -47,8 +45,8 @@ Singleton {
     file.reload();
   }
 
-  FileView { id: file; path: `${root.folder}/notifications`; blockLoading: true; watchChanges: true; printErrors: false; onFileChanged: reload() }
-  FileView { id: quiet; path: `${root.folder}/do-not-disturb`; blockLoading: true; watchChanges: true; printErrors: false; onFileChanged: reload() }
+  StateFile { id: file; name: "notifications" }
+  StateFile { id: quiet; name: "do-not-disturb" }
 
   LazyLoader {
     active: root.enabled

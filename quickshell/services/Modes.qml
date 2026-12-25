@@ -403,14 +403,7 @@ Singleton {
     function actions() { return [{ key: "enter", label: "open", run: (row) => Apps.launch(row.id) }]; }
   }
 
-  FileView {
-    id: choice
-    path: `${Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state"}/dotfiles-shell/picker-modes`
-    blockLoading: true
-    watchChanges: true
-    printErrors: false
-    onFileChanged: reload()
-  }
+  StateFile { id: choice; name: "picker-modes" }
 
   // Names given in the list of Super+W. fuzzel-utils writes them, this only reads.
   FileView {
