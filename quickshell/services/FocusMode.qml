@@ -19,7 +19,6 @@ Mode {
   readonly property var log: Focus.log.filter((one) => !one.void)
   day: between && log.length && !step ? { log: log, at: Focus.at, length: Focus.length } : null
   property string unfolded: ""
-  property var taken: ({ at: 0, text: "" }) // the last one that Alt+D or Alt+W took away
   property real changed: 0 // when something was finished: Enter twice must not begin the next
 
   function opened() {
@@ -74,14 +73,6 @@ Mode {
     changed = Date.now();
   }
 
-  // The next one takes the place of what is gone: a key that was hit twice is not about that,
-  // unless something was typed between. `left` is the text when it is done.
-  function once(run, text, left) {
-    if (Date.now() - taken.at < 500 && taken.text === text) return;
-    settle(run);
-    taken = { at: changed, text: left };
-  }
-
   // What Enter does with a row of this kind.
   function enter(row) {
     const act = (label, run, more) => Object.assign({ key: "enter", label: label, run: run }, more);
@@ -105,7 +96,7 @@ Mode {
     case "quiet": return act("fine", (one) => Focus.hush(one.it.minutes));
     case "set": return act("set", (one) => Focus.set(one.it.name, one.it.value));
     case "park": return act("park", (one) => Focus.park(one.label));
-    case "again": return act("open again", (one) => settle(() => Focus.reopen(one.closed)), { stay: true, says: () => "", shows: (one) => `paused:${one.closed.id || one.closed.name}` });
+    case "again": return act("open again", (one) => settle(() => Focus.reopen(one.closed)), { stay: true, says: () => "", shows: (one) => `${Focus.paused.some((other) => Utils.Focus.same(other, one.closed)) ? "paused" : "task"}:${one.closed.id || one.closed.name}` });
     case "reset": return act("reset\u2026", null, { step: (one) => doubting(one.found) });
     case "yes": return act("reset", (one) => settle(() => Focus.reset(one.found)));
     case "no": return act("keep it", () => settle(() => {}));
@@ -155,15 +146,15 @@ Mode {
       { key: Config.keys.change, label: "", unsaid: true, step: (one) => mending(one.entry) },
       { key: Config.keys.remove, label: "remove", stay: true, says: () => "log", run: (one) => Focus.mend(one.entry, null) }]);
     if (row?.kind === "again") return row.found ? out.concat([{ key: Config.keys.reset, label: "reset", step: () => doubting(row.found) }]) : out;
-    if (row?.kind === "notice") return out.concat([{ key: Config.keys.remove, label: "close", stay: true, run: (one) => Notifications.dismiss(one.key) }]);
+    if (row?.kind === "notice") return out.concat([{ key: Config.keys.remove, label: "close", stay: true, once: true, run: (one) => Notifications.dismiss(one.key) }]);
     if (row?.task && !["done", "drop", "move", "record"].includes(row.kind)) {
-      const found = Utils.Focus.resetting(row.task, Focus.state, Focus.at), left = /^\s*\//.test(query) ? query : ""; // a filter stays
-      out.push({ key: Config.keys.done, label: "done", stay: true, says: () => left, run: (one) => once(() => finish(one), query, left) });
+      const found = Utils.Focus.resetting(row.task, Focus.state, Focus.at);
+      out.push({ key: Config.keys.done, label: "done", stay: true, once: true, says: () => /^\s*\//.test(query) ? query : "", run: (one) => finish(one) });
       if (row.task.path) out.push({ key: Config.keys.note, label: "open note", run: (one) => Focus.open(one.task.path) });
       if (asked) out.push(no);
       if (Utils.FocusPanel.editable(row.task, Focus.state)) out.push({ key: Config.keys.change, label: "edit", unsaid: asked, step: (one) => editing(one) });
       if (found) out.push({ key: Config.keys.reset, label: "reset", unsaid: asked, step: () => doubting(found) });
-      out.push({ key: Config.keys.remove, label: "cancel it", stay: true, run: (one) => once(() => Focus.drop(one.label, one.task.id), query, query) });
+      out.push({ key: Config.keys.remove, label: "cancel it", stay: true, once: true, run: (one) => settle(() => Focus.drop(one.label, one.task.id)) });
     }
     if (asked && !out.includes(no)) out.push(no);
     if (asked) return out;

@@ -69,7 +69,7 @@ Singleton {
     function actions() {
       return [{ key: "enter", label: "go there", run: (row) => Niri.focusWindow(row.window) },
         { key: Config.keys.bring, label: "bring here", run: (row) => Niri.bringWindow(row.window) },
-        { key: Config.keys.remove, label: "close it", stay: true, run: (row) => Niri.closeWindow(row.window) }];
+        { key: Config.keys.remove, label: "close it", stay: true, once: true, run: (row) => Niri.closeWindow(row.window) }];
     }
   }
 

@@ -84,13 +84,16 @@ waits; open; type "go on now"; expect "it is not understood" has '"count":1,"sel
 input tap:enter; expect "it did not go on from now" bar_like '"name":"shell move","spent":"1[0-2]m'
 expect "the panel stayed" closed
 # Stopped by hand: that was no work, whatever comes after it.
-nothing; printf '{"paused":[{"name":"shell move","id":"","path":"","spent":10,"minutes":90,"line":"","hand":true,"at":%s}]}\n' "$((($(date +%s) - 1500) * 1000))" > "$state_dir/focus.json"; restart
+nothing; printf '{"paused":[{"name":"shell move","id":"","path":"","spent":10,"minutes":90,"line":"","at":%s}],"stopped":%s}\n' "$((($(date +%s) - 1500) * 1000))" "$((($(date +%s) - 1500) * 1000))" > "$state_dir/focus.json"; echo "$(($(date +%s) * 1000))" > "$state_dir/now.seen"; restart
 open; input tap:enter; expect "the pause is counted as work" bar_like '"name":"shell move","spent":"1[0-1]m'
 expect "the panel stayed" closed
 # Nobody is asked anything while away, and who comes back starts anew.
 nothing; export SHELL_AWAY_SECONDS=2; restart; expect "nobody asks before that" card "Tidy the lecture notes?"
 expect "it asks someone who is away" card ""
 input move:300,400; sleep 0.5; card "" || fail "it asks at once who comes back"
+nothing; printf '{"stopped":%s}\n' "$(($(date +%s) * 1000))" > "$state_dir/focus.json"; echo "$(($(date +%s) * 1000))" > "$state_dir/now.seen"; restart
+grep -q '"stopped":[1-9]' "$state_dir/focus.json" || fail "a pause does not outlive a restart"
+sleep 3; input move:320,420; expect "it is still stopped after being away" jq -e '.stopped == 0' "$state_dir/focus.json"
 unset SHELL_PRESENT_MINUTES SHELL_AWAY_SECONDS
 echo "focus: it asks what you do, and lets you be"
 

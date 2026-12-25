@@ -17,7 +17,7 @@ Scope {
   Component.onCompleted: consider()
 
   function consider() {
-    if (!drains) told = 100;
+    if (Battery.present) told = Utils.Battery.known(percent, told);
     const level = drains ? Utils.Battery.warning(percent, told) : 0;
     if (!level) return;
     told = level;

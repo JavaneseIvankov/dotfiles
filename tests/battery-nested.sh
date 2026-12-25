@@ -25,8 +25,9 @@ power Drain double:15; until_ok "nothing is said at 15%" says "Battery 15% 25m l
 power Drain double:14; power Drain double:16; power Drain double:13; sleep 0.5; warned 1 || fail "it repeats itself"
 power Drain double:4; until_ok "nothing is said below 5%" says "Battery 4% 25m left. Plug in the charger"
 power Drain double:3; sleep 0.3; warned 2 || fail "it repeats itself"
-power Plug boolean:true; sleep 0.3; power Plug boolean:false
-until_ok "after charging it is not said again" says "Battery 3% 25m left. Plug in the charger"
+power Plug boolean:true; sleep 0.3; power Plug boolean:false; sleep 0.3; warned 2 || fail "a loose charger makes it repeat itself"
+# Charged while the laptop slept: nobody saw the charger.
+power Drain double:90; sleep 0.3; power Drain double:5; until_ok "after charging it is not said again" says "Battery 5% 25m left. Plug in the charger"
 warned 3 || fail "more than one at once"
 
 no_qml_errors

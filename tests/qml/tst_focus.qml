@@ -148,7 +148,7 @@ TestCase {
     compare(Focus.read('{"name":"x","since":5,"minutes":25}'), { name: "x", id: "", path: "", since: 5, began: 5, minutes: 25, vault: false, parts: [] }, "also from before there were pauses");
     compare(["", "{", "null", "[]", '{"name":""}', '{"name":"x"}', '{"name":5,"since":5}'].map(Focus.read), Array(7).fill(null));
     compare([Focus.parseVault(""), Focus.parseVault("[]"), Focus.parseVault('{"tasks":[{"id":"a","title":"b"},{"id":"a"},null],"projects":["P",5]}')], [null, null, { tasks: [{ id: "a", title: "b" }], projects: ["P"] }]);
-    const nothing = { paused: [], closed: [], rest: null, quiet: 0, settings: Focus.DEFAULTS, owed: [] };
+    const nothing = { paused: [], closed: [], rest: null, stopped: 0, quiet: 0, settings: Focus.DEFAULTS, owed: [] };
     compare(["", "{", "null", "[]", '{"paused":5,"rest":{},"quiet":"x","settings":{"every":-1,"ask":"x","time":5}}'].map((text) => Focus.readRest(text, at)), Array(5).fill(nothing));
     const kept = Focus.readRest(JSON.stringify({ paused: [aside("a", 5, "go on"), Object.assign(aside("old", 5), { at: at - 9 * 86400000 })], rest: { since: at, minutes: 5 }, quiet: after(5), settings: { every: 0, time: "clock" } }), at);
     compare([kept.paused.map((one) => one.name + one.spent + one.line).join(), kept.rest.minutes, kept.quiet, kept.settings], ["a5go on", 5, after(5), { every: 0, ask: 20, limit: 50, time: "clock" }]);
@@ -171,8 +171,8 @@ TestCase {
     compare(begin("x -60m", { last: { until: after(-25) } }), "25,50");
     compare(begin("x -60m", { last: { until: after(-25), void: true }, log: [{ until: after(-25), void: true }, { until: after(-40) }] }), "40,50");
     // Stopped by hand: what comes after it is no work until that is said, unless you were away since.
-    const stopped = (more) => Object.assign({ present: after(-90), last: { until: after(-40) }, paused: [Object.assign(aside("y", 5), { at: after(-40), hand: true })] }, more);
-    compare([begin("x", stopped()), begin("x -30m", stopped()), begin("x", stopped({ present: after(-30) })), begin("x", stopped({ last: { until: after(-25) } }))], ["0,50", "30,50", "30,50", "25,50"]);
+    const stopped = (more) => Object.assign({ present: after(-90), last: { until: after(-40) }, stopped: after(-40) }, more);
+    compare([begin("x", stopped()), begin("x -30m", stopped()), begin("x", stopped({ last: { until: after(-25) } })), begin("x", stopped({ stopped: 0 }))], ["0,50", "30,50", "0,50", "40,50"]);
     verify(Focus.isAsked(state(stopped()), at), "it still asks what you do");
     // The time goes on where it was, and there is some left to work.
     const on = (spent, limit, typed) => { const it = state(); const next = Focus.goOn(Object.assign(aside("x", spent), { minutes: limit }), typed ? Panel.meaning(typed, it, at) : null, it, at); return [(at - next.since) / 60000, next.began === at, next.minutes].join(); };
@@ -256,7 +256,7 @@ TestCase {
     compare(names(Focus.mended(all, null, [{ name: "b", since: after(-100), until: after(-90) }])), "long ago,late,b,a,relax!");
     // What runs and what waits count along.
     const waits = Object.assign(aside("a", 30), { parts: [after(-60)] }), runs = Object.assign(thing("a", 5), { since: after(-35), parts: [after(-60)] });
-    compare([Focus.counted(waits, -30, after(-60), []), Focus.counted(waits, 20, 0, [after(-80)])].map((one) => one.spent + ":" + one.parts.length), ["0:0", "50:2"]);
+    compare([Focus.counted(waits, -30, after(-60), []), Focus.counted(waits, 20, 0, [after(-80)]), Focus.counted(waits, -10, after(-300), [])].map((one) => one.spent + ":" + one.parts.length), ["0:0", "50:2", "30:1"]);
     compare([Focus.counted(runs, -30, after(-60), []), Focus.counted(runs, 20, 0, [after(-80)])].map((one) => (at - one.since) / 60000 + ":" + one.parts.length), ["5:0", "55:2"]);
     // In the vault the old one goes and the new one comes, also when only its end changed.
     const owed = Focus.owe(Focus.owe([], "a", [], [1]), "a", [[1, 200000]], [1]);
@@ -337,6 +337,7 @@ TestCase {
     compare([60, 16, 15, 14, 6, 5, 1, 0].map((percent) => Battery.warning(percent, 100)), [0, 0, 15, 15, 15, 5, 5, 0]);
     compare([15, 9, 5, 4].map((percent) => Battery.warning(percent, 15)), [0, 0, 5, 5]);
     compare([Battery.warning(4, 5), Battery.warning(16, 5)], [0, 0], "each only once");
+    compare([Battery.known(14, 15), Battery.known(20, 15), Battery.known(21, 15), Battery.known(90, 5), Battery.known(60, 100)], [15, 15, 100, 100, 100], "charged meanwhile");
   }
 
   function test_whatIsInFront() {
@@ -540,17 +541,21 @@ TestCase {
     const list = (typed, more) => Panel.rows(state(Object.assign({ closed: closed, tasks: [task("new")], paused: [aside("later", 25)] }, more)), typed, at).map((row) => [row.kind, row.label, row.note].join());
     compare(list("reset"), ["reset,later,25m", "reset,buy cable,done"], "not what is open again already");
     verify(list("buy").includes("again,buy cable,done") && !list("").join().includes("buy cable") && !list("buy tomorrow").join().includes("again"), "found by its name only");
-    compare(list("buy cable")[2], "new,buy cable,time only", "and the same can be done once more");
+    compare(list("buy cable").filter((row) => row.startsWith("new"))[0], "new,buy cable,time only", "and the same can be done once more");
     compare(Focus.closing({ name: "b", id: "b" }, "cancelled", closed, at).map((one) => one.id + one.how), ["bcancelled", "newdone"]);
     const kept = Focus.readRest(JSON.stringify({ closed: closed.concat([{ name: "old", at: at - 9 * 86400000 }, null, { name: 5 }]) }), at).closed;
     compare(kept.map((one) => one.name), ["buy cable", "new"]);
+    compare(list("buy", { closed: [Object.assign({}, closed[0], { at: at - 9 * 60000 })] , paused: [], tasks: [] }), ["again,buy cable,done", "new,buy,time only"], "just now that is what is meant");
+    compare(list("buy", { closed: [Object.assign({}, closed[0], { at: at - 11 * 60000 })] , paused: [], tasks: [] }), ["new,buy,time only", "again,buy cable,done"]);
     // Finished by mistake: its time waits, as it was with its pauses, and Reset is still there.
     const was = Focus.pausing(Object.assign(thing("api", 80, 90), { id: "api", parts: [after(-200)] }), "", [], at, after(-60))[0];
     const over = Focus.closing({ name: "api", id: "api" }, "done", [], at, was), again = Focus.readRest(JSON.stringify({ closed: over }), at).closed[0];
-    const row = Panel.rows(state({ closed: [again] }), "api", at).pop();
+    const row = Panel.rows(state({ closed: [again] }), "api", at).filter((one) => one.kind === "again")[0];
     compare([row.kind, row.note, row.closed.name, row.found.status], ["again", "done \u00b7 1h 20m", "api", "done"]);
-    const waits = Focus.reopened(again, state(), at);
-    compare([waits.name, waits.id, waits.spent, waits.minutes, waits.parts, waits.hand], ["api", "api", 80, 90, [after(-200), after(-60)], false]);
+    const waits = Focus.reopened(again, state({ closed: [again] }), at);
+    compare([waits.name, waits.id, waits.spent, waits.minutes, waits.parts, waits.at], ["api", "api", 80, 90, [after(-200), after(-60)], at]);
+    compare(Focus.stretches({ id: "api", name: "api" }, state({ closed: [again] })), [after(-200), after(-60)], "Reset takes all of it back");
+    compare(Focus.closing({ name: "api" }, "done", [again], at, null).map((one) => one.id), ["", "api"], "another one with that name is not the task");
     compare(Focus.reopened(closed[0], state(), at), null, "it never ran");
     compare(Focus.reopened({ id: "api", name: "api", how: "done", at: at }, state({ log: log }), at).spent, 40, "from before its time was kept with it");
     compare(Focus.reopened({ id: "", name: "relax", how: "done", at: at, spent: 0 }, state(), at).name, "relax", "nothing else knows it");

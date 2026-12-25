@@ -4,8 +4,13 @@
 // something is in fullscreen.
 var LEVELS = [15, 5];
 
-// The level to warn about now, or 0. `told` is the last one that was, 100 after charging:
-// each is said once, however the number goes up and down.
+// What was said before, 100 for nothing: it was charged when there is clearly more in it. The
+// charger is not asked, because it may come and go while the laptop sleeps, or be loose.
+function known(percent, told) {
+  return percent > told + 5 ? 100 : told;
+}
+
+// The level to warn about now, or 0: each is said once, however the number goes up and down.
 function warning(percent, told) {
   return LEVELS.filter(function (level) { return percent > 0 && percent <= level && level < told; }).pop() || 0;
 }

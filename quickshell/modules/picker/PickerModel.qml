@@ -29,6 +29,7 @@ QtObject {
   readonly property var marks: mode?.reads ? mode.marks(query).map((mark) => mark.map((place) => place + text.length - query.length)) : []
   // What was opened from a row and goes back to it: { label, question, from }.
   readonly property var step: mode?.step ?? null
+  property var struck: null // { key, at } of what took a row away just now, until something is typed or chosen
   property string armed: "" // the dangerous row that Enter was pressed on once
 
   readonly property int lines: request ? (request.lines ?? 15) : 0
@@ -86,6 +87,7 @@ QtObject {
   onKeyChanged: selected = 0
   onTextChanged: {
     armed = "";
+    struck = null;
     if (chips && modes.length) lock(Utils.Modes.finished(text, modes));
   }
 
@@ -132,12 +134,15 @@ QtObject {
       armed = row.id;
       return;
     }
+    // The next row takes the place of what is gone, so a key that was hit twice is not about that.
+    if (action.once && struck?.key === key && Date.now() - struck.at < 500) return;
     const says = action.says ? action.says(row) : null; // also when the row goes
     action.run(row);
     if (says !== null && action.shows) show(says, action.shows(row));
     else if (says !== null) retype(says);
     if (step) back();
     else if (!action.stay) cancelled();
+    struck = action.once ? { key: key, at: Date.now() } : null;
   }
 
   // The prefix stays.
@@ -179,6 +184,7 @@ QtObject {
   }
 
   function select(row, wrap) {
+    struck = null;
     if (!matches.length) return;
     const last = matches.length - 1;
     selected = wrap ? (row + matches.length) % matches.length : Math.max(0, Math.min(last, row));

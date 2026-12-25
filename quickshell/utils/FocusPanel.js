@@ -341,7 +341,7 @@ function rows(state, typed, at) {
   }
   // Finished or cancelled by mistake: its time waits.
   function again(one) {
-    var spent = one.spent === undefined ? Focus.tracked(one, state, at) : one.spent;
+    var spent = Focus.tracked(one, state, at);
     row("again", one.name, [one.how, spent ? Focus.length(spent, state.settings.time) : ""].filter(Boolean).join(" \u00b7 "),
       { id: "again:" + (one.id || one.name), mark: one.how === "done" ? "done" : "", closed: one, found: Focus.resetting(one, state, at) });
   }
@@ -430,13 +430,15 @@ function rows(state, typed, at) {
   }
 
   if (it.only) return out;
+  // Finished by mistake: found by its name, and just now that is most likely what is meant.
+  function isFresh(one) { return at - one.at < 10 * Focus.MINUTE; }
+  if (it.title && !later) closed().filter(isFresh).forEach(again);
   var name = it.title.toLowerCase();
-  if (it.title && !out.some(function (one) { return one.label.toLowerCase() === name; })) {
+  if (it.title && !out.some(function (one) { return one.kind !== "again" && one.label.toLowerCase() === name; })) {
     if (later) row("add", it.title, "new task, " + (it.every ? it.said : datesText(it, at)), { typed: true });
     // A last day does not say when to begin.
     if (!later || !it.scheduled) row("new", it.title, later ? "new task, start now" : [Focus.isForVault(it) ? "new task" : "time only", ends].filter(Boolean).join(", "), { typed: true });
   }
-  // Finished by mistake: found by its name.
-  if (it.title && !later) closed().forEach(again);
+  if (it.title && !later) closed().filter(function (one) { return !isFresh(one); }).forEach(again);
   return out;
 }

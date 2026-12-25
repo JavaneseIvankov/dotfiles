@@ -447,14 +447,6 @@
     },
     {
       "shortcuts": [
-        "$MOD + Alt + s"
-      ],
-      "intent": "accessibility",
-      "target": "toggle_screen_reader",
-      "description": "Toggle Orca screen reader"
-    },
-    {
-      "shortcuts": [
         "$MOD + Escape"
       ],
       "intent": "system:input",

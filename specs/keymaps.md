@@ -267,7 +267,6 @@ Hanya aksi level sistem fundamental yang dipertahankan di level flat:
 | Shortcut | Semantic Intent | Target / Payload | Deskripsi |
 | :--- | :--- | :--- | :--- |
 | `Print` | `screenshot:screen_file` | `file` | Tombol hardware fallback: tangkap layar penuh ke file |
-| `$MOD + Alt + s` | `accessibility` | `toggle_screen_reader` | Toggle Orca screen reader |
 | `$MOD + Escape` | `system:input` | `toggle_key_inhibit` | Toggle keyboard shortcuts inhibitor |
 | `Ctrl + $MOD + Delete`| `session:quit` | `confirm_exit` | Tampilkan konfirmasi keluar sesi |
 
@@ -428,13 +427,13 @@ Berlaku saat permukaan itu memegang keyboard. Tombol panah, `Tab`, `Home`/`End`,
 | Now, yang sedang berjalan | `Enter` | Jeda. `+` lalu `Enter`: tambah 10 menit |
 | Now, ketiganya | `Alt + d` / `Alt + g` / `Alt + w` | Selesai / buka catatannya / batal (`cancelled` di vault, catatannya tetap ada) |
 | Now, ketiganya | `Alt + e` | Ubah: barisnya terisi dengan tugas itu, seperti yang bisa diketik di §5.4. `Enter` menyimpan, `Esc` kembali ke daftar |
-| Now, yang sudah selesai atau batal (ketik namanya) | `Enter` | Buka lagi: statusnya kembali `open`, dan waktunya tetap |
+| Now, yang sudah selesai atau batal (ketik namanya) | `Enter` | Buka lagi: statusnya kembali `open`, dan waktunya tetap. Sepuluh menit pertama ia di atas; setelah itu di bawah yang baru |
 | Now, yang punya waktu atau sudah selesai | `Alt + r` | Reset, bertanya dulu: waktunya kembali nol dan statusnya kembali `open`. `Enter` = ya, `Esc` = tidak jadi |
 | Now, setelah ditanya "Doing what?" | `Enter` / `Alt + n` | Ya, mulai tugas yang ditebak (baris pertama) / tidak sedang kerja, jangan tanya selama satu jam |
 | Now | `Ctrl + s` | Tambahkan yang diketik sebagai tugas di vault, tanpa memulainya. Tombolnya tertulis saat namanya baru |
 | Kartu di bawah bar (lewat batas, istirahat habis, "Doing what?") | - | Tidak menangkap tombol apa pun, mengetik jalan terus. Jawab lewat `$MOD + t`, atau klik |
 
-Menahan tombol hanya mengulang gerak dan ketikan. `Enter`, `Esc`, dan aksi (§5.2.1) jalan sekali per tekanan, dan `Alt + d` / `Alt + w` dua kali dalam setengah detik, tanpa mengetik di antaranya, dihitung sekali: baris berikutnya langsung menempati tempat yang hilang.
+Menahan tombol hanya mengulang gerak dan ketikan. `Enter`, `Esc`, dan aksi (§5.2.1) jalan sekali per tekanan, dan yang menyingkirkan baris (`Alt + d`, `Alt + w`) dua kali dalam setengah detik, tanpa mengetik atau pindah baris di antaranya, dihitung sekali: baris berikutnya langsung menempati tempat yang hilang.
 
 Menu leader tidak punya tombol gerak: tiap huruf langsung menjalankan pilihannya.
 
