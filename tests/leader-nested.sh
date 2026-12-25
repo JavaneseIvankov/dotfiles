@@ -134,6 +134,7 @@ SHELL_PID=$!
 until_ok "shell did not start with the harmless menu" ipc shell ping >/dev/null
 open_menu; input tap:x
 until_ok "a chosen command did not run through niri" last_command "it's yes"
+until_ok "the menu stayed after its command" off_screen # it has the keyboard until then
 kill -STOP "$SHELL_PID"
 input tap:super+e
 until_ok "Super+E did not fall back to the old menu when the shell is stuck" last_command old-menu

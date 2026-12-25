@@ -106,7 +106,7 @@ start_shell() {
 
 input() { INNER_XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" INNER_WAYLAND_DISPLAY="$WAYLAND_DISPLAY" XDG_RUNTIME_DIR="$OUTER_RUNTIME" WAYLAND_DISPLAY="$OUTER_DISPLAY" "$REPO_ROOT/tests/lib/input.py" "$@"; }
 fail() { echo "FAIL: $*" >&2; tail -n 20 "$TMP/qs.log" >&2; exit 1; }
-ipc() { "$QS_BIN" ipc -p "$SHELL_PATH" call "$@" 2>/dev/null; }
+ipc() { timeout 5 "$QS_BIN" ipc -p "$SHELL_PATH" call "$@" 2>/dev/null; }
 # Typing right after a panel appears would be faster than any hand.
 sidebar_has_keyboard() { ipc sidebar state | grep -qF '"keyboard":true'; }
 calendar_has_keyboard() { ipc menus state | grep -qF '"name":"calendar","keyboard":true'; }
