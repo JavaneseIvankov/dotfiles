@@ -117,8 +117,8 @@ has '"count":3,"selected":0,"label":"newest text"' || fail_menu "wrong clipboard
 input tap:down; shot clipboard
 input tap:down tap:enter
 expect "Enter did not copy" last_command $'copied decoded 1\toldest (text)'
-open v cliphist; input tap:down tap:down tap:alt+x
-expect "Alt+X did not delete" last_command $'cliphist delete 1\toldest (text)'
+open v cliphist; input tap:down tap:down tap:alt+w
+expect "Alt+W did not delete" last_command $'cliphist delete 1\toldest (text)'
 open v cliphist; drawn; input click:"$((width / 2 + 60)),$((57 + 120 + 22))"
 sleep 0.2; [[ "$(tail -n 1 "$COMMAND_LOG")" == *delete* ]] || fail_menu "clicking beside the buttons did something"
 input tap:esc; expect "the clipboard stayed" closed

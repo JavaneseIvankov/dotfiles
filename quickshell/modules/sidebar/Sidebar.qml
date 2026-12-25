@@ -18,6 +18,7 @@ Scope {
     id: sidebarModel
     systemIds: SystemControls.ids
     passive: SystemControls.passive
+    letters: SystemControls.letters
     systemHeads: SystemControls.ids.filter((id) => SystemControls.heading(id) !== "")
     waitingRows: Utils.Waiting.rows({ sessions: AiSessions.sessions, status: AiSessions.status, notices: Notifications.rows, unfolded: sidebarModel.unfolded })
     onChosen: (id) => AiSessions.jump(id)

@@ -65,6 +65,13 @@ at entry:0:Auto-start || fail "a switch closed the menu before one could see it"
 shot tray-switch
 input tap:esc
 until_ok "Esc did not close it" has '"open":false'
+# Straight to it, and to its rows.
+input tap:ctrl+alt+super+a; until_ok "its own key did not open System" has '"tab":"system","focused":true'
+expect_row() { until_ok "$1 did not go to $2" at "$2"; }
+input until:sidebar_has_keyboard tap:t; expect_row t tray:fake-tray
+input tap:b; expect_row b brightness
+input tap:v; expect_row v volume
+input tap:ctrl+alt+super+a; until_ok "the same key did not close it" has '"open":false'
 echo "system: the System tab and tray menus work with the keyboard alone"
 
 # The mouse: one click opens it, another closes it, either button.

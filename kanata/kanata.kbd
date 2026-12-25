@@ -45,7 +45,7 @@
   _    _
 )
 
-;; Both thumbs: Alt for the app, and four keys for typing. Which thumb came first must not
+;; Both thumbs: Alt for the app, and five keys of their own. Which thumb came first must not
 ;; matter, so what one of them already holds (Shift or Super) is let go for the key.
 ;; `both`: the thumb that is still held after the other one was released means what it always
 ;; does: a capital, then quickly $MOD + j. The last case is both pressed at once; the chord
@@ -67,7 +67,8 @@
   (t! both o (unmod bspc))
   (t! both p (unmod (lsft rsft lmet) lctl bspc))
   (t! both s (unmod (lsft rsft) lmet ret))
-  (t! alt a) (t! alt b) (t! alt c) (t! alt d) (t! alt e) (t! alt f) (t! alt g)
+  (t! both a (unmod (lsft rsft) lctl lalt lmet a)) ;; niri: the System tab, from anywhere
+  (t! alt b) (t! alt c) (t! alt d) (t! alt e) (t! alt f) (t! alt g)
   (t! alt h) (t! alt i) (t! alt j) (t! alt k) (t! alt l) (t! alt m) (t! alt n)
   (t! alt q) (t! alt r) (t! alt t) (t! alt v) (t! alt w) (t! alt x) (t! alt y)
   (t! alt z) (t! alt 1) (t! alt 2) (t! alt 3) (t! alt 4) (t! alt 5) (t! alt 6)

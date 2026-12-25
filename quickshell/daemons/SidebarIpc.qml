@@ -14,6 +14,7 @@ Scope {
 
     // A shortcut opens it with the keyboard, a click without.
     function key() { root.sidebar.model.toggleByKey(); }
+    function systemKey() { root.sidebar.model.toggleByKey("system"); }
     function click() { root.sidebar.model.toggleByClick("waiting"); }
     function system() { root.sidebar.model.toggleByClick("system"); }
     function notifications() { root.sidebar.model.toggleByKey(); } // from scripts/notifications.sh

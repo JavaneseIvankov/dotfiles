@@ -50,6 +50,8 @@ Singleton {
     .reduce((all, id) => all.concat([id], id === opened ? inside.map((row) => row.id) : []), [])
   readonly property var controls: ["volume", "microphone"].concat(Brightness.available ? ["brightness"] : [], Media.player ? ["media"] : [])
   readonly property var power: (Battery.present ? ["battery"] : []).concat(Power.available ? ["profile"] : [], Network.available ? ["network"] : [], ["awake"])
+  // In the sidebar these letters go to their row.
+  readonly property var letters: ({ v: "volume", b: "brightness", w: "network", t: trayIds[0] ?? "" })
   // Nothing to do there: the keys pass over them.
   readonly property var passive: ["load"].concat(inside.filter((row) => !row.entry.enabled).map((row) => row.id))
   // NetworkManager's own icon has the networks in it: that is what the network row opens.

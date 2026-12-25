@@ -112,7 +112,7 @@ class Thumbs(unittest.TestCase):
     def test_both(self):
         for press in ("+leftalt +rightalt .", "+rightalt +leftalt .", "+leftalt . +rightalt .", "+rightalt . +leftalt ."):
             for let_go in ("-leftalt -rightalt", "-rightalt -leftalt"):
-                self.check((f"{press} d e x h 3 {let_go}", "alt+d alt+e alt+x alt+h alt+3"), (f"{press} u o p s {let_go}", "ctrl+z backspace ctrl+backspace super+enter"))
+                self.check((f"{press} d e x h 3 {let_go}", "alt+d alt+e alt+x alt+h alt+3"), (f"{press} u o p s a {let_go}", "ctrl+z backspace ctrl+backspace super+enter alt+ctrl+super+a"))
 
     def test_one(self):
         self.check(("+leftalt . e space -leftalt", "shift+e enter"), ("+rightalt . e j -rightalt", "super+e super+j"), ("+rightalt . o p -rightalt", "backspace ctrl+backspace"),

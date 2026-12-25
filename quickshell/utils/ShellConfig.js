@@ -12,7 +12,7 @@ function emptyRoles() {
 // so it has one key everywhere: "remove" cancels a task, closes a window and deletes what was
 // copied. The table for people is in specs/keymaps.md 5.2.
 var KEYS = {
-  done: "alt+d", change: "alt+e", reset: "alt+r", remove: "alt+x", note: "alt+g", no: "alt+n",
+  done: "alt+d", change: "alt+e", reset: "alt+r", remove: "alt+w", note: "alt+g", no: "alt+n",
   copy: "alt+c", bring: "alt+b", files: "alt+f"
 };
 

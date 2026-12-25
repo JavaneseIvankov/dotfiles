@@ -75,6 +75,14 @@
     },
     {
       "shortcuts": [
+        "Ctrl + Alt + $MOD + a"
+      ],
+      "intent": "toggle",
+      "target": "$AI_SIDEBAR systemKey",
+      "description": "Buka/tutup sidebar di tab System. Dengan kanata: kedua jempol + a (§0.3); tanpa kanata ganti dengan tombol lain yang kosong"
+    },
+    {
+      "shortcuts": [
         "$MOD + Shift + a"
       ],
       "intent": "focus:session",

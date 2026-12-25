@@ -135,12 +135,12 @@ TestCase {
 
   function test_namedKeys() {
     open(["alpha", "beta"], { name: "cliphist", index: true });
-    keyClick(Qt.Key_X, Qt.AltModifier);
+    keyClick(Qt.Key_W, Qt.AltModifier);
     keyClick(Qt.Key_0, Qt.AltModifier);
     keyClick(Qt.Key_Q, Qt.AltModifier);
     compare([did, model.text], [["10 0 ", "19 0 "], ""], "delete, clear all, and nothing");
     model.keys = Object.assign({}, model.keys, { remove: "ctrl+d" });
-    keyClick(Qt.Key_X, Qt.AltModifier);
+    keyClick(Qt.Key_W, Qt.AltModifier);
     keyClick(Qt.Key_D, Qt.ControlModifier);
     waitForRendering(view); // the buttons have moved
     mouseClick(findChild(view, "button-custom-1"));

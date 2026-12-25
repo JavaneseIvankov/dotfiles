@@ -61,6 +61,7 @@ Layer ini diaktifkan secara independen melalui kanata `defchordsv2` saat kedua j
 | **`p`** | `Ctrl + Backspace` | Tangan Kanan (Top Row) | Hapus 1 kata ke belakang (*word delete*, jari kelingking) |
 | **`u`** | `Ctrl + z` | Tangan Kanan (Top Row) | Undo teks instan (telunjuk) |
 | **`s`** | `Launch Terminal` (`$TERMINAL`) | Tangan Kiri (Home Row) | Memancarkan `Super + Return` untuk men-trigger Niri native spawn Kitty |
+| **`a`** | Sidebar System (`$AI_SIDEBAR`) | Tangan Kiri (Home Row) | Memancarkan `Ctrl + Alt + Super + a`, yang hanya dipakai Niri untuk ini. Jempol kanan saja + `a` = Waiting |
 | **huruf lain, angka, tanda baca, `Enter`** | `Alt` + tombol itu | Kedua tangan | Aksi di daftar shell (§5.2.1: `d` selesai, `e` ubah, ...), pane tmux (`h` / `j` / `k` / `l`), Zsh, Neovim |
 
 - **Urutan jempol tidak berpengaruh.** Yang sudah telanjur ditahan (Shift atau Super) dilepas dulu untuk tombol itu, jadi `u` selalu undo dan `o` selalu menghapus.
@@ -158,6 +159,7 @@ Hanya aksi peluncur berfrekuensi tinggi (reflex) yang dipertahankan di level fla
 | `$MOD + Shift + t` | `launch` | `$QUICK_CAPTURE` | Parkir: ketik yang kepikiran, `Enter`, kembali ke window tadi |
 | `$MOD + e` | `helper` | `$CHORD_HELPER` | Buka leader key menu (`$LEADER`, lihat Section 5) |
 | `$MOD + a` | `toggle` | `$AI_SIDEBAR` `key` | Buka/tutup sidebar di tab Waiting: semua yang menunggu kamu, yaitu sesi AI dan notifikasi dalam satu daftar. Panah memilih, `Enter` lompat ke sesi, `p` pin, `Esc` mengembalikan fokus. Mouse: klik tombol "waiting" di kanan bar, klik kanan = `jumpToWaiting` |
+| `Ctrl + Alt + $MOD + a` | `toggle` | `$AI_SIDEBAR` `systemKey` | Buka/tutup sidebar di tab System. Dengan kanata: kedua jempol + `a` (§0.3); tanpa kanata ganti dengan tombol lain yang kosong |
 | `$MOD + Shift + a` | `focus:session` | `$AI_SIDEBAR` `jumpToWaiting` | Lompat ke sesi AI yang paling lama menunggu jawaban |
 | `$MOD + g` | `launch` | `$MOUSELESS_POINTER` | Aktifkan keyboard grid pointer navigation (`wl-kbptr`) |
 | `$MOD + Space` / `$MOD + Alt + i` | `voice:dictate` | `$DICTATION` | Dikte suara multi-bahasa (Groq Whisper Turbo, auto-detect Bahasa/English): Tap toggle, Hold push-to-talk |
@@ -417,12 +419,13 @@ Berlaku saat permukaan itu memegang keyboard. Tombol panah, `Tab`, `Home`/`End`,
 | Sidebar, tab Waiting | `C` / `D` | Hapus semua notifikasi / do not disturb |
 | Sidebar, tab System | `Enter` | Melakukan fungsi baris itu; baris bawah sidebar menyebut apa (mute, turn on, open, choose). Baris bertanda `›` membuka isinya **di tempat**, tepat di bawahnya, dan menutupnya lagi |
 | Sidebar, tab System | `h` / `l` | Kecilkan / besarkan nilai; pada baris bertanda `›`: keluar / masuk |
+| Sidebar, tab System | `v` / `b` / `w` / `t` | Langsung ke volume / brightness / wifi / tray |
 | Sidebar, tab System | `m` | Mixer (volume dan mikrofon) |
 | Kalender | `h` / `l` atau `k` / `j` | Bulan sebelumnya / berikutnya; `gg` atau `t` = bulan ini |
 | Apps, Windows, Clipboard, Now | `Ctrl + j` / `Ctrl + k` | Baris berikutnya / sebelumnya. Huruf biasa tetap untuk mencari. `Ctrl + k` tetap menghapus sisa teks jika kursor tidak di akhir (bawaan fuzzel) |
 | Now, tugas atau yang dijeda | `Enter` | Mulai, atau lanjut dari waktu tadi. Yang sedang berjalan otomatis dijeda |
 | Now, yang sedang berjalan | `Enter` | Jeda. `+` lalu `Enter`: tambah 10 menit |
-| Now, ketiganya | `Alt + d` / `Alt + g` / `Alt + x` | Selesai / buka catatannya / batal (`cancelled` di vault, catatannya tetap ada) |
+| Now, ketiganya | `Alt + d` / `Alt + g` / `Alt + w` | Selesai / buka catatannya / batal (`cancelled` di vault, catatannya tetap ada) |
 | Now, ketiganya | `Alt + e` | Ubah: barisnya terisi dengan tugas itu, seperti yang bisa diketik di §5.4. `Enter` menyimpan, `Esc` kembali ke daftar |
 | Now, yang punya waktu atau sudah selesai | `Alt + r` | Reset, bertanya dulu: waktunya kembali nol dan statusnya kembali `open`. `Enter` = ya, `Esc` = tidak jadi |
 | Now, setelah ditanya "Doing what?" | `Enter` / `Alt + n` | Ya, mulai tugas yang ditebak (baris pertama) / tidak sedang kerja, jangan tanya selama satu jam |
@@ -440,7 +443,7 @@ Selain `Enter`, tiap aksi punya nama dan satu tombol yang artinya sama di semua 
 | `done` | `Alt + D` | *Done*: tugasnya selesai |
 | `change` | `Alt + E` | *Edit*: ubah tugas, ganti nama window atau tab |
 | `reset` | `Alt + R` | *Reset*: seolah belum pernah dimulai, bertanya dulu |
-| `remove` | `Alt + X` | Singkirkan: batalkan tugas, tutup window atau notifikasi, hapus dari clipboard |
+| `remove` | `Alt + W` | Singkirkan, seperti `Ctrl + W` menutup tab: batalkan tugas, tutup window atau notifikasi, hapus dari clipboard |
 | `note` | `Alt + G` | *Go to note*: buka catatannya |
 | `no` | `Alt + N` | *Not working*: jangan tanya selama satu jam |
 | `copy` | `Alt + C` | *Copy*: salin nama atau path |
@@ -458,13 +461,13 @@ Diketik di awal kotak pencarian `$APP_LAUNCHER`. Hidupkan dengan `~/scripts/menu
 | `.` | Daftar awalan ini | Masuk ke pilihan itu | - |
 | `..` | Everything: sesi AI, window, app, perintah (4 per kelompok) | Sesuai barisnya | Sesuai barisnya |
 | `.a` | Agents: sesi AI. `.a!` menunggu kamu, `.a>` berjalan, `.a+` selesai | Lompat ke sesi | `Alt+C` salin nama |
-| `.w` | Windows, yang terakhir dipakai di atas | Pindah ke window | `Alt+B` bawa ke sini, `Alt+X` tutup |
+| `.w` | Windows, yang terakhir dipakai di atas | Pindah ke window | `Alt+B` bawa ke sini, `Alt+W` tutup |
 | `.b` | Tabs: tab browser | Pindah ke tab | `Alt+E` ganti nama |
-| `.v` | Clipboard | Salin lagi | `Alt+X` hapus |
+| `.v` | Clipboard | Salin lagi | `Alt+W` hapus |
 | `.e` | Commands: semua isi `$LEADER` beserta tombolnya | Jalankan; yang berbahaya butuh Enter dua kali | - |
 | `.s` | System: suara, layar, daya. `volume 40` mengatur nilainya | Fungsi baris itu | - |
 | `.f` | Folders: dari zoxide | Terminal di situ | `Alt+F` yazi, `Alt+C` salin path |
-| `.t` | Now: sama dengan `$MOD + t` | Mulai | `Alt+D` selesai, `Alt+G` buka catatan, `Alt+E` ubah, `Alt+R` reset, `Alt+X` batal, `Ctrl+S` tambah ke vault |
+| `.t` | Now: sama dengan `$MOD + t` | Mulai | `Alt+D` selesai, `Alt+G` buka catatan, `Alt+E` ubah, `Alt+R` reset, `Alt+W` batal, `Ctrl+S` tambah ke vault |
 | `.x` | Kill: proses, bertanya dulu | Hentikan | - |
 | `=` | Calculate: `=80+10%` | Salin hasilnya | - |
 

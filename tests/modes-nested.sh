@@ -47,7 +47,7 @@ echo "modes: AI sessions, those waiting, and a shortcut to them"
 open; type .w; expect ".w does not list the windows" has '"count":3,"selected":0,"label":"Release notes (browser)","mode":".w"'
 shot inline-w; input tap:enter; expect "Enter did not go to the window before" focused browser
 expect "the launcher stayed" closed
-open; type ".w build"; input tap:alt+x; has '"count":1' || fail "the key that was changed still works"
+open; type ".w build"; input tap:alt+w; has '"count":1' || fail "the key that was changed still works"
 input tap:ctrl+x; expect "the key of this machine did not close the window" has '"count":0'
 echo "{}" > "$SHELL_KEYS"
 input tap:esc; expect "Esc did not close it" closed
@@ -90,8 +90,8 @@ input tap:enter; expect "an app did not start from there" last_command "calendar
 open; type ".v"; expect "the clipboard did not come" has '"count":3,"selected":0,"label":"npm run build","mode":".v"'; shot inline-v
 type " old"; input tap:enter; expect "Enter did not copy" last_command $'copied decoded 1\toldest text'
 expect "the launcher stayed" closed
-open; type ".v old"; expect "the clipboard did not come" has '"label":"oldest text"'; input tap:alt+x
-expect "Alt+X did not delete, so the keys are not read again" last_command $'cliphist delete 1\toldest text'
+open; type ".v old"; expect "the clipboard did not come" has '"label":"oldest text"'; input tap:alt+w
+expect "Alt+W did not delete, so the keys are not read again" last_command $'cliphist delete 1\toldest text'
 open; type ".t"; expect "no tasks" has '"count":3,"selected":0,"label":"buy milk","mode":".t"'; shot inline-t
 type " call home"; input tap:ctrl+s; expect "Ctrl+S did not add" grep -q '"call home"' "$TASKS_FILE"
 open; type ".t water"; input tap:enter; expect "Enter did not start it" bash -c "ipc focus state | grep -qF '\"name\":\"water the plants\"'"

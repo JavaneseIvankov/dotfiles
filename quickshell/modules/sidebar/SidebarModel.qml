@@ -31,6 +31,7 @@ QtObject {
   readonly property var itemIds: idsOn(tab)
   // Rows a group begins with, for going from one to the next.
   property var systemHeads: []
+  property var letters: ({}) // straight to a row of System: { w: "network" }
   readonly property var heads: tab === "system" ? systemHeads : waitingRows.filter((row) => row.section).map((row) => row.id)
   readonly property int selectedIndex: {
     const at = itemIds.indexOf(selectedId);
@@ -85,10 +86,10 @@ QtObject {
     }
   }
 
-  function toggleByKey() {
-    if (opened && focused && tab === "waiting") return close();
+  function toggleByKey(wanted = "waiting") {
+    if (opened && focused && tab === wanted) return close();
+    tab = wanted;
     if (!opened) first();
-    tab = "waiting";
     opened = true;
     focused = true;
   }
@@ -193,6 +194,7 @@ QtObject {
     else if (key === "Home") move(-itemIds.length);
     else if (key === "End") move(itemIds.length);
     else if (key === "D" && tab === "waiting") quietToggled();
+    else if (tab === "system" && itemIds.includes(letters[key])) select(letters[key]);
     else if (!id) return;
     else if (key === "Enter") use(id);
     else if (kindOf(id) === "more") { if (key === "Right") use(id); }

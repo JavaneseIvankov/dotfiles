@@ -482,6 +482,22 @@ TestCase {
     verify(model.opened && model.tab === "waiting");
   }
 
+  function test_systemByKey() {
+    model.letters = { v: "volume", b: "cpu", w: "gone" };
+    model.toggleByKey("system");
+    compare([model.opened, model.focused, model.tab, model.selectedId], [true, true, "system", "volume"]);
+    keyClick(Qt.Key_B, Qt.AltModifier); // the thumbs may still be there
+    compare(model.selectedId, "cpu");
+    keyClick(Qt.Key_W);
+    compare(model.selectedId, "cpu", "a row that is not there");
+    model.toggleByKey();
+    compare([model.opened, model.tab], [true, "waiting"]);
+    model.toggleByKey("system");
+    model.toggleByKey("system");
+    verify(!model.opened, "the same key closes it");
+    model.letters = {};
+  }
+
   function test_systemByMouse() {
     model.toggleByClick("waiting");
     mouseClick(item("other"));

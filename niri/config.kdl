@@ -485,6 +485,8 @@ binds {
     Super+Shift+T repeat=false hotkey-overlay-title="Park a Thought in the Inbox" { spawn-sh "~/scripts/menus.sh park"; }
     Super+E repeat=false hotkey-overlay-title="Leader Menu" { spawn-sh "~/scripts/leader-menu.sh"; }
     Super+A repeat=false hotkey-overlay-title="Sidebar: AI, Notifications, System" { spawn-sh "~/scripts/shell-ipc.sh sidebar key"; }
+    // What kanata sends for both thumbs + a. Without kanata: any key that is free.
+    Ctrl+Alt+Super+A repeat=false hotkey-overlay-title="Sidebar: System" { spawn-sh "~/scripts/shell-ipc.sh sidebar systemKey"; }
     Super+Shift+A repeat=false hotkey-overlay-title="Jump to Waiting AI Session" { spawn-sh "~/scripts/shell-ipc.sh sidebar jumpToWaiting"; }
 
     // Minimap ($MINIMAP, nirimap fork). manual_only = true: niri events never
