@@ -455,7 +455,7 @@ Mengubahnya untuk satu mesin: `~/.config/dotfiles-shell/keys.json`, isinya hanya
 
 ### 5.3. Awalan di App Launcher (eksperimen, bawaannya mati)
 
-Diketik di awal kotak pencarian `$APP_LAUNCHER`. Hidupkan dengan `~/scripts/menus.sh modes inline` (awalan tetap berupa teks) atau `modes chips` (awalan menjadi label); matikan dengan `modes off`. Implementasi: `quickshell/services/Modes.qml`; `tests/modes.test.mjs` gagal jika tabel ini berbeda.
+Diketik di awal kotak pencarian `$APP_LAUNCHER`. Hidupkan dengan `~/scripts/menus.sh modes inline` (awalan tetap berupa teks) atau `modes chips` (awalan menjadi label); matikan dengan `modes off`. Implementasi: `quickshell/services/Modes.qml` (`.t` di `FocusMode.qml`); `tests/modes.test.mjs` gagal jika tabel ini berbeda.
 
 | Awalan | Yang dicari | Enter | Tombol lain |
 | :--- | :--- | :--- | :--- |

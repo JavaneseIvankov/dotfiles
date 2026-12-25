@@ -95,7 +95,7 @@ test('services only use each other in one direction, and nothing of what is on s
     done.add(name);
   }
   names.forEach((name) => follow(name, []));
-  assert.ok(uses.get('Modes').includes('Focus'), 'the check no longer sees who uses whom');
+  assert.ok(uses.get('FocusMode').includes('Focus'), 'the check no longer sees who uses whom');
 });
 
 test('runner rejects a Qt 5 qmltestrunner override before running suites', () => {

@@ -322,7 +322,7 @@ function setText(name, value) {
   return name === "time" ? Focus.length(80, value) : value ? Focus.told(value) : "never";
 }
 
-// What the panel lists. `kind` says what Enter does with it (services/Modes.qml), `it` is
+// What the panel lists. `kind` says what Enter does with it (services/FocusMode.qml), `it` is
 // what was read from the line.
 function rows(state, typed, at) {
   var it = meaning(typed, state, at), now = state.now, ended = it.ended ? Math.max(now ? now.began : 0, at - it.ended * Focus.MINUTE) : 0, empty = !String(typed).trim(), out = [];

@@ -25,3 +25,5 @@ singleton Presence 1.0 Presence.qml
 singleton Focus 1.0 Focus.qml
 singleton Authorization 1.0 Authorization.qml
 StateFile 1.0 StateFile.qml
+Mode 1.0 Mode.qml
+FocusMode 1.0 FocusMode.qml
