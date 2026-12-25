@@ -26,7 +26,8 @@ Singleton {
   // (also searched), count (more is higher), preview, danger (needs Enter twice), typed
   // (it is the text itself, so nothing in it was found).
   // An action: { key, label, run(row) } and maybe `stay` (the list remains) or
-  // `type(row)`, new text instead of something to do; `off` when it cannot be done now.
+  // `type(row)`, new text instead of something to do; `says(row)`, what is typed after it,
+  // without the prefix; `off` when it cannot be done now.
   component Mode: QtObject {
     property string key
     property string name
@@ -38,6 +39,12 @@ Singleton {
     property bool asks: false // its rows depend on what is typed
     property int most: 0 // of each group, where rows have one
     property string borrows: "" // this menu of fuzzel-utils
+    property bool reads: false // it understands words in the text: `marks` which, `reading` how
+    property string help: "" // what those can be, while there is no text
+    property var day: null // what was done today: { log, at }
+    function reading(query) { return []; }
+    function marks(query) { return []; }
+    function opened() {}
     function rows(filter, query) { return []; }
     function search(query) { return query; }
     function actions(row, query) { return []; }
@@ -49,7 +56,7 @@ Singleton {
     const mode = Utils.Modes.find(all, key);
     if (mode?.borrows) MenuRequests.borrow(mode.borrows);
     if (mode === folders) visited.running = true;
-    if (mode === focus) Focus.refresh();
+    mode?.opened();
   }
 
   function copy(text) {
@@ -139,43 +146,103 @@ Singleton {
     }
   }
 
-  // What you do now, and what you could do. Also a panel of its own (Super+T).
+  // What you do now, and what you could do. Also a panel of its own (Super+T). What a line
+  // means is in utils/Compose.js, what is listed for it in utils/Focus.js.
   readonly property Mode focus: Mode {
     key: ".t"
     name: "Now"
     about: "The one thing you do, and your tasks"
-    hint: Focus.now ? "a task, or anything else" : "what is next?"
+    hint: Focus.now ? "another task, or + for more time" : "what are you doing?"
     empty: Focus.status === "ok" ? "No tasks. Type what you want to do" : Focus.status === "starting" ? "Looking for tasks…" : "The tasks cannot be read. Type what you want to do"
     keepOrder: true
     asks: true
+    reads: true
+    help: "50m   besok, fri 14:00   due monday   +project   !   every monday   > to the inbox"
     // Between two things: what is next, and what has waited meanwhile.
     readonly property bool between: Focus.now === null
+    day: between && Focus.log.length ? { log: Focus.log, at: Focus.at } : null
+    property string unfolded: ""
+    property real changed: 0 // when something was finished: Enter twice must not begin the next
+
+    function opened() {
+      unfolded = "";
+      Focus.refresh();
+    }
+
     function rows(filter, query) {
-      const all = Utils.Focus.rows(Focus.now, Focus.tasks, query, Focus.at);
-      if (!between || query) return all;
+      const all = Utils.Focus.rows(Focus.state, query, Focus.at);
+      if (!between || query.trim()) return all;
       const others = AiSessions.sessions.filter((s) => s.state === "needs" || Utils.Sessions.isNew(s))
         .map((s) => ({ id: `ai:${s.id}`, kind: "session", label: s.name, note: s.state === "needs" ? "needs you" : "finished", mark: s.state, fresh: true }))
         .concat(Notifications.latest.map((row) => ({ id: `notice:${row.id}`, kind: "notice", key: row.id, icon: row.item.icon || " ", letter: row.app[0], label: row.item.summary,
           note: row.count > 1 ? `${row.app} ${row.count}` : row.app })));
-      const next = all.slice(0, 4), waited = others.slice(0, 4);
-      if (next.length) next[0].section = all.length > 4 ? `Next, ${all.length - 4} more when you type` : "Next";
-      if (waited.length) waited[0].section = others.length > 4 ? `Waited for you, ${others.length - 4} more in Waiting (Super+A)` : "Waited for you";
-      return next.concat(waited);
+      return fold("next", all, unfolded === "next" ? all.length : 4, "Next", (left) => `${left} more`)
+        .concat(fold("waited", others, unfolded === "waited" ? 6 : 0, "Waited for you",
+          () => others.slice(0, 3).map((row) => row.kind === "notice" ? row.note : row.label).join(", ") + (others.length > 3 ? ` and ${others.length - 3} more` : "")));
     }
-    function search(query) { return Utils.Focus.parse(query).name; }
-    function actions(row, query) {
-      if (row?.kind === "session") return [{ key: "enter", label: "go there", run: (chosen) => AiSessions.jump(chosen.id.slice(3)) }];
-      if (row?.kind === "notice") return [{ key: "enter", label: "open", run: (chosen) => Notifications.activate(chosen.key) }, { key: "alt+1", label: "close", stay: true, run: (chosen) => Notifications.dismiss(chosen.key) }];
-      const note = { key: "alt+2", label: "open note", run: (chosen) => Focus.open(chosen.task.path) };
-      if (row?.kind === "now") {
-        // "25m" and Enter is about the time: it must not finish anything.
-        return [row.minutes ? { key: "enter", label: "set limit", run: (chosen) => Focus.limit(chosen.minutes) }
-          : { key: "enter", label: "done", stay: true, run: (chosen) => Focus.finish(chosen.label, chosen.task.id) }]
-          .concat(row.task.path ? [note] : [], [{ key: "alt+3", label: "stop, not done", run: () => Focus.stop() }]);
+
+    // The first few, and one row for the others that shows them.
+    function fold(id, all, most, section, others) {
+      const shown = all.slice(0, most), left = all.length - shown.length;
+      if (left) shown.push({ id: `fold:${id}`, kind: "fold", fold: id, label: others(left), note: "\u203a" });
+      return shown.map((row, i) => i ? row : Object.assign({}, row, { section: section }));
+    }
+
+    function search(query) { return Utils.Focus.wanted(query, Focus.state, Focus.at); }
+    function reading(query) { return Utils.Focus.reading(query, Focus.state, Focus.at); }
+    function marks(query) { return Utils.Focus.meaning(query, Focus.state, Focus.at).marks; }
+
+    // What Enter does with a row of this kind.
+    function enter(row) {
+      const act = (label, run, more) => Object.assign({ key: "enter", label: label, run: run }, more);
+      switch (row?.kind) {
+      case "now": return act("pause", () => Focus.pause("", 0));
+      case "paused": return act("go on", (one) => Focus.resume(one.task, one.it));
+      case "task": return act("start", (one) => Focus.start(one.label, one.task, one.it));
+      case "new": return act("start", (one) => Focus.start(one.label, null, one.it));
+      case "add": return act("add to the vault", (one) => Focus.add(one.label, one.it));
+      case "move": return act("move", (one) => Focus.move(one.task, one.it));
+      case "more": return act("go on", (one) => Focus.extend(one.it.minutes));
+      case "limit": return act("set the limit", (one) => Focus.limit(one.it.minutes));
+      case "break": return act(row.it.minutes ? "take a break" : "pause", (one) => Focus.pause(one.it.line, one.it.minutes));
+      case "done": return act("done", (one) => finish(one), { stay: true, says: () => "" });
+      case "drop": return act("cancel it", (one) => Focus.drop(one.label, one.task.id));
+      case "quiet": return act("fine", (one) => Focus.hush(one.it.minutes));
+      case "set": return act("set", (one) => Focus.set(one.it.name, one.it.minutes));
+      case "park": return act("park", (one) => Focus.park(one.label));
+      case "project":
+      case "setting": return act("choose", () => {}, { stay: true, says: (one) => one.type });
+      case "fold": return act("show", (one) => unfolded = one.fold, { stay: true });
+      case "session": return act("go there", (one) => AiSessions.jump(one.id.slice(3)));
+      case "notice": return act("open", (one) => Notifications.activate(one.key));
       }
-      return [{ key: "enter", label: "start", run: (chosen) => Focus.start(chosen.label, chosen.task, chosen.minutes) }]
-        .concat(row?.kind === "task" ? [{ key: "alt+1", label: "done", stay: true, run: (chosen) => Focus.finish(chosen.label, chosen.task.id) }, note] : [],
-          [{ key: "ctrl+s", label: "add to vault", always: query.trim() !== "", off: query.trim() === "", run: () => Focus.add(query.trim()) }]);
+      return null;
+    }
+
+    function finish(row) {
+      Focus.finish(row.label, row.task.id);
+      changed = Date.now();
+    }
+
+    function actions(row, query) {
+      const first = enter(row), out = first ? [first] : [];
+      if (first && ["task", "paused"].includes(row.kind)) {
+        const begin = first.run;
+        first.run = (one) => {
+          first.stay = Date.now() - changed < 500;
+          if (!first.stay) begin(one);
+        };
+      }
+      if (row?.kind === "notice") return out.concat([{ key: "alt+1", label: "close", stay: true, run: (one) => Notifications.dismiss(one.key) }]);
+      if (row?.task && !["done", "drop", "move"].includes(row.kind)) {
+        out.push({ key: "alt+1", label: "done", stay: true, says: () => "", run: (one) => finish(one) });
+        if (row.task.path) out.push({ key: "alt+2", label: "open note", run: (one) => Focus.open(one.task.path) });
+        out.push({ key: "alt+4", label: "cancel it", stay: true, run: (one) => Focus.drop(one.label, one.task.id) });
+      }
+      // Always there, so that it is known; only for a name, and not twice.
+      const it = Utils.Focus.meaning(query, Focus.state, Focus.at), off = it.kind !== "task" || !it.title || !!it.choices;
+      if (!row || ["now", "task", "paused", "new"].includes(row.kind)) out.push({ key: "ctrl+s", label: "only add", always: !off, off: off, run: () => Focus.add(it.title, it) });
+      return out;
     }
   }
 

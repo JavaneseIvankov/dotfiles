@@ -6,17 +6,24 @@ import Quickshell.Io
 import qs.services
 import qs.utils as Utils
 
-// The one thing you do now, since when, and the tasks of the vault. What runs is kept in a
-// file, so that it is still there when the shell starts again. Tasks are read and written
-// by scripts/tasks.sh; the rules are in utils/Focus.js.
+// The one thing you do now, what is paused, and the tasks of the vault. It is kept in files,
+// so that it is still there when the shell starts again. Tasks are read and written by
+// scripts/tasks.sh; the rules are in utils/Focus.js, what can be typed in utils/Compose.js.
 Singleton {
   id: root
 
   // Tests replace the program behind it.
   readonly property string control: Quickshell.env("SHELL_TASKS") || `${Quickshell.env("HOME")}/scripts/tasks.sh`
 
-  property var now: null // { name, id and path (of a task), since, minutes (0: no limit) }
+  // { name, id and path (of a task), since, began, minutes (0: no limit), vault (it is being
+  // added there, and gets its id when that is done) }
+  property var now: null
+  property var paused: [] // { name, id, path, spent, minutes, line, at }, the newest first
+  property var rest: null // a break of so long: { since, minutes }
+  property real quiet: 0 // no questions until then
+  property var settings: Utils.Focus.DEFAULTS
   readonly property real at: Time.date.getTime()
+  readonly property int elapsed: now ? Utils.Focus.elapsed(now, at) : 0
   readonly property string spent: now ? Utils.Focus.spent(now, at) : ""
   readonly property bool over: now !== null && Utils.Focus.isOver(now, at)
 
@@ -26,27 +33,93 @@ Singleton {
   // 0 also when that is no pause any more, such as after a night.
   readonly property int between: !now && last ? Utils.Focus.pause(last.until, at) : 0
 
-  function note(done) {
+  property string front: "" // the title of the window in use, looked at now and then
+  // For the rules.
+  readonly property var state: ({ now: now, paused: paused, rest: rest, quiet: quiet, settings: settings, tasks: tasks, projects: projects,
+    last: last, present: Presence.away ? 0 : Presence.since, front: front })
+
+  // Until when the time is known to be right: the laptop may have slept since.
+  property real seen: Date.now()
+
+  function note(done, until) {
     if (!now) return;
-    log = log.concat([{ name: now.name, since: now.since, until: Date.now(), done: done }]);
+    const from = Math.max(now.began, last?.until ?? 0);
+    if (until > from) log = log.concat([{ name: now.name, since: from, until: until, done: done }]);
     book.setText(JSON.stringify(log) + "\n");
   }
-
-  property var listed: [] // as the vault says
-  property var finished: [] // done here, and the vault does not know yet
-  readonly property var tasks: listed.filter((task) => !finished.includes(task.id))
-  property string status: "starting" // "ok", "failed"
-  property var waiting: [] // for the one at work
-  property bool answered: false
 
   function keep(next) {
     now = next;
     file.setText(next ? JSON.stringify(next) + "\n" : "");
+    if (next) pulse.setText(`${Date.now()}\n`);
   }
 
-  function start(name, task, minutes) {
-    note(false);
-    keep({ name: name, id: task?.id ?? "", path: task?.path ?? "", since: Date.now(), minutes: minutes || 0 });
+  function keepRest() {
+    aside.setText(JSON.stringify({ paused: paused, rest: rest, quiet: quiet, settings: settings }) + "\n");
+  }
+
+  // `it` is what was read from the line, if anything was typed.
+  function start(name, task, it) {
+    const t = Date.now(), next = Utils.Focus.begin(name, task, it || {}, state, t);
+    if (now) pause("", 0, t);
+    if (it && !task && Utils.Focus.isForVault(it)) {
+      next.vault = true;
+      add(name, it);
+    }
+    paused = paused.filter((one) => !Utils.Focus.same(one, next));
+    rest = null;
+    quiet = 0;
+    keep(next);
+    keepRest();
+  }
+
+  // Its time stays, and so does a line about how to go on. `minutes`: how long the break is.
+  function pause(line, minutes, at) {
+    const t = at || Date.now();
+    if (now) {
+      note(false, t);
+      paused = Utils.Focus.pausing(now, line, paused, t);
+      keep(null);
+    }
+    rest = minutes ? { since: t, minutes: minutes } : null;
+    keepRest();
+  }
+
+  function resume(one, it) {
+    const next = Utils.Focus.goOn(one, it, state, Date.now());
+    if (now) pause("", 0);
+    paused = paused.filter((other) => !Utils.Focus.same(other, one));
+    rest = null;
+    quiet = 0;
+    keep(next);
+    keepRest();
+  }
+
+  // Out of the way, whether it is what runs, paused or only a task.
+  function leave(name, id, done) {
+    const one = { name: name, id: id || "" };
+    if (now && Utils.Focus.same(now, one)) {
+      note(done, Date.now());
+      keep(null);
+    }
+    paused = paused.filter((other) => !Utils.Focus.same(other, one));
+    keepRest();
+    if (!id) return;
+    gone = gone.concat([id]);
+    ask([done ? "done" : "drop", id, name]);
+  }
+
+  function finish(name, id) {
+    leave(name, id, true);
+  }
+
+  // It will not be done after all.
+  function drop(name, id) {
+    leave(name, id, false);
+  }
+
+  function extend(minutes) {
+    if (now) keep(Utils.Focus.extended(now, minutes, Date.now()));
   }
 
   // This long from now on.
@@ -54,29 +127,126 @@ Singleton {
     keep(Object.assign({}, now, { minutes: Utils.Focus.elapsed(now, Date.now()) + minutes }));
   }
 
-  function stop(done) {
-    note(!!done);
-    keep(null);
+  function hush(minutes) {
+    quiet = Date.now() + minutes * 60000;
+    rest = null;
+    keepRest();
   }
 
-  // Something that was only typed is just over.
-  function finish(name, id) {
-    if (now && (id ? now.id === id : now.name === name)) stop(true);
-    if (!id) return;
-    finished = finished.concat([id]);
-    ask(["done", id, name]);
+  function set(name, minutes) {
+    settings = Object.assign({}, settings, { [name]: minutes });
+    keepRest();
   }
 
-  function add(title) {
-    ask(["add", title]);
+  function add(title, it) {
+    ask(["add", title].concat(it ? Utils.Focus.details(it, Date.now()) : []));
+  }
+
+  function move(task, it) {
+    ask(["move", task.id, Utils.Compose.stamp(it, Date.now()), it.due ? "due" : task.by || "scheduled", task.title]);
+  }
+
+  function park(text) {
+    Quickshell.execDetached([control, "park", text]);
   }
 
   function open(path) {
     Commands.launch([control, "open", path], "", false);
   }
 
+  // ------------------------------------------------------------------ the small card
+
+  // What the card below the bar says for a minute, or null: utils/Focus.js.
+  property var card: null
+  property var told: ({ moment: 0, at: 0 })
+
+  // The same moment is only said once. During a call, or while something else is open, it
+  // waits until that is over.
+  function consider() {
+    const t = Date.now(), found = Utils.Focus.due(state, t);
+    if (!found || Presence.away) {
+      card = null;
+      return;
+    }
+    const moment = `${found.kind} ${found.moment}`;
+    if (told.moment !== moment) {
+      const busy = MenuRequests.current !== null;
+      if (busy && MenuRequests.current.name === "focus") told = { moment: moment, at: 0 }; // it is all in there
+      if (busy || Audio.micUsed) {
+        card = null;
+        return;
+      }
+      told = { moment: moment, at: t };
+    }
+    if (found.kind === "ask") look();
+    card = t - told.at < 55000 ? Utils.Focus.card(found.kind, state, t) : null;
+  }
+
+  function act(name) {
+    told = { moment: told.moment, at: 0 };
+    card = null;
+    if (name === "more") extend(10);
+    else if (name === "break") pause("", 0);
+    else if (name === "resume") resume(paused[0], null);
+    else if (name === "rest") {
+      rest = { since: rest.since, minutes: Utils.Focus.elapsed(rest, Date.now()) + 5 };
+      keepRest();
+    } else if (name === "quiet") hush(60);
+    else if (name === "guess") {
+      const one = Utils.Focus.guess(state);
+      if (one.spent === undefined) start(one.title, one, null);
+      else resume(one, null);
+    } else if (name === "open") MenuRequests.toggle("focus");
+  }
+
+  function look() {
+    const here = Niri.state.workspaces.find((one) => one.is_focused);
+    front = Niri.state.windows.find((one) => one.id === here?.active_window_id)?.title ?? "";
+  }
+
+  // Each minute. When more than that has passed the laptop slept, or the clock was wrong:
+  // that was no work.
+  function tick() {
+    const t = Date.now(), passed = t - seen, before = seen;
+    seen = t;
+    if (passed > 180000) {
+      if (now) pause("", 0, before);
+      Presence.reset();
+    } else if (passed < -60000) {
+      if (now) keep(Object.assign({}, now, { since: now.since + passed, began: now.began + passed }));
+      log = log.map((one) => Object.assign({}, one, { since: one.since + passed, until: one.until + passed }));
+      rest = null;
+      quiet = 0;
+      Presence.reset();
+    }
+    if (now) pulse.setText(`${t}\n`);
+    consider();
+  }
+
+  onAtChanged: tick()
+  onStateChanged: Qt.callLater(consider)
+  Connections {
+    target: Audio
+    function onMicUsedChanged() { root.consider(); }
+  }
+  Connections {
+    target: MenuRequests
+    function onCurrentChanged() { root.consider(); }
+  }
+
+  // ------------------------------------------------------------------ the vault
+
+  property var listed: [] // as the vault says
+  property var gone: [] // done or dropped here, and the vault does not know yet
+  readonly property var tasks: listed.filter((task) => !gone.includes(task.id))
+  property var projects: []
+  property string status: "starting" // "ok", "failed"
+  property var waiting: [] // for the one at work
+  property bool answered: false
+
   // The list shown meanwhile is the one from last time.
   function refresh() {
+    look();
     if (!worker.running) ask(["list"]);
   }
 
@@ -87,7 +257,7 @@ Singleton {
 
   function work() {
     if (worker.running || !waiting.length) return;
-    worker.command = [control].concat(waiting[0]);
+    worker.command = [control, "--projects"].concat(waiting[0]);
     waiting = waiting.slice(1);
     answered = false;
     worker.running = true;
@@ -98,36 +268,45 @@ Singleton {
     stdout: StdioCollector { id: answer }
     onExited: (code) => {
       root.answered = true;
-      const list = code === 0 ? Utils.Focus.parseTasks(answer.text) : null;
-      if (list) root.listed = list;
-      root.status = list ? "ok" : "failed";
+      const found = code === 0 ? Utils.Focus.parseVault(answer.text) : null;
+      if (found) {
+        root.listed = found.tasks;
+        root.projects = found.projects;
+        const added = root.now?.vault ? found.tasks.find((task) => task.title === root.now.name) : null;
+        if (added) root.keep(Object.assign({}, root.now, { id: added.id, path: added.path, vault: false }));
+      }
+      root.status = found ? "ok" : "failed";
     }
     // Also when it could not be started at all, which `exited` does not tell.
     onRunningChanged: {
       if (running) return;
       if (!root.answered) root.status = "failed";
       if (root.waiting.length) Qt.callLater(root.work);
-      else root.finished = [];
+      else root.gone = [];
     }
   }
 
-  FileView {
-    id: file
-    path: `${Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state"}/dotfiles-shell/now.json`
+  component Kept: FileView {
     blockLoading: true
     printErrors: false
   }
 
-  FileView {
-    id: book
-    path: file.path.replace("now.json", "day.json")
-    blockLoading: true
-    printErrors: false
-  }
+  readonly property string folder: `${Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state"}/dotfiles-shell`
+  Kept { id: file; path: `${root.folder}/now.json` }
+  Kept { id: aside; path: `${root.folder}/focus.json` }
+  Kept { id: book; path: `${root.folder}/day.json` }
+  Kept { id: pulse; path: `${root.folder}/now.seen` } // until when it surely went on
 
   Component.onCompleted: {
-    log = Utils.Focus.readLog(book.text(), Date.now());
+    const t = Date.now(), others = Utils.Focus.readRest(aside.text(), t), alive = Number(pulse.text().trim());
+    log = Utils.Focus.readLog(book.text(), t);
+    paused = others.paused;
+    rest = others.rest;
+    quiet = others.quiet;
+    settings = others.settings;
     now = Utils.Focus.read(file.text());
+    // Switched off meanwhile.
+    if (now && alive >= now.began && t - alive > 180000) pause("", 0, alive);
     refresh();
   }
 }

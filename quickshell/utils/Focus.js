@@ -1,19 +1,15 @@
 .pragma library
+.import "Compose.js" as Compose
 
-// The one thing you do now, and the tasks to choose it from. Pure: `now` is always given.
+// The one thing you do now, what waits for you to go on with it, and the tasks to choose
+// from. Pure: the time is always given. `state` in here is what services/Focus.qml knows:
+// { now, paused, rest, quiet, settings, tasks, projects, last, present, front }.
 var MINUTE = 60000;
 var DAY = 1440 * MINUTE;
 var PRIORITIES = ["highest", "high", "medium", "none", "low", "lowest"];
-
-// "proposal 1h30m" -> { name: "proposal", minutes: 90 }. Without a time there is no limit.
-function parse(text) {
-  var words = String(text).trim();
-  var found = /(?:^|\s)(?:(\d+)h)?(?:(\d+)m?)?$/i.exec(words);
-  // "chapter 12" is a name: a number alone means nothing, "1h30" does.
-  if (!found || !found[1] && !/\dm$/i.test(found[0])) return { name: words, minutes: 0 };
-  var minutes = Number(found[1] || 0) * 60 + Number(found[2] || 0);
-  return minutes > 0 && minutes <= 1440 ? { name: words.slice(0, found.index).trim(), minutes: minutes } : { name: words, minutes: 0 };
-}
+// In minutes: a reminder past the limit, the question what you do, and the limit when none
+// was said. 0 is never.
+var DEFAULTS = { every: 10, ask: 20, limit: 50 };
 
 function two(number) {
   return (number < 10 ? "0" : "") + number;
@@ -66,15 +62,35 @@ function until(now) {
   return now.minutes ? "until " + clock(now.since + now.minutes * MINUTE) : "";
 }
 
-// What was kept in a file, or null when it is not something to do.
+// What was kept in a file, or null when it is not something to do. `since` is moved on by
+// every pause, so that the time goes on where it was; `began` is when this stretch started.
 function read(text) {
   try {
     var kept = JSON.parse(text);
     if (!kept || typeof kept.name !== "string" || !kept.name || !(kept.since > 0)) return null;
-    return { name: kept.name, id: String(kept.id || ""), path: String(kept.path || ""), since: kept.since, minutes: kept.minutes > 0 ? kept.minutes : 0 };
+    return { name: kept.name, id: String(kept.id || ""), path: String(kept.path || ""), since: kept.since,
+      began: kept.began >= kept.since ? kept.began : kept.since, minutes: kept.minutes > 0 ? kept.minutes : 0, vault: !!kept.vault };
   } catch (error) {
     return null;
   }
+}
+
+// Everything else that is kept: what is paused, the break, and the settings.
+function readRest(text, at) {
+  var kept = {};
+  try { kept = JSON.parse(text) || {}; } catch (error) { }
+  var settings = {};
+  for (var name in DEFAULTS) {
+    var given = (kept.settings || {})[name];
+    settings[name] = typeof given === "number" && given >= 0 && given <= 1440 ? Math.round(given) : DEFAULTS[name];
+  }
+  return {
+    paused: (Array.isArray(kept.paused) ? kept.paused : []).filter(function (one) { return one && typeof one.name === "string" && one.name && one.at > at - 7 * DAY; })
+      .map(function (one) { return { name: one.name, id: String(one.id || ""), path: String(one.path || ""), spent: Math.max(0, one.spent | 0), minutes: Math.max(0, one.minutes | 0), line: String(one.line || ""), at: one.at }; }),
+    rest: kept.rest && kept.rest.since > 0 && kept.rest.minutes > 0 ? { since: kept.rest.since, minutes: kept.rest.minutes } : null,
+    quiet: kept.quiet > at && kept.quiet < at + DAY ? kept.quiet : 0,
+    settings: settings
+  };
 }
 
 // Days from the day of `at` until "2026-12-24"; null without a date.
@@ -95,10 +111,12 @@ function dayText(day, at) {
   return date.getDate() + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][date.getMonth()];
 }
 
-function parseTasks(text) {
+// { tasks, projects }, or null when it is not that.
+function parseVault(text) {
   try {
-    var list = JSON.parse(text);
-    return Array.isArray(list) ? list.filter(function (task) { return task && task.id && task.title; }) : null;
+    var found = JSON.parse(text);
+    return !found || !Array.isArray(found.tasks) ? null
+      : { tasks: found.tasks.filter(function (task) { return task && task.id && task.title; }), projects: (found.projects || []).filter(function (name) { return typeof name === "string" && name; }) };
   } catch (error) {
     return null;
   }
@@ -113,18 +131,250 @@ function order(tasks) {
   }).map(function (entry) { return entry.task; });
 }
 
-// What the panel lists: what runs now, the tasks, and what was typed when it is none of
-// them. `kind` is "now", "task" or "new"; `minutes` is the limit that was typed.
-function rows(now, tasks, typed, at) {
-  var wanted = parse(typed);
-  var ends = wanted.minutes ? "until " + clock(at + wanted.minutes * MINUTE) : "";
-  var out = now ? [{ id: "now", kind: "now", label: now.name, mark: "working", note: ends || spent(now, at), alert: !ends && isOver(now, at), task: now, minutes: wanted.minutes }] : [];
-  order(tasks).forEach(function (task) {
-    if (now && task.id === now.id) return;
-    var late = daysUntil(task.day, at) < 0 && !!task.day;
-    out.push({ id: "task:" + task.id, kind: "task", label: task.title, mark: late ? "needs" : "", note: ends || dayText(task.day, at), task: task, minutes: wanted.minutes });
+// ------------------------------------------------------------------ beginning and pausing
+
+function same(one, other) {
+  return one.id && other.id ? one.id === other.id : one.name.toLowerCase() === (other.name || other.title || "").toLowerCase();
+}
+
+// Since when you are here without having said what for: after what was done last, and not
+// while no question was wanted. In minutes.
+function unnamed(state, at) {
+  if (state.now || !state.present) return 0;
+  return elapsed({ since: Math.max(state.present, state.last ? state.last.until : 0, state.quiet || 0) }, at);
+}
+
+// Long enough to be asked, so what starts now most likely began back then.
+function isAsked(state, at) {
+  return state.settings.ask > 0 && unnamed(state, at) >= state.settings.ask;
+}
+
+// How long ago it began: as said, or since when you are here.
+function ago(it, state, at) {
+  return it.ago || (it.fresh || !isAsked(state, at) ? 0 : Math.min(180, unnamed(state, at)));
+}
+
+// A limit that leaves some time to work, also for what has run for a while.
+function limit(wanted, spent, state) {
+  return !wanted ? 0 : wanted - spent >= 10 ? wanted : spent + (state.settings.limit || wanted);
+}
+
+function begin(name, task, it, state, at) {
+  var earlier = ago(it, state, at);
+  var minutes = it.minutes ? earlier + it.minutes : limit(task && task.minutes || state.settings.limit, earlier, state);
+  return { name: name, id: task ? task.id : "", path: task ? task.path : "", since: at - earlier * MINUTE, began: at - earlier * MINUTE, minutes: minutes, vault: false };
+}
+
+function goOn(paused, it, state, at) {
+  return { name: paused.name, id: paused.id, path: paused.path, since: at - paused.spent * MINUTE, began: at,
+    minutes: it && it.minutes ? paused.spent + it.minutes : limit(paused.minutes, paused.spent, state), vault: false };
+}
+
+// The newest first; the same one never twice, and no more than can be kept in mind.
+function pausing(now, line, paused, at) {
+  var one = { name: now.name, id: now.id, path: now.path, spent: elapsed(now, at), minutes: now.minutes, line: line || "", at: at };
+  return [one].concat(paused.filter(function (other) { return !same(other, one); })).slice(0, 5);
+}
+
+// `minutes` more than was planned, or than now when that is over.
+function extended(now, minutes, at) {
+  return Object.assign({}, now, { minutes: Math.max(now.minutes, elapsed(now, at)) + minutes });
+}
+
+// ------------------------------------------------------------------ reminders
+
+// What there is to say now, and which minute it is about: { kind, moment }, or null. The
+// same minute is only said once, so nothing has to be counted.
+function due(state, at) {
+  var minute = Math.floor(at / MINUTE), settings = state.settings;
+  function every(kind, passed, step) { return passed < 0 ? null : { kind: kind, moment: minute - (step ? passed % step : passed) }; }
+  if (state.now) return settings.every && state.now.minutes ? every("over", elapsed(state.now, at) - state.now.minutes, settings.every) : null;
+  if (!state.present || state.quiet > at) return null;
+  if (state.rest && settings.every) {
+    var passed = elapsed(state.rest, at) - state.rest.minutes;
+    if (passed < 60) return every("back", passed, settings.every);
+  }
+  return settings.ask ? every("ask", unnamed(state, at) - settings.ask, settings.ask) : null;
+}
+
+// The task whose name is in the title of the window in front, or null.
+function guess(state) {
+  var front = " " + String(state.front || "").toLowerCase().replace(/[^a-z0-9\u00c0-\uffff]+/g, " ") + " ", best = null, most = 0;
+  state.paused.concat(order(state.tasks)).forEach(function (one) {
+    var words = (one.title || one.name).toLowerCase().split(/[^a-z0-9\u00c0-\uffff]+/).filter(function (word) { return word.length > 3; });
+    var found = words.filter(function (word) { return front.indexOf(" " + word + " ") >= 0; }).length;
+    if (found > most && (found > 1 || words.length === 1) && found * 2 >= words.length) { best = one; most = found; }
   });
-  var same = out.some(function (row) { return row.label.toLowerCase() === wanted.name.toLowerCase(); });
-  if (wanted.name && !same) out.push({ id: "new", kind: "new", label: wanted.name, mark: "", note: ends, minutes: wanted.minutes, typed: true });
+  return best;
+}
+
+// The small card below the bar: { kind, text, actions: [{ label, act }] }. The time is in the
+// bar already. All of it can be clicked; the keyboard answers in the panel.
+function card(kind, state, at) {
+  if (kind === "over") {
+    var over = elapsed(state.now, at) - state.now.minutes;
+    return { kind: kind, text: over ? told(over) + " over" : "Time is up", actions: [{ label: "+10 min", act: "more" }, { label: "break", act: "break" }] };
+  }
+  if (kind === "back") {
+    var next = state.paused[0];
+    return { kind: kind, text: "Break is over", actions: (next ? [{ label: "go on", act: "resume" }] : []).concat([{ label: "+5 min", act: "rest" }]) };
+  }
+  var maybe = guess(state);
+  return { kind: kind, text: maybe ? (maybe.title || maybe.name) + "?" : "Doing what?",
+    actions: (maybe ? [{ label: "yes", act: "guess" }] : []).concat([{ label: "not working", act: "quiet" }]) };
+}
+
+// ------------------------------------------------------------------ the panel
+
+function told(minutes) {
+  return minutes < 60 ? minutes + " min" : Math.floor(minutes / 60) + "h" + (minutes % 60 ? " " + minutes % 60 + "m" : "");
+}
+
+function known(state) {
+  return { projects: state.projects, running: !!state.now };
+}
+
+function meaning(typed, state, at) {
+  return Compose.compose(typed, at, known(state));
+}
+
+// What the rows are searched for: the name, or nothing when it is an order.
+function wanted(typed, state, at) {
+  var it = meaning(typed, state, at);
+  return it.kind === "task" && !it.choices ? it.title : "";
+}
+
+function dateText(it, at) {
+  var stamp = Compose.stamp(it, at);
+  return stamp ? dayText(stamp, at) + (it.time >= 0 ? " " + stamp.slice(11) : "") : "";
+}
+
+// What was read from the line besides the name, in words.
+function reading(typed, state, at) {
+  var it = meaning(typed, state, at), out = [];
+  if (it.kind !== "task") return out;
+  var later = Compose.isLater(it, at), earlier = later ? 0 : ago(it, state, at);
+  if (earlier) out.push("since " + clock(at - earlier * MINUTE));
+  if (it.minutes) out.push(told(it.minutes));
+  if (it.every) out.push(it.said + (it.day > 0 ? ", first " + dateText(it, at) : it.time >= 0 ? " " + dateText(it, at).split(" ").pop() : ""));
+  else if (it.day >= 0) out.push((it.due ? "due " : "") + dateText(it, at));
+  it.projects.forEach(function (name) { out.push(name); });
+  it.tags.forEach(function (name) { out.push("#" + name); });
+  it.contexts.forEach(function (name) { out.push("@" + name); });
+  if (it.priority) out.push(it.priority + " priority");
+  return out;
+}
+
+// The same for scripts/tasks.sh.
+function details(it, at) {
+  var out = [], stamp = Compose.stamp(it, at);
+  function add(flag, value) { out.push(flag, String(value)); }
+  if (stamp) add(it.due ? "--due" : "--scheduled", stamp);
+  if (it.every) add("--recurrence", it.every);
+  it.projects.forEach(function (name) { add("--project", name); });
+  it.tags.forEach(function (name) { add("--tag", name); });
+  it.contexts.forEach(function (name) { add("--context", name); });
+  if (it.priority) add("--priority", it.priority);
+  if (it.minutes) add("--duration", it.minutes);
+  return out;
+}
+
+// More than a name and a time was said, so it is worth keeping.
+function isForVault(it) {
+  return it.day >= 0 || !!it.every || !!it.priority || it.projects.length + it.tags.length + it.contexts.length > 0;
+}
+
+var SETTINGS = {
+  every: { label: "Remind past the limit, every", type: "remind every " },
+  ask: { label: "Ask what you do, after", type: "ask after " },
+  limit: { label: "The limit when none is said", type: "usually " }
+};
+
+function setText(minutes) {
+  return minutes ? told(minutes) : "never";
+}
+
+// What the panel lists. `kind` says what Enter does with it (services/Modes.qml), `it` is
+// what was read from the line.
+function rows(state, typed, at) {
+  var it = meaning(typed, state, at), now = state.now, empty = !String(typed).trim(), out = [];
+  function row(kind, label, note, more) {
+    out.push(Object.assign({ id: kind, kind: kind, label: label, note: note || "", mark: "", it: it }, more || {}));
+  }
+  function running() {
+    row("now", now.name, spent(now, at), { mark: "working", alert: isOver(now, at), task: now });
+  }
+
+  switch (it.kind) {
+  case "more":
+    row("more", told(it.minutes) + " more", "until " + clock(at + (Math.max(0, now.minutes - elapsed(now, at)) + it.minutes) * MINUTE));
+    return out;
+  case "break":
+    row("break", it.minutes ? "Break for " + told(it.minutes) : "Pause", it.line ? "next: " + it.line : it.minutes ? "until " + clock(at + it.minutes * MINUTE) : now ? now.name : "");
+    return out;
+  case "resume":
+    if (state.paused.length && !now) paused(state.paused[0]);
+    return out;
+  case "done":
+    if (now) row("done", now.name, spent(now, at), { task: now, mark: "done" });
+    return out;
+  case "drop":
+    if (now) row("drop", now.name, now.id ? "cancelled in the vault" : "forgotten", { task: now });
+    return out;
+  case "quiet":
+    row("quiet", "Not working", "no questions until " + clock(at + it.minutes * MINUTE));
+    return out;
+  case "set":
+    row("set", SETTINGS[it.name].label, setText(state.settings[it.name]) + " \u2192 " + setText(it.minutes));
+    return out;
+  case "settings":
+    Object.keys(SETTINGS).forEach(function (name) { row("setting", SETTINGS[name].label, setText(state.settings[name]), { id: "setting:" + name, type: SETTINGS[name].type }); });
+    return out;
+  case "park":
+    row("park", it.title, "to the inbox");
+    return out;
+  }
+
+  if (it.choices) {
+    it.choices.names.forEach(function (name) { row("project", name, "project", { id: "project:" + name, type: String(typed).slice(0, it.choices.from) + "+" + Compose.slug(name) + " " }); });
+    return out;
+  }
+
+  // Only a time was typed: that is about what runs.
+  if (now && !it.title && it.minutes) {
+    row("limit", now.name, "until " + clock(at + it.minutes * MINUTE), { mark: "working", task: now });
+    return out;
+  }
+
+  var later = Compose.isLater(it, at), asked = isAsked(state, at), first = empty && asked ? guess(state) : null;
+  var ends = it.minutes ? "until " + clock(at + it.minutes * MINUTE) : "";
+
+  function paused(one) {
+    row("paused", one.name, [one.line, length(one.spent)].filter(Boolean).join(" \u00b7 "), { id: "paused:" + (one.id || one.name), mark: "paused", task: one });
+  }
+  function task(one, note) {
+    var late = daysUntil(one.day, at) < 0 && !!one.day;
+    row(later ? "move" : "task", one.title, note || (later ? "\u2192 " + dateText(it, at) : ends || dayText(one.day, at)), { id: "task:" + one.id, mark: late && !later ? "needs" : "", task: one });
+  }
+  function isListed(one) { return state.paused.some(function (other) { return same(other, { id: one.id, name: one.title }); }) || now && same(now, { id: one.id, name: one.title }); }
+
+  // A new day is for what is in the vault, and a rhythm for something new.
+  if (now && !later) running();
+  if (!later) {
+    if (first && first.spent !== undefined) paused(first);
+    state.paused.filter(function (one) { return one !== first; }).forEach(paused);
+  }
+  if (!it.every) {
+    if (first && first.spent === undefined) task(first, "in front of you");
+    order(state.tasks).forEach(function (one) { if (one !== first && (later || !isListed(one))) task(one); });
+  }
+
+  var name = it.title.toLowerCase();
+  if (it.title && !out.some(function (one) { return one.label.toLowerCase() === name; })) {
+    if (later) row("add", it.title, "new, " + (it.every ? it.said : dateText(it, at)), { typed: true });
+    // A last day does not say when to begin.
+    if (!later || it.due && !it.every) row("new", it.title, later ? "new, start now" : ["new", ends].filter(Boolean).join(", "), { typed: true });
+  }
+  if (empty && !now && asked) row("quiet", "Not working", "no questions for an hour", { it: { minutes: 60 } });
   return out;
 }

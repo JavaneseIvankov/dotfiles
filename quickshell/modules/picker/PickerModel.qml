@@ -23,6 +23,9 @@ QtObject {
   readonly property string filter: scope.filter
   readonly property string query: scope.query
   readonly property var mode: only ? only : key ? Utils.Modes.find(modes, key) : null
+  readonly property var reading: mode?.reads ? mode.reading(query) : []
+  // Which letters of the text were understood as something: [[from, to]].
+  readonly property var marks: mode?.reads ? mode.marks(query).map((mark) => mark.map((place) => place + text.length - query.length)) : []
   property string armed: "" // the dangerous row that Enter was pressed on once
 
   readonly property int lines: request ? (request.lines ?? 15) : 0
@@ -91,7 +94,9 @@ QtObject {
       armed = row.id;
       return;
     }
+    const says = action.says ? text.slice(0, text.length - query.length) + action.says(row) : null; // also when the row goes
     action.run(row);
+    if (says !== null) textReplaced(says);
     if (!action.stay) cancelled();
   }
 

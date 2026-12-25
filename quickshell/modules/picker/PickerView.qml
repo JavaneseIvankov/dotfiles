@@ -1,7 +1,6 @@
 import QtQuick
 import qs.components
 import qs.modules.picker
-import qs.services
 import qs.utils as Utils
 
 pragma ComponentBehavior: Bound
@@ -115,6 +114,25 @@ CenterPanel {
       Accessible.name: prompt.text
       onTextChanged: root.model.text = text
 
+      // What was understood stands on a ground of its own, like a word that is marked.
+      Repeater {
+        objectName: "marks"
+        model: root.model.marks
+        Rectangle {
+          required property var modelData
+          // The text moves when it is longer than the field.
+          readonly property rect from: input.positionToRectangle(modelData[0], input.contentWidth, input.text)
+          readonly property rect to: input.positionToRectangle(modelData[1], input.contentWidth, input.text)
+          z: -1
+          x: from.x - Tokens.border * 2
+          width: to.x - from.x + Tokens.border * 4
+          height: Tokens.buttonHeight
+          anchors.verticalCenter: parent?.verticalCenter
+          radius: Tokens.radiusSmall
+          color: Tokens.ui2
+        }
+      }
+
       Keys.onPressed: (event) => {
         if (event.key === Qt.Key_Backspace && cursorPosition === 0 && root.model.leave()) {
           event.accepted = true;
@@ -161,6 +179,22 @@ CenterPanel {
     }
   }
 
+  // How the line is understood, or what can be typed. Its place is always kept.
+  Item {
+    visible: !!root.model.mode?.reads
+    width: parent.width
+    height: visible ? Tokens.controlHeight : 0
+
+    ShellText {
+      objectName: "reading"
+      x: input.x
+      width: parent.width - x - Tokens.margin
+      text: root.model.query.trim() === "" ? root.model.mode?.help ?? "" : root.model.reading.join("   ")
+      small: true
+      color: root.model.query.trim() === "" ? Tokens.tx3 : Tokens.tx
+    }
+  }
+
   // All modes at once, to click or to learn the letters.
   Flow {
     objectName: "strip"
@@ -183,21 +217,30 @@ CenterPanel {
     }
   }
 
-  readonly property bool strip: !!model.mode?.between && model.query === "" && Focus.log.length > 0
+  readonly property var day: model.query.trim() === "" ? model.mode?.day ?? null : null
   readonly property int sections: model.matches.filter((match) => model.items[match.index]?.section).length
 
+  // What was done today, between two things.
   Item {
-    visible: root.strip
+    objectName: "day"
+    visible: root.day !== null
     width: parent.width
-    height: visible ? day.implicitHeight : 0
+    height: visible ? strip.implicitHeight : 0
+
     DayStrip {
-      id: day
+      id: strip
       x: Tokens.margin
       width: parent.width - x * 2
       height: implicitHeight
-      log: Focus.log
-      at: Focus.at
+      log: root.day?.log ?? []
+      at: root.day?.at ?? 0
     }
+  }
+
+  Heading {
+    id: heading
+    visible: false // only to know how high one is
+    text: "a"
   }
 
   // One area for the whole list: rows moving under a resting pointer must not
@@ -205,7 +248,7 @@ CenterPanel {
   MouseArea {
     id: mouse
     width: parent.width
-    height: root.rows * Tokens.rowHeight + root.sections * (Tokens.margin + Tokens.fontSizeSmall + Tokens.gap * 2)
+    height: root.rows * Tokens.rowHeight + root.sections * heading.implicitHeight
     hoverEnabled: true
     cursorShape: root.emptyText ? Qt.ArrowCursor : Qt.PointingHandCursor
     acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -247,26 +290,29 @@ CenterPanel {
       model: root.model.matches
 
       delegate: Column {
-        id: whole
+        id: place
         required property var modelData
         required property int index
-        width: list.width
-        Heading { width: parent.width; text: whole.entry.section ?? "" }
         readonly property var entry: root.model.items[modelData.index] || ({ label: "", icon: "" })
-        PickerRow {
         width: list.width
-        readonly property var modelData: whole.modelData
-        readonly property int index: whole.index
-        entry: root.model.items[modelData.index] || ({ label: "", icon: "" })
-        spans: entry.typed ? [] : modelData.spans // all of it matches itself
-        current: index === root.model.selected
-        withIcon: root.icons
-        // A window's app name is a note; in copied text brackets are just text.
-        withNote: root.model.request?.name === "switch" || root.model.key === ".w"
-        heading: modelData.heading ?? ""
-        armed: root.model.armed !== "" && entry.id === root.model.armed
-        iconSource: root.iconSource
-      }
+
+        Heading {
+          width: parent.width
+          text: place.entry.section ?? ""
+        }
+
+        PickerRow {
+          width: parent.width
+          entry: place.entry
+          spans: entry.typed ? [] : place.modelData.spans // all of it matches itself
+          current: place.index === root.model.selected
+          withIcon: root.icons
+          // A window's app name is a note; in copied text brackets are just text.
+          withNote: root.model.request?.name === "switch" || root.model.key === ".w"
+          heading: place.modelData.heading ?? ""
+          armed: root.model.armed !== "" && entry.id === root.model.armed
+          iconSource: root.iconSource
+        }
       }
     }
 

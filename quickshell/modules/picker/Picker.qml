@@ -19,7 +19,7 @@ Scope {
 
   // The one thing you do now, and the tasks: a mode of the launcher with its own panel.
   readonly property bool focus: opened && MenuRequests.current.name === "focus"
-  onFocusChanged: if (focus) Focus.refresh()
+  onFocusChanged: if (focus) Modes.focus.opened()
 
   PickerModel {
     id: pickerModel

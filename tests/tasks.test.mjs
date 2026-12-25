@@ -22,31 +22,55 @@ function world(t, tasks = []) {
     env: { ...process.env, PATH: `${dir}/bin:${process.env.PATH}`, HOME: dir, TASKFORGE_VAULT: join(dir, 'vault'), TASKS_FILE: join(dir, 'tasks.json') },
   });
   const said = () => existsSync(join(dir, 'said')) ? readFileSync(join(dir, 'said'), 'utf8') : '';
-  return { dir, run, said, inbox: () => readdirSync(join(dir, 'vault/20-Inbox')).sort(), note: (name) => readFileSync(join(dir, 'vault/20-Inbox', name), 'utf8') };
+  const kept = () => JSON.parse(readFileSync(join(dir, 'tasks.json'), 'utf8'));
+  return { dir, run, said, kept, inbox: () => readdirSync(join(dir, 'vault/20-Inbox')).sort(), note: (name) => readFileSync(join(dir, 'vault/20-Inbox', name), 'utf8') };
 }
 
 const task = (id, more) => ({ id: 'x' + id, stable_id: id, title: 'Task ' + id, priority: 'none', due: null, scheduled: null, file_path: `T/${id}.md`, ...more });
 
 test('the list has what the panel needs, with the first of the two days', (t) => {
-  const { run, dir } = world(t, [task('a', { due: '2026-12-30', scheduled: '2026-12-27' }), task('b', { due: '2026-12-28' }), task('c'), task('d', { stable_id: null })]);
-  const out = run('list').stdout;
+  const { run, dir } = world(t, [task('a', { due: '2026-12-30', scheduled: '2026-12-27', duration_minutes: 30 }), task('b', { due: '2026-12-28', scheduled: '2026-12-29' }), task('c'), task('d', { stable_id: null })]);
+  const out = run('--projects', 'list').stdout;
   assert.equal(out.trim().split('\n').length, 1);
-  const list = JSON.parse(out);
-  assert.deepEqual(list.map((one) => one.day), ['2026-12-27', '2026-12-28', '', '']);
-  assert.deepEqual(list[0], { id: 'a', title: 'Task a', priority: 'none', day: '2026-12-27', path: `${dir}/vault/T/a.md` });
+  const list = JSON.parse(out).tasks;
+  assert.deepEqual(JSON.parse(run('list').stdout), list, 'a shell from before this asks for the list alone');
+  assert.deepEqual(list.map((one) => `${one.day} ${one.by}`), ['2026-12-27 scheduled', '2026-12-28 due', ' scheduled', ' scheduled']);
+  assert.deepEqual(list[0], { id: 'a', title: 'Task a', priority: 'none', day: '2026-12-27', by: 'scheduled', minutes: 30, path: `${dir}/vault/T/a.md` });
   assert.equal(list[3].id, 'xd', 'a task without an id of its own still has one');
 });
 
-test('adding and finishing answer with the new list', (t) => {
-  const { run } = world(t, [task('a')]);
-  assert.deepEqual(JSON.parse(run('add', '--odd "title"').stdout).map((one) => one.title), ['Task a', '--odd "title"']);
-  assert.deepEqual(JSON.parse(run('done', 'a', 'Task a').stdout).map((one) => one.title), ['--odd "title"']);
+test('projects are those that are active, and those a task already has', (t) => {
+  const { run, dir } = world(t, [task('a', { projects: ['[[Garden]]', '[[10-Projects/Old House|the house]]'] })]);
+  assert.deepEqual(JSON.parse(run('--projects', 'list').stdout).projects, ['Garden', 'Old House']);
+  mkdirSync(join(dir, 'vault/10-Projects/Client Work'), { recursive: true });
+  const note = (name, type, status) => writeFileSync(join(dir, 'vault/10-Projects', name + '.md'), `---\ntype: ${type}\nitem_status: ${status}\n---\n`);
+  note('Client Work/Client Work', 'project', 'active');
+  note('Garden', 'project', 'active');
+  note('Over', 'project', 'completed');
+  note('Minutes', 'meeting', 'active');
+  assert.deepEqual(JSON.parse(run('--projects', 'list').stdout).projects, ['Client Work', 'Garden', 'Old House']);
+});
+
+test('what changes a task answers with the new list', (t) => {
+  const { run, kept } = world(t, [task('a'), task('b', { due: '2026-12-28' })]);
+  const titles = (...args) => { const result = run('--projects', ...args); assert.equal(result.status, 0, result.stderr); return JSON.parse(result.stdout).tasks.map((one) => one.title); };
+  assert.deepEqual(titles('add', '--odd "title"'), ['Task a', 'Task b', '--odd "title"']);
+  assert.deepEqual(titles('add', 'send it', '--due', '2026-12-28T14:00', '--project', 'Client Work', '--priority', 'high', '--recurrence', 'every week on Monday', '--duration', '30').slice(3), ['send it']);
+  assert.deepEqual(kept()[3], { id: 'long-id', stable_id: 'new3', title: 'send it', priority: 'high', due: '2026-12-28T14:00', scheduled: null, projects: ['[[Client Work]]'],
+    file_path: 'TaskNotes/Tasks/send it.md', recurrence: 'every week on Monday', duration_minutes: 30 });
+  assert.deepEqual(titles('move', 'a', '2026-12-30', 'scheduled', 'Task a').length, 4);
+  titles('move', 'b', '2026-12-31', 'due', 'Task b');
+  assert.deepEqual(kept().slice(0, 2).map((one) => [one.due, one.scheduled]), [[null, '2026-12-30'], ['2026-12-31', null]]);
+  assert.deepEqual(titles('done', 'a', 'Task a'), ['Task b', '--odd "title"', 'send it']);
+  assert.deepEqual(titles('drop', 'b', 'Task b'), ['--odd "title"', 'send it']);
+  assert.equal(kept().find((one) => one.stable_id === 'b').status, 'cancelled', 'neither gone nor done');
 });
 
 test('what cannot be written is said, with what it was about', (t) => {
   const { run, said, dir } = world(t, [task('a')]);
   writeFileSync(join(dir, 'tasks.json.fail'), '');
-  for (const [args, text] of [[['add', 'buy milk'], 'buy milk'], [['done', 'a', 'Task a'], 'Task a']]) {
+  for (const [args, text] of [[['add', 'buy milk'], 'buy milk'], [['done', 'a', 'Task a'], 'Task a'], [['drop', 'a', 'Task a'], 'Task a'], [['move', 'a', '2026-12-30', 'due', 'Task a'], 'Task a'],
+    [['move', 'nobody', '2026-12-30', 'due', 'Task x'], 'Task x']]) {
     const result = run(...args);
     assert.equal(result.status, 1);
     assert.equal(result.stdout, '');

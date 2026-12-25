@@ -13,6 +13,7 @@ const modules = new Map([
   ['modules', 'qs.modules'],
   ['modules/bar', 'qs.modules.bar'],
   ['modules/calendar', 'qs.modules.calendar'],
+  ['modules/focus', 'qs.modules.focus'],
   ['modules/leader', 'qs.modules.leader'],
   ['modules/sidebar', 'qs.modules.sidebar'],
   ['modules/notifications', 'qs.modules.notifications'],

@@ -4,7 +4,6 @@ import Quickshell.Wayland
 import qs.modules.bar
 import qs.components
 import qs.services
-import qs.utils as Utils
 
 pragma ComponentBehavior: Bound
 
@@ -21,6 +20,10 @@ PanelWindow {
   readonly property int inset: BarState.floating ? Tokens.gapSmall : 0
   // The button whose name is shown below it.
   property var tipOwner: null
+
+  // While something is being done only that and the time matter. All of it is back as soon
+  // as the pointer is here, or something is open.
+  readonly property bool calm: Focus.now !== null && !pointer.hovered && !leader.opened && !sidebar.opened && MenuRequests.current === null
 
   function showTip(button) {
     if (button.tipShown) tipOwner = button;
@@ -49,8 +52,12 @@ PanelWindow {
     radius: BarState.floating ? Tokens.radius : 0
     readonly property int edge: Math.max(radius, Tokens.gapSmall)
 
+    HoverHandler { id: pointer }
+
     LeftItems {
       id: left
+      opacity: bar.calm ? Tokens.aside : 1
+      Behavior on opacity { NumberAnimation { duration: Tokens.motionNormal } }
       anchors.left: parent.left
       anchors.leftMargin: surface.edge
       height: parent.height
@@ -73,6 +80,8 @@ PanelWindow {
 
     RightItems {
       id: right
+      opacity: bar.calm && !urgent ? Tokens.aside : 1
+      Behavior on opacity { NumberAnimation { duration: Tokens.motionNormal } }
       anchors.right: parent.right
       anchors.rightMargin: surface.edge
       height: parent.height
@@ -112,8 +121,8 @@ PanelWindow {
     TimeLine {
       anchors.fill: parent
       chosen: Focus.now !== null
-      minutes: Focus.now ? Utils.Focus.elapsed(Focus.now, Focus.at) : Focus.between
-      limit: Focus.now?.minutes ?? 0
+      minutes: Focus.now ? Focus.elapsed : Focus.between
+      limit: (Focus.now ?? Focus.rest)?.minutes ?? 0
     }
   }
 

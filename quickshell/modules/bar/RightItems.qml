@@ -17,6 +17,8 @@ Row {
   readonly property int waiting: AiSessions.counts.needs + AiSessions.counts.fresh + Notifications.unread
   readonly property int others: waiting - AiSessions.counts.needs
   readonly property bool noticed: AiSessions.notice !== null && !centerBusy
+  // Not to be missed, whatever is being done.
+  readonly property bool urgent: Battery.critical || Stats.hot || Network.available && !Network.online || Dictation.recording
   readonly property bool systemOpen: sidebar.opened && sidebar.tab === "system"
   signal tipChanged(var button)
 
