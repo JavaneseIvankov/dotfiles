@@ -29,9 +29,8 @@ Singleton {
 
   property var log: [] // of today: { name, since, until, done }
   readonly property var last: log[log.length - 1] ?? null
-  // How long nothing has been chosen.
-  // 0 also when that is no pause any more, such as after a night.
-  readonly property int between: !now && last ? Utils.Focus.pause(last.until, at) : 0
+  // How long nothing has been chosen; -1 when that is no pause (any more), such as after a night.
+  readonly property int between: !now && last ? Utils.Focus.pause(last.until, at) : -1
 
   property string front: "" // the title of the window in use, looked at now and then
   // For the rules.
@@ -158,28 +157,21 @@ Singleton {
 
   // What the card below the bar says for a minute, or null: utils/Focus.js.
   property var card: null
-  property var told: ({ moment: 0, at: 0 })
+  property var told: ({ moment: "", at: 0 })
 
   // The same moment is only said once. During a call, or while something else is open, it
   // waits until that is over.
   function consider() {
-    const t = Date.now(), found = Utils.Focus.due(state, t);
-    if (!found || Presence.away) {
+    const t = Date.now(), found = Presence.away ? null : Utils.Focus.due(state, t), open = MenuRequests.current;
+    const moment = found ? `${found.kind} ${found.moment}` : "";
+    if (found && open?.name === "focus") told = { moment: moment, at: 0 }; // it is all in there
+    else if (found && told.moment !== moment && !open && !Audio.micUsed) told = { moment: moment, at: t };
+    if (!found || told.moment !== moment || open || Audio.micUsed || t - told.at >= 55000) {
       card = null;
       return;
     }
-    const moment = `${found.kind} ${found.moment}`;
-    if (told.moment !== moment) {
-      const busy = MenuRequests.current !== null;
-      if (busy && MenuRequests.current.name === "focus") told = { moment: moment, at: 0 }; // it is all in there
-      if (busy || Audio.micUsed) {
-        card = null;
-        return;
-      }
-      told = { moment: moment, at: t };
-    }
     if (found.kind === "ask") look();
-    card = t - told.at < 55000 ? Utils.Focus.card(found.kind, state, t) : null;
+    card = Utils.Focus.card(found.kind, state, t);
   }
 
   function act(name) {

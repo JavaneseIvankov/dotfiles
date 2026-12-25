@@ -120,9 +120,12 @@ CenterPanel {
         model: root.model.marks
         Rectangle {
           required property var modelData
-          // The text moves when it is longer than the field.
-          readonly property rect from: input.positionToRectangle(modelData[0], input.contentWidth, input.text)
-          readonly property rect to: input.positionToRectangle(modelData[1], input.contentWidth, input.text)
+          readonly property rect from: place(modelData[0])
+          readonly property rect to: place(modelData[1])
+          function place(at) {
+            input.contentWidth; // a text that is longer than the field moves
+            return input.positionToRectangle(at);
+          }
           z: -1
           x: from.x - Tokens.border * 2
           width: to.x - from.x + Tokens.border * 4

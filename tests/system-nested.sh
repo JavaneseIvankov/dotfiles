@@ -20,7 +20,7 @@ no_layer shell-bar || fail "the bar is there although Waybar is chosen"
 bar use quickshell
 until_ok "the bar is not on screen" layer shell-bar
 no_waybar || fail "two bars"
-until_ok "windows did not make room for the bar" shorter_by 32
+until_ok "windows did not make room for the bar" shorter_by 34
 echo "system: the bar replaces Waybar"
 
 # System tab by keyboard: volume, microphone, brightness, media, awake, two tray icons.
@@ -103,7 +103,7 @@ dimmed() { [[ "$(tail -n 1 "$COMMAND_LOG")" == "brightness 7"?% ]]; }
 until_ok "the slider did not follow the pointer" dimmed
 until_ok "dragging took the keyboard away" sidebar_has_keyboard
 input tap:tab
-until_ok "keys do nothing after a click in the sidebar" has '"tab":"updates","focused":true'
+until_ok "keys do nothing after a click in the sidebar" has '"tab":"waiting","focused":true'
 input click:22,15
 until_ok "the first click on the bar is lost" layer shell-leader
 input tap:esc
@@ -111,10 +111,10 @@ ipc sidebar close
 
 # Look, hiding, and what happens without the shell.
 bar mode
-until_ok "floating did not take the extra 6 px" shorter_by 38
+until_ok "floating did not take the extra 6 px" shorter_by 40
 shot float
 bar mode
-until_ok "dock did not come back" shorter_by 32
+until_ok "dock did not come back" shorter_by 34
 bar toggle
 until_ok "toggle did not hide the bar" no_layer shell-bar
 until_ok "the window did not get the height back" shorter_by 0

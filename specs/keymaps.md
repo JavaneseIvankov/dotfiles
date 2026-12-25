@@ -148,10 +148,10 @@ Hanya aksi peluncur berfrekuensi tinggi (reflex) yang dipertahankan di level fla
 | `$MOD + d` | `launch` | `$APP_LAUNCHER` | Buka launcher aplikasi |
 | `$MOD + w` | `launch` | `$WINDOW_SWITCHER` | Buka switcher window aktif |
 | `$MOD + v` | `launch` | `$CLIPBOARD` | Buka riwayat clipboard (juga di `$LEADER ➜ c`) |
-| `$MOD + t` | `launch` | `$TODO_MANAGER` | Panel Now: pilih tugas dari vault, atau ketik apa saja (`proposal 25m`), lalu `Enter` untuk mulai. Yang sedang berjalan ada di baris pertama; `Enter` di situ menyelesaikannya (lihat §5.2) |
+| `$MOD + t` | `launch` | `$TODO_MANAGER` | Panel Now: pilih tugas dari vault, atau ketik apa saja (`proposal 25m`), lalu `Enter` untuk mulai. Yang sedang berjalan ada di baris pertama; `Enter` di situ menjedanya. Tombolnya di §5.2, yang bisa diketik di §5.4 |
 | `$MOD + Shift + t` | `launch` | `$QUICK_CAPTURE` | Parkir: ketik yang kepikiran, `Enter`, kembali ke window tadi |
 | `$MOD + e` | `helper` | `$CHORD_HELPER` | Buka leader key menu (`$LEADER`, lihat Section 5) |
-| `$MOD + a` | `toggle` | `$AI_SIDEBAR` `key` | Buka/tutup sidebar di tab Updates: sesi AI yang aktif, notifikasi terbaru, dan kontrol yang sering dipakai. Panah memilih, `Enter` lompat ke sesi, `p` pin, `Esc` mengembalikan fokus. Mouse: klik hitungan AI di bar membuka tab AI, klik kanan = `jumpToWaiting` |
+| `$MOD + a` | `toggle` | `$AI_SIDEBAR` `key` | Buka/tutup sidebar di tab Waiting: semua yang menunggu kamu, yaitu sesi AI dan notifikasi dalam satu daftar. Panah memilih, `Enter` lompat ke sesi, `p` pin, `Esc` mengembalikan fokus. Mouse: klik tombol "waiting" di kanan bar, klik kanan = `jumpToWaiting` |
 | `$MOD + Shift + a` | `focus:session` | `$AI_SIDEBAR` `jumpToWaiting` | Lompat ke sesi AI yang paling lama menunggu jawaban |
 | `$MOD + g` | `launch` | `$MOUSELESS_POINTER` | Aktifkan keyboard grid pointer navigation (`wl-kbptr`) |
 | `$MOD + Space` / `$MOD + Alt + i` | `voice:dictate` | `$DICTATION` | Dikte suara multi-bahasa (Groq Whisper Turbo, auto-detect Bahasa/English): Tap toggle, Hold push-to-talk |
@@ -404,19 +404,21 @@ Berlaku saat permukaan itu memegang keyboard. Tombol panah, `Tab`, `Home`/`End`,
 | Sidebar | `j` / `k` | Baris berikutnya / sebelumnya |
 | Sidebar | `gg` / `G` | Baris pertama / terakhir |
 | Sidebar | `Ctrl + d` / `Ctrl + u` | Lima baris turun / naik (juga `Page_Down` / `Page_Up`) |
-| Sidebar | `J` / `K` | Grup berikutnya / sebelumnya (mis. Controls → Power and network → Tray). Huruf besar = arah yang sama, tapi lebih jauh |
-| Sidebar | `H` / `L` | Tab sebelumnya / berikutnya: Updates, AI, Notif, System |
-| Sidebar, tab Updates | sama seperti di tab asalnya | Sesi: `Enter` lompat. Notifikasi: `x`, `1`–`9`, `Enter`. Kontrol: `Enter`, `h` / `l`, `m`. Baris `›`: `Enter` atau `l` membuka tab lengkapnya |
+| Sidebar | `J` / `K` | Grup berikutnya / sebelumnya (mis. Needs you → Notifications → Sessions). Huruf besar = arah yang sama, tapi lebih jauh |
+| Sidebar | `H` / `L` | Pindah antara Waiting dan System (juga `Tab`) |
+| Sidebar, tab Waiting | `Enter` | Lompat ke sesi, atau aksi bawaan notifikasi. Pada aplikasi dengan beberapa notifikasi dan pada baris bertanda `›`: buka isinya **di tempat** |
+| Sidebar, tab Waiting, notifikasi | `x` / `Space` / `1`–`9` | Tutup (juga `Delete` / `Backspace`) / baca teks panjangnya / tombolnya |
+| Sidebar, tab Waiting | `C` / `D` | Hapus semua notifikasi / do not disturb |
 | Sidebar, tab System | `Enter` | Melakukan fungsi baris itu; baris bawah sidebar menyebut apa (mute, turn on, open, choose). Baris bertanda `›` membuka isinya **di tempat**, tepat di bawahnya, dan menutupnya lagi |
 | Sidebar, tab System | `h` / `l` | Kecilkan / besarkan nilai; pada baris bertanda `›`: keluar / masuk |
 | Sidebar, tab System | `m` | Mixer (volume dan mikrofon) |
-| Sidebar, tab Notif | `x` | Tutup notifikasi (juga `Delete` / `Backspace`) |
 | Kalender | `h` / `l` atau `k` / `j` | Bulan sebelumnya / berikutnya; `gg` atau `t` = bulan ini |
 | Apps, Windows, Clipboard, Now | `Ctrl + j` / `Ctrl + k` | Baris berikutnya / sebelumnya. Huruf biasa tetap untuk mencari. `Ctrl + k` tetap menghapus sisa teks jika kursor tidak di akhir (bawaan fuzzel) |
-| Now, baris tugas | `Enter` / `Alt + 1` / `Alt + 2` | Mulai (menggantikan yang sedang berjalan) / selesai / buka catatannya |
-| Now, yang sedang berjalan | `Enter` / `Alt + 3` | Selesai / berhenti tanpa menyelesaikan |
+| Now, tugas atau yang dijeda | `Enter` | Mulai, atau lanjut dari waktu tadi. Yang sedang berjalan otomatis dijeda |
+| Now, yang sedang berjalan | `Enter` | Jeda. `+` lalu `Enter`: tambah 10 menit |
+| Now, ketiganya | `Alt + 1` / `Alt + 2` / `Alt + 4` | Selesai / buka catatannya / batal (`cancelled` di vault, catatannya tetap ada) |
 | Now | `Ctrl + s` | Tambahkan yang diketik sebagai tugas di vault, tanpa memulainya |
-| Now | `90m`, `1h`, `1h30m` di akhir ketikan | Batas waktu, opsional; pada yang sedang berjalan: batas baru, dihitung dari sekarang. Lewat dari itu waktunya di bar menjadi oranye; tidak ada bunyi atau popup |
+| Kartu di bawah bar (lewat batas, istirahat habis, "Doing what?") | - | Tidak menangkap tombol apa pun, mengetik jalan terus. Jawab lewat `$MOD + t`, atau klik |
 
 Menu leader tidak punya tombol gerak: tiap huruf langsung menjalankan pilihannya.
 
@@ -435,11 +437,30 @@ Diketik di awal kotak pencarian `$APP_LAUNCHER`. Hidupkan dengan `~/scripts/menu
 | `.e` | Commands: semua isi `$LEADER` beserta tombolnya | Jalankan; yang berbahaya butuh Enter dua kali | - |
 | `.s` | System: suara, layar, daya. `volume 40` mengatur nilainya | Fungsi baris itu | - |
 | `.f` | Folders: dari zoxide | Terminal di situ | `Alt+1` yazi, `Alt+2` salin path |
-| `.t` | Now: sama dengan `$MOD + t` | Mulai | `Alt+1` selesai, `Alt+2` buka catatan, `Ctrl+S` tambah ke vault |
+| `.t` | Now: sama dengan `$MOD + t` | Mulai | `Alt+1` selesai, `Alt+2` buka catatan, `Alt+4` batal, `Ctrl+S` tambah ke vault |
 | `.x` | Kill: proses, bertanya dulu | Hentikan | - |
 | `=` | Calculate: `=80+10%` | Salin hasilnya | - |
 
 Awalan hanya berlaku jika setelah hurufnya ada spasi atau tidak ada apa-apa, jadi `.config` tetap pencarian biasa. Spasi di depan juga mematikannya. `Backspace` di label yang kosong keluar dari mode, `Esc` selalu menutup semuanya.
+
+### 5.4. Yang Bisa Diketik di Panel Now
+
+Satu baris, Indonesia atau Inggris, boleh campur. Tandanya mengikuti plugin TaskNotes. Yang dikenali diberi latar dan disebut lagi di bawah kotak ketik. Tanggal, jam, dan lama hanya dibaca di **akhir** baris, tanda di mana saja, dan teks di antara `"kutip"` tidak pernah. Aturannya: `quickshell/utils/Compose.js`, contohnya di `tests/compose.test.mjs`.
+
+| Ketik | Artinya |
+| :--- | :--- |
+| `50m`, `1h30m`, `1 jam`, `sampai 16:00` | Batas waktu. Saat ada yang berjalan dan hanya ini yang diketik: batas baru, dihitung dari sekarang |
+| `dari 14:20`, `-20m` / `sekarang`, `now` | Mulainya sudah dari tadi / baru sekarang, walau shell mengira sudah dari tadi |
+| `besok`, `jumat 14:00`, `besok jam 2 siang`, `next week` | Untuk nanti: ditambahkan ke vault, tidak dimulai. Kalau namanya sama dengan tugas yang ada: pindahkan ke hari itu |
+| `due monday`, `paling lambat rabu` | Batas akhir |
+| `every monday`, `tiap hari`, `tiap 2 minggu` | Berulang |
+| `+project`, `#tag`, `@context`, `!` / `!!` | Proyek (dengan pilihan saat mengetik), tag, konteks, prioritas tinggi / tertinggi |
+| `+`, `+25m`, `tambah 15 menit` | Tambah waktu untuk yang berjalan |
+| `break`, `break 15m`, `jeda: figure 3` | Jeda, dengan lama istirahat atau satu baris untuk nanti |
+| `lanjut` / `beres`, `done` / `ga jadi`, `drop` | Lanjut / selesai / batal |
+| `santai 2 jam`, `not working` | Tidak ditanya dulu selama itu (bawaannya satu jam) |
+| `ingetin tiap 5m`, `tanya setelah 30m`, `biasanya 45m`, `atur` | Pengaturan: jarak pengingat, kapan ditanya, batas bawaan, dan daftar ketiganya. `off` mematikannya |
+| `> teks` | Parkir ke `20-Inbox`, sama dengan `$MOD + Shift + t` |
 
 ---
 

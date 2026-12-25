@@ -102,8 +102,8 @@ function days(text, at) {
 function order(line, known) {
   var t = line.trim(), found;
   function is(pattern) { return (found = new RegExp("^(?:" + pattern + ")$", "i").exec(t)); }
-  function amount(text) { return /^(off|mati|never|jangan)$/i.test(text) ? 0 : minutes(text); }
-  var SOME = "(" + LONG + "|off|mati|never|jangan)";
+  function amount(text) { return /^(off|mati|never|jangan)$/i.test(text) ? 0 : /^\d+$/.test(text) ? Number(text) : minutes(text); }
+  var SOME = "(" + LONG + "|\\d{1,3}|off|mati|never|jangan)";
   if (known.running && is("\\+ ?(" + LONG + "|\\d+)?")) return { kind: "more", minutes: found[1] ? minutes(found[1]) : 10 };
   if (known.running && is("(?:tambah|extend|lanjut)(?: lagi)? (" + LONG + ")|(" + LONG + ") (?:more|lagi)")) return { kind: "more", minutes: minutes(found[1] || found[2]) };
   if (is("(?:break|rest|istirahat|rehat|pause|jeda|stop|berhenti)(?: (" + LONG + "))?(?: ?: *(.*))?"))

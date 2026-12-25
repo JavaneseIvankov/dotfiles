@@ -27,7 +27,8 @@ Singleton {
   // (it is the text itself, so nothing in it was found).
   // An action: { key, label, run(row) } and maybe `stay` (the list remains) or
   // `type(row)`, new text instead of something to do; `says(row)`, what is typed after it,
-  // without the prefix; `off` when it cannot be done now.
+  // without the prefix; `off` when it cannot be done now, `unsaid` when no
+  // button should tell about it.
   component Mode: QtObject {
     property string key
     property string name
@@ -241,7 +242,8 @@ Singleton {
       }
       // Always there, so that it is known; only for a name, and not twice.
       const it = Utils.Focus.meaning(query, Focus.state, Focus.at), off = it.kind !== "task" || !it.title || !!it.choices;
-      if (!row || ["now", "task", "paused", "new"].includes(row.kind)) out.push({ key: "ctrl+s", label: "only add", always: !off, off: off, run: () => Focus.add(it.title, it) });
+      // What Enter does already is not said twice.
+      if (!row || ["now", "task", "paused", "new", "add"].includes(row.kind)) out.push({ key: "ctrl+s", label: "only add", always: !off, off: off, unsaid: row?.kind === "add", run: () => Focus.add(it.title, it) });
       return out;
     }
   }

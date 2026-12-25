@@ -112,7 +112,7 @@ test('orders are a line of their own', () => {
     'break up the task': { kind: 'task', title: 'break up the task' }, 'stop motion video': { kind: 'task' },
     'lanjut': { kind: 'resume' }, 'beres': { kind: 'done' }, 'ga jadi': { kind: 'drop' }, 'cancel the order': { kind: 'task' },
     'santai': { kind: 'quiet', minutes: 60 }, 'santai 2 jam': { kind: 'quiet', minutes: 120 },
-    'ingetin tiap 5m': { kind: 'set', name: 'every', minutes: 5 }, 'remind off': { kind: 'set', name: 'every', minutes: 0 },
+    'ingetin tiap 5m': { kind: 'set', name: 'every', minutes: 5 }, 'remind off': { kind: 'set', name: 'every', minutes: 0 }, 'ask after 0': { kind: 'set', name: 'ask', minutes: 0 }, 'remind every 5': { kind: 'set', name: 'every', minutes: 5 },
     'tanya setelah 30m': { kind: 'set', name: 'ask', minutes: 30 }, 'biasanya 45m': { kind: 'set', name: 'limit', minutes: 45 },
     'remind mom 5m': { kind: 'task', title: 'remind mom', minutes: 5 },
     '> ide font kitty': { kind: 'park', title: 'ide font kitty' }, 'catat: a, b': { kind: 'park', title: 'a, b' },

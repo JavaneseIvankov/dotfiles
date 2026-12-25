@@ -42,10 +42,10 @@ function minutesOf(one) {
   return Math.max(0, Math.floor(one.until / MINUTE) - Math.floor(one.since / MINUTE));
 }
 
-// Minutes since then, as long as it is a pause: two hours at most.
+// Minutes since then, as long as it is a pause: two hours at most, and then -1.
 function pause(since, at) {
   var minutes = elapsed({ since: since }, at);
-  return minutes <= 120 ? minutes : 0;
+  return minutes <= 120 ? minutes : -1;
 }
 
 // What was done today, from a file.

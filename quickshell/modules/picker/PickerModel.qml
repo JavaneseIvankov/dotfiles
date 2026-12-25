@@ -37,7 +37,7 @@ QtObject {
   }
   readonly property var item: matches.length ? items[matches[selected]?.index] : undefined
   readonly property var actions: mode ? mode.actions(item, query) : []
-  readonly property var buttons: mode ? actions.map((one) => ({ key: one.key, label: one.label, action: `press:${one.key}`, always: !!one.always, off: !!one.off }))
+  readonly property var buttons: mode ? actions.filter((one) => !one.unsaid).map((one) => ({ key: one.key, label: one.label, action: `press:${one.key}`, always: !!one.always, off: !!one.off }))
     : Utils.PickerKeys.buttons(request)
 
   // `index` is -1 when it is the typed text that counts.

@@ -36,8 +36,10 @@ Scope {
     onTabChanged: SystemControls.closeMenu()
     onOpenedChanged: {
       // The list answers the message, so it need not stay.
-      if (opened) AiSessions.dismiss();
-      else Notifications.openedApps = [];
+      if (opened) {
+        AiSessions.dismiss();
+        Notifications.lookedAt = Date.now();
+      } else Notifications.openedApps = [];
       SystemControls.closeMenu();
     }
   }

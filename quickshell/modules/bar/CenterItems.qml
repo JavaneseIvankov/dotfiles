@@ -30,7 +30,7 @@ Item {
     id: task
     objectName: "task"
     readonly property bool idle: Focus.now === null
-    readonly property var paused: idle && Focus.between ? Focus.paused[0] ?? null : null
+    readonly property var paused: idle && Focus.between >= 0 ? Focus.paused[0] ?? null : null
     height: parent.height
     x: clock.x - width
     maximumTextWidth: Math.max(0, Math.min(Tokens.noticeNameWidth * 1.5, clock.x - root.leftNeeds - noteWidth - Tokens.gap * 4))

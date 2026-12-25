@@ -10,7 +10,7 @@ Singleton {
   id: root
 
   readonly property bool away: monitor.isIdle
-  // Tests cannot sit here for half an hour.
+  // Tests cannot sit here for half an hour, or be away for five minutes.
   property real since: Date.now() - Number(Quickshell.env("SHELL_PRESENT_MINUTES") || 0) * 60000
 
   function reset() {
@@ -21,7 +21,7 @@ Singleton {
 
   IdleMonitor {
     id: monitor
-    timeout: 300
+    timeout: Number(Quickshell.env("SHELL_AWAY_SECONDS") || 300)
     respectInhibitors: false
   }
 }

@@ -118,6 +118,7 @@ TestCase {
     const limited = { name: "x", since: at, minutes: 90 };
     compare([Focus.until(limited), Focus.until(open)], ["until 19:50", ""]);
     compare([89, 90, 112].map((m) => Focus.spent(limited, after(m)) + Focus.isOver(limited, after(m))), ["1:29false", "1:30 of 1:30true", "1:52 of 1:30true"]);
+    compare([0, 120, 121].map((m) => Focus.pause(at, after(m))), [0, 120, -1], "after a night it is no pause any more");
     compare([5, 59, 60, 90].map(Focus.told), ["5 min", "59 min", "1h", "1h 30m"]);
   }
 

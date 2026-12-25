@@ -64,8 +64,8 @@ until_ok "Super+Shift+A did not go to the longest wait" last_command "jump n1"
 input tap:super+a
 until_ok "Super+A did not open the sidebar" layer shell-sidebar
 until_ok "the sidebar has no keyboard" sidebar_has_keyboard
-shot updates-sessions
-has '"tab":"updates"' || fail "Super+A did not open Updates"
+shot waiting
+has '"tab":"waiting"' || fail "Super+A did not open Waiting"
 input tap:shift+g tap:g tap:j tap:enter
 until_ok "G, g, j, Enter did not jump to the second session" last_command "jump n2"
 until_ok "the sidebar stayed after the jump" no_layer shell-sidebar
@@ -92,7 +92,7 @@ until_ok "typing after clicking the window went elsewhere" typed $'hi\nok\na\nb'
 echo "sidebar: pinning makes room, and the keyboard is never stuck"
 
 # Mouse only.
-input click:"$((width - 36)),$((height - 22))"
+input click:"$((width - 36)),28"
 until_ok "esc did not close the pinned sidebar" no_layer shell-sidebar
 until_ok "the window did not get its width back" full_width
 ipc sidebar click

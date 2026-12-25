@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# Time in the shell: past the limit, pauses, and the question what you do. The card below the
+# bar never takes the keyboard. The rest of the panel is in tests/focus-nested.sh.
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+export REPO_ROOT QS_BIN="${QS_BIN:-qs}"
+NIRI_BIN="${NIRI_BIN:-niri}"
+source "$REPO_ROOT/tests/lib/nested.sh"
+source "$REPO_ROOT/tests/lib/focus.sh"
+
+# Past the limit, after a restart of the shell: a line below the bar that is left alone.
+started 112 90 "shell move"; restart
+expect "it is not over" bar '"name":"shell move","spent":"1:52 of 1:30","over":true'
+expect "nobody says so" card "22 min over"
+expect "the card is not there" layer shell-focus
+expect "the time line is not orange past the limit" shows 1000 32 ec8b49
+shot 5-over
+: > "$TMP/typed"; input tap:h tap:i tap:enter; expect "the card took the keyboard" grep -qx hi "$TMP/typed"
+card "22 min over" || fail "typing sent it away"
+open; card "" || fail "the card stays beside the panel"; no_layer shell-focus || fail "the card stays beside the panel"
+has '"selected":0,"label":"shell move"' || fail "what runs is not first"; shot 6-running
+type "+"; expect "+ is not more time" has '"label":"10 min more"'
+input tap:enter; expect "+ did not give more time" bar '"name":"shell move","spent":"1:5'
+expect "the panel stayed" closed; bar '"over":false' || fail "it is still over with more time"
+grep -q '"minutes":12[2-4]' "$kept" || fail "not ten minutes from now: $(cat "$kept")"
+open; type 30m; input tap:enter; expect "a new limit was not taken" grep -q '"minutes":14[2-4]' "$kept"
+expect "the panel stayed" closed
+# The same with the mouse.
+started 60 50 "shell move"; restart; expect "nobody says so" card "10 min over"
+expect "the card is not drawn" shows "$middle" 60 100f0f
+input click:"$((middle - 15)),48"; expect "a click on +10 min did nothing" bar '"over":false'
+expect "the card stayed" no_layer shell-focus
+echo "focus: past the limit it is said softly, and one key or click gives more time"
+
+# A pause with a line for later. The time goes on where it was.
+started 20 50 "shell move"; restart
+open; type "break 5m: figure 3"; expect "no break is offered" has '"label":"Break for 5 min"'; shot 7-break
+input tap:enter; expect "it did not pause" bar '"name":"","spent":""'
+bar '"paused":["shell move, 0:2' && bar 'figure 3"]' || fail "the line was not kept: $(ipc focus state)"
+expect "the panel stayed" closed; shot 8-paused
+open; has '"selected":0,"label":"shell move"' && has '"note":"figure 3' || fail "what waits is not first: $(ipc menus state)"
+input tap:enter; expect "it did not go on" bar '"name":"shell move","spent":"0:2'
+bar '"paused":[]' || fail "it still waits"
+expect "the panel stayed" closed
+open; input tap:enter; expect "Enter did not pause it" bar '"name":""'; expect "the panel stayed" closed
+# Switched off half an hour ago: that was no work.
+started 60 90 "shell move"; echo "$((($(date +%s) - 1800) * 1000))" > "$state_dir/now.seen"; restart
+expect "the time went on while it was off" bar '"name":"","spent":"","over":false,"tasks":"ok","paused":["shell move, 0:30"]'
+echo "focus: a pause, also when the machine was off, keeps the time"
+
+# Half an hour here without a word: a question, with the task that is in front.
+nothing; export SHELL_PRESENT_MINUTES=30; restart
+expect "nobody asks" card "Doing what?"; expect "the question is not there" layer shell-focus; shot 12-ask
+kitty --config NONE --class reader -T "lecture-notes.md - tidy" -o confirm_os_window_close=0 sleep 999 > /dev/null 2>&1 & NIRI_PIDS+=("$!")
+expect "no second window" focused reader; restart
+expect "it does not see what is in front" card "Tidy the lecture notes?"; shot 13-guess
+expect "the card is not drawn" shows "$middle" 60 100f0f
+open; has '"selected":0,"label":"Tidy the lecture notes"' && has '"note":"in front of you"' || fail "it is not the first answer"
+input tap:enter; expect "it did not begin back then" bar '"name":"Tidy the lecture notes","spent":"0:3'
+expect "the panel stayed" closed
+nothing; restart; expect "nobody asks again" card "Tidy the lecture notes?"
+open; type "santai 2 jam"; expect "it is not understood" has '"label":"Not working"'
+input tap:enter; expect "the panel stayed" closed; restart; sleep 0.5; card "" || fail "it asks although nobody works"
+open; type "ask after 0"; expect "the question cannot be turned off" has '"label":"Ask what you do, after"'
+input tap:enter; expect "the panel stayed" closed
+sed -i 's/"quiet":[0-9]*/"quiet":0/' "$state_dir/focus.json"; restart; sleep 0.5; card "" || fail "it asks although it was turned off"
+# Nobody is asked anything while away, and who comes back starts anew.
+nothing; export SHELL_AWAY_SECONDS=2; restart; expect "nobody asks before that" card "Tidy the lecture notes?"
+expect "it asks someone who is away" card ""
+input move:300,400; sleep 0.5; card "" || fail "it asks at once who comes back"
+unset SHELL_PRESENT_MINUTES SHELL_AWAY_SECONDS
+echo "focus: it asks what you do, and lets you be"
+
+# A long name gives way.
+started 700 25 "Compare every kind of bread in the whole town and write down the best one"; restart
+expect "it is not over" bar '"spent":"11:40 of 0:25","over":true'; shot 14-long
+
+if grep -nE '(^|[[:space:]])(ERROR|FATAL):|ReferenceError|TypeError|Unable to assign|Binding loop' "$TMP/qs.log"; then fail "QML errors in the log"; fi
+echo "reminders: PASS"

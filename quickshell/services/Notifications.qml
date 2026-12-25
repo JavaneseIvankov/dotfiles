@@ -19,6 +19,7 @@ Singleton {
   readonly property bool held: doNotDisturb || Focus.now !== null
   // Rows that are on screen in the sidebar. Read by that, but a new one still pops up.
   property var glimpsed: []
+  property real lookedAt: 0 // when the sidebar was opened: older ones need no popup beside it
   property var items: []
   property var openedApps: []
   // An app that floods should not fill the memory; swaync keeps everything.
@@ -34,7 +35,12 @@ Singleton {
   onGlimpsedChanged: Qt.callLater(root.markRead)
 
   function markRead() {
-    items.filter((item) => item.unread && (glimpsed.includes(item.key) || glimpsed.includes(`app:${item.app}`))).forEach((item) => item.unread = false);
+    items.filter((item) => item.unread && isGlimpsed(item)).forEach((item) => item.unread = false);
+    items.filter((item) => item.popup && item.time < lookedAt && isGlimpsed(item)).forEach((item) => item.hide());
+  }
+
+  function isGlimpsed(item) {
+    return glimpsed.includes(item.key) || glimpsed.includes(`app:${item.app}`);
   }
 
   function reload() {

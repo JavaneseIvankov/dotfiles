@@ -121,7 +121,7 @@ PanelWindow {
     TimeLine {
       anchors.fill: parent
       chosen: Focus.now !== null
-      minutes: Focus.now ? Focus.elapsed : Focus.between
+      minutes: Focus.now ? Focus.elapsed : Math.max(0, Focus.between)
       limit: (Focus.now ?? Focus.rest)?.minutes ?? 0
     }
   }

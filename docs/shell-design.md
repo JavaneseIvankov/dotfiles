@@ -18,21 +18,22 @@ Kontrol cepat atas seluruh desktop, dengan sesi AI sebagai fitur utama. Semua ha
 
 - **Bar** penuh di atas dan tidak bergeser saat ada yang dibuka.
 - **Tengah = pilih lalu tutup:** menu leader, Apps, Windows, Clipboard, panel Now. Panel turun dari tengah bar.
-- **Kanan = pantau dan atur:** satu sidebar dengan tab Updates, AI, Notif, System. Bawaannya menutupi window; saat di-pin, window ikut menyempit.
+- **Tengah bar = yang sedang kamu kerjakan. Kanan = semua yang menunggu kamu.** Selama kamu kerja, yang menunggu tidak boleh memotong.
+- **Sidebar di kanan:** Waiting (siapa yang menunggu) dan System (suara, daya, jaringan, tray), pindah dengan Tab. Bawaannya menutupi window; saat di-pin, window ikut menyempit.
 - Satu tool punya satu tempat.
 - Panel dibuka lewat klik atau tombol, tidak pernah lewat hover.
 
 **Siapa yang memakai tengah bar:**
-1. Tool yang terbuka selalu menang. Pesan baru hanya memberi warna pada penanda AI.
-2. Dikte mengalahkan pesan sesi AI, dari mulai merekam sampai teksnya diketik ("Transcribing").
-3. Pesan "sesi butuh kamu" hanya melebar ke ruang kosong, tidak mengambil fokus keyboard, dan tidak muncul jika sesi itu sedang dilihat atau ada yang sedang dikerjakan di panel Now. Sesi yang selesai hanya mengubah hitungan.
+1. Tool yang terbuka selalu menang.
+2. Jam tepat di tengah dan tidak pernah bergeser. Di kirinya yang sedang dikerjakan, di kanannya tanggal, atau dikte sampai teksnya diketik ("Transcribing").
+3. Pesan "sesi butuh kamu" muncul di sisi kanan bar, tidak mengambil fokus keyboard, dan tidak muncul jika sesi itu sedang dilihat atau ada yang sedang dikerjakan di panel Now. Sesi yang selesai hanya mengubah hitungan.
 
 ## Gaya
 
 Pilihan pengguna: **lega, dengan hierarki huruf yang jelas**. Memperbaiki tampilan berarti merapikan dan mengurangi, bukan menambah isi.
 
 - **Tiga tingkat teks** (`ShellText`): nama (`title`, 17 tebal), isi (15), keterangan (`small`, 13 redup). Satu-satunya yang lebih besar: angka di grup Load.
-- **Ruang memisahkan, bukan garis atau kotak.** Garis hanya muncul jika daftar di atas kontrol di tab Updates masih berlanjut.
+- **Ruang memisahkan, bukan garis atau kotak.**
 - **Satu tepi teks.** Tanda, ikon, dan logo berdiri di `Tokens.margin`; semua teks mulai di `Tokens.textEdge`.
 - **Ikon** selalu satu kolom, satu ukuran, dan redup, dengan kata di sebelahnya. Kecuali volume, mikrofon, brightness, dan lagu: ikonnya sudah cukup. Tab, nama grup, dan CPU/RAM tidak memakai ikon.
 - **Keadaan dibedakan dari bentuk, bukan hanya warna** (`Mark`): `!` terisi, `▶`, `✓`.
@@ -44,16 +45,18 @@ Pilihan pengguna: **lega, dengan hierarki huruf yang jelas**. Memperbaiki tampil
 
 | Kelompok | Item |
 | :--- | :--- |
-| Selalu | menu, apps, workspace, ikon window, terminal cepat, jam, hitungan sesi AI, dikte, CPU, memori, volume, baterai |
-| Saat perlu | media (ada pemutar), notifikasi (belum dibaca), network (putus), suhu (80°C ke atas), pencegah layar mati (aktif) |
+| Selalu | menu, apps, workspace, ikon window, terminal cepat, yang sedang dikerjakan (atau "what now?"), jam, tanggal, tombol "waiting", dikte, volume, baterai |
+| Saat perlu | media (ada pemutar), network (putus), CPU dan memori (terlalu tinggi), suhu (80°C ke atas), pencegah layar mati (aktif) |
 | Di sidebar System | volume mic, brightness, power profile, tray, dan semua item "saat perlu" |
 | Dibuang | judul window (muncul saat ikon di-hover) |
 
 Klik jam (atau `$LEADER ➜ u ➜ c`) membuka kalender bulan di bawahnya; ia memakai tempat tengah seperti alat lain.
 
-Jam selalu tepat di tengah dan tidak pernah bergeser: tanggal di kirinya, atau yang sedang dikerjakan beserta waktunya (tanggalnya lalu muncul saat jam di-hover); hitungan sesi AI, pesan "needs you", atau dikte di kanannya. Hitungan memakai tanda yang sama dengan daftar: `!` butuh kamu, `▶` berjalan, `✓` selesai **dan belum dilihat**. Sesi selesai yang sudah dilihat tetap ada di daftar; tooltip menyebut keduanya ("6 finished (0 new)"). Tanpa sesi aktif hanya tertulis "AI".
+**Tombol "waiting"** menjumlahkan semua yang menunggu: `!` dan angka untuk sesi yang butuh jawaban, "3 waiting" untuk notifikasi yang belum dibaca dan sesi yang baru selesai. Tanpa yang menunggu hanya ada ikon. Sesi yang berjalan (`▶`) hanya disebut saat tidak ada yang sedang dikerjakan.
 
-CPU dan RAM memakai kata, karena ikonnya terlalu mirip. Angka tanpa tanda `%`, dan tiap item menyisakan tempat untuk angka terpanjang, jadi tidak ada yang bergeser. Oranye dan garis di atasnya berarti di luar batas wajar (CPU atau memori di atas 85% selama 10 detik, baterai di bawah 30%). Lagu hanya berupa ikon: not saat diputar, tanda play saat di-pause, supaya bisa dilanjutkan dari bar. Judulnya muncul saat di-hover, karena teks yang berganti tiap lagu menarik mata; klik = play/pause, klik kanan = berikutnya, klik tengah = sebelumnya. Yang dikendalikan selalu pemutar yang terakhir berbunyi. Item sementara muncul di sisi dalam.
+**Selama ada yang dikerjakan** kedua sisi bar meredup, supaya hanya tengahnya yang terbaca. Terang lagi saat pointer di atasnya, saat sidebar atau tool terbuka, dan di kanan jika ada yang mendesak (baterai, suhu, jaringan putus, dikte).
+
+CPU dan RAM memakai kata, karena ikonnya terlalu mirip. Angka tanpa tanda `%`, dan tiap item menyisakan tempat untuk angka terpanjang. Oranye dan garis di atasnya berarti di luar batas wajar (CPU atau memori di atas 85% selama 10 detik, baterai di bawah 30%). Lagu hanya berupa ikon: not saat diputar, tanda play saat di-pause, supaya bisa dilanjutkan dari bar. Judulnya muncul saat di-hover, karena teks yang berganti tiap lagu menarik mata; klik = play/pause, klik kanan = berikutnya, klik tengah = sebelumnya. Yang dikendalikan selalu pemutar yang terakhir berbunyi. Item sementara muncul di sisi dalam.
 
 ## Keyboard
 
@@ -63,7 +66,7 @@ CPU dan RAM memakai kata, karena ikonnya terlalu mirip. Angka tanpa tanda `%`, d
 - **Shortcut yang sama** menutup tool; shortcut lain langsung berpindah. Tidak berlaku saat menu leader terbuka.
 - **Sidebar:** dibuka lewat shortcut mengambil fokus, lewat klik tidak. Tab mengganti tab, `p` untuk pin, Esc mengembalikan fokus tanpa menutup sidebar yang di-pin. Tanpa pin, sidebar tertutup sendiri begitu fokus pindah: ke window lain, workspace lain, dropdown terminal, atau menu lain. Klik di bar tidak dihitung, karena tombolnya sendiri yang menentukan.
 - **Tombol Vim** (`keymaps.md` §5.2) selalu tambahan: panah dan tombol lama tetap jalan. Di daftar yang memakai huruf untuk mencari, geraknya `Ctrl+j`/`Ctrl+k`.
-- **Shortcut baru** (masuk ke `keymaps.md` saat fiturnya dibuat): `Super+A` sidebar (tab Updates), `Super+Shift+A` lompat ke sesi yang paling lama menunggu, `Super+V` clipboard.
+- **Shortcut baru** (masuk ke `keymaps.md` saat fiturnya dibuat): `Super+A` sidebar (tab Waiting), `Super+Shift+A` lompat ke sesi yang paling lama menunggu, `Super+V` clipboard.
 
 **App launcher mengikuti fuzzel:** Enter selalu membuka baru, Shift+Enter menjalankan teks sebagai perintah, pencarian fuzzy. Hasil pencarian hanya berisi app, tanpa baris window, supaya tidak ambigu. Ide tambahan dibahas lagi menjelang implementasi.
 
@@ -87,16 +90,16 @@ CPU dan RAM memakai kata, karena ikonnya terlalu mirip. Angka tanpa tanda `%`, d
 | Tekstur | `texture`: `plain` atau `dots` (halftone). Dengan `dots`: `picture` (file gambar gelap dengan bagian terang) dan `pictureArea` (`[kiri, atas, lebar, tinggi]`, 0–1) |
 | Lainnya | `backdrop` (0–0.9), `motion` (milidetik) |
 
-**Tekstur `dots`** (tema `halftone`): semua yang berupa jumlah dihitung dengan titik (slider, progres, dan 100 titik untuk CPU, RAM, suhu), tepi baris terpilih dan yang butuh perhatian dicetak dengan titik, panel punya bayangan titik, dan sesi yang berjalan menjadi sembilan titik yang bergelombang. Letak dan ukuran apa pun tidak berubah. Hitungan titik ada di `utils/Dots.js`; digambar sekali per perubahan (`Dots`), bukan per frame. Yang bergerak berbagi satu ketukan (`Wave`), karena tiap ketukan menggambar ulang bar. Gambar dilukis sekali setelah sidebar selesai bergeser, lalu hasil jadinya dipakai ulang (`DotPicture`): melukisnya lebih lama daripada animasi sidebar. Gambar hanya muncul di tab Updates jika tempatnya cukup, tidak pernah di belakang teks.
+**Tekstur `dots`** (tema `halftone`): semua yang berupa jumlah dihitung dengan titik (slider, progres, dan 100 titik untuk CPU, RAM, suhu), tepi baris terpilih dan yang butuh perhatian dicetak dengan titik, panel punya bayangan titik, dan sesi yang berjalan menjadi sembilan titik yang bergelombang. Letak dan ukuran apa pun tidak berubah. Hitungan titik ada di `utils/Dots.js`; digambar sekali per perubahan (`Dots`), bukan per frame. Yang bergerak berbagi satu ketukan (`Wave`), karena tiap ketukan menggambar ulang bar. Gambar dilukis sekali setelah sidebar selesai bergeser, lalu hasil jadinya dipakai ulang (`DotPicture`): melukisnya lebih lama daripada animasi sidebar. Gambar hanya muncul di tab Waiting jika tempatnya cukup, tidak pernah di belakang teks.
 
 Baris yang selebar panel sengaja tetap lurus. Batas nilainya ada di `utils/Theme.js`. Tema yang ikut di repo harus lolos tes keterbacaan (`tests/theme.test.mjs`).
 
-## Tab Updates
+## Tab Waiting
 
-- Isinya hanya yang penting saat ini, dari tab lain (`utils/Overview.js`): sesi yang butuh kamu, berjalan, atau baru selesai (paling banyak 4), 3 notifikasi terbaru (satu baris per aplikasi), dan di bagian bawah yang tidak pernah bergeser: volume, brightness, musik, dan di atasnya item sistem yang sedang bermasalah.
-- Bukan salinan hitungan di bar: tiap baris bisa langsung dipakai, dengan tombol yang sama seperti di tab asalnya. Sisanya satu baris `›` yang membuka tab lengkapnya.
-- `Super+A` membuka Updates. Tombol di bar tetap membuka tabnya sendiri, jadi tidak ada langkah tambahan.
-- Notifikasi yang terlihat utuh di Updates dianggap sudah dibaca. Yang baru datang tetap muncul sebagai popup, kecuali ada yang sedang dikerjakan.
+- **Satu daftar untuk semua yang menunggu** (`utils/Waiting.js`): yang butuh jawaban dulu, lalu notifikasi, lalu sesi yang baru selesai atau masih berjalan. Dulu tiga tab terpisah; dari mana kabarnya datang tidak penting, siapa yang menunggu iya.
+- **Pendek dulu.** Notifikasi dari tiga aplikasi terbaru, satu baris per aplikasi; sesi yang sudah dilihat hanya "3 finished". Baris bertanda `›` membuka sisanya tepat di bawahnya, seperti di System. Menutup sidebar melipat semuanya lagi.
+- Teks notifikasi tampil dua baris. Space, atau `more` saat pointer di atasnya, menampilkan semuanya beserta gambarnya.
+- Notifikasi yang terlihat utuh dianggap sudah dibaca, dan popup-nya hilang saat sidebar dibuka. Yang baru datang tetap muncul sebagai popup, kecuali ada yang sedang dikerjakan.
 
 ## Bar dan sidebar System
 
@@ -116,23 +119,31 @@ Baris yang selebar panel sengaja tetap lurus. Batas nilainya ada di `utils/Theme
 
 ## Panel Now: satu hal yang sedang dikerjakan
 
-Tujuannya kembali ke hal yang penting dan melihat waktu berjalan, tanpa harus mengurus apa pun. "Now" hanya berarti ini; kabar dari tempat lain ada di tab Updates.
+Tujuannya kembali ke hal yang penting, melihat waktu berjalan, dan tahu kapan berhenti. **Ikut terlibat, tidak memaksa:** shell mengingatkan dan bertanya, tetapi tidak pernah menutup layar, mengunci, atau berbunyi.
 
-- **Satu hal, tidak lebih.** `Super+T` memilihnya dari tugas di vault, atau dari apa pun yang diketik; yang tidak penting pun boleh, asal sengaja. Memulai yang lain menggantikan yang berjalan.
-- **Waktu berjalan naik.** Batas (`90m`) opsional, dan melewatinya hanya mengubah waktunya menjadi oranye. Tidak ada bunyi, popup, atau siklus pomodoro: sesi kerja pengguna 15 sampai 100 menit, dan memotong fokus ada ruginya. Yang dihitung adalah jam dinding, jadi laptop yang tidur ikut terhitung.
-- **Yang lain menunggu.** Selama ada yang berjalan, notifikasi tidak muncul sebagai popup dan pesan "needs you" tidak tampil; hanya angkanya di bar yang naik. Notifikasi kritis tetap muncul. Setelah selesai atau berhenti semuanya kembali seperti biasa, dan yang tertahan tidak muncul sekaligus. Aturannya sama dengan do not disturb, tanpa harus menyalakannya (`Notifications.held`, `AiSessions.apply`). Hanya berlaku jika notifikasi dipegang shell, bukan swaync.
-- **Enter memulai**, tidak lagi menyelesaikan seperti di daftar todo lama. Di baris pertama, yaitu yang sedang berjalan, Enter menyelesaikannya.
-- **Parkir** (`Super+Shift+T`): satu baris menjadi satu catatan di `20-Inbox`, lalu fokus kembali ke window tadi. Jika gagal, notifikasinya memuat teks yang diketik.
+- **Satu hal, tidak lebih.** `Super+T` memilihnya dari tugas di vault, atau dari apa pun yang diketik; yang tidak penting pun boleh, asal sengaja. Memulai yang lain menjeda yang berjalan.
+- **Jeda menyimpan waktunya**, dan boleh dengan satu baris untuk nanti (`jeda: figure 3`). Laptop yang tidur atau mati lebih dari tiga menit = jeda sejak menit terakhir terlihat hidup. Paling banyak lima yang dijeda, dan hilang setelah seminggu.
+- **Waktu berjalan naik.** Batasnya yang diketik, lama tugas di vault, atau 50 menit. Tidak ada siklus pomodoro: sesi kerja pengguna 15 sampai 100 menit.
+- **Garis di bawah bar** (`TimeLine`): lurus dan tipis, seluruh lebarnya selalu dua jam, jadi jarak yang sama selalu waktu yang sama. Tanda kecil di batasnya, oranye setelah lewat, garis rambut redup saat jeda. Tidak ikut tekstur `dots`.
+- **Kartu kecil di bawah jam** (`modules/focus/`), satu baris, tampil 55 detik lalu hilang sendiri: "11 min over" (`+10 min`, `break`) saat lewat batas dan tiap 10 menit sesudahnya; "Break is over" (`go on`, `+5 min`); dan "Doing what?" setelah 20 menit di depan laptop tanpa ada yang dimulai. Jika judul window di depan mirip nama tugas, kartunya langsung menebak ("Thesis chapter 2?", `yes`).
+- **Kartu tidak menangkap satu tombol pun**, jadi tidak pernah memotong ketikan. Keyboard menjawab lewat `Super+T`; mouse langsung di kartunya. Tidak muncul saat mikrofon dipakai (rapat), ada tool terbuka, atau tidak ada orang.
+- **Lupa menekan mulai itu biasa.** Yang dimulai setelah pertanyaan tadi dihitung sejak kamu duduk, paling jauh tiga jam. `sekarang` membatalkannya.
+- **Jarak dan batasnya bisa diatur** dengan mengetik di panel (`ingetin tiap 5m`, `tanya setelah 30m`, `biasanya 45m`, `atur`), dan `santai 2 jam` membuatnya diam dulu.
+- **Satu baris dimengerti** (`utils/Compose.js`): Indonesia dan Inggris, dengan tanda dari TaskNotes. Yang dikenali diberi latar dan disebut lagi di bawahnya, supaya salah tangkap langsung terlihat. Daftarnya di `keymaps.md` §5.4.
+- **Yang lain menunggu.** Selama ada yang berjalan, notifikasi tidak muncul sebagai popup dan pesan "needs you" tidak tampil; hanya angkanya di bar yang naik. Notifikasi kritis tetap muncul. Yang tertahan tidak muncul sekaligus, tetapi ada di panel ini setelah selesai ("Waited for you"). Aturannya sama dengan do not disturb, tanpa harus menyalakannya (`Notifications.held`, `AiSessions.apply`). Hanya berlaku jika notifikasi dipegang shell, bukan swaync.
+- **Di antara dua tugas** panel menampilkan hari ini sebagai garis (apa, dari jam berapa sampai jam berapa), empat tugas berikutnya, lalu yang menunggu.
+- **Parkir** (`Super+Shift+T`): satu baris menjadi satu catatan di `20-Inbox`, lalu fokus kembali ke window tadi. Jika gagal, notifikasinya memuat teks yang diketik. Memecah tugas juga lewat sini, dirapikan nanti di Obsidian.
+- **Batal** = `cancelled` di vault, catatannya tetap ada. `skipped` bukan untuk ini: itu milik habit.
 - Yang tampil hanya tugas yang bisa dimulai: tanpa habit, tanpa yang masih menunggu tugas lain. Yang lewat tanggal di atas, lalu menurut tanggal (due atau scheduled, mana yang lebih dulu), lalu prioritas.
 - Tugas hanya dibaca dan ditulis lewat `taskforge` (`scripts/tasks.sh`), supaya aturan vault tetap satu tempat. Satu kali baca hampir satu detik, jadi panel menampilkan daftar terakhir dulu dan memperbaruinya di belakang. Tanpa `taskforge` atau vault, mengetik sendiri tetap bisa.
-- Yang berjalan ada di `~/.local/state/dotfiles-shell/now.json`, jadi tetap ada setelah shell restart. Lamanya belum dicatat ke tugasnya.
-- Tesnya memakai tugas dan vault buatan (`tests/lib/fake-taskforge.py`). Isi vault yang asli tidak boleh muncul di tes atau screenshot: repo ini publik.
+- Semuanya ada di `~/.local/state/dotfiles-shell/`: `now.json` (yang berjalan), `focus.json` (yang dijeda, istirahat, pengaturan), `day.json` (hari ini), `now.seen` (menit terakhir). Jadi tetap ada setelah shell restart. Lamanya belum dicatat ke tugasnya.
+- Tesnya (`tests/focus-nested.sh`, `tests/reminders-nested.sh`) memakai tugas dan vault buatan (`tests/lib/fake-taskforge.py`). Isi vault yang asli tidak boleh muncul di tes atau screenshot: repo ini publik.
 
 ## Notifikasi
 
 - `scripts/notifications.sh` memilih antara shell dan swaync, dengan pola yang sama seperti `bar.sh`. Hanya satu program bisa memegang nama D-Bus-nya, jadi kembali ke swaync me-restart shell.
 - Perilaku bawaan disamakan dengan `swaync/config.json`: 5 detik untuk rendah, 10 detik untuk biasa, yang kritis tetap sampai ditutup dan menembus "do not disturb". Aturannya ada di `utils/Notices.js`.
-- Klik kiri = aksi bawaan aplikasi, klik kanan atau tengah = tutup. Di tab Notif: Enter, 1–9 untuk tombol, Delete/Backspace tutup, `C` hapus semua, `D` do not disturb.
+- Klik kiri = aksi bawaan aplikasi, klik kanan atau tengah = tutup. Di tab Waiting: Enter, 1–9 untuk tombol, `x` tutup, Space untuk teks panjang, `C` hapus semua, `D` do not disturb.
 - Isi notifikasi tidak dipercaya: hanya tebal, miring, dan garis bawah yang ditampilkan. Tautan dan gambar dari internet dibuang.
 - Daftar hilang saat shell restart, sama seperti swaync.
 
