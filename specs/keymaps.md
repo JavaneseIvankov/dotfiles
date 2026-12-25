@@ -53,7 +53,7 @@ Aksi penghapusan teks cepat satu tangan kanan dialokasikan pada jempol kanan (`R
 - **Zero-Delay One-Handed:** Menghapus karakter maupun kata hanya dengan satu tangan kanan secara instan tanpa perlu menahan jempol kiri.
 
 ### 0.3. Dual-Thumb Layer (Tahan Kedua Jempol Fisik: `Left Alt` + `Right Alt`)
-Layer ini diaktifkan secara independen melalui kanata `defchordsv2` saat kedua jempol fisik (`Left Alt` dan `Right Alt`) ditekan bersamaan. Kanata mengalihkan state ke layer `dual-thumb` secara internal **tanpa memancarkan modifier OS** (`Super` maupun `Shift`), sehingga tidak terjadi konflik (*zero conflict*) dengan namespace Window Manager Niri:
+Layer ini diaktifkan secara independen melalui kanata `defchordsv2` saat kedua jempol fisik (`Left Alt` dan `Right Alt`) ditekan bersamaan. Kanata mengalihkan state ke layer `dual-thumb` secara internal **tanpa memancarkan modifier OS** (`Super` maupun `Shift`), sehingga tidak terjadi konflik (*zero conflict*) dengan namespace Window Manager Niri. Artinya: **jempol kiri = Shift, jempol kanan = Super, keduanya = `Alt` untuk aplikasi.**
 
 | Tombol saat Kedua Jempol Ditahan | Aksi Semantik | Posisi Jari | Deskripsi |
 | :--- | :--- | :--- | :--- |
@@ -61,6 +61,12 @@ Layer ini diaktifkan secara independen melalui kanata `defchordsv2` saat kedua j
 | **`p`** | `Ctrl + Backspace` | Tangan Kanan (Top Row) | Hapus 1 kata ke belakang (*word delete*, jari kelingking) |
 | **`u`** | `Ctrl + z` | Tangan Kanan (Top Row) | Undo teks instan (telunjuk) |
 | **`s`** | `Launch Terminal` (`$TERMINAL`) | Tangan Kiri (Home Row) | Memancarkan `Super + Return` untuk men-trigger Niri native spawn Kitty |
+| **huruf lain, angka, tanda baca, `Enter`** | `Alt` + tombol itu | Kedua tangan | Aksi di daftar shell (§5.2.1: `d` selesai, `e` ubah, ...), pane tmux (`h` / `j` / `k` / `l`), Zsh, Neovim |
+
+- **Urutan jempol tidak berpengaruh.** Yang sudah telanjur ditahan (Shift atau Super) dilepas dulu untuk tombol itu, jadi `u` selalu undo dan `o` selalu menghapus.
+- **Jempol yang tinggal satu kembali ke artinya sendiri:** huruf kapital lalu cepat-cepat `$MOD + j` tetap `$MOD + j`.
+- **Hanya cara lain menekan `Alt`.** Tidak ada yang bergantung padanya: tanpa kanata, tombol `Alt` biasa melakukan hal yang sama.
+- **Mencoba perubahan di `kanata/kanata.kbd`:** `scripts/kanata-try` memakainya 60 detik, lalu yang lama kembali sendiri kecuali kata `keep` berhasil diketik. Darurat: `Ctrl` kiri + `Space` + `Esc` (posisi fisik) mematikan kanata, dan keyboard jadi keyboard biasa. Tesnya `tests/kanata.test.py`: kanata yang asli dengan keyboard buatan.
 
 *Catatan Arsitektur & Migrasi dari xremap:*
 - **Akar Masalah di xremap:** Pada `xremap`, evdev scancode `KEY_LEFTSHIFT` (pinky) dan `KEY_RIGHTSHIFT` (thumb) disatukan menjadi `Modifier::Shift`. Akibatnya, kombinasi chord dua jempol tidak dapat dibedakan dari kombinasi `Super + Shift` pinky, sehingga membajak shortcut Niri (`toggle-overview`).
@@ -427,7 +433,7 @@ Menu leader tidak punya tombol gerak: tiap huruf langsung menjalankan pilihannya
 
 #### 5.2.1. Aksi di Daftar, dan Tombolnya Sendiri
 
-Selain `Enter`, tiap aksi punya nama dan satu tombol yang artinya sama di semua daftar (Now, Windows, Clipboard, dan awalan §5.3). Hanya `Alt` dan huruf biasa, jadi jalan di keyboard apa pun. Bawaannya di `quickshell/utils/ShellConfig.js`; `tests/modes.test.mjs` gagal jika tabel ini berbeda.
+Selain `Enter`, tiap aksi punya nama dan satu tombol yang artinya sama di semua daftar (Now, Windows, Clipboard, dan awalan §5.3). Hanya `Alt` dan huruf biasa, jadi jalan di keyboard apa pun; kanata (§0.3) cuma cara lain menekan `Alt`. Bawaannya di `quickshell/utils/ShellConfig.js`; `tests/modes.test.mjs` gagal jika tabel ini berbeda.
 
 | Nama | Tombol | Artinya |
 | :--- | :--- | :--- |

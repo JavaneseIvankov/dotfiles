@@ -90,6 +90,9 @@ python3 "$REPO_ROOT/tests/ai-sessions.test.py"
 echo "== dictation from the mouse"
 python3 "$REPO_ROOT/tests/dictation-mouse.test.py"
 
+echo "== thumbs of the keyboard"
+python3 "$REPO_ROOT/tests/kanata.test.py"
+
 echo "== QML logic tests"
 (cd "$REPO_ROOT/tests/qml" && "$QMLTESTRUNNER" -platform offscreen -input .)
 
