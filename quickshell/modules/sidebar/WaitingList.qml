@@ -5,53 +5,59 @@ import qs.modules.sidebar
 
 pragma ComponentBehavior: Bound
 
-// The Updates tab: what matters at this moment from the other tabs (utils/Overview.js).
-// Each row does here what it does there. What is changed often stays at the bottom, so
-// that the hand finds it whatever arrives above.
+// The Waiting tab: everyone who waits for the user, in one list (utils/Waiting.js).
 Item {
   id: root
 
   required property var model // SidebarModel
-  required property var controls // SystemControls
-  required property var entries // the rows above as a view model
-  required property var dock // the ids of those at the bottom, as a view model
+  required property var entries // its rows as a view model
   required property real now
-  readonly property int above: model.updateRows.filter((row) => row.kind !== "system").length
+  property string toggled: "" // until its card has its new height
 
-  Component.onCompleted: Qt.callLater(root.look)
-  Component.onDestruction: root.model.noticesInView = []
+  Component.onCompleted: {
+    root.model.scrollInside = scrollInside;
+    Qt.callLater(root.look);
+  }
+  Component.onDestruction: {
+    root.model.scrollInside = () => false;
+    root.model.noticesInView = [];
+    root.model.expandable = [];
+  }
+
+  // All of a long text, or only its start again.
+  function reveal() {
+    list.forceLayout();
+    list.positionViewAtIndex(root.model.itemIds.indexOf(toggled), ListView.Contain);
+    toggled = "";
+  }
+
+  // Through a text that is longer than the list, before going on to the next row.
+  function scrollInside(step) {
+    const row = list.itemAtIndex(root.model.selectedIndex);
+    if (!row || row.height <= list.height) return false;
+    const most = step > 0 ? row.y + row.height - list.height - list.contentY : list.contentY - row.y;
+    if (most <= 0) return false;
+    list.contentY += step * Math.min(most, Tokens.rowHeight * 2);
+    return true;
+  }
 
   // Which notifications are on screen as a whole: those have been read.
   function look() {
     list.forceLayout();
     const seen = [];
     for (let i = 0; i < list.count; i++) {
-      const row = list.itemAtIndex(i) as UpdateRow;
+      const row = list.itemAtIndex(i) as Entry;
       if (row?.modelData.kind === "notice" && row.y >= list.contentY && row.y + row.height <= list.contentY + list.height) seen.push(row.modelData.id);
     }
     if (seen.join() !== root.model.noticesInView.join()) root.model.noticesInView = seen;
   }
 
-  // The part of the selection that is in the list.
-  QtObject {
-    id: upper
-    readonly property var itemIds: root.model.updateRows.filter((row) => row.kind !== "system").map((row) => row.id)
-    readonly property int selectedIndex: root.model.selectedIndex < itemIds.length ? root.model.selectedIndex : -1
-    readonly property bool focused: root.model.focused
-    signal moved()
-  }
-
-  Connections {
-    target: root.model
-    function onMoved() { upper.moved(); }
-  }
-
-  component UpdateRow: Item {
+  component Entry: Item {
     id: row
     required property var modelData
     required property int index
     readonly property bool selected: root.model.focused && index === root.model.selectedIndex
-    objectName: `update-${modelData.id}`
+    objectName: `row-${modelData.id}`
     width: ListView.view?.width ?? 0
     height: body.y + body.height
 
@@ -67,6 +73,7 @@ Item {
         anchors.rightMargin: Tokens.margin - Tokens.gapSmall
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Tokens.mark
+        objectName: "clear"
         key: "C"
         label: "clear"
         onClicked: root.model.cleared()
@@ -77,7 +84,7 @@ Item {
       id: body
       y: heading.height
       width: parent.width
-      sourceComponent: ({ session: sessionCard, notice: noticeCard, more: rest })[row.modelData.kind]
+      sourceComponent: ({ session: sessionCard, notice: noticeCard, more: rest, note: note })[row.modelData.kind]
     }
 
     Component {
@@ -98,13 +105,31 @@ Item {
         now: root.now
         selected: row.selected
         brief: true
+        expanded: root.model.expanded.includes(row.modelData.id)
+        onExpandableChanged: root.model.setExpandable(row.modelData.id, expandable)
+        onExpandedChanged: root.toggled = row.modelData.id
+        onHeightChanged: if (root.toggled === row.modelData.id) Qt.callLater(root.reveal)
+        onExpandToggled: root.model.toggleExpanded(row.modelData.id)
         onActivated: root.model.use(row.modelData.id)
         onDismissed: root.model.dismissed(row.modelData.id)
         onPressed: (button) => root.model.pressed(row.modelData.id, button)
       }
     }
 
-    // "3 finished ›": the rest is on its own tab.
+    Component {
+      id: note
+      ShellText {
+        leftPadding: Tokens.textEdge
+        rightPadding: Tokens.margin
+        topPadding: Tokens.gapSmall
+        bottomPadding: Tokens.gapSmall
+        wrapMode: Text.Wrap
+        text: row.modelData.data.label
+        color: Tokens.attention
+      }
+    }
+
+    // "3 finished ›": opens them right below.
     Component {
       id: rest
       Ground {
@@ -146,9 +171,9 @@ Item {
   // Where nothing is listed, never behind it. In two sizes, so that it does not grow and
   // shrink with every row.
   Loader {
-    readonly property real room: bottom.y - list.contentHeight - Tokens.margin
+    readonly property real room: root.height - list.contentHeight - Tokens.margin
     active: Tokens.dots && Tokens.picture !== "" && room >= 200
-    anchors.bottom: bottom.top
+    anchors.bottom: parent.bottom
     width: parent.width
     height: room >= 300 ? 300 : 200
 
@@ -161,13 +186,11 @@ Item {
 
   SelectionList {
     id: list
-    objectName: "updates"
-    selection: upper
-    anchors.top: parent.top
-    anchors.bottom: bottom.top
-    width: parent.width
+    objectName: "waiting"
+    selection: root.model
+    anchors.fill: parent
     model: root.entries
-    delegate: UpdateRow {}
+    delegate: Entry {}
 
     onContentYChanged: Qt.callLater(root.look)
     onContentHeightChanged: Qt.callLater(root.look)
@@ -175,39 +198,10 @@ Item {
     onCountChanged: Qt.callLater(root.look)
   }
 
+  Connections {
+    target: root.model
+    function onGathered(from, to) { list.show(from, to); }
+  }
+
   ScrollMark { list: list }
-
-  // Only while there is more above than can be seen.
-  Rectangle {
-    visible: !list.atYEnd
-    anchors.top: bottom.top
-    width: parent.width
-    height: Tokens.border
-    color: Tokens.ui3
-  }
-
-  Column {
-    id: bottom
-    objectName: "dock"
-    anchors.bottom: parent.bottom
-    width: parent.width
-    topPadding: Tokens.gap
-
-    Repeater {
-      model: root.dock
-
-      SystemRow {
-        required property string modelData
-        required property int index
-        objectName: `update-${modelData}`
-        width: bottom.width
-        row: root.controls.row(modelData)
-        selected: root.model.focused && root.above + index === root.model.selectedIndex
-        onActivated: root.model.activated(modelData)
-        onMenuRequested: root.model.menuRequested(modelData)
-        onAdjusted: (direction) => root.model.adjusted(modelData, direction)
-        onLevelChosen: (fraction) => root.controls.set(modelData, Math.round(fraction * 100))
-      }
-    }
-  }
 }

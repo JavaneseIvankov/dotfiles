@@ -1,6 +1,5 @@
 import QtQuick
 import qs.components
-import qs.modules.notifications
 import qs.modules.sidebar
 import qs.utils as Utils
 
@@ -12,30 +11,25 @@ Item {
 
   required property var model
   property real now: Date.now()
-  // The sessions as a view model, and what their helper is doing.
-  property var sessionRows: model.sessions
-  property string aiStatus: "ok"
   // What the System tab shows: row(id), set(id, percent), heading(id).
   property var controls: null
-  // What the Notif tab shows: rows, doNotDisturb, unread; and its rows as a view model.
-  property var notifications: null
-  property var notificationRows: notifications?.rows ?? []
+  property var notifications: null // enabled, doNotDisturb
+  // The rows of both tabs, as view models.
+  property var waitingRows: model.waitingRows
   property var systemRows: model.systemIds
-  // The Updates tab: its list and what stays at the bottom, as view models.
-  property var updateRows: model.updateRows.filter((row) => row.kind !== "system")
-  property var dockRows: model.updateRows.filter((row) => row.kind === "system").map((row) => row.id)
+  readonly property bool elsewhere: notifications?.enabled === false
 
-  readonly property var counts: Utils.Sessions.counts(model.sessions)
-  // What the keys do to the selected row, two at most. The arrows do the same as hjkl.
+  // What the keys do to the selected row. The arrows do the same as hjkl.
   readonly property var hints: {
     const id = model.itemIds[model.selectedIndex];
     if (id === undefined) return [];
     const kind = model.kindOf(id);
     if (kind === "session") return [["enter", "go there"]];
-    if (kind === "more") return [["enter", "open"]];
-    if (kind === "notice") {
-      const rows = model.tab === "updates" ? model.updateRows.map((row) => row.data) : notifications?.rows;
-      return Utils.Notices.hint(rows?.find((row) => row?.id === id));
+    if (!kind || kind === "note") return [];
+    if (kind !== "system") {
+      const row = model.waitingRows.find((one) => one.id === id);
+      if (kind === "more") return [["enter", row.data.open ? "less" : "show"]];
+      return Utils.Notices.hint(row.data).concat(model.expandable.includes(id) ? [["space", model.expanded.includes(id) ? "less" : "more"]] : []);
     }
     const row = controls?.row(id);
     return [row?.steps ? ["hl", "change"] : null, row?.verb ? ["enter", row.verb] : null, row?.level ? ["h", "back"] : null, row?.more ? ["m", row.more] : null, ["JK", "group"]].filter(Boolean);
@@ -116,7 +110,7 @@ Item {
 
       Row {
         id: tools
-        visible: root.model.tab === "updates" && !!root.notifications && root.notifications.enabled !== false
+        visible: root.model.tab === "waiting" && !!root.notifications && !root.elsewhere
 
         KeyButton {
           objectName: "quiet"
@@ -144,52 +138,14 @@ Item {
 
   ShellText {
     objectName: "empty"
-    visible: root.model.tab === "updates" && root.model.updateRows.length === 0
+    visible: root.model.tab === "waiting" && root.model.waitingRows.length === 0
     x: Tokens.textEdge
     width: parent.width - x - Tokens.margin
     anchors.top: header.bottom
     anchors.topMargin: Tokens.cardPadding
     wrapMode: Text.Wrap
-    text: root.aiStatus === "failed" ? Utils.Sessions.emptyText(root.aiStatus) : "Nobody is waiting for you"
-    color: root.aiStatus === "failed" ? Tokens.attention : Tokens.body
+    text: root.elsewhere ? "No session is waiting for you. swaync has the notifications: Super+E, n." : "Nobody is waiting for you"
   }
-
-  SelectionList {
-    id: list
-    selection: root.model
-    objectName: "list"
-    visible: root.model.tab === "ai"
-    x: Tokens.border
-    anchors.top: header.bottom
-    anchors.bottom: footer.top
-    width: parent.width - x
-    model: root.sessionRows
-
-    delegate: Column {
-      id: entry
-      required property var modelData
-      required property int index
-      width: list.width
-
-      Heading {
-        width: parent.width
-        first: entry.index === 0
-        text: root.model.sessions[entry.index - 1]?.state === entry.modelData.state ? "" : ({ needs: "Needs you", working: "Working", done: "Finished" })[entry.modelData.state]
-      }
-
-      SessionCard {
-        objectName: `card-${entry.modelData.id}`
-        width: parent.width
-        session: entry.modelData
-        now: root.now
-        grouped: true
-        selected: root.model.focused && entry.index === root.model.selectedIndex
-        onClicked: root.model.choose(entry.modelData.id)
-      }
-    }
-  }
-
-  ScrollMark { list: list }
 
   component Tab: Loader {
     x: Tokens.border
@@ -199,24 +155,11 @@ Item {
   }
 
   Tab {
-    active: root.model.tab === "updates"
+    active: root.model.tab === "waiting"
 
-    sourceComponent: UpdateList {
+    sourceComponent: WaitingList {
       model: root.model
-      controls: root.controls
-      entries: root.updateRows
-      dock: root.dockRows
-      now: root.now
-    }
-  }
-
-  Tab {
-    active: root.model.tab === "notif"
-
-    sourceComponent: NotificationList {
-      model: root.model
-      controls: root.notifications
-      entries: root.notificationRows
+      entries: root.waitingRows
       now: root.now
     }
   }

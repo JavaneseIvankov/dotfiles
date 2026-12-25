@@ -69,7 +69,7 @@ QtObject {
   readonly property real backdrop: theme.backdrop ?? 0.45
   readonly property real aside: 0.4 // how much is left of what does not matter now
   // "dots": levels are counted in dots, and marks, shadows and empty places are printed
-  // with them. The picture is shown where the Updates tab has room.
+  // with them. The picture is shown where the Waiting tab has room.
   readonly property bool dots: (theme.texture ?? "plain") === "dots"
   readonly property int dotPitch: scaled(10)
   readonly property string picture: theme.picture ?? ""

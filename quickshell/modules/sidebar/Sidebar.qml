@@ -16,25 +16,16 @@ Scope {
 
   SidebarModel {
     id: sidebarModel
-    sessions: AiSessions.sessions
     systemIds: SystemControls.ids
     passive: SystemControls.passive
     systemHeads: SystemControls.ids.filter((id) => SystemControls.heading(id) !== "")
-    updateRows: Utils.Overview.rows({ sessions: AiSessions.sessions, status: AiSessions.status,
-      notices: Notifications.enabled ? Notifications.latest : null, allNotices: Notifications.rows, unfolded: sidebarModel.unfolded })
+    waitingRows: Utils.Waiting.rows({ sessions: AiSessions.sessions, status: AiSessions.status, notices: Notifications.rows, unfolded: sidebarModel.unfolded })
     onChosen: (id) => AiSessions.jump(id)
-    notifIds: Notifications.ids
     follow: (id) => Notifications.follow(id)
     onActivated: (id) => {
-      // What it holds is shown on its own tab.
-      if (tab === "updates" && SystemControls.holds(id)) {
-        tab = "system";
-        return SystemControls.open(id);
-      }
       // Not in the way of what comes forward.
       if (kindOf(id) === "system" ? SystemControls.activate(id) : Notifications.activate(id)) leave();
     }
-    onGroupAsked: (id) => Notifications.open(id)
     onDismissed: (id) => Notifications.dismiss(id)
     onPressed: (id, index) => { if (Notifications.press(id, index)) leave(); }
     onCleared: Notifications.clear()
@@ -46,6 +37,7 @@ Scope {
     onOpenedChanged: {
       // The list answers the message, so it need not stay.
       if (opened) AiSessions.dismiss();
+      else Notifications.openedApps = [];
       SystemControls.closeMenu();
     }
   }
@@ -108,31 +100,19 @@ Scope {
   Binding {
     target: Stats
     property: "watched"
-    value: sidebarModel.opened && ["updates", "system"].includes(sidebarModel.tab)
+    value: sidebarModel.opened && sidebarModel.tab === "system"
   }
 
   Binding {
     target: Brightness
     property: "watched"
-    value: sidebarModel.opened && ["updates", "system"].includes(sidebarModel.tab)
+    value: sidebarModel.opened && sidebarModel.tab === "system"
   }
 
   Binding {
     target: Notifications
     property: "glimpsed"
     value: sidebarModel.noticesInView
-  }
-
-  Binding {
-    target: Notifications
-    property: "topSeen"
-    value: sidebarModel.opened && sidebarModel.tab === "notif" && sidebarModel.topInView
-  }
-
-  Binding {
-    target: Notifications
-    property: "restSeen"
-    value: sidebarModel.opened && sidebarModel.tab === "notif" && sidebarModel.restInView
   }
 
   // Not pinned: a click anywhere else closes it.
@@ -190,13 +170,9 @@ Scope {
         model: sidebarModel
         now: Time.date.getTime()
         controls: SystemControls
-        sessionRows: ScriptModel { values: AiSessions.sessions; objectProp: "id" }
-        aiStatus: AiSessions.status
         systemRows: ScriptModel { values: SystemControls.ids }
-        updateRows: ScriptModel { values: sidebarModel.updateRows.filter((row) => row.kind !== "system"); objectProp: "id" }
-        dockRows: ScriptModel { values: [] }
+        waitingRows: ScriptModel { values: sidebarModel.waitingRows; objectProp: "id" }
         notifications: Notifications
-        notificationRows: ScriptModel { values: Notifications.rows; objectProp: "id" }
 
         NumberAnimation on x {
           from: Tokens.sidebarWidth

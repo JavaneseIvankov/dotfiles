@@ -53,8 +53,8 @@ Row {
     label: root.others && !calls ? `${root.others} waiting` : ""
     note: root.others && calls ? `${root.others} waiting` : ""
     tip: `${Utils.Sessions.summary(AiSessions.sessions)}\n${Notifications.unread} notifications`
-    active: root.sidebar.opened && root.sidebar.tab === "updates"
-    onClicked: (button) => button === Qt.RightButton ? AiSessions.jumpToWaiting() : root.sidebar.toggleByClick("updates")
+    active: root.sidebar.opened && root.sidebar.tab === "waiting"
+    onClicked: (button) => button === Qt.RightButton ? AiSessions.jumpToWaiting() : root.sidebar.toggleByClick("waiting")
   }
 
   // Only a sign: a title that changes with every song draws the eye.

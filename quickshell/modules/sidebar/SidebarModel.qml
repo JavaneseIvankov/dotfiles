@@ -6,14 +6,12 @@ import QtQuick
 QtObject {
   id: root
 
-  readonly property var tabs: ["updates", "system"]
-  property var unfolded: [] // "ai", "notif": parts of the Waiting panel that show everything
-  property string tab: "updates"
-  property var updateRows: [] // utils/Overview.js
-  property var sessions: []
+  readonly property var tabs: ["waiting", "system"]
+  property string tab: "waiting"
+  property var waitingRows: [] // utils/Waiting.js
+  property var unfolded: [] // parts of them that show everything: "notices", "sessions"
   property var systemIds: []
   property var passive: [] // rows that only show something: the keys pass over them
-  property var notifIds: []
   property bool opened: false
   property bool focused: false
   property bool keyboard: false // typing reaches it; follows `focused` a moment later
@@ -27,32 +25,25 @@ QtObject {
   // and scrolling inside a row taller than the list, true when it did.
   property var follow: (id) => ""
   property var scrollInside: (step) => false
-  // Whether the two places where a new notification can appear are on screen, while
-  // their list is open.
-  property bool topInView: true
-  property bool restInView: true
-  property var noticesInView: [] // on the Updates tab
+  property var noticesInView: []
   property var expanded: [] // notifications of which all text is shown
+  property var expandable: [] // those that have more than they show, or show it all
   readonly property var itemIds: idsOn(tab)
   // Rows a group begins with, for going from one to the next.
   property var systemHeads: []
-  readonly property var heads: tab === "updates" ? updateRows.filter((row, i, all) => row.section || row.kind === "system" && all[i - 1]?.kind !== "system").map((row) => row.id)
-    : tab === "ai" ? sessions.filter((s, i, all) => s.state !== all[i - 1]?.state).map((s) => s.id) : tab === "system" ? systemHeads : []
+  readonly property var heads: tab === "system" ? systemHeads : waitingRows.filter((row) => row.section).map((row) => row.id)
   readonly property int selectedIndex: {
     const at = itemIds.indexOf(selectedId);
     return at >= 0 ? at : itemIds.length ? 0 : -1;
   }
 
-  signal unreadAsked() // scroll to it
   signal moved() // to another row, by the user
   signal gathered(string from, string to) // rows that were opened, to be seen together
   signal chosen(string id) // a session
   signal activated(string id) // anything else
-  signal groupAsked(string id) // all notifications of an app, on the Notif tab
   // For a notification:
   signal dismissed(string id)
   signal pressed(string id, int index)
-  signal expandAsked(string id)
   signal cleared()
   signal quietToggled()
   // For a control:
@@ -69,11 +60,10 @@ QtObject {
   }
 
   function idsOn(name) {
-    return name === "updates" ? updateRows.map((row) => row.id) : name === "ai" ? sessions.map((s) => s.id) : name === "notif" ? notifIds : systemIds;
+    return name === "system" ? systemIds : waitingRows.map((row) => row.id);
   }
 
-  // Not by `itemIds`: right after another tab was chosen that is still about the last one,
-  // and Volume is on two of them.
+  // Not by `itemIds`: right after another tab was chosen that is still about the last one.
   function first() {
     place = 0;
     selectedId = idsOn(tab)[0] ?? "";
@@ -95,22 +85,18 @@ QtObject {
     }
   }
 
-  // PROTOTYPE: everything that waits is one list.
-  function toggleByKey(asked) {
-    const wanted = asked === "system" ? asked : "updates";
-    const same = tab === (wanted || "updates");
-    if (opened && focused && same) return close();
+  function toggleByKey() {
+    if (opened && focused && tab === "waiting") return close();
     if (!opened) first();
-    tab = wanted || "updates";
+    tab = "waiting";
     opened = true;
     focused = true;
   }
 
-  function toggleByClick(asked, unread) {
-    const wanted = asked === "system" ? asked : "updates";
+  function toggleByClick(wanted) {
     if (opened && tab === wanted) return close();
     first();
-    tab = wanted || "updates";
+    tab = wanted;
     opened = true;
   }
 
@@ -118,7 +104,7 @@ QtObject {
     opened = false;
     focused = false;
     pinned = false;
-    unfolded = [];
+    unfolded = expanded = [];
   }
 
   function choose(id) {
@@ -135,6 +121,10 @@ QtObject {
   // The focus is somewhere else now.
   function blur() {
     if (opened && !focused && !pinned) close();
+  }
+
+  function setExpandable(id, able) {
+    if (expandable.includes(id) !== able) expandable = able ? expandable.concat([id]) : expandable.filter((other) => other !== id);
   }
 
   function toggleExpanded(id) {
@@ -165,31 +155,27 @@ QtObject {
     move(found - selectedIndex);
   }
 
-  // "session", "notice", "system" or, on the Updates tab, "more".
+  // "system", or what utils/Waiting.js calls it: "session", "notice", "more", "note".
   function kindOf(id) {
-    return tab === "updates" ? updateRows.find((row) => row.id === id)?.kind ?? "" : { ai: "session", notif: "notice", system: "system" }[tab];
+    return tab === "system" ? tab : waitingRows.find((row) => row.id === id)?.kind ?? "";
+  }
+
+  function toggleMore(id) {
+    const part = waitingRows.find((row) => row.id === id).data.part, at = itemIds.indexOf(id);
+    const closing = unfolded.includes(part);
+    unfolded = closing ? unfolded.filter((other) => other !== part) : unfolded.concat([part]);
+    if (closing) return;
+    const next = waitingRows.slice(at + 1).findIndex((row) => row.section);
+    select(itemIds[at + 1] ?? id); // the first one that was not shown
+    gathered(id, itemIds[next < 0 ? itemIds.length - 1 : at + next]);
   }
 
   // Enter or a click.
   function use(id) {
     const kind = kindOf(id);
-    if (kind === "session") return choose(id);
-    if (kind === "more") {
-      const part = updateRows.find((row) => row.id === id).data.part;
-      unfolded = unfolded.includes(part) ? unfolded.filter((other) => other !== part) : unfolded.concat([part]);
-    } else if (tab === "updates" && id.startsWith("app:")) {
-      if (!unfolded.includes("notif")) unfolded = unfolded.concat(["notif"]);
-      groupAsked(id);
-    } else activated(id);
-  }
-
-  // The next one takes its place, so holding the key down clears the list.
-  function dismissSelected() {
-    // On the Updates tab one that was not shown yet may come up in its place.
-    if (tab === "updates") return dismissed(selectedId);
-    const at = selectedIndex, id = itemIds[at];
-    select(itemIds[at + 1] ?? itemIds[at - 1] ?? "");
-    dismissed(id);
+    if (kind === "session") choose(id);
+    else if (kind === "more") toggleMore(id);
+    else if (kind !== "note") activated(id);
   }
 
   function handleKey(key) {
@@ -206,14 +192,14 @@ QtObject {
     else if (key === "PreviousGroup") moveGroup(-1);
     else if (key === "Home") move(-itemIds.length);
     else if (key === "End") move(itemIds.length);
-    else if (key === "D" && tab === "updates") quietToggled();
+    else if (key === "D" && tab === "waiting") quietToggled();
     else if (!id) return;
     else if (key === "Enter") use(id);
     else if (kindOf(id) === "more") { if (key === "Right") use(id); }
     else if (kindOf(id) === "notice") {
-      if (key === "Delete" || key === "Backspace") dismissSelected();
+      if (key === "Delete" || key === "Backspace") dismissed(id); // the next one takes its place
       else if (key === "C") cleared();
-      else if (key === "Space") expandAsked(id);
+      else if (key === "Space" && expandable.includes(id)) toggleExpanded(id);
       else if (key >= "1" && key <= "9") pressed(id, Number(key) - 1);
     }
     else if (kindOf(id) !== "system") return;
