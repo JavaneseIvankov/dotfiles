@@ -160,7 +160,7 @@ Singleton {
     keepOrder: true
     asks: true
     reads: true
-    help: step ? "" : "50m   due fri 14:00   mulai besok   +project   !   every monday   > to the inbox"
+    help: step ? "" : "50m   due fri 14:00   mulai besok   +project   !   late   > to the inbox"
     // Between two things: what is next, and what has waited meanwhile.
     readonly property bool between: Focus.now === null
     readonly property var log: Focus.log.filter((one) => !one.void)

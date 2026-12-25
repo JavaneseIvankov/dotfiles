@@ -270,7 +270,31 @@ function known(state) {
 }
 
 function meaning(typed, state, at) {
-  return Compose.compose(typed, at, known(state));
+  return sift(Compose.compose(typed, at, known(state)), String(typed));
+}
+
+// The signs that say what a new task is also find the ones there are: alone ("+thesis !"),
+// or before a name ("+thesis figure"). After a name they belong to that name. `only` is what
+// is looked for, and then nothing of it is said about a task.
+function sift(it, typed) {
+  if (it.kind !== "task" || it.choices || it.every || it.scheduled) return it;
+  var name = it.title.toLowerCase(), word = /"/.test(typed) ? "" : /^(late|overdue|telat|terlambat)$/.test(name) ? "late" : /^(this week|minggu ini)$/.test(name) ? "this week" : "";
+  var today = !!it.due && it.loose && it.due.day === 0 && it.due.time < 0, signs = it.projects.length + it.tags.length + it.contexts.length > 0 || !!it.priority;
+  if (it.due && !(today && !it.title) || !(word || today || signs) || it.title && !word && !/^\s*[+#@!]/.test(typed)) return it;
+  var only = { projects: it.projects, tags: it.tags, contexts: it.contexts, priority: it.priority, day: word || (today ? "today" : "") };
+  if (it.title && !word) return Object.assign({}, it, { only: only }); // it can still be a new one
+  var place = typed.toLowerCase().indexOf(name);
+  return Object.assign({}, it, { only: only, title: "", due: null, projects: [], tags: [], contexts: [], priority: "", marks: it.marks.concat(word && place >= 0 ? [[place, place + name.length]] : []) });
+}
+
+// Today is also what should have been before, and the week ends on Sunday.
+function fits(task, only, at) {
+  function has(name) { return only[name].every(function (value) { return ((task && task[name]) || []).some(function (other) { return other.toLowerCase() === value.toLowerCase(); }); }); }
+  if (!has("projects") || !has("tags") || !has("contexts")) return false;
+  if (only.priority && !(task && (task.priority === only.priority || only.priority === "high" && task.priority === "highest"))) return false;
+  if (!only.day) return true;
+  var days = task ? daysUntil(task.day, at) : null;
+  return days !== null && days <= { late: -1, today: 0, "this week": (7 - new Date(at).getDay()) % 7 }[only.day];
 }
 
 // The same for a task that is there already.
@@ -304,6 +328,11 @@ function forTask(it, task) {
 function reading(typed, state, at) {
   var it = meaning(typed, state, at), out = [];
   if (it.kind !== "task") return out;
+  if (it.only) {
+    var only = it.only, looked = only.projects.concat(only.tags.map(function (name) { return "#" + name; }), only.contexts.map(function (name) { return "@" + name; }),
+      only.priority ? only.priority + " priority" : "", only.day).filter(Boolean).join(", ");
+    return ["only " + looked].concat(it.minutes ? told(it.minutes) : []);
+  }
   var later = Compose.isLater(it, at), earlier = later ? 0 : ago(it, state, at);
   if (earlier) out.push("since " + clock(at - earlier * MINUTE));
   if (it.minutes) out.push(told(it.minutes));
@@ -523,7 +552,7 @@ function rows(state, typed, at) {
   if (it.choices) return choices(it, typed);
 
   // Only a time was typed: that is about what runs.
-  if (now && !it.title && it.minutes) {
+  if (now && !it.title && it.minutes && !it.only) {
     row("limit", now.name, "until " + clock(at + it.minutes * MINUTE), { mark: "working", task: now });
     return out;
   }
@@ -540,14 +569,15 @@ function rows(state, typed, at) {
   }
 
   // A new day is for what is in the vault, and a rhythm for something new.
-  if (now && !later) running();
+  function shown(one) { return !it.only || fits(state.tasks.filter(function (task) { return task.id === one.id; })[0], it.only, at); }
+  if (now && !later && shown(now)) running();
   if (!later) {
     if (first && first.spent !== undefined) paused(first);
-    state.paused.filter(function (one) { return one !== first; }).forEach(paused);
+    state.paused.filter(function (one) { return one !== first && shown(one); }).forEach(paused);
   }
   if (!it.every) {
     if (first && first.spent === undefined) task(first, "in front of you");
-    order(state.tasks).forEach(function (one) { if (one !== first && (later || !isListed(one))) task(one); });
+    order(state.tasks).forEach(function (one) { if (one !== first && (later || !isListed(one)) && shown(one)) task(one); });
   }
 
   var name = it.title.toLowerCase();

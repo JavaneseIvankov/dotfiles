@@ -240,8 +240,13 @@ TestCase {
   function test_typing() {
     open();
     type("late");
-    compare(shown(), ["late, 2 days late", "later, Sat"], "a task with this name is not offered as something new");
-    type("x 25m");
+    compare(shown(), ["late, 2 days late"], "the word finds what is late");
+    compare(findChild(view, "reading").text, "only late");
+    open();
+    type('"late"');
+    compare(shown(), ["late, 2 days late", "later, Sat"], "in quotes it is a name, and not offered as something new");
+    open();
+    type("latex 25m");
     compare(shown(), ["latex, new, until 18:45", "later, until 18:45"], "what is right before what is close");
     compare(findChild(view, "reading").text, "25 min");
     keyClick(Qt.Key_Return);
@@ -251,6 +256,32 @@ TestCase {
     compare(shown(), ["urgent, until 19:20", "urg, new, until 19:20"]);
     keyClick(Qt.Key_Return);
     compare(did, ["task urgent 60", "closed"], "a limit for a task");
+  }
+
+  function test_onlySome() {
+    const task = (id, day, more) => Object.assign({ id: id, title: id, day: day, due: day, priority: "none", projects: [], tags: [], contexts: [] }, more);
+    const all = [task("figure two", "2026-12-20", { projects: ["Thesis"], priority: "highest" }), task("proposal", "2026-12-24", { projects: ["Work"], tags: ["mail"] }),
+      task("chapter", "2026-12-27", { projects: ["Thesis"] }), task("slides", "2026-12-30", { priority: "high" }), task("someday", "")];
+    const some = (typed, more) => Focus.rows(Object.assign(state({ tasks: all, projects: ["Thesis", "Work"] }), more), typed, at).map((row) => row.label);
+    compare(some("+thesis"), ["figure two", "chapter"]);
+    compare(some("+thesis !"), ["figure two"]);
+    compare(some("!"), ["figure two", "slides"], "also the highest");
+    compare(some("#mail"), ["proposal"]);
+    for (const late of ["telat", "late", "Overdue"]) compare(some(late), ["figure two"]);
+    for (const today of ["today", "hari ini"]) compare(some(today), ["figure two", "proposal"], "and what is late");
+    compare(some("minggu ini"), ["figure two", "proposal", "chapter"]);
+    compare(some("+work telat"), []);
+    compare(some("+thesis chap"), ["figure two", "chapter", "chap"], "the name is searched in those, and can be new");
+    compare(some("chap +thesis").length, 6, "after a name it is about that name");
+    compare(some("+thesis", { now: { id: "proposal", name: "proposal", since: at, minutes: 50 } }), ["figure two", "chapter"], "what runs is no exception");
+    compare(some("+thesis", { now: { id: "chapter", name: "chapter", since: at, minutes: 50 } }), ["chapter", "figure two"]);
+    const live = Object.assign(state({ tasks: all, projects: ["Thesis"] }));
+    compare(Focus.reading("+thesis telat", live, at), ["only Thesis, late"]);
+    compare(Focus.meaning("+thesis telat", live, at).marks, [[0, 7], [8, 13]]);
+    compare([Focus.wanted("telat", live, at), Focus.wanted("late fee", live, at), Focus.wanted("+thesis chap", live, at)], ["", "late fee", "chap"]);
+    const it = Focus.rows(live, "+thesis 20m", at)[0].it;
+    compare([it.minutes, it.projects, Focus.isForVault(it)], [20, [], false], "looking for it changes nothing");
+    compare(Focus.rows(live, "besok", at)[0].kind, "move", "another day still moves it");
   }
 
   function test_orders() {
