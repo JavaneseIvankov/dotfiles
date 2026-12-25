@@ -58,6 +58,12 @@ function passed(text, clock) {
   return ago <= 720 ? ago : -1;
 }
 
+// How long it still is until that time, the same way.
+function ahead(text, clock) {
+  var said = hour(text), left = (said - clock + 1440) % (/^([1-9]|1[0-2])(:|$)/.test(text) && !/m$/i.test(text) ? 720 : 1440);
+  return said < 0 || !left || left > 720 ? -1 : left;
+}
+
 // From one time to another: "13:00-14:00", "1pm - 2pm", and "1-2pm".
 var SPAN = "(?:(" + CLOCK + ") ?[-\u2013] ?(" + CLOCK + ")|(\\d{1,2})[-\u2013](\\d{1,2}(?::\\d\\d)? ?(?:am|pm)))";
 
@@ -132,10 +138,13 @@ function dated(text, at, past) {
 
 function commandOf(line, known) {
   var t = line.trim(), found;
-  // Over since a while already: "done -20m", "pause -14:20: figure 3".
-  var cut = new RegExp("^((?:break|rest|pause|stop)(?: (?:" + LONG + "))?|done|finished|drop|cancel) -(" + LONG + "|" + CLOCK + ")( ?:.*)?$", "i").exec(t);
+  // After an order a number alone is in minutes, and it may be said in full.
+  var SO_LONG = "(?:for )?(" + LONG + "|\\d{1,3})", BREAK = "(?:break|rest|pause|stop)";
+  // Over since a while already: "done -20m", "done 20m ago", "pause since 14:20: figure 3".
+  var cut = new RegExp("^(" + BREAK + "(?: (?:for )?(?:" + LONG + "|\\d{1,3}))?|done|finished|drop|cancel) (?:-(" + LONG + "|" + CLOCK + ")|(?:since|at) (" + CLOCK + ")|(" + LONG + ") ago)( ?:.*)?$", "i").exec(t);
   if (cut) {
-    var over = commandOf(cut[1] + (cut[3] || ""), known), ended = new RegExp("^(?:" + LONG + ")$", "i").test(cut[2]) ? minutes(cut[2]) : passed(cut[2], known.clock);
+    var from = cut[2] || cut[3] || cut[4];
+    var over = commandOf(cut[1] + (cut[5] || ""), known), ended = new RegExp("^(?:" + LONG + ")$", "i").test(from) ? minutes(from) : passed(from, known.clock);
     return over && ended >= 0 ? Object.assign(over, { ended: ended }) : null;
   }
   function is(pattern) { return (found = new RegExp("^(?:" + pattern + ")$", "i").exec(t)); }
@@ -145,12 +154,15 @@ function commandOf(line, known) {
   if (known.running && is("(?:add|extend)(?: by)? (" + LONG + ")|(" + LONG + ") more")) return { kind: "more", minutes: minutes(found[1] || found[2]) };
   if (known.running && is("-(" + LONG + "|\\d+)?")) return { kind: "earlier", minutes: found[1] ? minutes(found[1]) : 10, ago: 0 };
   if (known.running && is("-(" + CLOCK + ")") && passed(found[1], known.clock) >= 0) return { kind: "earlier", minutes: 0, ago: passed(found[1], known.clock) };
-  if (is("(?:break|rest|pause|stop)(?: (" + LONG + "))?(?: ?: *(.*))?"))
+  if (is(BREAK + "(?: " + SO_LONG + ")?(?: ?: *(.*))?"))
     return { kind: "break", minutes: found[1] ? minutes(found[1]) : 0, line: (found[2] || "").trim() };
+  if (is(BREAK + " until (" + HOUR + "|" + SPOKEN + ")(?: ?: *(.*))?") && ahead(found[1], known.clock) > 0)
+    return { kind: "break", minutes: ahead(found[1], known.clock), line: (found[2] || "").trim() };
   if (is("resume|continue|go on")) return { kind: "resume" };
   if (is("done|finished")) return { kind: "done" };
   if (is("drop|cancel")) return { kind: "drop" };
-  if (is("(?:not working|off)(?: (" + LONG + "))?")) return { kind: "quiet", minutes: found[1] ? minutes(found[1]) : 60 };
+  if (is("(?:not working|off)(?: " + SO_LONG + ")?")) return { kind: "quiet", minutes: found[1] ? minutes(found[1]) : 60 };
+  if (is("(?:not working|off) until (" + HOUR + "|" + SPOKEN + ")") && ahead(found[1], known.clock) > 0) return { kind: "quiet", minutes: ahead(found[1], known.clock) };
   if (is("remind(?: me)?(?: every)? " + SOME)) return { kind: "set", name: "every", value: amount(found[1]) };
   if (is("ask(?: me)?(?: after| every)? " + SOME)) return { kind: "set", name: "ask", value: amount(found[1]) };
   if (is("(?:default|usually) " + SOME)) return { kind: "set", name: "limit", value: amount(found[1]) };
@@ -202,7 +214,7 @@ function compose(line, at, known) {
     return command;
   }
   // "go on from 14:20", "go on now", "go on 25m". With anything else it is a name.
-  var rest = known.task ? null : /^\s*(?:resume|continue|go on)\s+(.+)$/i.exec(line), how = rest ? compose(rest[1], at, { projects: known.projects }) : null;
+  var rest = known.task ? null : /^\s*(?:resume|continue|go on)\s+(.+)$/i.exec(line), how = rest ? compose(rest[1].replace(/^(\d{1,3})\s*$/, "$1m"), at, { projects: known.projects }) : null;
   if (how && how.kind === "task" && !how.title && (how.ago || how.fresh || how.minutes) && !how.due && !how.scheduled && !how.every && !how.choices
     && !how.priority && !(how.projects.length + how.tags.length + how.contexts.length))
     return { kind: "resume", minutes: how.minutes, ago: how.ago, fresh: how.fresh, marks: [[0, line.length]] };

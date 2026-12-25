@@ -335,9 +335,15 @@ function rows(state, typed, at) {
   function isListed(one) { return state.paused.some(function (other) { return Focus.same(other, { id: one.id, name: one.title || one.name }); }) || now && Focus.same(now, { id: one.id, name: one.title || one.name }); }
   // What was done or cancelled, and is not there again.
   function closed() { return (state.closed || []).filter(function (one) { return !isListed(one) && !state.tasks.some(function (task) { return one.id && task.id === one.id; }); }); }
-  function again(one) {
+  function reset(one) {
     var found = Focus.resetting(one, state, at);
     if (found) row("reset", found.name, [found.status, found.minutes ? Focus.length(found.minutes, state.settings.time) : ""].filter(Boolean).join(" \u00b7 "), { id: "reset:" + (found.id || found.name), mark: found.status === "done" ? "done" : "", found: found });
+  }
+  // Finished or cancelled by mistake: its time waits.
+  function again(one) {
+    var spent = one.spent === undefined ? Focus.tracked(one, state, at) : one.spent;
+    row("again", one.name, [one.how, spent ? Focus.length(spent, state.settings.time) : ""].filter(Boolean).join(" \u00b7 "),
+      { id: "again:" + (one.id || one.name), mark: one.how === "done" ? "done" : "", closed: one, found: Focus.resetting(one, state, at) });
   }
   function running() {
     row("now", now.name, (Focus.isTimeOnly(now) ? "time only \u00b7 " : "") + Focus.spent(now, at, state.settings.time), { mark: "working", alert: Focus.isOver(now, at), task: now });
@@ -380,7 +386,7 @@ function rows(state, typed, at) {
   case "log":
     return stretchRows(state, at);
   case "resets":
-    [now].concat(state.paused, state.tasks.filter(function (one) { return one.status === "in_progress" && !isListed(one); }), closed()).filter(Boolean).forEach(again);
+    [now].concat(state.paused, state.tasks.filter(function (one) { return one.status === "in_progress" && !isListed(one); }), closed()).filter(Boolean).forEach(reset);
     return out;
   case "park":
     row("park", it.title, "to the inbox");

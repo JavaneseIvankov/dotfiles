@@ -47,11 +47,32 @@ type tidy; expect "the task is not found" has '"label":"Tidy the lecture notes"'
 sleep 0.6; input tap:alt+d; expect "Alt+D did not finish it" vault "Tidy the lecture notes" '.status == "done"'
 type tidy; expect "a finished one is not found, below something new" has '"count":2,"selected":0,"label":"tidy"'; input tap:down
 expect "it is not said that it is finished" has '"label":"Tidy the lecture notes","mode":"","filter":"","locked":"","armed":false,"note":"done"'; shot 3-finished
-input tap:enter; expect "it does not ask" has '"note":"done → open"'
 input tap:enter; expect "it is not open again" vault "Tidy the lecture notes" '.status == "todo"'
 input tap:esc; expect "Esc did not close the list" closed
 open; expect "it is not in the list" has '"count":3,'; input tap:esc; expect "Esc did not close the list" closed
-echo "change: reset asks first, and brings back what was finished"
+# With its time, in the day and in its note.
+started 25 50 "Tidy the lecture notes" notes; rm -rf "$TASKFORGE_VAULT/TaskNotes/Tasks"; restart
+note="$TASKFORGE_VAULT/TaskNotes/Tasks/Tidy the lecture notes.md"; tracked() { [[ "$(grep -c 'startTime: ' "$note")" == 1 ]]; }
+open; input tap:alt+d; expect "Alt+D did not finish it" vault "Tidy the lecture notes" '.status == "done"'; expect "its note does not have the time" tracked
+sleep 0.6; type "tidy the"; input tap:down; expect "its time is not said" has '"note":"done · 25m"'; shot 5-again
+input tap:enter; expect "it is not open again" vault "Tidy the lecture notes" '.status == "todo"'
+bar_like '"paused":\["Tidy the lecture notes, 2[56]m"\]' || fail "its time is gone: $(ipc focus state)"; tracked || fail "its note lost the time"
+jq -e '.[-1] | .void != true and .done == false' "$state_dir/days/$(date +%F).json" > /dev/null || fail "the day has it otherwise"
+sleep 0.6; input tap:alt+d; type "tidy the"; input tap:down tap:alt+r; expect "Alt+R does not ask" has '"label":"Yes, reset it"'
+input tap:enter; untracked() { ! grep -q "startTime: " "$note"; }; expect "its note still has the time" untracked
+input tap:esc; expect "Esc did not close the list" closed
+echo "change: reset asks first, and what was finished by mistake keeps its time"
+
+# A key that is held, or hit twice, is about one task.
+tasks "$(task a "first one")" "$(task b "second one")" "$(task c "third one")"; nothing; restart
+# Only here a held key goes on as on the real desktop: repeats <delay> <rate>.
+repeats() { sed -E "s/repeat-delay [0-9]+; repeat-rate [0-9]+/repeat-delay $1; repeat-rate $2/" "$REPO_ROOT/tests/fixtures/focus.kdl" > "$TMP/repeat.kdl"; "$NIRI_BIN" msg action load-config-file --path "$TMP/repeat.kdl"; sleep 0.3; }
+left() { [[ "$(jq '[.[] | select(.status != "done" and .status != "cancelled")] | length' "$TASKS_FILE")" == "$1" ]]; }
+open; expect "the tasks are not there" has '"count":3,'; repeats 300 20; input down:alt down:d wait:1500 up:d up:alt; repeats 10000 1; expect "Alt+D did nothing" left 2; sleep 0.5; left 2 || fail "holding Alt+D finished the next one"
+input tap:alt+w tap:alt+w; expect "Alt+W did nothing" left 1; sleep 0.5; left 1 || fail "Alt+W twice took the next one"
+input tap:esc; expect "Esc did not close the list" closed
+tasks "$(task proposal "Send the revised proposal" "\"$(day -2)\"")" "$(task notes "Tidy the lecture notes" "\"$(day 0)\"")"; nothing; restart
+echo "change: a held key takes one task"
 
 # The vault cannot be written: the task is as it was, and it is said.
 touch "$TASKS_FILE.fail"; open; type tidy; expect "the task is not found" has '"label":"Tidy the lecture notes"'

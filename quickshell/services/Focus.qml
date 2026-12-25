@@ -19,8 +19,8 @@ Singleton {
   // { name, id and path (of a task), since, began, minutes (0: no limit), vault (it is being
   // added there, and gets its id when that is done), parts (when its earlier stretches began) }
   property var now: null
-  property var paused: [] // { name, id, path, spent, minutes, line, at, vault, parts }, the newest first
-  property var closed: [] // { name, id, how: "done" or "cancelled", at }, for when that was a mistake
+  property var paused: [] // { name, id, path, spent, minutes, line, at, vault, hand (stopped by hand), parts }, the newest first
+  property var closed: [] // { name, id, how: "done" or "cancelled", at } and its time as in `paused`, for when that was a mistake
   property var rest: null // a break of so long: { since, minutes }
   property real quiet: 0 // no questions until then
   property var settings: Utils.Focus.DEFAULTS
@@ -54,7 +54,7 @@ Singleton {
 
   // Answers since when, or 0 when there was nothing to write down.
   function note(done, until) {
-    const from = Math.max(now?.began ?? 0, last?.until ?? 0);
+    const from = Math.max(now?.began ?? 0, Utils.Focus.noted(state));
     if (!now || until <= from) return 0;
     last = Object.assign({ name: now.name, id: now.id, since: from, until: until, done: done }, now.vault ? { vault: true } : {});
     keepLog(log.concat([last]));
@@ -137,7 +137,7 @@ Singleton {
   // `it` is what was read from the line, if anything was typed.
   function start(name, task, it) {
     const t = Date.now(), next = Utils.Focus.begin(name, task, it || {}, state, t);
-    if (now) pause("", 0, t);
+    stop("", Math.max(now?.began ?? 0, next.began), false);
     if (it && !task && Utils.Focus.isForVault(it)) {
       next.vault = true;
       add(name, it);
@@ -152,18 +152,29 @@ Singleton {
   // Its time stays, and so does a line about how to go on. `minutes`: how long the break is.
   function pause(line, minutes, at) {
     const t = at || Date.now();
-    if (now) {
-      const from = note(false, t);
-      paused = Utils.Focus.pausing(now, line, paused, t, from);
-      keep(null);
-    }
+    stop(line, t, !minutes);
     rest = minutes ? { since: t, minutes: minutes } : null;
     keepRest();
   }
 
+  // The laptop slept or was off since then.
+  function lapse(t) {
+    stop("", t, false);
+    rest = null;
+    keepRest();
+  }
+
+  // What runs waits, from then on: something else may have taken its place a while ago.
+  function stop(line, t, hand) {
+    if (!now) return;
+    const from = note(false, t);
+    paused = Utils.Focus.pausing(now, line, paused, t, from, hand);
+    keep(null);
+  }
+
   function resume(one, it) {
     const next = Utils.Focus.goOn(one, it, state, Date.now());
-    if (now) pause("", 0);
+    stop("", Math.max(now?.began ?? 0, next.began), false);
     paused = paused.filter((other) => !Utils.Focus.same(other, one));
     rest = null;
     quiet = 0;
@@ -173,14 +184,16 @@ Singleton {
 
   // Out of the way, whether it is what runs, paused or only a task.
   function leave(name, id, done, ended) {
-    const one = { name: name, id: id || "" };
+    const one = { name: name, id: id || "" }, t = ended || Date.now();
+    let was = paused.find((other) => Utils.Focus.same(other, one));
     if (now && Utils.Focus.same(now, one)) {
-      note(done, ended || Date.now());
+      const from = note(done, t);
+      was = Utils.Focus.pausing(now, "", [], t, from)[0];
       keep(null);
     }
     paused = paused.filter((other) => !Utils.Focus.same(other, one));
     // One that comes back is only done for this time.
-    if (!done || !listed.find((task) => task.id === id)?.every) closed = Utils.Focus.closing(one, done ? "done" : "cancelled", closed, Date.now());
+    if (!done || !listed.find((task) => task.id === id)?.every) closed = Utils.Focus.closing(one, done ? "done" : "cancelled", closed, Date.now(), was);
     keepRest();
     if (!id) return;
     gone = gone.concat([id]);
@@ -196,6 +209,17 @@ Singleton {
     leave(name, id, false, ended);
   }
 
+  // Not finished or cancelled after all: open in the vault, and its time waits. `one` is of `closed`.
+  function reopen(one) {
+    const waits = Utils.Focus.reopened(one, state, Date.now());
+    closed = closed.filter((other) => !Utils.Focus.same(other, one));
+    gone = gone.filter((id) => id !== one.id);
+    if (waits) paused = [waits].concat(paused.filter((other) => !Utils.Focus.same(other, one))).slice(0, 5);
+    keepLog(log.map((entry) => entry.done && Utils.Focus.isOf(entry, one) ? Object.assign({}, entry, { done: false }) : entry));
+    keepRest();
+    if (one.id) ask(["reset", one.id, one.name]);
+  }
+
   // As if it had never begun. `found` is what utils/Focus.js says that changes.
   function reset(found) {
     const one = { name: found.name, id: found.id };
@@ -206,6 +230,7 @@ Singleton {
       rest = null;
     }
     keepLog(log.map((entry) => Utils.Focus.isOf(entry, one) ? Object.assign({}, entry, { void: true }) : entry));
+    if (last && Utils.Focus.isOf(last, one)) last = Object.assign({}, last, { void: true });
     if (one.id) owe(one.id, [], parts);
     paused = paused.filter((other) => !Utils.Focus.same(other, one));
     // Nothing else knows what is not in the vault.
@@ -309,7 +334,7 @@ Singleton {
     told = { moment: told.moment, at: 0 };
     card = null;
     if (name === "more") extend(10);
-    else if (name === "break") pause("", 0);
+    else if (name === "break") pause("", 10);
     else if (name === "resume") resume(paused[0], null);
     else if (name === "rest") {
       rest = { since: rest.since, minutes: Utils.Focus.elapsed(rest, Date.now()) + 5 };
@@ -333,7 +358,7 @@ Singleton {
     const t = Date.now(), passed = t - seen, before = seen;
     seen = t;
     if (passed > 180000) {
-      if (now) pause("", 0, before);
+      if (now) lapse(before);
       Presence.reset();
     } else if (passed < -60000) {
       if (now) keep(Object.assign({}, now, { since: now.since + passed, began: now.began + passed }));
@@ -489,7 +514,7 @@ Singleton {
     // Switched off meanwhile, maybe on another day.
     const off = now && alive >= now.began && t - alive > 180000;
     turn(off ? alive : t);
-    if (off) pause("", 0, alive);
+    if (off) lapse(alive);
     turn(t);
     refresh();
   }

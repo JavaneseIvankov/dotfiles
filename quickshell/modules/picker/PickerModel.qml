@@ -134,7 +134,8 @@ QtObject {
     }
     const says = action.says ? action.says(row) : null; // also when the row goes
     action.run(row);
-    if (says !== null) retype(says);
+    if (says !== null && action.shows) show(says, action.shows(row));
+    else if (says !== null) retype(says);
     if (step) back();
     else if (!action.stay) cancelled();
   }

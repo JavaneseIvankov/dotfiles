@@ -5,6 +5,7 @@ import qs.modules.focus
 import qs.modules.picker
 import "../../quickshell/utils/Focus.js" as Focus
 import "../../quickshell/utils/FocusPanel.js" as Panel
+import "../../quickshell/utils/Battery.js" as Battery
 
 // The one thing you do now: how time is told, when there is something to say, and which
 // rows there are. What a line means is tested in tests/compose.test.mjs, the real panel
@@ -166,6 +167,13 @@ TestCase {
     compare(begin("x now", { present: after(-30) }), "0,50");
     compare(begin("x", { present: after(-19) }), "0,50", "too short to ask");
     compare(begin("x", { present: after(-60), last: { until: after(-25) } }), "25,50", "since the last one was done");
+    // Never within what counts already; what was taken back leaves its time free.
+    compare(begin("x -60m", { last: { until: after(-25) } }), "25,50");
+    compare(begin("x -60m", { last: { until: after(-25), void: true }, log: [{ until: after(-25), void: true }, { until: after(-40) }] }), "40,50");
+    // Stopped by hand: what comes after it is no work until that is said, unless you were away since.
+    const stopped = (more) => Object.assign({ present: after(-90), last: { until: after(-40) }, paused: [Object.assign(aside("y", 5), { at: after(-40), hand: true })] }, more);
+    compare([begin("x", stopped()), begin("x -30m", stopped()), begin("x", stopped({ present: after(-30) })), begin("x", stopped({ last: { until: after(-25) } }))], ["0,50", "30,50", "30,50", "25,50"]);
+    verify(Focus.isAsked(state(stopped()), at), "it still asks what you do");
     // The time goes on where it was, and there is some left to work.
     const on = (spent, limit, typed) => { const it = state(); const next = Focus.goOn(Object.assign(aside("x", spent), { minutes: limit }), typed ? Panel.meaning(typed, it, at) : null, it, at); return [(at - next.since) / 60000, next.began === at, next.minutes].join(); };
     compare([on(20, 50), on(45, 50), on(20, 0), on(20, 50, "x 15m")], ["20,true,50", "45,true,95", "20,true,0", "20,true,35"]);
@@ -180,6 +188,7 @@ TestCase {
     compare(back("x 60m ago", here), "60,40,110", "what was before the pause it has already");
     compare(back(null, { present: after(-90), last: { until: after(-19) } }, 19), "20,0,50", "too short to ask");
     compare(back(null, { present: after(-25), last: null }, 600), "45,25,95", "away meanwhile: since you are here");
+    compare([back(null, stopped()), back("go on -30m", stopped())], ["20,0,50", "50,30,100"], "stopped by hand");
     // A break that was planned is no work, whatever begins after it.
     const rested = (minutes) => Object.assign({ rest: { since: after(-40), minutes: minutes } }, here);
     compare([back(null, rested(15)), back(null, rested(30)), back(null, rested(60))], ["45,25,95", "20,0,50", "20,0,50"]);
@@ -324,6 +333,12 @@ TestCase {
     compare(said({ rest: { since: after(-80), minutes: 15 }, last: { until: after(-80) }, present: after(-30) }), "ask10", "an hour later it is no break any more");
   }
 
+  function test_theBatteryRunsOut() {
+    compare([60, 16, 15, 14, 6, 5, 1, 0].map((percent) => Battery.warning(percent, 100)), [0, 0, 15, 15, 15, 5, 5, 0]);
+    compare([15, 9, 5, 4].map((percent) => Battery.warning(percent, 15)), [0, 0, 5, 5]);
+    compare([Battery.warning(4, 5), Battery.warning(16, 5)], [0, 0], "each only once");
+  }
+
   function test_whatIsInFront() {
     const guess = (front, more) => { const found = Focus.guess(state(Object.assign({ front: front, tasks: [task("Write thesis chapter 2"), task("Groceries"), task("Fix the bug")] }, more))); return found ? found.title || found.name : ""; };
     compare(["thesis-chapter-2.tex - nvim", "Groceries list", "thesis.pdf", "", "Bug hunting", "Write a letter"].map((front) => guess(front)), ["Write thesis chapter 2", "Groceries", "", "", "", ""]);
@@ -333,8 +348,8 @@ TestCase {
 
   function test_theCard() {
     const say = (kind, more) => { const found = Focus.card(kind, state(more), at); return [found.text].concat(found.actions.map((one) => one.label + "=" + one.act)).join(); };
-    compare(say("over", { now: thing("x", 50, 50) }), "Time is up,+10 min=more,break=break");
-    compare(say("over", { now: thing("x", 61, 50) }), "11 min over,+10 min=more,break=break");
+    compare(say("over", { now: thing("x", 50, 50) }), "Time is up,+10 min=more,break 10m=break");
+    compare(say("over", { now: thing("x", 61, 50) }), "11 min over,+10 min=more,break 10m=break");
     compare(say("back", { paused: [aside("x", 5)] }), "Break is over,go on=resume,+5 min=rest");
     compare(say("back"), "Break is over,+5 min=rest");
     compare(say("ask"), "Doing what?,not working=quiet");
@@ -524,11 +539,21 @@ TestCase {
     const closed = [{ id: "b", name: "buy cable", how: "done", at: at }, { id: "new", name: "new", how: "done", at: at }];
     const list = (typed, more) => Panel.rows(state(Object.assign({ closed: closed, tasks: [task("new")], paused: [aside("later", 25)] }, more)), typed, at).map((row) => [row.kind, row.label, row.note].join());
     compare(list("reset"), ["reset,later,25m", "reset,buy cable,done"], "not what is open again already");
-    verify(list("buy").includes("reset,buy cable,done") && !list("").join().includes("buy cable") && !list("buy tomorrow").join().includes("reset"), "found by its name only");
+    verify(list("buy").includes("again,buy cable,done") && !list("").join().includes("buy cable") && !list("buy tomorrow").join().includes("again"), "found by its name only");
     compare(list("buy cable")[2], "new,buy cable,time only", "and the same can be done once more");
     compare(Focus.closing({ name: "b", id: "b" }, "cancelled", closed, at).map((one) => one.id + one.how), ["bcancelled", "newdone"]);
     const kept = Focus.readRest(JSON.stringify({ closed: closed.concat([{ name: "old", at: at - 9 * 86400000 }, null, { name: 5 }]) }), at).closed;
     compare(kept.map((one) => one.name), ["buy cable", "new"]);
+    // Finished by mistake: its time waits, as it was with its pauses, and Reset is still there.
+    const was = Focus.pausing(Object.assign(thing("api", 80, 90), { id: "api", parts: [after(-200)] }), "", [], at, after(-60))[0];
+    const over = Focus.closing({ name: "api", id: "api" }, "done", [], at, was), again = Focus.readRest(JSON.stringify({ closed: over }), at).closed[0];
+    const row = Panel.rows(state({ closed: [again] }), "api", at).pop();
+    compare([row.kind, row.note, row.closed.name, row.found.status], ["again", "done \u00b7 1h 20m", "api", "done"]);
+    const waits = Focus.reopened(again, state(), at);
+    compare([waits.name, waits.id, waits.spent, waits.minutes, waits.parts, waits.hand], ["api", "api", 80, 90, [after(-200), after(-60)], false]);
+    compare(Focus.reopened(closed[0], state(), at), null, "it never ran");
+    compare(Focus.reopened({ id: "api", name: "api", how: "done", at: at }, state({ log: log }), at).spent, 40, "from before its time was kept with it");
+    compare(Focus.reopened({ id: "", name: "relax", how: "done", at: at, spent: 0 }, state(), at).name, "relax", "nothing else knows it");
   }
 
   // Into something that belongs to a row, and back to that row.

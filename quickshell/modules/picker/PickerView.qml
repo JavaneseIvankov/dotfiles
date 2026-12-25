@@ -147,6 +147,7 @@ CenterPanel {
         const action = Utils.PickerKeys.action(event.key, event.modifiers, cursorPosition === text.length, root.model.taken);
         if (!action) return;
         event.accepted = true;
+        if (event.isAutoRepeat && !Utils.PickerKeys.repeats(action)) return;
         if (root.model.act(action)) return;
         const next = Utils.PickerKeys.edit(text, cursorPosition, action);
         if (next) root.type(next);

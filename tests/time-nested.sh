@@ -91,6 +91,14 @@ open; type "pause -20m"; expect "a pause since a while is not understood" has "\
 input tap:enter; expect "it did not pause back then" both '.[-1].until - .[-1].since | . >= 2340000 and . <= 2460000'
 expect "it did not pause" bar_like '"paused":\["Tidy the lecture notes, (39|40|41)m"\]'
 expect "its note does not have it" tracked "Tidy the lecture notes" 1; expect "the panel stayed" closed
+# Forgotten to change: what is new began back then, and what ran gives that time away.
+nothing; started 60 90 "Tidy the lecture notes" notes; rm -rf "$notes"; restart
+open; type "client -20m"; expect "the task is not found" has '"label":"Answer the client"'
+input tap:enter; expect "it did not begin back then" bar_like '"name":"Answer the client","spent":"(19|20|21)m'
+expect "the old one has that time as well" bar_like '"paused":\["Tidy the lecture notes, (39|40|41)m"\]'; expect "the panel stayed" closed
+open; input tap:enter; expect "it did not pause" bar '"name":""'; expect "the panel stayed" closed
+both 'length == 2 and .[1].id == "mail" and .[0].until == .[1].since and (.[1].until - .[1].since | . >= 1140000 and . <= 1320000)' || fail "the day says otherwise: $(cat "$state_dir"/days/*.json)"
+started 60 90 "Tidy the lecture notes" notes; rm -rf "$notes"; restart; open; type "pause -20m"; input tap:enter; expect "it did not pause" bar '"name":""'; expect "the panel stayed" closed
 # Forgotten altogether: for a task, where nothing else was.
 open; type "client $(hm 90)-$(hm 50)"; expect "it is not offered" has '"label":"Answer the client"'; has 'the rest is taken' || fail "what is there already is not said: $(ipc menus state)"; shot 4-record
 input tap:enter; expect "it is not written down" both 'map(select(.id == "mail")) | length == 1 and (.[0].until - .[0].since | . >= 1740000 and . <= 1920000)'

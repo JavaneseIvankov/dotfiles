@@ -73,6 +73,12 @@ function edit(text, cursor, name) {
   return null;
 }
 
+// Whether holding the key does it again and again: moving and typing, but nothing that is
+// done to a row, because the next one takes its place.
+function repeats(action) {
+  return !/^(press:|custom-|cancel$|execute$|execute-input$|insert-selected$|forget$)/.test(action);
+}
+
 // What the list is about, from the prompt it was made with: "SWITCH:" or only ">".
 var TITLES = { apps: "Apps", switch: "Windows", cliphist: "Clipboard", todo: "Todo" };
 

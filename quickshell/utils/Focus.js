@@ -114,9 +114,10 @@ function readRest(text, at) {
   }
   return {
     paused: (Array.isArray(kept.paused) ? kept.paused : []).filter(function (one) { return one && typeof one.name === "string" && one.name && one.at > at - 7 * DAY; })
-      .map(function (one) { return { name: one.name, id: String(one.id || ""), path: String(one.path || ""), spent: Math.max(0, one.spent | 0), minutes: Math.max(0, one.minutes | 0), line: String(one.line || ""), at: one.at, vault: !!one.vault, parts: numbers(one.parts) }; }),
+      .map(function (one) { return { name: one.name, id: String(one.id || ""), path: String(one.path || ""), spent: Math.max(0, one.spent | 0), minutes: Math.max(0, one.minutes | 0), line: String(one.line || ""), at: one.at, vault: !!one.vault, hand: !!one.hand, parts: numbers(one.parts) }; }),
     closed: (Array.isArray(kept.closed) ? kept.closed : []).filter(function (one) { return one && typeof one.name === "string" && one.name && one.at > at - 7 * DAY; })
-      .map(function (one) { return { name: one.name, id: String(one.id || ""), how: one.how === "cancelled" ? "cancelled" : "done", at: one.at }; }),
+      .map(function (one) { return Object.assign({ name: one.name, id: String(one.id || ""), how: one.how === "cancelled" ? "cancelled" : "done", at: one.at },
+        one.spent >= 0 ? { path: String(one.path || ""), spent: one.spent | 0, minutes: Math.max(0, one.minutes | 0), vault: !!one.vault, parts: numbers(one.parts) } : {}); }),
     rest: kept.rest && kept.rest.since > 0 && kept.rest.minutes > 0 ? { since: kept.rest.since, minutes: kept.rest.minutes } : null,
     quiet: kept.quiet > at && kept.quiet < at + DAY ? kept.quiet : 0,
     settings: settings,
@@ -164,9 +165,23 @@ function isAsked(state, at) {
   return state.settings.ask > 0 && unnamed(state, at) >= state.settings.ask;
 }
 
+// When the last thing that counts was over: nothing begins before that. What was taken back
+// leaves its time free.
+function noted(state) {
+  return [state.last].concat(state.before || [], state.log || []).reduce(function (most, one) { return one && !one.void && one.until > most ? one.until : most; }, 0);
+}
+
+// Stopped by hand while you are here, and not said for how long: that was no work, so what
+// comes after it only began earlier when that is said.
+function isStopped(state) {
+  var one = state.paused[0];
+  return !!one && one.hand && !state.rest && one.at >= Math.max(state.present, state.last ? state.last.until : 0);
+}
+
 // How long ago it began: as said, or since when you are here.
 function ago(it, state, at) {
-  return it.ago || (it.fresh || !isAsked(state, at) ? 0 : Math.min(180, unnamed(state, at)));
+  if (it.ago) return Math.min(it.ago, elapsed({ since: noted(state) }, at));
+  return it.fresh || !isAsked(state, at) || isStopped(state) ? 0 : Math.min(180, unnamed(state, at));
 }
 
 // A limit that leaves some time to work, also for what has run for a while.
@@ -192,9 +207,9 @@ function goOn(paused, it, state, at) {
 }
 
 // The newest first; the same one never twice, and no more than can be kept in mind. `from`:
-// when the stretch that ends began, as it was noted.
-function pausing(now, line, paused, at, from) {
-  var one = { name: now.name, id: now.id, path: now.path, spent: elapsed(now, at), minutes: now.minutes, line: line || "", at: at, vault: !!now.vault,
+// when the stretch that ends began, as it was noted. `hand`: it was stopped by hand.
+function pausing(now, line, paused, at, from, hand) {
+  var one = { name: now.name, id: now.id, path: now.path, spent: elapsed(now, at), minutes: now.minutes, line: line || "", at: at, vault: !!now.vault, hand: !!hand,
     parts: (now.parts || []).concat(from || []).slice(-50) };
   return [one].concat(paused.filter(function (other) { return !same(other, one); })).slice(0, 5);
 }
@@ -208,13 +223,20 @@ function extended(now, minutes, at) {
 // what was noted before.
 function sooner(now, it, state, at) {
   var wanted = it.minutes ? now.began - it.minutes * MINUTE : at - it.ago * MINUTE;
-  var began = wanted > now.began ? wanted : Math.min(now.began, Math.max(wanted, state.last ? state.last.until : 0));
+  var began = wanted > now.began ? wanted : Math.min(now.began, Math.max(wanted, noted(state)));
   return Object.assign({}, now, { began: began, since: now.since + began - now.began });
 }
 
-// Done or cancelled lately, the newest first, so that it can be opened again.
-function closing(one, how, closed, at) {
-  return [{ name: one.name, id: one.id || "", how: how, at: at }].concat(closed.filter(function (other) { return !same(other, one); })).slice(0, 20);
+// Done or cancelled lately, the newest first, so that it can be opened again. `was`: how it
+// would wait now, with its time.
+function closing(one, how, closed, at, was) {
+  return [Object.assign({}, was, { name: one.name, id: one.id || "", how: how, at: at })].concat(closed.filter(function (other) { return !same(other, one); })).slice(0, 20);
+}
+
+// Opened again: it waits with the time it had, or null when it never ran.
+function reopened(one, state, at) {
+  var spent = one.spent === undefined ? tracked(one, state, at) : one.spent;
+  return !spent && one.id ? null : { name: one.name, id: one.id || "", path: one.path || "", spent: spent, minutes: one.minutes || 0, line: "", at: at, vault: !!one.vault, hand: false, parts: one.parts || [] };
 }
 
 // Whether a stretch of the day was for this: by its id, or by name when neither is a task.
@@ -349,7 +371,7 @@ function guess(state) {
 function card(kind, state, at) {
   if (kind === "over") {
     var over = elapsed(state.now, at) - state.now.minutes;
-    return { kind: kind, text: over ? told(over) + " over" : "Time is up", actions: [{ label: "+10 min", act: "more" }, { label: "break", act: "break" }] };
+    return { kind: kind, text: over ? told(over) + " over" : "Time is up", actions: [{ label: "+10 min", act: "more" }, { label: "break 10m", act: "break" }] };
   }
   if (kind === "back") {
     var next = state.paused[0];

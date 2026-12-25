@@ -198,6 +198,12 @@ test('what is over since a while', () => {
   each({
     'done -20m': { kind: 'done', ended: 20 }, 'finished -14:20': { kind: 'done', ended: 30 }, 'drop -5m': { kind: 'drop', ended: 5 }, 'pause -20m': { kind: 'break', minutes: 0, line: '', ended: 20 },
     'break 15m -20m': { kind: 'break', minutes: 15, ended: 20 }, 'pause -2pm: figure 3': { kind: 'break', line: 'figure 3', ended: 50 },
+    // The same said in full. The clock is at 14:50.
+    'done 20m ago': { kind: 'done', ended: 20 }, 'pause since 14:20': { kind: 'break', minutes: 0, ended: 30 }, 'done at 14:20': { kind: 'done', ended: 30 }, 'break 15 -20m': { kind: 'break', minutes: 15, ended: 20 },
+    'break 15': { kind: 'break', minutes: 15 }, 'break for 15m': { kind: 'break', minutes: 15 }, 'pause for 1 hour: figure 3': { kind: 'break', minutes: 60, line: 'figure 3' }, 'rest for 20': { kind: 'break', minutes: 20 },
+    'break until 15:30': { kind: 'break', minutes: 40 }, 'pause until 3:30': { kind: 'break', minutes: 40 }, 'break until 4pm: lunch': { kind: 'break', minutes: 70, line: 'lunch' },
+    'not working 30': { kind: 'quiet', minutes: 30 }, 'not working until 20:00': { kind: 'quiet', minutes: 310 }, 'not working for 2 hours': { kind: 'quiet', minutes: 120 }, 'go on 15': { kind: 'resume', minutes: 15 },
+    'break 15 eggs': { kind: 'task', title: 'break 15 eggs' }, 'break until 14:00': { kind: 'task' }, 'stop at the bakery': { kind: 'task', title: 'stop at the bakery' }, '"break 15"': { kind: 'task', title: 'break 15' },
     'done -15:20': { kind: 'task', title: 'done -15:20' }, 'log': { kind: 'log' }, 'log the bug': { kind: 'task', title: 'log the bug' },
   });
 });

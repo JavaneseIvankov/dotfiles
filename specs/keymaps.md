@@ -428,10 +428,13 @@ Berlaku saat permukaan itu memegang keyboard. Tombol panah, `Tab`, `Home`/`End`,
 | Now, yang sedang berjalan | `Enter` | Jeda. `+` lalu `Enter`: tambah 10 menit |
 | Now, ketiganya | `Alt + d` / `Alt + g` / `Alt + w` | Selesai / buka catatannya / batal (`cancelled` di vault, catatannya tetap ada) |
 | Now, ketiganya | `Alt + e` | Ubah: barisnya terisi dengan tugas itu, seperti yang bisa diketik di §5.4. `Enter` menyimpan, `Esc` kembali ke daftar |
+| Now, yang sudah selesai atau batal (ketik namanya) | `Enter` | Buka lagi: statusnya kembali `open`, dan waktunya tetap |
 | Now, yang punya waktu atau sudah selesai | `Alt + r` | Reset, bertanya dulu: waktunya kembali nol dan statusnya kembali `open`. `Enter` = ya, `Esc` = tidak jadi |
 | Now, setelah ditanya "Doing what?" | `Enter` / `Alt + n` | Ya, mulai tugas yang ditebak (baris pertama) / tidak sedang kerja, jangan tanya selama satu jam |
 | Now | `Ctrl + s` | Tambahkan yang diketik sebagai tugas di vault, tanpa memulainya. Tombolnya tertulis saat namanya baru |
 | Kartu di bawah bar (lewat batas, istirahat habis, "Doing what?") | - | Tidak menangkap tombol apa pun, mengetik jalan terus. Jawab lewat `$MOD + t`, atau klik |
+
+Menahan tombol hanya mengulang gerak dan ketikan. `Enter`, `Esc`, dan aksi (§5.2.1) jalan sekali per tekanan, dan `Alt + d` / `Alt + w` dua kali dalam setengah detik dihitung sekali: baris berikutnya langsung menempati tempat yang hilang.
 
 Menu leader tidak punya tombol gerak: tiap huruf langsung menjalankan pilihannya.
 
@@ -482,7 +485,7 @@ Satu baris, dalam bahasa Inggris; nama tugasnya boleh bahasa apa saja. Tandanya 
 | :--- | :--- |
 | Nama saja, misalnya `relax` | Mulai, dan hanya waktunya yang dicatat (`time only`). Dengan proyek, tanggal, tag, konteks, atau prioritas: tugas baru di vault (`new task`). `Ctrl + s` menambahkannya ke vault tanpa memulai |
 | `50m`, `1h30m`, `1h 30m`, `2 hours`, `until 16:00` | Batas waktu. Saat ada yang berjalan dan hanya ini yang diketik: batas baru, dihitung dari sekarang |
-| `-20m`, `-14:20`, `-2pm` | Mulainya sudah dari tadi: selama itu, atau sejak jam itu. Jamnya yang terakhir lewat, paling jauh 12 jam (`-23:00` setelah tengah malam adalah tadi malam). Harus menempel, dan angka saja (`covid -19`) adalah nama. `from 14:20`, `since 14:20`, `20m ago` juga dibaca |
+| `-20m`, `-14:20`, `-2pm` | Mulainya sudah dari tadi: selama itu, atau sejak jam itu. Yang sedang berjalan dijeda sejak saat itu juga, jadi waktunya pindah; yang sudah tercatat tidak ditimpa. Jamnya yang terakhir lewat, paling jauh 12 jam (`-23:00` setelah tengah malam adalah tadi malam). Harus menempel, dan angka saja (`covid -19`) adalah nama. `from 14:20`, `since 14:20`, `20m ago` juga dibaca |
 | `now` | Baru sekarang, walau shell mengira sudah dari tadi |
 | `tomorrow`, `friday 14:00`, `tomorrow at 2pm`, `in 3 weeks`, `january 1st`, `day after tomorrow`, `friday of next week` | Untuk nanti: ditambahkan ke vault, tidak dimulai. Tanpa kata lain ini batas akhir (`due`). Kalau namanya sama dengan tugas yang ada: tanggal tugas itu dipindah; yang hanya punya `scheduled` tetap `scheduled`. `3/1` adalah 3 Januari |
 | `due monday`, `by friday`, `before friday`, `deadline 28 dec` | Batas akhir (`due`) |
@@ -495,13 +498,13 @@ Satu baris, dalam bahasa Inggris; nama tugasnya boleh bahasa apa saja. Tandanya 
 | `/tomorrow`, `/28 dec`, `/!`, `/+project`, `/#tag`, `/word` | Hari itu saja, prioritas tinggi, proyek, tag, atau kata di nama, proyek, dan tag |
 | `+`, `+25m`, `add 15m`, `15m more` | Tambah waktu untuk yang berjalan |
 | `-`, `-10m`, `-14:20` | Hanya ini, saat ada yang berjalan: mulainya 10 menit lebih awal, atau sejak jam itu. Tidak pernah masuk ke waktu yang sudah tercatat |
-| `break`, `break 15m`, `pause: figure 3` | Jeda, dengan lama istirahat atau satu baris untuk nanti |
-| `go on` / `done` / `drop` | Lanjut / selesai / batal |
-| `done -20m`, `pause -14:20`, `break 15m -20m` | Lupa berhenti: sudah selesai atau jeda sejak 20 menit yang lalu, atau sejak jam itu |
+| `break`, `break 15m`, `pause: figure 3` | Jeda, dengan lama istirahat atau satu baris untuk nanti. Juga `break 15`, `break for 15m`, `break until 15:30` |
+| `go on` / `done` / `drop` | Lanjut / selesai / batal. Setelah jeda yang dibuat sendiri, `go on` mulai dari sekarang; setelah laptop tidur, mati, atau istirahatnya lewat, dihitung sejak ada di depan laptop |
+| `done -20m`, `pause -14:20`, `break 15m -20m` | Lupa berhenti: sudah selesai atau jeda sejak 20 menit yang lalu, atau sejak jam itu. Juga `done 20m ago` dan `pause since 14:20` |
 | `thesis 13:00-14:00`, `relax 1pm-2pm` | Lupa mencatat: waktu yang sudah lewat, tanpa menjalankan apa pun. Yang terakhir lewat, paling jauh 12 jam. Bagian yang sudah tercatat untuk hal lain tidak ditimpa. Dengan hari (`tomorrow 13:00-14:00`) jamnya adalah nama |
 | `log` | Waktu yang tercatat hari ini, dan tadi malam. `Enter` atau `Alt + E` mengubah nama atau jamnya, `Alt + W` membuangnya, dan `Enter` di yang dibuang mengembalikannya. Klik baloknya di garis hari ini membuka hal yang sama |
 | `go on now`, `go on -14:20`, `go on -20m`, `go on 25m` | Lanjut baru sekarang / sejak jam itu / dengan batas baru |
-| `not working`, `not working 2 hours` | Tidak ditanya dulu selama itu (bawaannya satu jam) |
+| `not working`, `not working 2 hours`, `not working until 20:00` | Tidak ditanya dulu selama itu (bawaannya satu jam) |
 | `remind every 5m`, `ask after 30m`, `usually 45m`, `time format 1:20`, `settings` | Pengaturan: jarak pengingat, kapan ditanya, batas bawaan (`off` mematikannya), cara waktu ditulis (`1h 20m` atau `1:20`), dan daftar semuanya |
 | `reset` | Daftar yang bisa direset: yang berjalan, yang dijeda, dan yang selesai atau batal seminggu ini |
 | `> teks` | Parkir ke `20-Inbox`, sama dengan `$MOD + Shift + t` |

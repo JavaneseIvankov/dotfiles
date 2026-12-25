@@ -34,6 +34,10 @@ started 60 50 "shell move"; restart; expect "nobody says so" card "10 min over"
 expect "the card is not drawn" shows "$((middle - 100))" 38 100f0f
 input click:"$((middle - 15)),48"; expect "a click on +10 min did nothing" bar '"over":false'
 expect "the card stayed" no_layer shell-focus
+# A break from the card has an end, so that it is said when it is over.
+started 60 50 "shell move"; restart; expect "the card is not drawn" shows "$((middle - 100))" 38 100f0f
+input click:"$((middle + 60)),48"; expect "a click on break did not pause" bar '"name":""'
+jq -e '.rest.minutes == 10' "$state_dir/focus.json" > /dev/null || fail "the break has no end: $(cat "$state_dir/focus.json")"
 echo "focus: past the limit it is said softly, and one key or click gives more time"
 
 # A pause with a line for later. The time goes on where it was.
@@ -78,6 +82,10 @@ input tap:enter; expect "the time since you are here is not counted" bar_like '"
 expect "the panel stayed" closed
 waits; open; type "go on now"; expect "it is not understood" has '"count":1,"selected":0,"label":"shell move"'
 input tap:enter; expect "it did not go on from now" bar_like '"name":"shell move","spent":"1[0-2]m'
+expect "the panel stayed" closed
+# Stopped by hand: that was no work, whatever comes after it.
+nothing; printf '{"paused":[{"name":"shell move","id":"","path":"","spent":10,"minutes":90,"line":"","hand":true,"at":%s}]}\n' "$((($(date +%s) - 1500) * 1000))" > "$state_dir/focus.json"; restart
+open; input tap:enter; expect "the pause is counted as work" bar_like '"name":"shell move","spent":"1[0-1]m'
 expect "the panel stayed" closed
 # Nobody is asked anything while away, and who comes back starts anew.
 nothing; export SHELL_AWAY_SECONDS=2; restart; expect "nobody asks before that" card "Tidy the lecture notes?"

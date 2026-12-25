@@ -73,6 +73,11 @@ Mode {
     changed = Date.now();
   }
 
+  // The next one takes the place of what is gone: a key that was hit twice is not about that.
+  function once(run) {
+    if (Date.now() - changed >= 500) settle(run);
+  }
+
   // What Enter does with a row of this kind.
   function enter(row) {
     const act = (label, run, more) => Object.assign({ key: "enter", label: label, run: run }, more);
@@ -96,6 +101,7 @@ Mode {
     case "quiet": return act("fine", (one) => Focus.hush(one.it.minutes));
     case "set": return act("set", (one) => Focus.set(one.it.name, one.it.value));
     case "park": return act("park", (one) => Focus.park(one.label));
+    case "again": return act("open again", (one) => settle(() => Focus.reopen(one.closed)), { stay: true, says: () => "", shows: (one) => `paused:${one.closed.id || one.closed.name}` });
     case "reset": return act("reset\u2026", null, { step: (one) => doubting(one.found) });
     case "yes": return act("reset", (one) => settle(() => Focus.reset(one.found)));
     case "no": return act("keep it", () => settle(() => {}));
@@ -144,15 +150,16 @@ Mode {
     if (row?.kind === "stretch") return row.entry.void ? out : out.concat([
       { key: Config.keys.change, label: "", unsaid: true, step: (one) => mending(one.entry) },
       { key: Config.keys.remove, label: "remove", stay: true, says: () => "log", run: (one) => Focus.mend(one.entry, null) }]);
+    if (row?.kind === "again") return row.found ? out.concat([{ key: Config.keys.reset, label: "reset", step: () => doubting(row.found) }]) : out;
     if (row?.kind === "notice") return out.concat([{ key: Config.keys.remove, label: "close", stay: true, run: (one) => Notifications.dismiss(one.key) }]);
     if (row?.task && !["done", "drop", "move", "record"].includes(row.kind)) {
       const found = Utils.Focus.resetting(row.task, Focus.state, Focus.at);
-      out.push({ key: Config.keys.done, label: "done", stay: true, says: () => /^\s*\//.test(query) ? query : "", run: (one) => finish(one) });
+      out.push({ key: Config.keys.done, label: "done", stay: true, says: () => /^\s*\//.test(query) ? query : "", run: (one) => once(() => finish(one)) });
       if (row.task.path) out.push({ key: Config.keys.note, label: "open note", run: (one) => Focus.open(one.task.path) });
       if (asked) out.push(no);
       if (Utils.FocusPanel.editable(row.task, Focus.state)) out.push({ key: Config.keys.change, label: "edit", unsaid: asked, step: (one) => editing(one) });
       if (found) out.push({ key: Config.keys.reset, label: "reset", unsaid: asked, step: () => doubting(found) });
-      out.push({ key: Config.keys.remove, label: "cancel it", stay: true, run: (one) => Focus.drop(one.label, one.task.id) });
+      out.push({ key: Config.keys.remove, label: "cancel it", stay: true, run: (one) => once(() => Focus.drop(one.label, one.task.id)) });
     }
     if (asked && !out.includes(no)) out.push(no);
     if (asked) return out;
