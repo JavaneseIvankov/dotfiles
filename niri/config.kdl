@@ -487,9 +487,9 @@ binds {
     Super+Shift+T repeat=false hotkey-overlay-title="Park a Thought in the Inbox" { spawn "~/scripts/shell-key" "park"; }
     Super+E repeat=false hotkey-overlay-title="Leader Menu" { spawn "~/scripts/shell-key" "leader"; }
     Super+A repeat=false hotkey-overlay-title="Sidebar: AI, Notifications, System" { spawn "~/scripts/shell-key" "sidebar"; }
-    // What kanata sends for both thumbs + a. Without kanata: any key that is free.
-    Ctrl+Alt+Super+A repeat=false hotkey-overlay-title="Sidebar: System" { spawn "~/scripts/shell-key" "system"; }
-    Super+Shift+A repeat=false hotkey-overlay-title="Jump to Waiting AI Session" { spawn "~/scripts/shell-key" "waiting"; }
+    Super+Shift+A repeat=false hotkey-overlay-title="Sidebar: System" { spawn "~/scripts/shell-key" "system"; }
+    // The same, which kanata sends for both thumbs + a.
+    Ctrl+Alt+Super+A repeat=false hotkey-overlay-title=null { spawn "~/scripts/shell-key" "system"; }
 
     // Minimap ($MINIMAP, nirimap fork). manual_only = true: niri events never
     // surface it, only the control socket does. Hold = $MOD+c, toggle = $MOD+Shift+c.

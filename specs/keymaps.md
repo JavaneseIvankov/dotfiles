@@ -160,9 +160,8 @@ Hanya aksi peluncur berfrekuensi tinggi (reflex) yang dipertahankan di level fla
 | `$MOD + t` | `launch` | `$TODO_MANAGER` | Panel Now: pilih tugas dari vault, atau ketik apa saja (`proposal 25m`), lalu `Enter` untuk mulai. Yang sedang berjalan ada di baris pertama; `Enter` di situ menjedanya. Tombolnya di §5.2, yang bisa diketik di §5.4 |
 | `$MOD + Shift + t` | `launch` | `$QUICK_CAPTURE` | Parkir: ketik yang kepikiran, `Enter`, kembali ke window tadi |
 | `$MOD + e` | `helper` | `$CHORD_HELPER` | Buka leader key menu (`$LEADER`, lihat Section 5) |
-| `$MOD + a` | `toggle` | `$AI_SIDEBAR` `key` | Buka/tutup sidebar di tab Waiting: semua yang menunggu kamu, yaitu sesi AI dan notifikasi dalam satu daftar. Panah memilih, `Enter` lompat ke sesi, `p` pin, `Esc` mengembalikan fokus. Mouse: klik tombol "waiting" di kanan bar, klik kanan = `jumpToWaiting` |
-| `Ctrl + Alt + $MOD + a` | `toggle` | `$AI_SIDEBAR` `systemKey` | Buka/tutup sidebar di tab System. Dengan kanata: kedua jempol + `a` (§0.3); tanpa kanata ganti dengan tombol lain yang kosong |
-| `$MOD + Shift + a` | `focus:session` | `$AI_SIDEBAR` `jumpToWaiting` | Lompat ke sesi AI yang paling lama menunggu jawaban |
+| `$MOD + a` | `toggle` | `$AI_SIDEBAR` `key` | Buka/tutup sidebar di tab Waiting: semua yang menunggu kamu, yaitu sesi AI dan notifikasi dalam satu daftar. Panah memilih, `Enter` lompat ke sesi (yang paling lama menunggu sudah terpilih), `p` pin, `Esc` mengembalikan fokus. Mouse: klik tombol "waiting" di kanan bar, klik kanan = `jumpToWaiting` |
+| `$MOD + Shift + a` / `Ctrl + Alt + $MOD + a` | `toggle` | `$AI_SIDEBAR` `systemKey` | Buka/tutup sidebar di tab System. Yang kedua dikirim kanata untuk kedua jempol + `a` (§0.3) |
 | `$MOD + g` | `launch` | `$MOUSELESS_POINTER` | Aktifkan keyboard grid pointer navigation (`wl-kbptr`) |
 | `$MOD + Space` / `$MOD + Alt + i` | `voice:dictate` | `$DICTATION` | Dikte suara multi-bahasa (Groq Whisper Turbo, auto-detect Bahasa/English): Tap toggle, Hold push-to-talk |
 | `$MOD + Grave` / `$MOD + Alt + d` | `voice:dictate:en` | `$DICTATION_EN` | Dikte English instan (Parakeet TDT offline): Tap toggle, Hold push-to-talk |

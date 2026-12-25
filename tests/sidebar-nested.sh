@@ -57,11 +57,16 @@ no_layer shell-notice || fail "a message about the session being looked at ($(ip
 ACTIVE=false
 echo "sidebar: the message appears, jumps, goes away, and never takes the keyboard"
 
-# Keyboard: Super+A, arrows, Enter; Super+Shift+A.
+# Keyboard: Super+Shift+A for System; Super+A, arrows, Enter.
 sessions "$(session w working 11 docs-cleanup)" "$(session n1 needs 6 api-refactor)" "$(session n2 needs 2 quickshell-explore)" "$(session d done 24 fix-login)"
 until_ok "sessions did not update" has '"needs":2'
 input tap:super+shift+a
-until_ok "Super+Shift+A did not go to the longest wait" last_command "jump n1"
+until_ok "Super+Shift+A did not open System" has '"tab":"system","focused":true'
+input tap:super+shift+a
+until_ok "the same key did not close it" no_layer shell-sidebar
+input tap:super+a until:sidebar_has_keyboard tap:enter
+until_ok "Super+A, Enter did not go to the longest wait" last_command "jump n1"
+until_ok "the sidebar stayed after going to the longest wait" no_layer shell-sidebar
 input tap:super+a
 until_ok "Super+A did not open the sidebar" layer shell-sidebar
 until_ok "the sidebar has no keyboard" sidebar_has_keyboard

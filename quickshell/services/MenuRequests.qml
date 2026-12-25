@@ -10,8 +10,7 @@ import Quickshell.Io
 //   {"op":"apps"}                     open the app launcher, or close it
 //   {"op":"focus"}                    the same for the "Now" panel; the answer has "focus"
 //   {"op":"leader"}                   Super+E was pressed; the answer is {"leader":true}
-//   {"op":"sidebar"}, {"op":"system"}, {"op":"waiting"}  the same for Super+A, for both
-//                                     thumbs + A, and for Super+Shift+A
+//   {"op":"sidebar"}, {"op":"system"}  the same for Super+A and Super+Shift+A
 //   {"op":"press","name":"switch"}    close that menu if it is the one that is open
 //   {"op":"expect","name":"switch"}   the same, and open it if not: its list follows under
 //                                     the name in the answer, or nothing does and it hangs up
@@ -26,7 +25,6 @@ Singleton {
   property var asker: null
   signal leaderAsked()
   signal sidebarAsked(string tab)
-  signal waitingAsked()
 
   // What Super+D opens. Always the same one, so that nothing has to be drawn again.
   readonly property var launcher: ({ name: "apps", lines: 15, search: "" })
@@ -202,9 +200,6 @@ Singleton {
     } else if (request.op === "system") {
       sidebarAsked("system");
       send(socket, { system: true }, true);
-    } else if (request.op === "waiting") {
-      waitingAsked();
-      send(socket, { waiting: true }, true);
     } else if (request.op === "expect") {
       expect(socket, request.name);
     } else if (request.op === "apps") {

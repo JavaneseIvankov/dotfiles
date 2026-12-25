@@ -50,7 +50,7 @@ test('a shell that does it gets one line, and nothing else is started', { skip: 
   for (const [name, op, answer] of [
     ['apps', { op: 'apps', name: '' }, { ok: true }], ['focus', { op: 'focus', name: '' }, { ok: true, focus: true }],
     ['leader', { op: 'leader', name: '' }, { leader: true }], ['sidebar', { op: 'sidebar', name: '' }, { sidebar: true }],
-    ['system', { op: 'system', name: '' }, { system: true }], ['waiting', { op: 'waiting', name: '' }, { waiting: true }], ['switch', { op: 'expect', name: 'switch' }, { ok: true, closed: true }],
+    ['system', { op: 'system', name: '' }, { system: true }], ['switch', { op: 'expect', name: 'switch' }, { ok: true, closed: true }],
   ]) {
     const { asked, said, code } = await press(t, name, { answer });
     const { at, ...rest } = asked;
@@ -69,7 +69,6 @@ test('a shell from before this is asked in the old way', { skip: missing }, asyn
   assert.match((await press(t, 'switch', { answer })).said, /^menus\.sh switch tried=old name= /);
   assert.match((await press(t, 'sidebar', { answer })).said, /^shell-ipc\.sh sidebar key tried=old /);
   assert.match((await press(t, 'system', { answer })).said, /^shell-ipc\.sh sidebar systemKey tried=old /);
-  assert.match((await press(t, 'waiting', { answer })).said, /^shell-ipc\.sh sidebar jumpToWaiting tried=old /);
 });
 
 test('a shell that is stuck or gone is not asked again', { skip: missing }, async (t) => {

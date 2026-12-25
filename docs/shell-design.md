@@ -66,7 +66,7 @@ CPU dan RAM memakai kata, karena ikonnya terlalu mirip. Angka tanpa tanda `%`, d
 - **Shortcut yang sama** menutup tool; shortcut lain langsung berpindah. Tidak berlaku saat menu leader terbuka.
 - **Sidebar:** dibuka lewat shortcut mengambil fokus, lewat klik tidak. Tab mengganti tab, `p` untuk pin, Esc mengembalikan fokus tanpa menutup sidebar yang di-pin. Tanpa pin, sidebar tertutup sendiri begitu fokus pindah: ke window lain, workspace lain, dropdown terminal, atau menu lain. Klik di bar tidak dihitung, karena tombolnya sendiri yang menentukan.
 - **Tombol Vim** (`keymaps.md` §5.2) selalu tambahan: panah dan tombol lama tetap jalan. Di daftar yang memakai huruf untuk mencari, geraknya `Ctrl+j`/`Ctrl+k`.
-- **Shortcut baru** (masuk ke `keymaps.md` saat fiturnya dibuat): `Super+A` sidebar (tab Waiting), kedua jempol + `A` tab System, `Super+Shift+A` lompat ke sesi yang paling lama menunggu, `Super+V` clipboard.
+- **Shortcut baru** (masuk ke `keymaps.md` saat fiturnya dibuat): `Super+A` sidebar (tab Waiting), `Super+Shift+A` atau kedua jempol + `A` tab System, `Super+V` clipboard.
 
 **App launcher mengikuti fuzzel:** Enter selalu membuka baru, Shift+Enter menjalankan teks sebagai perintah, pencarian fuzzy. Hasil pencarian hanya berisi app, tanpa baris window, supaya tidak ambigu. Ide tambahan dibahas lagi menjelang implementasi.
 

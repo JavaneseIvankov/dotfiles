@@ -88,7 +88,6 @@ Scope {
   Connections {
     target: MenuRequests
     function onSidebarAsked(tab) { sidebarModel.toggleByKey(tab); }
-    function onWaitingAsked() { AiSessions.jumpToWaiting(); }
   }
 
   // Into what was opened, and out of it again.
