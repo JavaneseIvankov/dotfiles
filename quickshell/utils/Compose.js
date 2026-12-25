@@ -58,6 +58,38 @@ function passed(text, clock) {
   return ago <= 720 ? ago : -1;
 }
 
+// From one time to another: "13:00-14:00", "1pm - 2pm", and "1-2pm".
+var SPAN = "(?:(" + CLOCK + ") ?[-\u2013] ?(" + CLOCK + ")|(\\d{1,2})[-\u2013](\\d{1,2}(?::\\d\\d)? ?(?:am|pm)))";
+
+// As two moments { since, until }, or null: the last time that was, twelve hours ago at most.
+// With `near`, something that is there already, it is the one closest to when that ended.
+function span(from, to, at, near) {
+  function moments(text, about) {
+    var said = hour(text), day = new Date(about), out = [];
+    if (said < 0) return out;
+    [-1, 0, 1].forEach(function (more) {
+      (/^([1-9]|1[0-2])(:|$)/.test(text) && !/m$/i.test(text) ? [said, (said + 720) % 1440] : [said]).forEach(function (minute) {
+        out.push(new Date(day.getFullYear(), day.getMonth(), day.getDate() + more, 0, minute).getTime());
+      });
+    });
+    return out.sort(function (a, b) { return a - b; });
+  }
+  var ends = moments(to, near ? near.until : at).filter(function (one) { return one <= at && (near || at - one <= 43200000); });
+  if (near) ends.sort(function (a, b) { return Math.abs(b - near.until) - Math.abs(a - near.until); });
+  var until = ends.pop(), since = until && moments(from, until).filter(function (one) { return one < until && (near || until - one <= 43200000); }).pop();
+  return since ? { since: since, until: until } : null;
+}
+
+// A stretch of the day as a line that can be changed: "thesis 13:00-14:00". All before the
+// times is its name. What still says the same keeps its seconds.
+function stretch(line, at, near) {
+  var found = new RegExp("^(.*?)\\s+" + SPAN + "\\s*$", "i").exec(line), it = found && span(found[2] || found[4], found[3] || found[5], at, near);
+  if (!it) return null;
+  ["since", "until"].forEach(function (name) { if (Math.floor(near[name] / 60000) === Math.floor(it[name] / 60000)) it[name] = near[name]; });
+  var start = line.length - line.replace(new RegExp("\\s+" + SPAN + "\\s*$", "i"), "").length;
+  return { title: found[1].replace(/\s+/g, " ").trim(), span: it, marks: [[line.length - start + 1, line.replace(/\s+$/, "").length]] };
+}
+
 function midnight(at) {
   var date = new Date(at);
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
@@ -100,6 +132,12 @@ function dated(text, at, past) {
 
 function order(line, known) {
   var t = line.trim(), found;
+  // Over since a while already: "done -20m", "pause -14:20: figure 3".
+  var cut = new RegExp("^((?:break|rest|pause|stop)(?: (?:" + LONG + "))?|done|finished|drop|cancel) -(" + LONG + "|" + CLOCK + ")( ?:.*)?$", "i").exec(t);
+  if (cut) {
+    var over = order(cut[1] + (cut[3] || ""), known), ended = new RegExp("^(?:" + LONG + ")$", "i").test(cut[2]) ? minutes(cut[2]) : passed(cut[2], known.clock);
+    return over && ended >= 0 ? Object.assign(over, { ended: ended }) : null;
+  }
   function is(pattern) { return (found = new RegExp("^(?:" + pattern + ")$", "i").exec(t)); }
   function amount(text) { return /^(off|never)$/i.test(text) ? 0 : /^\d+$/.test(text) ? Number(text) : minutes(text); }
   var SOME = "(" + LONG + "|\\d{1,3}|off|never)";
@@ -120,6 +158,7 @@ function order(line, known) {
   if (is("time format(?: as)? (?:(\\d{1,2}:\\d\\d|h{1,2}:mm)|" + LONG + "|h{1,2} ?mm?)")) return { kind: "set", name: "time", value: found[1] ? "clock" : "words" };
   if (is("settings")) return { kind: "settings" };
   if (is("reset")) return { kind: "resets" };
+  if (is("log")) return { kind: "log" };
   if (is("(?:>|(?:park|note):) *(.+)")) return { kind: "park", title: found[1].trim() };
   return null;
 }
@@ -156,7 +195,7 @@ function blank(length, mark) {
 function compose(line, at, known) {
   line = String(line);
   var date = new Date(at), clock = date.getHours() * 60 + date.getMinutes(), weekday = -1;
-  known = { projects: (known && known.projects) || [], running: !!(known && known.running), task: !!(known && known.task), clock: clock };
+  known = { projects: (known && known.projects) || [], running: !!(known && known.running), task: !!(known && known.task), plain: !!(known && known.plain), clock: clock };
   var command = known.task ? null : order(line, known);
   if (command) {
     command.marks = [[0, line.length]];
@@ -167,7 +206,7 @@ function compose(line, at, known) {
   if (how && how.kind === "task" && !how.title && (how.ago || how.fresh || how.minutes) && !how.due && !how.scheduled && !how.every && !how.choices
     && !how.priority && !(how.projects.length + how.tags.length + how.contexts.length))
     return { kind: "resume", minutes: how.minutes, ago: how.ago, fresh: how.fresh, marks: [[0, line.length]] };
-  var out = { kind: "task", title: "", minutes: 0, ago: 0, fresh: false, due: null, scheduled: null, loose: false, every: "", said: "", projects: [], tags: [], contexts: [],
+  var out = { kind: "task", title: "", minutes: 0, ago: 0, fresh: false, due: null, scheduled: null, loose: false, span: null, every: "", said: "", projects: [], tags: [], contexts: [],
     priority: "", choices: null, marks: [] };
   // Same length as the line, with what must not be read (again) blanked out.
   var left = line.replace(/"[^"]*("|$)/g, function (all) { return blank(all.length, "\u0001"); });
@@ -286,6 +325,11 @@ function compose(line, at, known) {
       out.priority = named ? named[1] : said === "urgent" ? "highest" : /normal/.test(said) ? "medium" : "high";
     }]
   ]);
+  // Times that have been, without a day or anything else that says when: then they are a name.
+  var ran = !known.task && !known.plain && take(WORD + SPAN + END, function (f) {
+    out.span = span(f[2] || f[4], f[3] || f[5], at);
+    return !!out.span;
+  });
   while (details.some(function (one) { return take(one[0], one[1]); }) || day()) { }
   // "tomorrow send the proposal" is how people say it; "friday report" is a name.
   take("^(\\s*)(" + SOON + ")(?=\\s+\\S)", function (f) {
@@ -294,6 +338,7 @@ function compose(line, at, known) {
     alone = -1;
   });
 
+  if (ran && (dates.length || alone >= 0 || out.minutes || out.ago || out.fresh || out.every)) return compose(line, at, { projects: known.projects, running: known.running, plain: true });
   dates.forEach(function (one) { if (one.kind) out[one.kind] = { day: one.day, time: one.time }; });
   var open = dates.filter(function (one) { return !one.kind; })[0] || (alone >= 0 ? soonest(alone) : null);
   if (out.every && !out.scheduled) { // what comes back is planned

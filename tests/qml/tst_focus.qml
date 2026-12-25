@@ -55,6 +55,14 @@ TestCase {
     note: "0:42"
   }
 
+  DayStrip {
+    id: strip
+    y: 420
+    width: 700
+    height: implicitHeight
+    onOpened: (entry) => test.did.push("chose " + entry.name)
+  }
+
   FocusCard {
     id: card
     y: 600
@@ -195,6 +203,77 @@ TestCase {
     compare([moved("-30m", 5, 12), moved("-17:00", 5, 12), moved("-10m", 5, 5), moved("-10m", 20, 5)], ["12,12", "12,12", "5,5", "20,20"], "never within what was noted before");
     const row = (typed, last) => { const one = Focus.rows(state({ now: thing("x", 5), last: last }), typed, at)[0]; return [one.kind, one.label, one.note].join(); };
     compare([row("-10m"), row("-18:00"), row("-10m", { until: after(-8) })], ["earlier,10 min earlier,since 18:05 \u00b7 15m", "earlier,Since 18:00,since 18:00 \u00b7 20m", "earlier,10 min earlier,since 18:12 \u00b7 8m"]);
+  }
+
+  // A day: "a" as a task from 17:20 to 17:50, and something else from 17:50 to 18:00.
+  function dayWith(more) {
+    const entry = (name, id, from, to) => ({ name: name, id: id, since: after(-from), until: after(-to), done: false });
+    return state(Object.assign({ log: [entry("a", "a", 60, 30), entry("relax", "", 30, 20)], before: [], tasks: [task("a"), task("chapter 2")], closed: [{ name: "gone", id: "gone", how: "done", at: at }] }, more));
+  }
+
+  function test_correctingTheDay() {
+    const day = dayWith(), ago = (then) => Math.round((Math.floor(at / 60000) * 60000 - Math.floor(then / 60000) * 60000) / 60000), minutes = (parts) => parts.map((one) => `${ago(one.since)}-${ago(one.until)}`).join();
+    const free = (from, to, more, except) => minutes(Focus.free({ since: after(-from), until: after(-to) }, Object.assign({}, day, more), at, except));
+    compare([free(90, 70), free(90, 40), free(50, 25), free(25, 10), free(90, 10), free(20, 0)], ["90-70", "90-60", "", "20-10", "90-60,20-10", "20-0"]);
+    compare(free(50, 25, {}, day.log[0]), "50-30", "it is not in its own way");
+    compare(free(20, 0, { now: thing("x", 5) }), "20-5", "what runs has its time");
+    compare(free(60, 20, { log: day.log.map((one) => Object.assign({ void: true }, one)) }), "60-20", "what was removed has none");
+    // Time that has been, for anything there is.
+    const said = (typed, more) => Focus.rows(Object.assign({}, day, more), typed, at).map((row) => [row.kind, row.label, row.note].join());
+    compare(said("17:00-17:20"), ["record,a,17:00 to 17:20 \u00b7 20m", "record,chapter 2,17:00 to 17:20 \u00b7 20m", "record,gone,17:00 to 17:20 \u00b7 20m"]);
+    compare(said("relax 17:00-17:20").pop(), "record,relax,time only \u00b7 17:00 to 17:20 \u00b7 20m");
+    compare(said("mail 17:00-17:30 +thesis").pop(), "record,mail,17:00 to 17:20 \u00b7 20m, the rest is taken", "it will be a task");
+    compare(said("mail 17:20-17:40").pop(), "record,mail,there is something else then");
+    compare(Focus.reading("mail 17:00-17:20", Object.assign({}, day, { present: after(-60) }), at), [], "it does not begin now");
+    // What there is, and last night.
+    const removed = Object.assign({}, day.log[1], { void: true });
+    const all = dayWith({ log: [day.log[0], removed], before: [{ name: "late", id: "", since: after(-700), until: after(-690) }, { name: "long ago", id: "", since: after(-900), until: after(-800) }] });
+    compare(Focus.rows(all, "log", at).map((row) => [row.section, row.label, row.note].join()),
+      ["Today,relax,removed \u00b7 17:50 to 18:00", ",a,17:20 to 17:50 \u00b7 30m", "Yesterday,late,time only \u00b7 06:40 to 06:50 \u00b7 10m"]);
+    // One as a line.
+    compare(Focus.stretchLine(day.log[0]), "a 17:20-17:50 ");
+    const mend = (typed) => Focus.mendRows(day.log[0], typed, day, at).map((row) => [row.label, row.note, row.next ? row.next.id + minutes([row.next]) : "-"].join("; "));
+    compare(mend("a 17:20-17:50 "), ["a; nothing changed; -"]);
+    compare(mend("a 17:10-17:40"), ["a; 17:10 to 17:40 \u00b7 30m; a70-40"]);
+    compare(mend("a 17:30-18:00"), ["a; 17:30 to 17:50 \u00b7 20m, the rest is taken; a50-30"]);
+    compare(mend("chapter 17:20-17:50"), ["chapter; time only \u00b7 17:20 to 17:50 \u00b7 30m; 60-30", "chapter 2; 17:20 to 17:50 \u00b7 30m; chapter 260-30"], "or was it this");
+    compare(mend("Gone 17:20-17:50"), ["gone; 17:20 to 17:50 \u00b7 30m; gone60-30"]);
+    compare([mend("a"), mend(" 17:20-17:50")].map((rows) => rows[0].split(";")[0]), ["From when to when?", "What is it called?"]);
+    // Both days with it.
+    const names = (list) => list.map((one) => one.name + (one.void ? "!" : "")).join();
+    compare(names(Focus.mended(all, day.log[0], null)), "long ago,late,a!,relax!");
+    compare(names(Focus.mended(all, day.log[0], { name: "b", since: after(-5), until: at })), "long ago,late,relax!,b");
+    compare(names(Focus.mended(all, null, [{ name: "b", since: after(-100), until: after(-90) }])), "long ago,late,b,a,relax!");
+    // What runs and what waits count along.
+    const waits = Object.assign(aside("a", 30), { parts: [after(-60)] }), runs = Object.assign(thing("a", 5), { since: after(-35), parts: [after(-60)] });
+    compare([Focus.counted(waits, -30, after(-60), []), Focus.counted(waits, 20, 0, [after(-80)])].map((one) => one.spent + ":" + one.parts.length), ["0:0", "50:2"]);
+    compare([Focus.counted(runs, -30, after(-60), []), Focus.counted(runs, 20, 0, [after(-80)])].map((one) => (at - one.since) / 60000 + ":" + one.parts.length), ["5:0", "55:2"]);
+    // In the vault the old one goes and the new one comes, also when only its end changed.
+    const owed = Focus.owe(Focus.owe([], "a", [], [1]), "a", [[1, 200000]], [1]);
+    compare(owed, [{ id: "a", add: [[1, 200000]], drop: [1] }]);
+    const again = Focus.owe(owed, "a", [[1, 300000]], [1]);
+    compare(Focus.paid(again, owed[0]), [{ id: "a", add: [[1, 300000]], drop: [1] }], "changed once more while it was written");
+    compare(Focus.paid(owed, owed[0]), []);
+    // Over since a while.
+    const busy = { now: thing("x", 42, 50) };
+    compare(["done -20m", "drop", "pause -18:00", "break 15m -10m: fig 3", "done -60m"].map((typed) => said(typed, busy)[0]),
+      ["done,x,since 18:00 \u00b7 22m", "drop,x,forgotten", "break,Pause,since 18:00 \u00b7 22m of x", "break,Break for 15 min,since 18:10 \u00b7 32m of x \u00b7 fig 3", "done,x,since 17:38 \u00b7 0m"]);
+    compare(Focus.dayBefore("2027-01-01"), "2026-12-31");
+  }
+
+  function test_theDayAsALine() {
+    strip.log = dayWith().log;
+    strip.at = at;
+    waitForRendering(strip);
+    compare(findChild(strip, "kind").text, "time only", "the last one");
+    const block = (at) => { const one = findChild(strip, "block" + at); return one.mapToItem(strip, one.width / 2, one.height - strip.band / 2); };
+    let place = block(0);
+    mouseMove(strip, place.x, place.y);
+    compare(findChild(strip, "kind").text, "", "the one below the pointer");
+    mouseClick(strip, place.x, place.y);
+    place = block(1);
+    mouseClick(strip, place.x, place.y);
+    compare(did, ["chose a", "chose relax"], "a low one is as easy to hit");
   }
 
   function test_theTimeOfATask() {

@@ -244,6 +244,7 @@ CenterPanel {
       log: root.day?.log ?? []
       at: root.day?.at ?? 0
       length: root.day?.length ?? Utils.Focus.length
+      onOpened: (entry) => root.model.show("log", `stretch:${entry.since}`)
     }
   }
 

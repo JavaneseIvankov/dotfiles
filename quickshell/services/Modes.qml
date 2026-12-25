@@ -175,6 +175,7 @@ Singleton {
     }
 
     function rows(filter, query) {
+      if (step?.stretch) return Utils.Focus.mendRows(step.stretch, query, Focus.state, Focus.at);
       if (step) return step.found ? Utils.Focus.resetRows(step.found, Focus.settings.time) : Utils.Focus.editRows(step.task, step.text, query, Focus.state, Focus.at);
       const all = Utils.Focus.rows(Focus.state, query, Focus.at);
       if (!between || query.trim()) return all;
@@ -195,13 +196,18 @@ Singleton {
     }
 
     function search(query) { return step ? step.found ? query : "" : Utils.Focus.wanted(query, Focus.state, Focus.at); }
-    function reading(query) { return !step ? Utils.Focus.reading(query, Focus.state, Focus.at) : step.found ? [] : Utils.Focus.editReading(step.task, step.text, query, Focus.state, Focus.at); }
-    function marks(query) { return !step ? Utils.Focus.meaning(query, Focus.state, Focus.at).marks : step.found ? [] : Utils.Focus.changed(query, Focus.state, Focus.at).marks; }
+    function reading(query) { return step?.stretch ? [] : !step ? Utils.Focus.reading(query, Focus.state, Focus.at) : step.found ? [] : Utils.Focus.editReading(step.task, step.text, query, Focus.state, Focus.at); }
+    function marks(query) { return step?.stretch ? Utils.Focus.stretchMarks(step.stretch, query, Focus.at) : !step ? Utils.Focus.meaning(query, Focus.state, Focus.at).marks : step.found ? [] : Utils.Focus.changed(query, Focus.state, Focus.at).marks; }
 
     // The task as a line that can be changed.
     function editing(row) {
       const task = Utils.Focus.editable(row.task, Focus.state);
       return { label: "Edit", task: task, text: Utils.Focus.lineOf(task, Focus.state, Focus.at) };
+    }
+
+    // A stretch of the day, the same way.
+    function mending(entry) {
+      return { label: "Edit", stretch: entry, text: Utils.Focus.stretchLine(entry) };
     }
 
     function doubting(found) {
@@ -227,9 +233,13 @@ Singleton {
       case "more": return act("go on", (one) => Focus.extend(one.it.minutes));
       case "earlier": return act("move the start", (one) => Focus.sooner(one.it));
       case "limit": return act("set the limit", (one) => Focus.limit(one.it.minutes));
-      case "break": return act(row.it.minutes ? "take a break" : "pause", (one) => Focus.pause(one.it.line, one.it.minutes));
+      case "break": return act(row.it.minutes ? "take a break" : "pause", (one) => Focus.pause(one.it.line, one.it.minutes, ended(one)));
       case "done": return act("done", (one) => finish(one), { stay: true, says: () => "" });
-      case "drop": return act("cancel it", (one) => Focus.drop(one.label, one.task.id));
+      case "drop": return act("cancel it", (one) => Focus.drop(one.label, one.task.id, ended(one)));
+      case "record": return act("add the time", (one) => Focus.record(one.label, one.task, one.it, one.parts), { off: !row.parts.length });
+      case "stretch": return row.entry.void ? act("put it back", (one) => putBack(one.entry), { stay: true, says: () => "log", off: !isFree(row.entry) })
+        : act("edit", null, { step: (one) => mending(one.entry) });
+      case "mend": return act("save", (one) => settle(() => Focus.mend(step.stretch, one.next)), { off: !row.next });
       case "quiet": return act("fine", (one) => Focus.hush(one.it.minutes));
       case "set": return act("set", (one) => Focus.set(one.it.name, one.it.value));
       case "park": return act("park", (one) => Focus.park(one.label));
@@ -246,8 +256,22 @@ Singleton {
       return null;
     }
 
+    // When it was over, if that was said: "done -20m".
+    function ended(row) {
+      return row.it?.ended && Focus.now ? Math.max(Focus.now.began, Date.now() - row.it.ended * 60000) : 0;
+    }
+
+    function isFree(entry) {
+      const parts = Utils.Focus.free(entry, Focus.state, Focus.at);
+      return parts.length === 1 && parts[0].since === entry.since && parts[0].until === entry.until;
+    }
+
+    function putBack(entry) {
+      Focus.mend(entry, { name: entry.name, id: entry.id, since: entry.since, until: entry.until });
+    }
+
     function finish(row) {
-      Focus.finish(row.label, row.task.id);
+      Focus.finish(row.label, row.task.id, ended(row));
       changed = Date.now();
     }
 
@@ -264,8 +288,11 @@ Singleton {
           if (!first.stay) begin(one);
         };
       }
+      if (row?.kind === "stretch") return row.entry.void ? out : out.concat([
+        { key: Config.keys.change, label: "", unsaid: true, step: (one) => mending(one.entry) },
+        { key: Config.keys.remove, label: "remove", stay: true, says: () => "log", run: (one) => Focus.mend(one.entry, null) }]);
       if (row?.kind === "notice") return out.concat([{ key: Config.keys.remove, label: "close", stay: true, run: (one) => Notifications.dismiss(one.key) }]);
-      if (row?.task && !["done", "drop", "move"].includes(row.kind)) {
+      if (row?.task && !["done", "drop", "move", "record"].includes(row.kind)) {
         const found = Utils.Focus.resetting(row.task, Focus.state, Focus.at);
         out.push({ key: Config.keys.done, label: "done", stay: true, says: () => /^\s*\//.test(query) ? query : "", run: (one) => finish(one) });
         if (row.task.path) out.push({ key: Config.keys.note, label: "open note", run: (one) => Focus.open(one.task.path) });

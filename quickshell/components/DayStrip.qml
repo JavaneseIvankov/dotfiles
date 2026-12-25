@@ -13,11 +13,13 @@ Item {
   property real at: 0
   property var length: Utils.Focus.length // how a time is written
   readonly property real hour: 3600000
+  readonly property real band: Tokens.gap * 2
   readonly property real from: Math.floor((log[0]?.since ?? at) / hour) * hour
   readonly property int hours: Math.max(10, Math.ceil((at - from) / hour))
   readonly property real step: width / (hours * hour)
   readonly property var last: log[log.length - 1] ?? null
   property var pointed: null
+  signal opened(entry: var)
   readonly property var told: pointed ?? last
   readonly property int chosen: log.reduce((sum, one) => sum + Utils.Focus.minutesOf(one), 0)
   readonly property var dots: {
@@ -28,7 +30,7 @@ Item {
     });
     return out;
   }
-  implicitHeight: told ? head.height + band.height + Tokens.gapSmall + Tokens.fontSizeSmall + Tokens.gap * 2 : 0
+  implicitHeight: told ? head.height + root.band + Tokens.gapSmall + Tokens.fontSizeSmall + Tokens.gap * 2 : 0
 
   Item {
     id: head
@@ -70,10 +72,10 @@ Item {
   }
 
   Item {
-    id: band
+    id: blocks
     anchors.top: head.bottom
     width: parent.width
-    height: Tokens.gap * 2
+    height: root.band
 
     Repeater {
       model: root.dots
@@ -93,12 +95,23 @@ Item {
       Rectangle {
         required property var modelData
         required property int index
+        objectName: "block" + index
         x: (modelData.since - root.from) * root.step
         width: Math.max(Tokens.trackHeight, (modelData.until - modelData.since) * root.step)
         height: (parent?.height ?? 0) / (Utils.Focus.isTimeOnly(modelData) ? 3 : 1)
         anchors.bottom: parent?.bottom
         color: (root.pointed ? modelData.since === root.pointed.since : index === root.log.length - 1) ? Tokens.tx2 : Tokens.ui3
-        HoverHandler { onHoveredChanged: root.pointed = hovered ? parent.modelData : null }
+
+        // A low one is as easy to hit.
+        MouseArea {
+          anchors.bottom: parent.bottom
+          width: parent.width
+          height: root.band
+          hoverEnabled: true
+          cursorShape: Qt.PointingHandCursor
+          onContainsMouseChanged: root.pointed = containsMouse ? parent.modelData : null
+          onClicked: root.opened(parent.modelData)
+        }
       }
     }
   }
@@ -110,7 +123,7 @@ Item {
       readonly property real place: index * 2 * root.hour * root.step
       visible: place < root.width - width
       x: place
-      anchors.top: band.bottom
+      anchors.top: blocks.bottom
       anchors.topMargin: Tokens.gapSmall
       text: Qt.formatTime(new Date(root.from + index * 2 * root.hour), "HH")
       small: true

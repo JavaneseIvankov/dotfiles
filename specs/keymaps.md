@@ -497,6 +497,9 @@ Satu baris, dalam bahasa Inggris; nama tugasnya boleh bahasa apa saja. Tandanya 
 | `-`, `-10m`, `-14:20` | Hanya ini, saat ada yang berjalan: mulainya 10 menit lebih awal, atau sejak jam itu. Tidak pernah masuk ke waktu yang sudah tercatat |
 | `break`, `break 15m`, `pause: figure 3` | Jeda, dengan lama istirahat atau satu baris untuk nanti |
 | `go on` / `done` / `drop` | Lanjut / selesai / batal |
+| `done -20m`, `pause -14:20`, `break 15m -20m` | Lupa berhenti: sudah selesai atau jeda sejak 20 menit yang lalu, atau sejak jam itu |
+| `thesis 13:00-14:00`, `relax 1pm-2pm` | Lupa mencatat: waktu yang sudah lewat, tanpa menjalankan apa pun. Yang terakhir lewat, paling jauh 12 jam. Bagian yang sudah tercatat untuk hal lain tidak ditimpa. Dengan hari (`tomorrow 13:00-14:00`) jamnya adalah nama |
+| `log` | Waktu yang tercatat hari ini, dan tadi malam. `Enter` atau `Alt + E` mengubah nama atau jamnya, `Alt + W` membuangnya, dan `Enter` di yang dibuang mengembalikannya. Klik baloknya di garis hari ini membuka hal yang sama |
 | `go on now`, `go on -14:20`, `go on -20m`, `go on 25m` | Lanjut baru sekarang / sejak jam itu / dengan batas baru |
 | `not working`, `not working 2 hours` | Tidak ditanya dulu selama itu (bawaannya satu jam) |
 | `remind every 5m`, `ask after 30m`, `usually 45m`, `time format 1:20`, `settings` | Pengaturan: jarak pengingat, kapan ditanya, batas bawaan (`off` mematikannya), cara waktu ditulis (`1h 20m` atau `1:20`), dan daftar semuanya |

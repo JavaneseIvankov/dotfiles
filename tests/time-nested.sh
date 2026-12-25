@@ -73,5 +73,45 @@ restart; open; shot 1-day
 type "tidy cables"; expect "it is not said before Enter" has '"note":"time only"'; shot 2-typed
 input tap:esc tap:esc; expect "the panel stayed" closed
 
+# Corrections. All of it is minutes ago, so the hour of the test does not matter.
+hm() { date -d "@$(($(date +%s) - $1 * 60))" +%H:%M; } # hm <minutes ago>
+both() { cat "$state_dir"/days/*.json 2>/dev/null | jq -se "add | $1" > /dev/null; } # over midnight or not
+# Where the last block of the day is: the rightmost run of one colour in its line.
+block() {
+  grim -g "$((middle - 360)),181 720x1" -t ppm - | python3 -I -c '
+import sys
+data = sys.stdin.buffer.read()[-2160:]
+pixels = [data[i:i + 3] for i in range(0, 2160, 3)]
+end = next(i for i in range(719, 3, -1) if pixels[i] != pixels[-1] and len({*pixels[i - 3:i + 1]}) == 1)
+print(f"click:{int(sys.argv[1]) + end - 1},181")' "$((middle - 360))"
+}
+# Forgotten to stop.
+started 60 90 "Tidy the lecture notes" notes; rm -rf "$notes"; restart
+open; type "pause -20m"; expect "a pause since a while is not understood" has "\"note\":\"since $(hm 20)"; shot 3-ended
+input tap:enter; expect "it did not pause back then" both '.[-1].until - .[-1].since | . >= 2340000 and . <= 2460000'
+expect "it did not pause" bar_like '"paused":\["Tidy the lecture notes, (39|40|41)m"\]'
+expect "its note does not have it" tracked "Tidy the lecture notes" 1; expect "the panel stayed" closed
+# Forgotten altogether: for a task, where nothing else was.
+open; type "client $(hm 90)-$(hm 50)"; expect "it is not offered" has '"label":"Answer the client"'; has 'the rest is taken' || fail "what is there already is not said: $(ipc menus state)"; shot 4-record
+input tap:enter; expect "it is not written down" both 'map(select(.id == "mail")) | length == 1 and (.[0].until - .[0].since | . >= 1740000 and . <= 1920000)'
+expect "its note does not have it" tracked "Answer the client" 1; bar '"name":""' || fail "it began"; expect "the panel stayed" closed
+open; type "relax $(hm 15)-$(hm 5)"; expect "it is not offered" has '"label":"relax"'; input tap:enter; expect "it is not written down" both 'map(select(.name == "relax" and .id == "")) | length == 1'
+expect "the panel stayed" closed
+# What was tracked, as a list. One is changed like a task: its line.
+open; type log; expect "the day is not listed" has '"count":3,"selected":0,"label":"relax"'; shot 5-log
+input tap:enter; expect "it is not a line" has "\"text\":\"relax $(hm 15)-"
+input tap:ctrl+u; type "lecture $(hm 15)-$(hm 10)"; expect "the task is not among what it can be" has '"count":2,"selected":0,"label":"lecture"'; shot 6-mend
+input tap:down tap:enter; expect "it is not for the task now" both 'map(select(.id == "notes")) | length == 2 and .[1].until - .[1].since < 330000'
+expect "its note does not have both" tracked "Tidy the lecture notes" 2
+expect "it did not go back to the list" has '"text":"log","count":3,"selected":0,"label":"Tidy the lecture notes"'
+# Taken away, and back again.
+input tap:alt+w; expect "it is not said that it is gone" has '"note":"removed'; expect "its note still has it" tracked "Tidy the lecture notes" 1; shot 7-removed
+input tap:enter; expect "it did not come back" tracked "Tidy the lecture notes" 2; has '"note":"removed' && fail "it is still said to be gone"
+input tap:esc; expect "the panel stayed" closed
+# With the mouse: its block in the day.
+open; expect "the day is not drawn" has '"text":""'; sleep 0.4; shot 8-line; input $(block); expect "a click on a block does not open the list" has '"text":"log"'
+input tap:esc; expect "the panel stayed" closed
+echo "time: what was forgotten or wrong can be corrected"
+
 if grep -nE '(^|[[:space:]])(ERROR|FATAL):|ReferenceError|TypeError|Unable to assign|Binding loop' "$TMP/qs.log"; then fail "QML errors in the log"; fi
 echo "time: PASS"

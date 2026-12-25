@@ -56,6 +56,11 @@ function dayOf(at) {
   return date.getFullYear() + "-" + two(date.getMonth() + 1) + "-" + two(date.getDate());
 }
 
+function dayBefore(day) {
+  var parts = day.split("-");
+  return dayOf(new Date(parts[0], parts[1] - 1, parts[2] - 1, 12).getTime());
+}
+
 // What was done on a day, from its file.
 function readLog(text) {
   try {
@@ -235,6 +240,108 @@ function isOf(entry, one) {
   return entry.id === undefined || !entry.id && !one.id ? entry.name === one.name : entry.id === one.id;
 }
 
+// ------------------------------------------------------------------ correcting the day
+
+function isEntry(one, other) {
+  return !!other && one.since === other.since && one.until === other.until;
+}
+
+// What of `span` nothing else was done in, as spans of a minute or more. `except` is the
+// entry that is being changed.
+function free(span, state, at, except) {
+  var taken = (state.before || []).concat(state.log || []).filter(function (one) { return !one.void && !isEntry(one, except); })
+    .concat(state.now ? [{ since: state.now.began, until: at }] : []);
+  return taken.reduce(function (parts, one) {
+    return parts.reduce(function (out, part) {
+      return out.concat([{ since: part.since, until: Math.min(part.until, one.since) }, { since: Math.max(part.since, one.until), until: part.until }]
+        .filter(function (left) { return left.until > left.since; }));
+    }, []);
+  }, [span]).filter(function (part) { return part.until - part.since >= MINUTE; });
+}
+
+function sum(parts) {
+  return parts.reduce(function (minutes, one) { return minutes + minutesOf(one); }, 0);
+}
+
+function between(one) {
+  return clock(one.since) + " to " + clock(one.until);
+}
+
+// "13:00 to 14:00 \u00b7 1h", or how much of that is still free.
+function freeText(span, parts, time) {
+  if (!parts.length) return "there is something else then";
+  return between(parts.length === 1 ? parts[0] : span) + " \u00b7 " + length(sum(parts), time) + (sum(parts) < minutesOf(span) ? ", the rest is taken" : "");
+}
+
+// All that a time can be for, once each: { name, id, path }.
+function things(state) {
+  return [state.now].concat(state.paused, order(state.tasks), state.closed || []).filter(Boolean).map(function (one) {
+    return { name: one.title || one.name, id: one.id || "", path: one.path || "" };
+  }).filter(function (one, i, all) { return all.findIndex(function (other) { return same(one, other); }) === i; });
+}
+
+// Time that has been, for each thing there is and for a new one.
+function recordRows(it, state, at) {
+  var parts = free(it.span, state, at), note = freeText(it.span, parts, state.settings.time), name = it.title.toLowerCase();
+  function row(one, more) {
+    return Object.assign({ id: "record:" + (one.id || one.name), kind: "record", label: one.name, note: (one.id || more && isForVault(it) || !parts.length ? "" : "time only \u00b7 ") + note, mark: "", it: it, parts: parts,
+      task: more ? null : one }, more);
+  }
+  var out = things(state).map(function (one) { return row(one); });
+  if (it.title && !out.some(function (one) { return one.label.toLowerCase() === name; })) out.push(row({ name: it.title, id: "" }, { typed: true }));
+  return out;
+}
+
+// What was tracked today, the newest first, and last night.
+function stretchRows(state, at) {
+  function rows(list, section) {
+    return list.slice().reverse().map(function (one, i) {
+      return { id: "stretch:" + one.since, kind: "stretch", label: one.name, entry: one, section: i ? "" : section, mark: one.done && !one.void ? "done" : "",
+        note: one.void ? "removed \u00b7 " + between(one) : (isTimeOnly(one) ? "time only \u00b7 " : "") + between(one) + " \u00b7 " + length(minutesOf(one), state.settings.time) };
+    });
+  }
+  return rows(state.log || [], "Today").concat(rows((state.before || []).filter(function (one) { return at - one.until < DAY / 2; }), "Yesterday"));
+}
+
+function stretchLine(one) {
+  return one.name + " " + clock(one.since) + "-" + clock(one.until) + " ";
+}
+
+function stretchMarks(entry, typed, at) {
+  var it = Compose.stretch(typed, at, entry);
+  return it ? it.marks : [];
+}
+
+// What a changed line makes of an entry: itself, or the time of something else.
+function mendRows(entry, typed, state, at) {
+  var it = Compose.stretch(typed, at, entry);
+  if (!it || !it.title) return [{ id: "mend", kind: "mend", label: it ? "What is it called?" : "From when to when?", note: "13:00-14:00", mark: "", next: null }];
+  var parts = free(it.span, state, at, entry), part = parts.slice().sort(function (a, b) { return minutesOf(b) - minutesOf(a); })[0];
+  var name = it.title.toLowerCase(), kept = it.title === entry.name, all = kept ? [] : things(state);
+  var exact = kept ? { name: entry.name, id: entry.id } : all.filter(function (one) { return one.name.toLowerCase() === name; })[0] || { name: it.title, id: "" };
+  function row(one) {
+    var next = part ? Object.assign({ name: one.name, id: one.id }, part) : null, nothing = next && one.name === entry.name && next.since === entry.since && next.until === entry.until;
+    return { id: "mend:" + (one.id || one.name), kind: "mend", label: one.name, mark: "", next: nothing ? null : next,
+      note: nothing ? "nothing changed" : (one.id === "" && part ? "time only \u00b7 " : "") + freeText(it.span, part ? [part] : [], state.settings.time) };
+  }
+  return [row(exact)].concat(all.filter(function (one) { return one !== exact && one.name.toLowerCase().indexOf(name) >= 0; }).map(row));
+}
+
+// The entry as it was is replaced by `next`, taken away without one, or is new. Answers both
+// days, by when their entries ended.
+function mended(state, entry, next) {
+  var all = (state.before || []).concat(state.log || []).filter(function (one) { return !isEntry(one, entry) || !next; })
+    .map(function (one) { return isEntry(one, entry) ? Object.assign({}, one, { void: true }) : one; }).concat(next || []);
+  return all.sort(function (a, b) { return a.since - b.since; });
+}
+
+// What runs or is paused knows how long it was done, and when each stretch began.
+function counted(one, minutes, less, more) {
+  var parts = (one.parts || []).filter(function (since) { return since !== less; }).concat(more || []);
+  if (one.spent !== undefined) return Object.assign({}, one, { spent: Math.max(0, one.spent + minutes), parts: parts });
+  return Object.assign({}, one, { since: Math.min(one.began, one.since - minutes * MINUTE), parts: parts });
+}
+
 // ------------------------------------------------------------------ the time in the vault
 
 // The note of a task has the time as well (`timeEntries`). What it does not know yet is
@@ -242,7 +349,8 @@ function isOf(entry, one) {
 // and writing it twice changes nothing. Less than a minute is a slip.
 function owe(owed, id, add, drop) {
   var one = owed.filter(function (other) { return other.id === id; })[0] || { id: id, add: [], drop: [] };
-  var more = one.add.concat(add.filter(function (pair) { return pair[1] - pair[0] >= MINUTE; })).filter(function (pair) { return drop.indexOf(pair[0]) < 0; });
+  // What is taken back and written again has changed.
+  var more = one.add.filter(function (pair) { return drop.indexOf(pair[0]) < 0; }).concat(add.filter(function (pair) { return pair[1] - pair[0] >= MINUTE; }));
   var less = one.drop.concat(drop.filter(function (since) { return one.drop.indexOf(since) < 0; }));
   return owed.filter(function (other) { return other !== one; }).concat(more.length || less.length ? [{ id: id, add: more, drop: less }] : []);
 }
@@ -251,8 +359,8 @@ function owe(owed, id, add, drop) {
 function paid(owed, sent) {
   return owed.map(function (one) {
     if (one.id !== sent.id) return one;
-    return { id: one.id, add: one.add.filter(function (pair) { return !sent.add.some(function (other) { return other[0] === pair[0]; }); }),
-      drop: one.drop.filter(function (since) { return sent.drop.indexOf(since) < 0; }) };
+    var add = one.add.filter(function (pair) { return !sent.add.some(function (other) { return other[0] === pair[0] && other[1] === pair[1]; }); });
+    return { id: one.id, add: add, drop: one.drop.filter(function (since) { return sent.drop.indexOf(since) < 0 || add.some(function (pair) { return pair[0] === since; }); }) };
   }).filter(function (one) { return one.add.length + one.drop.length > 0; });
 }
 
@@ -441,7 +549,7 @@ function reading(typed, state, at) {
   }
   var goes = it.kind === "resume" && !state.now && state.paused[0];
   if (it.kind !== "task" && !goes) return out;
-  var later = !goes && Compose.isLater(it, at), earlier = goes ? agoOn(goes, it, state, at) : later ? 0 : ago(it, state, at);
+  var later = !goes && Compose.isLater(it, at), earlier = goes ? agoOn(goes, it, state, at) : later || it.span ? 0 : ago(it, state, at);
   if (earlier) out.push("since " + clock(at - earlier * MINUTE));
   if (it.minutes) out.push(told(it.minutes));
   if (goes) return out;
@@ -603,7 +711,7 @@ function setText(name, value) {
 // What the panel lists. `kind` says what Enter does with it (services/Modes.qml), `it` is
 // what was read from the line.
 function rows(state, typed, at) {
-  var it = meaning(typed, state, at), now = state.now, empty = !String(typed).trim(), out = [];
+  var it = meaning(typed, state, at), now = state.now, ended = it.ended ? Math.max(now ? now.began : 0, at - it.ended * MINUTE) : 0, empty = !String(typed).trim(), out = [];
   function row(kind, label, note, more) {
     out.push(Object.assign({ id: kind, kind: kind, label: label, note: note || "", mark: "", it: it }, more || {}));
   }
@@ -630,13 +738,14 @@ function rows(state, typed, at) {
     row("earlier", it.minutes ? told(it.minutes) + " earlier" : "Since " + clock(moved.began), "since " + clock(moved.began) + " \u00b7 " + length(elapsed(moved, at), state.settings.time));
     return out;
   case "break":
-    row("break", it.minutes ? "Break for " + told(it.minutes) : "Pause", it.line ? "next: " + it.line : it.minutes ? "until " + clock(at + it.minutes * MINUTE) : now ? now.name : "");
+    row("break", it.minutes ? "Break for " + told(it.minutes) : "Pause", it.line ? "next: " + it.line : it.minutes ? "until " + clock((ended || at) + it.minutes * MINUTE) : now && !ended ? now.name : "");
+    if (ended && now) out[0].note = ["since " + clock(ended), length(elapsed(now, ended), state.settings.time) + " of " + now.name, it.line].filter(Boolean).join(" \u00b7 ");
     return out;
   case "resume":
     if (state.paused.length && !now) paused(state.paused[0]);
     return out;
   case "done":
-    if (now) row("done", now.name, spent(now, at, state.settings.time), { task: now, mark: "done" });
+    if (now) row("done", now.name, (ended ? "since " + clock(ended) + " \u00b7 " : "") + spent(now, ended || at, state.settings.time), { task: now, mark: "done" });
     return out;
   case "drop":
     if (now) row("drop", now.name, now.id ? "cancelled in the vault" : "forgotten", { task: now });
@@ -654,6 +763,8 @@ function rows(state, typed, at) {
       else row("setting", SETTINGS[name].label, setText(name, state.settings[name]), { id: "setting:" + name, type: SETTINGS[name].type });
     });
     return out;
+  case "log":
+    return stretchRows(state, at);
   case "resets":
     [now].concat(state.paused, state.tasks.filter(function (one) { return one.status === "in_progress" && !isListed(one); }), closed()).filter(Boolean).forEach(again);
     return out;
@@ -664,6 +775,7 @@ function rows(state, typed, at) {
 
   if (it.choices) return choices(it, typed);
   if (it.open) return ways(state, at);
+  if (it.span) return recordRows(it, state, at);
 
   // Only a time was typed: that is about what runs.
   if (now && !it.title && it.minutes && it.kind === "task") {

@@ -32,6 +32,7 @@ Singleton {
   // was reset) }. Every day has a file of its own.
   property var log: []
   property string day: ""
+  property var before: [] // the same of yesterday: a night does not end at midnight
   property var last: null // of those, also when that was before midnight
   property var owed: [] // time that the notes of the tasks do not have yet: utils/Focus.js
   // How long nothing has been chosen; -1 when that is no pause (any more), such as after a night.
@@ -45,7 +46,7 @@ Singleton {
   property string front: "" // the title of the window in use, looked at now and then
   // For the rules.
   readonly property var state: ({ now: now, paused: paused, closed: closed, log: log, rest: rest, quiet: quiet, settings: settings, tasks: tasks, projects: projects,
-    last: last, present: Presence.away ? 0 : Presence.since, front: front })
+    before: before, last: last, present: Presence.away ? 0 : Presence.since, front: front })
 
   // Until when the time is known to be right: the laptop may have slept since.
   property real seen: Date.now()
@@ -65,12 +66,54 @@ Singleton {
     book.setText(JSON.stringify(log) + "\n");
   }
 
+  // Both days at once, after something in them was corrected.
+  function keepDays(all) {
+    const today = (one) => Utils.Focus.dayOf(one.until) === day, old = all.filter((one) => !today(one));
+    keepLog(all.filter(today));
+    if (JSON.stringify(old) !== JSON.stringify(before)) {
+      before = old;
+      shelf.setText(JSON.stringify(before) + "\n");
+    }
+    last = all.reduce((found, one) => !found || one.until > found.until ? one : found, null);
+  }
+
+  // How long it was done, for what runs or waits.
+  function count(one, minutes, less, more) {
+    if (now && Utils.Focus.same(now, one)) keep(Utils.Focus.counted(now, minutes, less, more));
+    paused = paused.map((other) => Utils.Focus.same(other, one) ? Utils.Focus.counted(other, minutes, less, more) : other);
+    keepRest();
+  }
+
+  // Time that has been, for something that was never started. `parts`: utils/Focus.js.
+  function record(name, task, it, parts) {
+    const vault = !task && Utils.Focus.isForVault(it), id = task?.id ?? "";
+    keepDays(Utils.Focus.mended(state, null, parts.map((one) => Object.assign({ name: name, id: id, since: one.since, until: one.until, done: false }, vault ? { vault: true } : {}))));
+    count({ name: name, id: id }, Utils.Focus.sum(parts), 0, parts.map((one) => one.since));
+    if (id) owe(id, parts.map((one) => [one.since, one.until]), []);
+    if (vault) add(name, it);
+  }
+
+  // An entry of the day becomes `next`, or is taken away without one. A removed one comes back
+  // when `next` is the same.
+  function mend(entry, next) {
+    const minutes = Utils.Focus.minutesOf(entry), after = next ? Object.assign({ done: entry.done }, next) : null;
+    keepDays(Utils.Focus.mended(state, entry, after));
+    if (!entry.void) {
+      count(entry, -minutes, entry.since, []);
+      if (entry.id) owe(entry.id, [], [entry.since]);
+    }
+    if (!next) return;
+    count(next, Utils.Focus.minutesOf(next), 0, [next.since]);
+    if (next.id) owe(next.id, [[next.since, next.until]], [next.since]);
+  }
+
   // Another day has another file.
   function turn(t) {
     const today = Utils.Focus.dayOf(t);
     if (day === today) return;
     day = today;
     log = Utils.Focus.readLog(book.text());
+    before = Utils.Focus.readLog(shelf.text());
     last = log[log.length - 1] ?? last;
   }
 
@@ -128,10 +171,10 @@ Singleton {
   }
 
   // Out of the way, whether it is what runs, paused or only a task.
-  function leave(name, id, done) {
+  function leave(name, id, done, ended) {
     const one = { name: name, id: id || "" };
     if (now && Utils.Focus.same(now, one)) {
-      note(done, Date.now());
+      note(done, ended || Date.now());
       keep(null);
     }
     paused = paused.filter((other) => !Utils.Focus.same(other, one));
@@ -143,13 +186,13 @@ Singleton {
     ask([done ? "done" : "drop", id, name]);
   }
 
-  function finish(name, id) {
-    leave(name, id, true);
+  function finish(name, id, ended) {
+    leave(name, id, true, ended);
   }
 
   // It will not be done after all.
-  function drop(name, id) {
-    leave(name, id, false);
+  function drop(name, id, ended) {
+    leave(name, id, false, ended);
   }
 
   // As if it had never begun. `found` is what utils/Focus.js says that changes.
@@ -430,6 +473,7 @@ Singleton {
   Kept { id: file; path: `${root.folder}/now.json` }
   Kept { id: aside; path: `${root.folder}/focus.json` }
   Kept { id: book; path: root.day ? `${root.folder}/days/${root.day}.json` : "" }
+  Kept { id: shelf; path: root.day ? `${root.folder}/days/${Utils.Focus.dayBefore(root.day)}.json` : "" }
   Kept { id: pulse; path: `${root.folder}/now.seen` } // until when it surely went on
 
   Component.onCompleted: {

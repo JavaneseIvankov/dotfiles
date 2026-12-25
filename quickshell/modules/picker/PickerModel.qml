@@ -148,8 +148,13 @@ QtObject {
   function back() {
     const from = step.from;
     mode.step = null;
-    retype(from.text);
-    select(matches.findIndex((match) => items[match.index]?.id === from.id), false);
+    show(from.text, from.id);
+  }
+
+  // As if that was typed, and this row chosen.
+  function show(words, id) {
+    retype(words);
+    select(matches.findIndex((match) => items[match.index]?.id === id), false);
   }
 
   // The same keys as elsewhere, for whatever the mode does with them.

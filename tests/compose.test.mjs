@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 // What a line in the "Now" panel means (quickshell/utils/Compose.js).
 const plain = (path) => readFileSync(new URL(`../quickshell/utils/${path}`, import.meta.url), 'utf8').replace(/^\.(pragma|import) .*$/gm, '');
 const Dates = new Function(`${plain('vendor/chrono.js')}; return { Chrono };`)();
-const { compose, isLater, stamp } = new Function('Dates', `${plain('Compose.js')}; return { compose, isLater, stamp };`)(Dates);
+const { compose, isLater, stamp, stretch } = new Function('Dates', `${plain('Compose.js')}; return { compose, isLater, stamp, stretch };`)(Dates);
 
 const at = new Date(2026, 11, 25, 14, 50).getTime(); // a Friday
 const known = { projects: ['Client Work', 'Thesis', 'Home Lab', 'Home Repairs'], running: true };
@@ -158,13 +158,48 @@ test('a minus is when it began', () => {
     'chapter 2 -14:20': { title: 'chapter 2', ago: 30 }, 'go on -14:20': { kind: 'resume', ago: 30 },
     // More than twelve hours, a number alone, from one time to another, and in quotes: a name.
     'x -15:20': { title: 'x -15:20', due: null }, 'x -2am': { title: 'x -2am' }, 'x -02:20': { title: 'x -02:20' }, 'covid -19': { title: 'covid -19', ago: 0 }, 'x -14.20': { title: 'x -14.20' },
-    'x 9:00 -14:20': { title: 'x 9:00 -14:20', due: null }, 'x "-14:20"': { title: 'x -14:20', ago: 0 },
+    'x "-14:20"': { title: 'x -14:20', ago: 0 },
   });
   const night = new Date(2026, 11, 26, 1, 10).getTime();
   assert.deepEqual(['x -23:00', 'x -11pm', 'x -11:00', 'x -0:30'].map((line) => compose(line, night, known).ago), [130, 130, 130, 40], 'before midnight');
   // Alone it is about what runs.
   each({ '-': { kind: 'earlier', minutes: 10 }, '-10m': { kind: 'earlier', minutes: 10 }, '-20': { kind: 'earlier', minutes: 20 }, '-14:20': { kind: 'earlier', minutes: 0, ago: 30 }, '-15:20': { kind: 'task', title: '-15:20' } });
   each({ '-10m': { kind: 'task', title: '', ago: 10 }, '-14:20': { kind: 'task', title: '', ago: 30 }, '-20': { kind: 'task', title: '-20' } }, free);
+});
+
+test('times that have been, for what was forgotten', () => {
+  const time = (day, hours, minutes = 0) => new Date(2026, 11, day, hours, minutes).getTime();
+  const span = (since, until) => ({ since, until });
+  each({
+    'thesis 13:00-14:00': { title: 'thesis', span: span(time(25, 13), time(25, 14)), due: null, ago: 0 }, 'thesis 13:00 - 14:00': { title: 'thesis', span: span(time(25, 13), time(25, 14)) },
+    'thesis 9:00 -14:20': { title: 'thesis', span: span(time(25, 9), time(25, 14, 20)) }, 'thesis 1pm-2pm': { title: 'thesis', span: span(time(25, 13), time(25, 14)) },
+    'thesis 1-2pm': { title: 'thesis', span: span(time(25, 13), time(25, 14)) }, 'thesis 11-1pm': { title: 'thesis', span: span(time(25, 11), time(25, 13)) },
+    'thesis 1:00-2:00': { title: 'thesis', span: span(time(25, 13), time(25, 14)) }, '13:00-14:00': { title: '', span: span(time(25, 13), time(25, 14)) },
+    'thesis 13:00-14:00 +thesis !': { title: 'thesis', span: span(time(25, 13), time(25, 14)), projects: ['Thesis'], priority: 'high' },
+    'thesis 14:00-14:50': { title: 'thesis', span: span(time(25, 14), time(25, 14, 50)) },
+    // Not over yet, too long ago, or for a day: the times are part of the name.
+    'meeting 15:00-16:00': { title: 'meeting 15:00-16:00', span: null, due: null }, 'meeting 14:00-15:00': { title: 'meeting 14:00-15:00', span: null, due: null },
+    'x 01:00-02:00': { title: 'x 01:00-02:00', span: null }, 'meeting tomorrow 13:00-14:00': { span: null }, 'meeting 13:00-14:00 tomorrow': { title: 'meeting 13:00-14:00', span: null, due: on(1) },
+    'read pages 10-14': { title: 'read pages 10-14', span: null }, 'chapter 2 -2pm': { title: 'chapter 2', ago: 50, span: null }, 'x "13:00-14:00"': { title: 'x 13:00-14:00', span: null },
+  });
+  const night = time(26, 0, 30);
+  assert.deepEqual(compose('x 23:00-23:45', night, known).span, span(time(25, 23), time(25, 23, 45)), 'last night');
+  assert.deepEqual(compose('x 23:00-00:15', night, known).span, span(time(25, 23), time(26, 0, 15)), 'over midnight');
+  // The line of what is there already: near when that was, however long ago.
+  const entry = span(time(25, 1) + 5000, time(25, 2) + 7000);
+  assert.deepEqual(stretch('report monday 01:00-02:00 ', at, entry).span, entry, 'the seconds stay');
+  assert.equal(stretch('report monday 01:00-02:00 ', at, entry).title, 'report monday', 'nothing else is read');
+  assert.deepEqual(stretch('x 01:00-01:30', at, entry).span, span(entry.since, time(25, 1, 30)));
+  assert.deepEqual(stretch('x 00:30-02:00', at, entry).span, span(time(25, 0, 30), entry.until));
+  assert.deepEqual(['x', 'x 13:00', '13:00-14:00', ''].map((line) => stretch(line, at, entry)), Array(4).fill(null));
+});
+
+test('what is over since a while', () => {
+  each({
+    'done -20m': { kind: 'done', ended: 20 }, 'finished -14:20': { kind: 'done', ended: 30 }, 'drop -5m': { kind: 'drop', ended: 5 }, 'pause -20m': { kind: 'break', minutes: 0, line: '', ended: 20 },
+    'break 15m -20m': { kind: 'break', minutes: 15, ended: 20 }, 'pause -2pm: figure 3': { kind: 'break', line: 'figure 3', ended: 50 },
+    'done -15:20': { kind: 'task', title: 'done -15:20' }, 'log': { kind: 'log' }, 'log the bug': { kind: 'task', title: 'log the bug' },
+  });
 });
 
 test('what has been is never a last day', () => {
