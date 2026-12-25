@@ -147,11 +147,12 @@ function same(one, other) {
   return one.id && other.id ? one.id === other.id : one.name.toLowerCase() === (other.name || other.title || "").toLowerCase();
 }
 
-// Since when you are here without having said what for: after what was done last, and not
-// while no question was wanted. In minutes.
+// Since when you are here without having said what for: after what was done last and the
+// break that was planned, and not while no question was wanted. In minutes.
 function unnamed(state, at) {
   if (state.now || !state.present) return 0;
-  return elapsed({ since: Math.max(state.present, state.last ? state.last.until : 0, state.quiet || 0) }, at);
+  var rested = state.rest ? state.rest.since + state.rest.minutes * MINUTE : 0;
+  return elapsed({ since: Math.max(state.present, state.last ? state.last.until : 0, rested, state.quiet || 0) }, at);
 }
 
 // Long enough to be asked, so what starts now most likely began back then.
@@ -175,9 +176,15 @@ function begin(name, task, it, state, at) {
   return { name: name, id: task ? task.id : "", path: task ? task.path : "", since: at - earlier * MINUTE, began: at - earlier * MINUTE, minutes: minutes, vault: false };
 }
 
+// The same for what was paused, and never from before that: this time it has already.
+function agoOn(paused, it, state, at) {
+  return Math.min(ago(it || {}, state, at), elapsed({ since: paused.at }, at));
+}
+
 function goOn(paused, it, state, at) {
-  return { name: paused.name, id: paused.id, path: paused.path, since: at - paused.spent * MINUTE, began: at,
-    minutes: it && it.minutes ? paused.spent + it.minutes : limit(paused.minutes, paused.spent, state), vault: false };
+  var earlier = agoOn(paused, it, state, at), spent = paused.spent + earlier;
+  return { name: paused.name, id: paused.id, path: paused.path, since: at - spent * MINUTE, began: at - earlier * MINUTE,
+    minutes: it && it.minutes ? spent + it.minutes : limit(paused.minutes, spent, state), vault: false };
 }
 
 // The newest first; the same one never twice, and no more than can be kept in mind.
@@ -364,10 +371,12 @@ function reading(typed, state, at) {
     var looked = only.projects.concat(only.tags.map(function (name) { return "#" + name; }), only.contexts.map(function (name) { return "@" + name; }), only.priority ? only.priority + " priority" : "", day).filter(Boolean).join(", ");
     return (looked ? ["only " + looked] : []).concat(it.minutes ? told(it.minutes) : []);
   }
-  if (it.kind !== "task") return out;
-  var later = Compose.isLater(it, at), earlier = later ? 0 : ago(it, state, at);
+  var goes = it.kind === "resume" && !state.now && state.paused[0];
+  if (it.kind !== "task" && !goes) return out;
+  var later = !goes && Compose.isLater(it, at), earlier = goes ? agoOn(goes, it, state, at) : later ? 0 : ago(it, state, at);
   if (earlier) out.push("since " + clock(at - earlier * MINUTE));
   if (it.minutes) out.push(told(it.minutes));
+  if (goes) return out;
   if (it.every) {
     var first = it.scheduled;
     out.push(it.said + (first.day > 0 ? ", first " + dateText(first, at) : first.time >= 0 ? " " + dateText(first, at).split(" ").pop() : ""));
@@ -594,7 +603,9 @@ function rows(state, typed, at) {
   var ends = it.minutes ? "until " + clock(at + it.minutes * MINUTE) : "";
 
   function paused(one) {
-    row("paused", one.name, [one.line, length(one.spent, state.settings.time)].filter(Boolean).join(" \u00b7 "), { id: "paused:" + (one.id || one.name), mark: "paused", task: one });
+    // Said to be from before the pause: then it is since the pause.
+    var earlier = agoOn(one, it, state, at), since = it.kind !== "resume" && it.ago > earlier ? "since " + clock(at - earlier * MINUTE) : "";
+    row("paused", one.name, [one.line, since, length(one.spent, state.settings.time)].filter(Boolean).join(" \u00b7 "), { id: "paused:" + (one.id || one.name), mark: "paused", task: one });
   }
   function task(one, note) {
     var late = daysUntil(one.day, at) < 0 && !!one.day;

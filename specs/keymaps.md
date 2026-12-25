@@ -494,6 +494,7 @@ Satu baris, dalam bahasa Inggris; nama tugasnya boleh bahasa apa saja. Tandanya 
 | `+`, `+25m`, `add 15m`, `15m more` | Tambah waktu untuk yang berjalan |
 | `break`, `break 15m`, `pause: figure 3` | Jeda, dengan lama istirahat atau satu baris untuk nanti |
 | `go on` / `done` / `drop` | Lanjut / selesai / batal |
+| `go on now`, `go on from 14:20`, `go on 20m ago`, `go on 25m` | Lanjut baru sekarang / sejak jam itu / dengan batas baru |
 | `not working`, `not working 2 hours` | Tidak ditanya dulu selama itu (bawaannya satu jam) |
 | `remind every 5m`, `ask after 30m`, `usually 45m`, `time format 1:20`, `settings` | Pengaturan: jarak pengingat, kapan ditanya, batas bawaan (`off` mematikannya), cara waktu ditulis (`1h 20m` atau `1:20`), dan daftar semuanya |
 | `reset` | Daftar yang bisa direset: yang berjalan, yang dijeda, dan yang selesai atau batal seminggu ini |

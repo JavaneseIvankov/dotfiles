@@ -68,6 +68,14 @@ input tap:enter; expect "the panel stayed" closed; restart; sleep 0.5; card "" |
 open; type "ask after 0"; expect "the question cannot be turned off" has '"label":"Ask what you do, after"'
 input tap:enter; expect "the panel stayed" closed
 sed -i 's/"quiet":[0-9]*/"quiet":0/' "$state_dir/focus.json"; restart; sleep 0.5; card "" || fail "it asks although it was turned off"
+# Forgotten to go on: since you are here, unless it is only now.
+waits() { nothing; printf '{"paused":[{"name":"shell move","id":"","path":"","spent":10,"minutes":90,"line":"","at":%s}]}\n' "$((($(date +%s) - 7200) * 1000))" > "$state_dir/focus.json"; restart; }
+waits; open; expect "what waits is not first" has '"selected":0,"label":"shell move"'; shot 18-forgotten
+input tap:enter; expect "the time since you are here is not counted" bar_like '"name":"shell move","spent":"4[0-2]m'
+expect "the panel stayed" closed
+waits; open; type "go on now"; expect "it is not understood" has '"count":1,"selected":0,"label":"shell move"'
+input tap:enter; expect "it did not go on from now" bar_like '"name":"shell move","spent":"1[0-2]m'
+expect "the panel stayed" closed
 # Nobody is asked anything while away, and who comes back starts anew.
 nothing; export SHELL_AWAY_SECONDS=2; restart; expect "nobody asks before that" card "Tidy the lecture notes?"
 expect "it asks someone who is away" card ""

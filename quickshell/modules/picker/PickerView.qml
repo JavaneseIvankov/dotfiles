@@ -185,8 +185,11 @@ CenterPanel {
     }
   }
 
-  // How the line is understood, or what can be typed. Its place is always kept.
+  // How the line is understood, or what can be typed. Its place is always kept. Without a
+  // line there may be something to know as well: since when it would count.
   Item {
+    id: told
+    readonly property bool helps: root.model.query.trim() === "" && !root.model.reading.length
     visible: !!root.model.mode?.reads
     width: parent.width
     height: visible ? Tokens.controlHeight : 0
@@ -195,9 +198,9 @@ CenterPanel {
       objectName: "reading"
       x: input.x
       width: parent.width - x - Tokens.margin
-      text: root.model.query.trim() === "" ? root.model.mode?.help ?? "" : root.model.reading.join("   ")
+      text: told.helps ? root.model.mode?.help ?? "" : root.model.reading.join("   ")
       small: true
-      color: root.model.query.trim() === "" ? Tokens.tx3 : Tokens.tx
+      color: told.helps ? Tokens.tx3 : Tokens.tx
     }
   }
 

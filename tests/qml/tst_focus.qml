@@ -21,7 +21,8 @@ TestCase {
   property var now: null
   property var paused: []
   property var tasks: []
-  readonly property var live: state({ now: now, paused: paused, tasks: tasks })
+  property real here: at // since when someone is
+  readonly property var live: state({ now: now, paused: paused, tasks: tasks, present: here })
 
   readonly property var mode: ({
     name: "Now", hint: "a task", help: "50m", empty: "No tasks", filters: {}, keepOrder: true, asks: true, reads: true, most: 0,
@@ -104,6 +105,7 @@ TestCase {
   function init() {
     model.request = null;
     now = null;
+    here = at;
     paused = [];
     did = [];
     tasks = [task("later", "2026-12-26"), task("some day", ""), task("urgent", "", "high"), task("today", "2026-12-24"), task("late", "2026-12-22")];
@@ -158,6 +160,27 @@ TestCase {
     // The time goes on where it was, and there is some left to work.
     const on = (spent, limit, typed) => { const it = state(); const next = Focus.goOn(Object.assign(aside("x", spent), { minutes: limit }), typed ? Focus.meaning(typed, it, at) : null, it, at); return [(at - next.since) / 60000, next.began === at, next.minutes].join(); };
     compare([on(20, 50), on(45, 50), on(20, 0), on(20, 50, "x 15m")], ["20,true,50", "45,true,95", "20,true,0", "20,true,35"]);
+    // Forgotten to go on: counted like something new, but never from before the pause.
+    const back = (typed, more, ago) => { const it = state(more), one = Object.assign(aside("x", 20), { minutes: 50, at: after(-(ago ?? 40)) }), next = Focus.goOn(one, typed === null ? null : Focus.meaning(typed, it, at), it, at);
+      return [(at - next.since) / 60000, (at - next.began) / 60000, next.minutes].join(); };
+    const here = { present: after(-90), last: { until: after(-40) } };
+    compare(back(null, here), "60,40,110", "20 minutes from before, and 40 since the pause");
+    compare([back("", here), back("go on", here), back("x", here)], Array(3).fill("60,40,110"), "each way to say it");
+    compare([back("x now", here), back("go on now", here)], ["20,0,50", "20,0,50"]);
+    compare([back("x 10m ago", here), back("go on from 18:10", here), back("x 10m ago 15m", here)], ["30,10,50", "30,10,50", "30,10,45"]);
+    compare(back("x 60m ago", here), "60,40,110", "what was before the pause it has already");
+    compare(back(null, { present: after(-90), last: { until: after(-19) } }, 19), "20,0,50", "too short to ask");
+    compare(back(null, { present: after(-25), last: null }, 600), "45,25,95", "away meanwhile: since you are here");
+    // A break that was planned is no work, whatever begins after it.
+    const rested = (minutes) => Object.assign({ rest: { since: after(-40), minutes: minutes } }, here);
+    compare([back(null, rested(15)), back(null, rested(30)), back(null, rested(60))], ["45,25,95", "20,0,50", "20,0,50"]);
+    compare([begin("x", rested(15)), begin("x", rested(30))], ["25,50", "0,50"]);
+    // And it is said before Enter.
+    const waits = (more) => state(Object.assign({ paused: [Object.assign(aside("x", 20), { at: after(-40) })] }, here, more));
+    compare(["", "go on", "go on now", "go on 10m ago 25m", "go on 60m ago", "x"].map((typed) => Focus.reading(typed, waits(), at).join()),
+      ["since 17:40", "since 17:40", "", "since 18:10,25 min", "since 17:40", "since 17:40"]);
+    compare(["x", "x 60m ago", "x 10m ago"].map((typed) => Focus.rows(waits(), typed, at)[0].note), ["20m", "since 17:40 \u00b7 20m", "20m"]);
+    compare(Focus.reading("go on 10m ago", waits({ now: thing("y", 5) }), at), [], "something runs");
     const list = ["a", "b", "c", "d", "e"].map((name) => aside(name, 1)), next = Focus.pausing(thing("C", 12), "fig 3", list, at);
     compare(next.map((one) => one.name + one.spent + one.line), ["C12fig 3", "a1", "b1", "d1", "e1"], "the same one once, by name as it has no id");
     compare(Focus.pausing(thing("z", 1), "", list, at).length, 5);
@@ -235,6 +258,16 @@ TestCase {
     compare([model.item.note, model.item.alert], ["42m of 30m", true]);
     type("25m");
     compare([shown().join(), model.item.kind, model.item.it.minutes], ["today, until 18:45", "limit", 25], "a new limit for what runs");
+  }
+
+  function test_sinceWhen() {
+    open();
+    compare(findChild(view, "reading").text, "50m", "what can be typed");
+    now = null;
+    here = after(-30);
+    compare(findChild(view, "reading").text, "since 17:50", "what Enter would count");
+    type("now");
+    compare(findChild(view, "reading").text, "");
   }
 
   function test_typing() {

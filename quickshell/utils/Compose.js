@@ -149,6 +149,11 @@ function compose(line, at, known) {
     command.marks = [[0, line.length]];
     return command;
   }
+  // "go on from 14:20", "go on now", "go on 25m". With anything else it is a name.
+  var rest = known.task ? null : /^\s*(?:resume|continue|go on)\s+(.+)$/i.exec(line), how = rest ? compose(rest[1], at, known) : null;
+  if (how && how.kind === "task" && !how.title && (how.ago || how.fresh || how.minutes) && !how.due && !how.scheduled && !how.every && !how.choices
+    && !how.priority && !(how.projects.length + how.tags.length + how.contexts.length))
+    return { kind: "resume", minutes: how.minutes, ago: how.ago, fresh: how.fresh, marks: [[0, line.length]] };
   var out = { kind: "task", title: "", minutes: 0, ago: 0, fresh: false, due: null, scheduled: null, loose: false, every: "", said: "", projects: [], tags: [], contexts: [],
     priority: "", choices: null, marks: [] };
   var date = new Date(at), clock = date.getHours() * 60 + date.getMinutes(), weekday = -1;
