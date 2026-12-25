@@ -92,7 +92,6 @@ QtObject {
   readonly property int calendarWidth: scaled(380)
   readonly property int passwordWidth: scaled(520)
   readonly property int sidebarWidth: theme.sidebarWidth ?? scaled(380)
-  readonly property int barSideWidth: scaled(700) // left of the clock at most, when there are many windows
   readonly property int valueWidth: scaled(66) // "100%", "muted"
   readonly property int noticeNameWidth: scaled(220)
   readonly property int pictureWidth: 200

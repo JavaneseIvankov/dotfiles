@@ -74,7 +74,6 @@ PanelWindow {
       leftNeeds: left.fixed + surface.edge
       rightNeeds: right.width + surface.edge
       centerBusy: bar.leader.opened || MenuRequests.current !== null
-      sidebar: bar.sidebar
       onTipChanged: (button) => bar.showTip(button)
     }
 

@@ -1,6 +1,5 @@
 import QtQuick
 import qs.components
-import qs.modules.sidebar
 import qs.services
 import qs.utils as Utils
 
@@ -12,12 +11,10 @@ pragma ComponentBehavior: Bound
 Item {
   id: root
 
-  required property var sidebar
   required property bool centerBusy
   required property real rightNeeds // what the right side cannot do without
   required property real leftNeeds // the same of the left side
   readonly property real leftEdge: task.visible ? task.x : clock.x
-  readonly property real rightEdge: after.x + after.width
   signal tipChanged(var button)
 
   component TipButton: BarButton {

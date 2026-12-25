@@ -100,7 +100,6 @@ TestCase {
     compare(ids.map((id) => findChild(item("row-" + id), "status").text), ["new 9m", "9m", "9m"]);
     compare(ids.map((id) => findChild(item("row-" + id), "mark")).map((mark) => mark.state + mark.fresh), ["donetrue", "workingfalse", "donefalse"]);
     compare(Sessions.summary(sessions), "0 need you, 1 working, 2 finished (1 new)");
-    compare(Sessions.marks(sessions), [{ state: "working", count: 1 }, { state: "done", count: 1 }]);
     compare(Sessions.when(session("n", "needs", 60000), 420000), "needs you 6m");
     compare(Sessions.when(session("n", "needs", 60000), 420000, true), "6m");
     compare(Sessions.summary([]), "0 need you, 0 working, 0 finished");

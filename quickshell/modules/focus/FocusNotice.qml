@@ -2,7 +2,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.components
-import qs.modules.focus
 import qs.services
 
 pragma ComponentBehavior: Bound

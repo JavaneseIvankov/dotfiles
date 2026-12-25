@@ -21,7 +21,6 @@ Item {
   property var pointed: null
   signal opened(entry: var)
   readonly property var told: pointed ?? last
-  readonly property int chosen: log.reduce((sum, one) => sum + Utils.Focus.minutesOf(one), 0)
   readonly property var dots: {
     const out = [];
     log.forEach((one, i) => {
