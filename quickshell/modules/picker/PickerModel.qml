@@ -13,6 +13,7 @@ QtObject {
   // Whether typing reaches the list; its window tells.
   property bool keyboard: false
 
+  property var keys: Utils.ShellConfig.KEYS // what each action is called and its key
   property var only: null // this mode without any prefix: the whole list is one
   // What a prefix can switch to (services/Modes.qml); without any this is a plain list.
   property var modes: []
@@ -40,7 +41,8 @@ QtObject {
   readonly property var item: matches.length ? items[matches[selected]?.index] : undefined
   readonly property var actions: mode ? mode.actions(item, query) : []
   readonly property var buttons: mode ? actions.filter((one) => !one.unsaid).map((one) => ({ key: one.key, label: one.label, action: `press:${one.key}`, always: !!one.always, off: !!one.off }))
-    : Utils.PickerKeys.buttons(request)
+    : Utils.PickerKeys.buttons(request, keys)
+  readonly property var taken: (mode ? actions : buttons).map((one) => one.key)
 
   // `index` is -1 when it is the typed text that counts.
   signal picked(int code, int index, string text)
@@ -125,16 +127,14 @@ QtObject {
 
   // The same keys as elsewhere, for whatever the mode does with them.
   function actInMode(action) {
-    const custom = /^custom-(\d+)$/.exec(action);
-    if (custom) press(`alt+${Number(custom[1]) % 10}`);
-    else if (action.startsWith("press:")) press(action.slice(6));
+    if (action.startsWith("press:")) press(action.slice(6));
     else if (action === "execute") press("enter");
     else if (action === "execute-input") press("ctrl+s");
     else if (action === "execute-or-next") {
       if (key === "." ) press("enter");
       else if (chips && !locked) lock(key + filter);
       else select(selected + 1, true); // Tab never runs anything here
-    } else if (action !== "insert-selected" && action !== "forget") return false;
+    } else if (!/^(insert-selected|forget|custom-\d+)$/.test(action)) return false;
     return true;
   }
 
@@ -163,6 +163,7 @@ QtObject {
       return true;
     }
     if (mode && actInMode(action)) return true;
+    if (action.startsWith("press:")) return act(buttons.find((one) => one.key === action.slice(6))?.action ?? "nothing");
     const custom = /^custom-(\d+)$/.exec(action);
     if (custom) {
       pick(9 + Number(custom[1]), false);

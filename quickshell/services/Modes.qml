@@ -25,11 +25,11 @@ Singleton {
   // what it reads changes. A row: { id, label } and maybe icon, mark, note, others
   // (also searched), count (more is higher), preview, danger (needs Enter twice), typed
   // (it is the text itself, so nothing in it was found).
-  // An action: { key, label, run(row) } and maybe `stay` (the list remains) or
-  // `type(row)`, new text instead of something to do; `says(row)`, what is typed after it,
-  // without the prefix; `step(row)`, something to change or to answer first: { label, text,
-  // question }, and what the mode needs; `off` when it cannot be done now, `unsaid` when no
-  // button should tell about it.
+  // An action: { key, label, run(row) }, where the key is one of Config.keys, and maybe
+  // `stay` (the list remains) or `type(row)`, new text instead of something to do;
+  // `says(row)`, what is typed after it, without the prefix; `step(row)`, something to change
+  // or to answer first: { label, text, question }, and what the mode needs; `off` when it
+  // cannot be done now, `unsaid` when no button should tell about it.
   component Mode: QtObject {
     property string key
     property string name
@@ -87,7 +87,7 @@ Singleton {
     function rows(filter) { return Utils.Modes.agentRows(AiSessions.sessions, filter, (session) => Utils.Sessions.when(session, Time.date.getTime(), false)); }
     function actions() {
       return [{ key: "enter", label: "go there", run: (row) => AiSessions.jump(row.id) },
-        { key: "alt+1", label: "copy name", run: (row) => root.copy(row.label) }];
+        { key: Config.keys.copy, label: "copy name", run: (row) => root.copy(row.label) }];
     }
   }
 
@@ -101,8 +101,8 @@ Singleton {
     }
     function actions() {
       return [{ key: "enter", label: "go there", run: (row) => Niri.focusWindow(row.window) },
-        { key: "alt+1", label: "bring here", run: (row) => Niri.bringWindow(row.window) },
-        { key: "alt+2", label: "close it", stay: true, run: (row) => Niri.closeWindow(row.window) }];
+        { key: Config.keys.bring, label: "bring here", run: (row) => Niri.bringWindow(row.window) },
+        { key: Config.keys.remove, label: "close it", stay: true, run: (row) => Niri.closeWindow(row.window) }];
     }
   }
 
@@ -131,7 +131,7 @@ Singleton {
     keepOrder: true
     borrows: "cliphist"
     verb: "copy again"
-    more: [{ key: "alt+1", label: "delete", code: 10 }]
+    more: [{ key: Config.keys.remove, label: "delete", code: 10 }]
   }
 
   readonly property Mode tabs: Borrowed {
@@ -141,7 +141,7 @@ Singleton {
     hint: "title or site"
     borrows: "switch"
     verb: "go there"
-    more: [{ key: "alt+2", label: "rename", code: 11 }]
+    more: [{ key: Config.keys.change, label: "rename", code: 11 }]
     // The switcher marks them; its windows have a mode of their own.
     function rows() {
       return (MenuRequests.borrowed?.items ?? []).map((item, i) => ({ id: `.b:${i}`, index: i, label: item[0].replace(/^\[\.t\]\s*/, ""), icon: item[1] || "", tab: item[0].startsWith("[.t]") }))
@@ -255,7 +255,7 @@ Singleton {
       if (step) return out;
       // The short answers to "Doing what?": Enter for the guess, and this one.
       const asked = !query.trim() && Utils.Focus.isAsked(Focus.state, Focus.at);
-      const no = { key: "alt+3", label: "not working", always: true, run: () => Focus.hush(60) };
+      const no = { key: Config.keys.no, label: "not working", always: true, run: () => Focus.hush(60) };
       if (first && ["now", "task", "paused"].includes(row.kind)) {
         const begin = first.run;
         first.run = (one) => {
@@ -263,15 +263,15 @@ Singleton {
           if (!first.stay) begin(one);
         };
       }
-      if (row?.kind === "notice") return out.concat([{ key: "alt+1", label: "close", stay: true, run: (one) => Notifications.dismiss(one.key) }]);
+      if (row?.kind === "notice") return out.concat([{ key: Config.keys.remove, label: "close", stay: true, run: (one) => Notifications.dismiss(one.key) }]);
       if (row?.task && !["done", "drop", "move"].includes(row.kind)) {
         const found = Utils.Focus.resetting(row.task, Focus.state, Focus.at);
-        out.push({ key: "alt+1", label: "done", stay: true, says: () => "", run: (one) => finish(one) });
-        if (row.task.path) out.push({ key: "alt+2", label: "open note", run: (one) => Focus.open(one.task.path) });
+        out.push({ key: Config.keys.done, label: "done", stay: true, says: () => "", run: (one) => finish(one) });
+        if (row.task.path) out.push({ key: Config.keys.note, label: "open note", run: (one) => Focus.open(one.task.path) });
         if (asked) out.push(no);
-        if (Utils.Focus.editable(row.task, Focus.state)) out.push({ key: "alt+e", label: "edit", unsaid: asked, step: (one) => editing(one) });
-        if (found) out.push({ key: "alt+r", label: "reset", unsaid: asked, step: () => doubting(found) });
-        out.push({ key: "alt+4", label: "cancel it", stay: true, run: (one) => Focus.drop(one.label, one.task.id) });
+        if (Utils.Focus.editable(row.task, Focus.state)) out.push({ key: Config.keys.change, label: "edit", unsaid: asked, step: (one) => editing(one) });
+        if (found) out.push({ key: Config.keys.reset, label: "reset", unsaid: asked, step: () => doubting(found) });
+        out.push({ key: Config.keys.remove, label: "cancel it", stay: true, run: (one) => Focus.drop(one.label, one.task.id) });
       }
       if (asked && !out.includes(no)) out.push(no);
       if (asked) return out;
@@ -336,8 +336,8 @@ Singleton {
     function actions() {
       const terminal = Config.command("$TERMINAL").split(" ");
       return [{ key: "enter", label: "terminal", run: (row) => Commands.launch(terminal, row.path, false) },
-        { key: "alt+1", label: "files", run: (row) => Commands.launch(["yazi"], row.path, true) },
-        { key: "alt+2", label: "copy path", run: (row) => root.copy(row.path) }];
+        { key: Config.keys.files, label: "files", run: (row) => Commands.launch(["yazi"], row.path, true) },
+        { key: Config.keys.copy, label: "copy path", run: (row) => root.copy(row.path) }];
     }
   }
 
@@ -385,7 +385,7 @@ Singleton {
     onFileChanged: reload()
   }
 
-  // Names given with Super+W, Alt+2. fuzzel-utils writes them, this only reads.
+  // Names given in the list of Super+W. fuzzel-utils writes them, this only reads.
   FileView {
     id: aliasFile
     path: root.style === "off" ? "" : `${Quickshell.env("HOME")}/.cache/window-aliases`

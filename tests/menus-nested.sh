@@ -99,8 +99,8 @@ has '"count":2' || fail_menu "wrong windows"
 input tap:f tap:i tap:r tap:s tap:t; expect "typing did not filter" has '"count":1'
 shot windows
 input tap:enter; expect "Enter did not go to the window" focused one
-open w switch; input tap:f tap:i tap:r tap:s tap:t tap:alt+2
-expect "Alt+2 does not ask for a name" has '"count":0'
+open w switch; input tap:f tap:i tap:r tap:s tap:t tap:alt+e
+expect "Alt+E does not ask for a name" has '"count":0'
 expect "the question has no keyboard" menu_has_keyboard
 input tap:z tap:e tap:d tap:enter; expect "the question stayed" closed
 open w switch; input tap:z tap:e tap:d; expect "the new name is not found" has '"label":"zed (one)"'
@@ -117,8 +117,8 @@ has '"count":3,"selected":0,"label":"newest text"' || fail_menu "wrong clipboard
 input tap:down; shot clipboard
 input tap:down tap:enter
 expect "Enter did not copy" last_command $'copied decoded 1\toldest (text)'
-open v cliphist; input tap:down tap:down tap:alt+1
-expect "Alt+1 did not delete" last_command $'cliphist delete 1\toldest (text)'
+open v cliphist; input tap:down tap:down tap:alt+x
+expect "Alt+X did not delete" last_command $'cliphist delete 1\toldest (text)'
 open v cliphist; drawn; input click:"$((width / 2 + 60)),$((57 + 120 + 22))"
 sleep 0.2; [[ "$(tail -n 1 "$COMMAND_LOG")" == *delete* ]] || fail_menu "clicking beside the buttons did something"
 input tap:esc; expect "the clipboard stayed" closed

@@ -90,6 +90,9 @@ TestCase {
     compare(PickerKeys.action(Qt.Key_2, Qt.AltModifier), "custom-2");
     compare(PickerKeys.action(Qt.Key_0, Qt.AltModifier), "custom-10");
     compare(PickerKeys.action(Qt.Key_A, 0), "");
+    compare(PickerKeys.action(Qt.Key_D, Qt.AltModifier), "delete-right-word");
+    compare(PickerKeys.action(Qt.Key_D, Qt.AltModifier, true, ["alt+d"]), "press:alt+d", "what a row can do comes before editing");
+    compare(PickerKeys.action(Qt.Key_Q, Qt.AltModifier), "nothing", "and is not typed");
     compare(PickerKeys.action(Qt.Key_K, Qt.ControlModifier, false), "delete-after", "as in fuzzel");
     compare(PickerKeys.edit("one two  ", 9, "delete-left-word"), { text: "one ", cursor: 4 });
     compare(PickerKeys.edit("one two", 0, "delete-right-word"), { text: " two", cursor: 0 });
@@ -128,6 +131,20 @@ TestCase {
     compare(did[1], "11 2 ", "alt+2 leaves with 11");
     keyClick(Qt.Key_Escape);
     compare(did[2], "cancelled");
+  }
+
+  function test_namedKeys() {
+    open(["alpha", "beta"], { name: "cliphist", index: true });
+    keyClick(Qt.Key_X, Qt.AltModifier);
+    keyClick(Qt.Key_0, Qt.AltModifier);
+    keyClick(Qt.Key_Q, Qt.AltModifier);
+    compare([did, model.text], [["10 0 ", "19 0 "], ""], "delete, clear all, and nothing");
+    model.keys = Object.assign({}, model.keys, { remove: "ctrl+d" });
+    keyClick(Qt.Key_X, Qt.AltModifier);
+    keyClick(Qt.Key_D, Qt.ControlModifier);
+    waitForRendering(view); // the buttons have moved
+    mouseClick(findChild(view, "button-custom-1"));
+    compare(did.slice(2), ["10 0 ", "10 0 "], "a key of one's own");
   }
 
   function test_ctrlJAndK() {

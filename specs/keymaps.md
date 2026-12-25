@@ -416,14 +416,32 @@ Berlaku saat permukaan itu memegang keyboard. Tombol panah, `Tab`, `Home`/`End`,
 | Apps, Windows, Clipboard, Now | `Ctrl + j` / `Ctrl + k` | Baris berikutnya / sebelumnya. Huruf biasa tetap untuk mencari. `Ctrl + k` tetap menghapus sisa teks jika kursor tidak di akhir (bawaan fuzzel) |
 | Now, tugas atau yang dijeda | `Enter` | Mulai, atau lanjut dari waktu tadi. Yang sedang berjalan otomatis dijeda |
 | Now, yang sedang berjalan | `Enter` | Jeda. `+` lalu `Enter`: tambah 10 menit |
-| Now, ketiganya | `Alt + 1` / `Alt + 2` / `Alt + 4` | Selesai / buka catatannya / batal (`cancelled` di vault, catatannya tetap ada) |
+| Now, ketiganya | `Alt + d` / `Alt + g` / `Alt + x` | Selesai / buka catatannya / batal (`cancelled` di vault, catatannya tetap ada) |
 | Now, ketiganya | `Alt + e` | Ubah: barisnya terisi dengan tugas itu, seperti yang bisa diketik di §5.4. `Enter` menyimpan, `Esc` kembali ke daftar |
 | Now, yang punya waktu atau sudah selesai | `Alt + r` | Reset, bertanya dulu: waktunya kembali nol dan statusnya kembali `open`. `Enter` = ya, `Esc` = tidak jadi |
-| Now, setelah ditanya "Doing what?" | `Enter` / `Alt + 3` | Ya, mulai tugas yang ditebak (baris pertama) / tidak sedang kerja, jangan tanya selama satu jam |
+| Now, setelah ditanya "Doing what?" | `Enter` / `Alt + n` | Ya, mulai tugas yang ditebak (baris pertama) / tidak sedang kerja, jangan tanya selama satu jam |
 | Now | `Ctrl + s` | Tambahkan yang diketik sebagai tugas di vault, tanpa memulainya. Tombolnya tertulis saat namanya baru |
 | Kartu di bawah bar (lewat batas, istirahat habis, "Doing what?") | - | Tidak menangkap tombol apa pun, mengetik jalan terus. Jawab lewat `$MOD + t`, atau klik |
 
 Menu leader tidak punya tombol gerak: tiap huruf langsung menjalankan pilihannya.
+
+#### 5.2.1. Aksi di Daftar, dan Tombolnya Sendiri
+
+Selain `Enter`, tiap aksi punya nama dan satu tombol yang artinya sama di semua daftar (Now, Windows, Clipboard, dan awalan §5.3). Hanya `Alt` dan huruf biasa, jadi jalan di keyboard apa pun. Bawaannya di `quickshell/utils/ShellConfig.js`; `tests/modes.test.mjs` gagal jika tabel ini berbeda.
+
+| Nama | Tombol | Artinya |
+| :--- | :--- | :--- |
+| `done` | `Alt + D` | *Done*: tugasnya selesai |
+| `change` | `Alt + E` | *Edit*: ubah tugas, ganti nama window atau tab |
+| `reset` | `Alt + R` | *Reset*: seolah belum pernah dimulai, bertanya dulu |
+| `remove` | `Alt + X` | Singkirkan: batalkan tugas, tutup window atau notifikasi, hapus dari clipboard |
+| `note` | `Alt + G` | *Go to note*: buka catatannya |
+| `no` | `Alt + N` | *Not working*: jangan tanya selama satu jam |
+| `copy` | `Alt + C` | *Copy*: salin nama atau path |
+| `bring` | `Alt + B` | *Bring*: bawa window ke sini |
+| `files` | `Alt + F` | *Files*: buka folder di yazi |
+
+Mengubahnya untuk satu mesin: `~/.config/dotfiles-shell/keys.json`, isinya hanya yang diganti, misalnya `{ "done": "ctrl+d", "note": "alt+o" }`. Perlu `ctrl` atau `alt`, dan dua aksi tidak boleh sama; yang tidak bisa dipakai diabaikan dan alasannya ada di log shell. Perubahan langsung dibaca, kecuali jika foldernya baru dibuat (restart shell sekali). Tanpa file ini tidak ada yang berubah.
 
 ### 5.3. Awalan di App Launcher (eksperimen, bawaannya mati)
 
@@ -433,14 +451,14 @@ Diketik di awal kotak pencarian `$APP_LAUNCHER`. Hidupkan dengan `~/scripts/menu
 | :--- | :--- | :--- | :--- |
 | `.` | Daftar awalan ini | Masuk ke pilihan itu | - |
 | `..` | Everything: sesi AI, window, app, perintah (4 per kelompok) | Sesuai barisnya | Sesuai barisnya |
-| `.a` | Agents: sesi AI. `.a!` menunggu kamu, `.a>` berjalan, `.a+` selesai | Lompat ke sesi | `Alt+1` salin nama |
-| `.w` | Windows, yang terakhir dipakai di atas | Pindah ke window | `Alt+1` bawa ke sini, `Alt+2` tutup |
-| `.b` | Tabs: tab browser | Pindah ke tab | `Alt+2` ganti nama |
-| `.v` | Clipboard | Salin lagi | `Alt+1` hapus |
+| `.a` | Agents: sesi AI. `.a!` menunggu kamu, `.a>` berjalan, `.a+` selesai | Lompat ke sesi | `Alt+C` salin nama |
+| `.w` | Windows, yang terakhir dipakai di atas | Pindah ke window | `Alt+B` bawa ke sini, `Alt+X` tutup |
+| `.b` | Tabs: tab browser | Pindah ke tab | `Alt+E` ganti nama |
+| `.v` | Clipboard | Salin lagi | `Alt+X` hapus |
 | `.e` | Commands: semua isi `$LEADER` beserta tombolnya | Jalankan; yang berbahaya butuh Enter dua kali | - |
 | `.s` | System: suara, layar, daya. `volume 40` mengatur nilainya | Fungsi baris itu | - |
-| `.f` | Folders: dari zoxide | Terminal di situ | `Alt+1` yazi, `Alt+2` salin path |
-| `.t` | Now: sama dengan `$MOD + t` | Mulai | `Alt+1` selesai, `Alt+2` buka catatan, `Alt+E` ubah, `Alt+R` reset, `Alt+4` batal, `Ctrl+S` tambah ke vault |
+| `.f` | Folders: dari zoxide | Terminal di situ | `Alt+F` yazi, `Alt+C` salin path |
+| `.t` | Now: sama dengan `$MOD + t` | Mulai | `Alt+D` selesai, `Alt+G` buka catatan, `Alt+E` ubah, `Alt+R` reset, `Alt+X` batal, `Ctrl+S` tambah ke vault |
 | `.x` | Kill: proses, bertanya dulu | Hentikan | - |
 | `=` | Calculate: `=80+10%` | Salin hasilnya | - |
 

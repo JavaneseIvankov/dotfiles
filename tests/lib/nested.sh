@@ -14,6 +14,7 @@ echo "[]" > "$SESSIONS_FILE"
 
 # Drawing happens on the CPU here, and the tests run side by side.
 export LP_NUM_THREADS=2
+export SHELL_KEYS="$TMP/keys.json" # and not those of this machine
 export SHELL_DICTATION="$REPO_ROOT/tests/lib/fake-dictation.sh" DICTATION_FILE="$TMP/dictation"
 echo idle > "$DICTATION_FILE"
 # This machine gets hot from the tests, and then the bar has one more button.

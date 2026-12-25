@@ -24,6 +24,7 @@ Scope {
   PickerModel {
     id: pickerModel
     request: root.opened ? MenuRequests.current : null
+    keys: Config.keys
     modes: root.apps ? Modes.all : []
     only: root.focus ? Modes.focus : null
     chips: root.apps && Modes.style === "chips"

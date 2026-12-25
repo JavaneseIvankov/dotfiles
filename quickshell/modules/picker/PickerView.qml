@@ -141,7 +141,7 @@ CenterPanel {
           event.accepted = true;
           return;
         }
-        const action = Utils.PickerKeys.action(event.key, event.modifiers, cursorPosition === text.length);
+        const action = Utils.PickerKeys.action(event.key, event.modifiers, cursorPosition === text.length, root.model.taken);
         if (!action) return;
         event.accepted = true;
         if (root.model.act(action)) return;

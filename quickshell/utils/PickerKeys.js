@@ -26,21 +26,22 @@ var ACTIONS = {
   "ctrl+left": "left-word", "ctrl+right": "right-word", "ctrl+a": "home", "ctrl+e": "end",
   "ctrl+u": "delete-before", "ctrl+k": "delete-after", "ctrl+shift+backspace": "delete-all",
   "ctrl+h": "delete-left", "alt+backspace": "delete-left-word", "ctrl+backspace": "delete-left-word", "ctrl+w": "delete-left-word",
-  "alt+e": "press:alt+e", "alt+r": "press:alt+r", // only where a mode has them
   "alt+d": "delete-right-word", "ctrl+delete": "delete-right-word"
 };
 
 // `atEnd`: nothing after the cursor. There fuzzel's ctrl+k has nothing to delete, so it
-// can be the partner of ctrl+j.
-function action(key, modifiers, atEnd) {
+// can be the partner of ctrl+j. `taken`: the keys of what can be done with the row; they come
+// before editing.
+function action(key, modifiers, atEnd, taken) {
   var name = NAMES[key] || (key > 0x20 && key < 0x7f ? String.fromCharCode(key).toLowerCase() : "");
   if (!name) return "";
   if (key === BACKTAB) return "previous-wrap";
   var held = (modifiers & CTRL ? "ctrl+" : "") + (modifiers & ALT ? "alt+" : "") + (modifiers & SHIFT ? "shift+" : "");
+  if (taken && taken.indexOf(held + name) >= 0) return "press:" + held + name;
   // custom-1 is alt+1 and leaves with exit code 10; alt+0 is the tenth.
   if (held === "alt+" && name >= "0" && name <= "9") return "custom-" + (name === "0" ? 10 : name);
   if (atEnd && held + name === "ctrl+k") return "previous";
-  return ACTIONS[held + name] || "";
+  return ACTIONS[held + name] || (modifiers & ALT ? "nothing" : ""); // alt+q is not a q
 }
 
 function wordLeft(text, cursor) {
@@ -84,8 +85,8 @@ function title(request) {
   return given === given.toUpperCase() ? given.slice(0, 1) + given.slice(1).toLowerCase() : given;
 }
 
-// Buttons for what has a key of its own, so the mouse can do it too.
-function buttons(request) {
+// Buttons for what has a key of its own, so the mouse can do it too. `keys`: ShellConfig.KEYS.
+function buttons(request, keys) {
   if (!request) return [];
   if (request.lines === 0) return [{ key: "enter", label: request.name === "park" ? "keep for later" : "ok", action: "execute" }];
   if (request.name === "apps") {
@@ -93,9 +94,9 @@ function buttons(request) {
   }
   if (request.name === "todo") return [{ key: "ctrl+s", label: "add", action: "execute-input" }];
   // Only their main list answers with a row number; the questions after it do not.
-  if (request.index && request.name === "switch") return [{ key: "alt+2", label: "rename", action: "custom-2" }];
+  if (request.index && request.name === "switch") return [{ key: keys.change, label: "rename", action: "custom-2" }];
   if (request.index && request.name === "cliphist") {
-    return [{ key: "alt+1", label: "delete", action: "custom-1" }, { key: "alt+0", label: "clear all", action: "custom-10" }];
+    return [{ key: keys.remove, label: "delete", action: "custom-1" }, { key: "alt+0", label: "clear all", action: "custom-10" }];
   }
   return [];
 }

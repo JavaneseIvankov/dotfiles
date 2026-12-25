@@ -44,7 +44,7 @@ bar '"paused":[]' || fail "it waits with its time: $(ipc focus state)"
 has '"open":true,"name":"focus"' || fail "the list is gone"; listed "Tidy the lecture notes" || fail "the task is gone"
 # Finished by mistake: its name finds it, and it is open again.
 type tidy; expect "the task is not found" has '"label":"Tidy the lecture notes"'
-sleep 0.6; input tap:alt+1; expect "Alt+1 did not finish it" vault "Tidy the lecture notes" '.status == "done"'
+sleep 0.6; input tap:alt+d; expect "Alt+D did not finish it" vault "Tidy the lecture notes" '.status == "done"'
 type tidy; expect "a finished one is not found, below something new" has '"count":2,"selected":0,"label":"tidy"'; input tap:down
 expect "it is not said that it is finished" has '"label":"Tidy the lecture notes","mode":"","filter":"","locked":"","armed":false,"note":"done"'; shot 3-finished
 input tap:enter; expect "it does not ask" has '"note":"done → open"'

@@ -8,6 +8,46 @@ function emptyRoles() {
   return { order: [], tokens: ({}) };
 }
 
+// What can be done with a row of a list besides Enter. A name means the same in every list,
+// so it has one key everywhere: "remove" cancels a task, closes a window and deletes what was
+// copied. The table for people is in specs/keymaps.md 5.2.
+var KEYS = {
+  done: "alt+d", change: "alt+e", reset: "alt+r", remove: "alt+x", note: "alt+g", no: "alt+n",
+  copy: "alt+c", bring: "alt+b", files: "alt+f"
+};
+
+// "Shift+Alt+D" -> "alt+shift+d", as utils/PickerKeys.js writes it. Without ctrl or alt it
+// would be typing, and then this is "".
+function chord(given) {
+  var parts = /^((?:(?:ctrl|alt|shift)\+)+)([!-~])$/.exec(typeof given === "string" ? given.replace(/\s/g, "").toLowerCase() : "");
+  if (!parts || !/ctrl|alt/.test(parts[1])) return "";
+  return ["ctrl+", "alt+", "shift+"].filter(function(one) { return parts[1].indexOf(one) >= 0; }).join("") + parts[2];
+}
+
+// The keys with what someone has changed: { "done": "ctrl+d" }. What cannot be used is
+// reported and left as it was.
+function parseKeys(text, report) {
+  var keys = Object.assign({}, KEYS), given = {};
+  if (!String(text).trim()) return keys;
+  try {
+    given = JSON.parse(String(text));
+    if (!given || typeof given !== "object" || Array.isArray(given)) throw new Error("not a list of names and keys");
+  } catch (error) {
+    if (report) report(String(error));
+    return keys;
+  }
+  Object.keys(given).forEach(function(name) {
+    var key = chord(given[name]);
+    if (!KEYS.hasOwnProperty(name)) { if (report) report(name + " is not one of " + Object.keys(KEYS).join(", ")); }
+    else if (!key) { if (report) report(name + " needs a key with ctrl or alt, like alt+d"); }
+    else keys[name] = key;
+  });
+  var names = Object.keys(keys), twice = names.filter(function(name) { return names.some(function(other) { return other !== name && keys[other] === keys[name]; }); });
+  if (!twice.length) return keys;
+  if (report) report(twice.join(" and ") + " have the same key, so none is changed");
+  return Object.assign({}, KEYS);
+}
+
 function validLeaderNode(node, isRoot) {
   if (!node || typeof node !== "object" || Array.isArray(node)) return false;
   if (isRoot ? node.kind !== "submenu" : node.kind !== "submenu" && node.kind !== "action") return false;

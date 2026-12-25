@@ -60,8 +60,8 @@ open; has '"selected":0,"label":"Tidy the lecture notes"' && has '"note":"in fro
 input tap:enter; expect "it did not begin back then" bar '"name":"Tidy the lecture notes","spent":"3'
 expect "the panel stayed" closed
 nothing; restart; expect "nobody asks again" card "Tidy the lecture notes?"
-open; shot 15-asked; input tap:alt+3; expect "the panel stayed" closed
-restart; sleep 0.5; card "" || fail "it asks although Alt+3 said no"
+open; shot 15-asked; input tap:alt+n; expect "the panel stayed" closed
+restart; sleep 0.5; card "" || fail "it asks although Alt+N said no"
 nothing; restart; expect "nobody asks once more" card "Tidy the lecture notes?"
 open; type "santai 2 jam"; expect "it is not understood" has '"label":"Not working"'
 input tap:enter; expect "the panel stayed" closed; restart; sleep 0.5; card "" || fail "it asks although nobody works"

@@ -78,26 +78,26 @@ open; has '"count":4,"selected":0,"label":"Tidy the lecture notes"' || fail "it 
 input tap:down tap:enter; expect "Enter on another task did not change to it" bar '"name":"Send the revised proposal"'
 expect "the panel stayed" closed; listed "Tidy the lecture notes" || fail "changing finished the task"
 bar_like '"paused":\["Tidy the lecture notes, [0-9]m' || fail "the first one does not wait"
-open; input tap:alt+1; expect "Alt+1 did not finish the task" bar '"name":""'
+open; input tap:alt+d; expect "Alt+D did not finish the task" bar '"name":""'
 expect "the vault does not know" not_listed "Send the revised proposal"
 has '"open":true,"name":"focus"' || fail "it closed after one"
 expect "the list is still the old one" has '"count":3'
 type "answer"; expect "the task is not found" has '"label":"Answer the client"'
-input tap:alt+4; expect "Alt+4 did not cancel it" grep -qF '"status": "cancelled"' "$TASKS_FILE"
+input tap:alt+x; expect "Alt+X did not cancel it" grep -qF '"status": "cancelled"' "$TASKS_FILE"
 input tap:esc; expect "Esc did not close it" closed
 open; expect "a cancelled one is still listed" has '"count":2'
 type "buy cable besok !"; expect "it is not offered for tomorrow" has '"note":"new, due tomorrow"'; has '"label":"buy cable"' || fail "wrong name"; shot 11-add
 input tap:ctrl+s; expect "Ctrl+S did not add it" listed "buy cable"
 expect "the panel stayed" closed; bar '"name":""' || fail "adding started it"
 vault "buy cable" ".due == \"$(day 1)\" and .scheduled == null and .priority == \"high\"" || fail "the details are not in the vault: $(cat "$TASKS_FILE")"
-open; input tap:alt+2; expect "Alt+2 did not open the note" last_command "$SHELL_TASKS open $TASKFORGE_VAULT/TaskNotes/Tasks/Tidy the lecture notes.md"
+open; input tap:alt+g; expect "Alt+G did not open the note" last_command "$SHELL_TASKS open $TASKFORGE_VAULT/TaskNotes/Tasks/Tidy the lecture notes.md"
 expect "the panel stayed" closed
 echo "focus: done, cancel, change, add and open"
 
 # The vault cannot be written: the task comes back, and it is said.
 nothing; restart; touch "$TASKS_FILE.fail"
 open; expect "the tasks are not there" has '"count":3,'
-input tap:alt+1; expect "nobody says that it failed" grep -q "^notify-send --urgency=critical.*Tidy the lecture notes" "$COMMAND_LOG"
+input tap:alt+d; expect "nobody says that it failed" grep -q "^notify-send --urgency=critical.*Tidy the lecture notes" "$COMMAND_LOG"
 expect "the task did not come back" has '"count":3,'
 input tap:esc; expect "Esc did not close it" closed; rm "$TASKS_FILE.fail"
 
