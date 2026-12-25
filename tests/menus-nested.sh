@@ -119,8 +119,9 @@ has '"open":false' || fail_menu "two tools in the centre"
 input tap:esc
 echo "menus: windows, their names, and changing between tools"
 
-# It opens on the key itself; what fuzzel-utils finds comes later.
-echo 0.8 > "$TMP/slow"
+# It opens on the key itself; what fuzzel-utils finds comes later. Long enough to look meanwhile, also
+# when other tests run beside this one.
+echo 2 > "$TMP/slow"
 open w switch; has '"due":true' || fail_menu "it waits for the list before it opens"
 input tap:z tap:e; expect "typing before the rows is lost" has '"due":true,"text":"ze"'
 input tap:d tap:enter
@@ -131,7 +132,7 @@ input tap:esc; expect "the windows stayed" closed
 open w switch; has '"due":true' || fail_menu "the second time it does not open at once"
 input tap:super+w; expect "the same key did not close it while it waits" closed
 open w switch; input tap:esc; expect "Esc did not close it while it waits" closed
-open d apps; sleep 1.2; has '"name":"apps"' || fail_menu "a list nobody waits for came up after all"
+open d apps; sleep 2.5; has '"name":"apps"' || fail_menu "a list nobody waits for came up after all"
 input tap:esc; expect "apps stayed" closed
 echo none > "$TMP/slow"; input tap:super+w; sleep 0.3; expect "an empty menu stayed when there is no list" closed
 rm "$TMP/slow"
