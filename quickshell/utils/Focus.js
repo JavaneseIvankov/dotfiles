@@ -270,31 +270,51 @@ function known(state) {
 }
 
 function meaning(typed, state, at) {
-  return sift(Compose.compose(typed, at, known(state)), String(typed));
+  var slash = /^\s*\//.exec(typed);
+  return slash ? finding(String(typed), slash[0].length, state, at) : Compose.compose(typed, at, known(state));
 }
 
-// The signs that say what a new task is also find the ones there are: alone ("+thesis !"),
-// or before a name ("+thesis figure"). After a name they belong to that name. `only` is what
-// is looked for, and then nothing of it is said about a task.
-function sift(it, typed) {
-  if (it.kind !== "task" || it.choices || it.every || it.scheduled) return it;
-  var name = it.title.toLowerCase(), word = /"/.test(typed) ? "" : /^(late|overdue|telat|terlambat)$/.test(name) ? "late" : /^(this week|minggu ini)$/.test(name) ? "this week" : "";
-  var today = !!it.due && it.loose && it.due.day === 0 && it.due.time < 0, signs = it.projects.length + it.tags.length + it.contexts.length > 0 || !!it.priority;
-  if (it.due && !(today && !it.title) || !(word || today || signs) || it.title && !word && !/^\s*[+#@!]/.test(typed)) return it;
-  var only = { projects: it.projects, tags: it.tags, contexts: it.contexts, priority: it.priority, day: word || (today ? "today" : "") };
-  if (it.title && !word) return Object.assign({}, it, { only: only }); // it can still be a new one
-  var place = typed.toLowerCase().indexOf(name);
-  return Object.assign({}, it, { only: only, title: "", due: null, projects: [], tags: [], contexts: [], priority: "", marks: it.marks.concat(word && place >= 0 ? [[place, place + name.length]] : []) });
+// "/thesis", "/+thesis !", "/late": only some of the tasks. What is after the slash is read
+// like any other line, but it is about what is looked for (`only`), and never something new.
+// What is left of it is searched in the names, projects and tags.
+var WORDS = [["late", /(^|\s)(late|overdue|telat|terlambat)(?=\s|$)/i], ["this week", /(^|\s)(this week|minggu ini)(?=\s|$)/i]];
+
+function finding(typed, from, state, at) {
+  var line = typed.slice(from), word = "", marks = [[from - 1, from]];
+  WORDS.forEach(function (one) {
+    var found = word ? null : one[1].exec(line);
+    if (!found) return;
+    var start = found.index + found[1].length;
+    word = one[0];
+    marks.push([from + start, from + start + found[2].length]);
+    line = line.slice(0, start) + Compose.blank(found[2].length, " ") + line.slice(start + found[2].length);
+  });
+  var it = Compose.compose(line, at, { projects: state.projects, task: true }), when = it.due || it.scheduled;
+  if (it.choices) it.choices.from += from;
+  return { kind: "find", title: it.choices ? "" : it.title, choices: it.choices, minutes: it.minutes, open: !line.trim() && !word, due: null, scheduled: null,
+    marks: marks.concat(it.marks.map(function (mark) { return [mark[0] + from, mark[1] + from]; })),
+    only: { projects: it.projects, tags: it.tags, contexts: it.contexts, priority: it.priority, word: word, day: when && !word ? when.day : null } };
 }
 
 // Today is also what should have been before, and the week ends on Sunday.
 function fits(task, only, at) {
-  function has(name) { return only[name].every(function (value) { return ((task && task[name]) || []).some(function (other) { return other.toLowerCase() === value.toLowerCase(); }); }); }
+  if (!task) return !only.projects.length && !only.tags.length && !only.contexts.length && !only.priority && !only.word && only.day === null;
+  function has(name) { return only[name].every(function (value) { return (task[name] || []).some(function (other) { return other.toLowerCase() === value.toLowerCase(); }); }); }
   if (!has("projects") || !has("tags") || !has("contexts")) return false;
-  if (only.priority && !(task && (task.priority === only.priority || only.priority === "high" && task.priority === "highest"))) return false;
-  if (!only.day) return true;
-  var days = task ? daysUntil(task.day, at) : null;
-  return days !== null && days <= { late: -1, today: 0, "this week": (7 - new Date(at).getDay()) % 7 }[only.day];
+  if (only.priority && task.priority !== only.priority && !(only.priority === "high" && task.priority === "highest")) return false;
+  var days = daysUntil(task.day, at);
+  if (only.word) return days !== null && days < (only.word === "late" ? 0 : (7 - new Date(at).getDay()) % 7 + 1);
+  if (only.day === 0) return days !== null && days <= 0;
+  return only.day === null || [task.day, task.due, task.scheduled].some(function (day) { return daysUntil(day, at) === only.day; });
+}
+
+// What there is to look for, with how many that are. Choosing one types it.
+function ways(state, at) {
+  return [["late", "late"], ["today", "today"], ["this week", "this week"], ["high priority", "!"]].concat(state.projects.map(function (name) { return [name, "+" + Compose.slug(name)]; }))
+    .map(function (one) {
+      var type = "/" + one[1] + " ", only = finding(type, 1, state, at).only, many = state.tasks.filter(function (task) { return fits(task, only, at); }).length;
+      return { id: "find:" + one[1], kind: "project", label: one[0], note: many + (many === 1 ? " task" : " tasks"), mark: "", many: many, type: type };
+    }).filter(function (row) { return row.many; });
 }
 
 // The same for a task that is there already.
@@ -305,7 +325,7 @@ function changed(typed, state, at) {
 // What the rows are searched for: the name, or nothing when it is an order.
 function wanted(typed, state, at) {
   var it = meaning(typed, state, at);
-  return it.kind === "task" && !it.choices ? it.title : "";
+  return (it.kind === "task" || it.kind === "find") && !it.choices ? it.title : "";
 }
 
 // "tomorrow 14:00", of `it.due` or `it.scheduled`.
@@ -327,12 +347,12 @@ function forTask(it, task) {
 // What was read from the line besides the name, in words.
 function reading(typed, state, at) {
   var it = meaning(typed, state, at), out = [];
-  if (it.kind !== "task") return out;
-  if (it.only) {
-    var only = it.only, looked = only.projects.concat(only.tags.map(function (name) { return "#" + name; }), only.contexts.map(function (name) { return "@" + name; }),
-      only.priority ? only.priority + " priority" : "", only.day).filter(Boolean).join(", ");
-    return ["only " + looked].concat(it.minutes ? told(it.minutes) : []);
+  if (it.kind === "find") {
+    var only = it.only, day = only.word || (only.day === null ? "" : only.day ? dateText({ day: only.day, time: -1 }, at) : "today");
+    var looked = only.projects.concat(only.tags.map(function (name) { return "#" + name; }), only.contexts.map(function (name) { return "@" + name; }), only.priority ? only.priority + " priority" : "", day).filter(Boolean).join(", ");
+    return (looked ? ["only " + looked] : []).concat(it.minutes ? told(it.minutes) : []);
   }
+  if (it.kind !== "task") return out;
   var later = Compose.isLater(it, at), earlier = later ? 0 : ago(it, state, at);
   if (earlier) out.push("since " + clock(at - earlier * MINUTE));
   if (it.minutes) out.push(told(it.minutes));
@@ -550,9 +570,10 @@ function rows(state, typed, at) {
   }
 
   if (it.choices) return choices(it, typed);
+  if (it.open) return ways(state, at);
 
   // Only a time was typed: that is about what runs.
-  if (now && !it.title && it.minutes && !it.only) {
+  if (now && !it.title && it.minutes && it.kind === "task") {
     row("limit", now.name, "until " + clock(at + it.minutes * MINUTE), { mark: "working", task: now });
     return out;
   }
@@ -565,7 +586,8 @@ function rows(state, typed, at) {
   }
   function task(one, note) {
     var late = daysUntil(one.day, at) < 0 && !!one.day;
-    row(later ? "move" : "task", one.title, note || (later ? "\u2192 " + datesText(forTask(it, one), at) : ends || dayText(one.day, at)), { id: "task:" + one.id, mark: late && !later ? "needs" : "", task: one });
+    row(later ? "move" : "task", one.title, note || (later ? "\u2192 " + datesText(forTask(it, one), at) : ends || dayText(one.day, at)), { id: "task:" + one.id, mark: late && !later ? "needs" : "", task: one,
+      others: it.only ? (one.projects || []).concat(one.tags || []).map(function (name) { return name.toLowerCase(); }) : [] });
   }
 
   // A new day is for what is in the vault, and a rhythm for something new.
@@ -580,6 +602,7 @@ function rows(state, typed, at) {
     order(state.tasks).forEach(function (one) { if (one !== first && (later || !isListed(one)) && shown(one)) task(one); });
   }
 
+  if (it.only) return out;
   var name = it.title.toLowerCase();
   if (it.title && !out.some(function (one) { return one.label.toLowerCase() === name; })) {
     if (later) row("add", it.title, "new, " + (it.every ? it.said : datesText(it, at)), { typed: true });

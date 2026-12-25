@@ -160,7 +160,7 @@ Singleton {
     keepOrder: true
     asks: true
     reads: true
-    help: step ? "" : "50m   due fri 14:00   mulai besok   +project   !   late   > to the inbox"
+    help: step ? "" : "50m   due fri 14:00   mulai besok   +project   !   / to filter   > to the inbox"
     // Between two things: what is next, and what has waited meanwhile.
     readonly property bool between: Focus.now === null
     readonly property var log: Focus.log.filter((one) => !one.void)
@@ -266,7 +266,7 @@ Singleton {
       if (row?.kind === "notice") return out.concat([{ key: Config.keys.remove, label: "close", stay: true, run: (one) => Notifications.dismiss(one.key) }]);
       if (row?.task && !["done", "drop", "move"].includes(row.kind)) {
         const found = Utils.Focus.resetting(row.task, Focus.state, Focus.at);
-        out.push({ key: Config.keys.done, label: "done", stay: true, says: () => "", run: (one) => finish(one) });
+        out.push({ key: Config.keys.done, label: "done", stay: true, says: () => /^\s*\//.test(query) ? query : "", run: (one) => finish(one) });
         if (row.task.path) out.push({ key: Config.keys.note, label: "open note", run: (one) => Focus.open(one.task.path) });
         if (asked) out.push(no);
         if (Utils.Focus.editable(row.task, Focus.state)) out.push({ key: Config.keys.change, label: "edit", unsaid: asked, step: (one) => editing(one) });

@@ -486,8 +486,8 @@ Satu baris, Indonesia atau Inggris, boleh campur. Tandanya mengikuti plugin Task
 | `scheduled monday`, `mulai besok`, `kerjain rabu`, `on friday`, `start 28 dec` | Kapan dikerjakan (`scheduled`). Boleh keduanya: `mulai besok due jumat`. Yang berulang selalu `scheduled` |
 | `every monday`, `tiap hari`, `tiap 2 minggu` | Berulang |
 | `+project`, `#tag`, `@context`, `!` / `!!` | Proyek (dengan pilihan saat mengetik), tag, konteks, prioritas tinggi / tertinggi |
-| `+project`, `#tag`, `@context`, `!` **tanpa nama**, atau di depan nama | Saring: hanya tugas yang cocok, boleh digabung (`+thesis !`). `+thesis bab` mencari "bab" di dalamnya |
-| `telat` / `late`, `hari ini` / `today`, `minggu ini` / `this week` | Saring menurut tanggal. Hari ini dan minggu ini termasuk yang telat. Hari lain (`besok`) tetap memindahkan tugas. Tugas yang namanya memang "late" dicari dengan tanda kutip |
+| `/` di depan | Saring daftar, tidak pernah membuat tugas baru. `/` saja menampilkan pilihannya beserta jumlahnya. Boleh digabung: `/+thesis !`, `/telat bab` |
+| `/telat`, `/hari ini`, `/minggu ini`, `/besok`, `/!`, `/+project`, `/#tag`, `/kata` | Yang lewat tanggalnya, hari ini dan minggu ini (termasuk yang telat), hari itu saja, prioritas tinggi, proyek, tag, atau kata di nama, proyek, dan tag. Inggrisnya `late`, `today`, `this week`, `tomorrow` |
 | `+`, `+25m`, `tambah 15 menit` | Tambah waktu untuk yang berjalan |
 | `break`, `break 15m`, `jeda: figure 3` | Jeda, dengan lama istirahat atau satu baris untuk nanti |
 | `lanjut` / `beres`, `done` / `ga jadi`, `drop` | Lanjut / selesai / batal |

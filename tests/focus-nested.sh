@@ -22,9 +22,10 @@ listed "Tidy the lecture notes" || fail "starting changed the task"
 echo "focus: a task from the vault can be started"
 
 # Only some of them.
-open; type telat; expect "it does not show only what is late" has '"count":1,"selected":0,"label":"Send the revised proposal"'
+open; type /; expect "a slash does not say what to look for" has '"label":"late"'; shot 1-ways
+input tap:enter; expect "it does not show only what is late" has '"count":1,"selected":0,"label":"Send the revised proposal"'
 shot 1-late; input tap:esc; expect "Esc did not close it" closed
-echo "focus: a sign or a word shows only some"
+echo "focus: a slash shows only some"
 
 # Anything that is typed, with a limit.
 open; type "shell move 90m"
