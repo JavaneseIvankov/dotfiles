@@ -4,7 +4,7 @@ input { keyboard { repeat-delay 10000; repeat-rate 1; }; }
 hotkey-overlay { skip-at-startup; }
 animations { off; }
 binds {
-    Super+T { spawn-sh "$REPO_ROOT/scripts/menus.sh focus"; }
-    Super+Shift+T { spawn-sh "$REPO_ROOT/scripts/menus.sh park"; }
-    Super+D { spawn-sh "$REPO_ROOT/scripts/menus.sh apps"; }
+    Super+T { spawn-sh "exec $REPO_ROOT/scripts/shell-key focus"; }
+    Super+Shift+T { spawn-sh "exec $REPO_ROOT/scripts/shell-key park"; }
+    Super+D { spawn-sh "exec $REPO_ROOT/scripts/shell-key apps"; }
 }

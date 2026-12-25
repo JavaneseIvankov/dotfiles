@@ -112,7 +112,17 @@ calendar_has_keyboard() { ipc menus state | grep -qF '"name":"calendar","keyboar
 leader_has_keyboard() { ipc leader state | grep -qF '"keyboard":true'; }
 # The whole answer first: grep -q hangs up at the first match, and with pipefail that
 # makes "it is there" look like "it is not".
-layer() { local all; all="$("$NIRI_BIN" msg layers)" || fail "niri does not answer"; [[ "$all" == *"Namespace: \"$1\""* ]]; }
+# Some windows are always there, as one clear pixel (quickshell/modules/WarmWindow.qml).
+# Then it is the keyboard that tells, or for the leader menu and the sidebar, which can
+# leave that to another window, the colour of the panel.
+layer() {
+  local all name="Namespace: \"$1\""
+  if [[ "$1" == shell-leader ]]; then shows $((${SCREEN_SIZE%x*} / 2 + 150)) 50 100f0f; return; fi
+  if [[ "$1" == shell-sidebar ]]; then shows $((${SCREEN_SIZE%x*} - 4)) $((${SCREEN_SIZE#*x} - 4)) 100f0f; return; fi
+  all="$("$NIRI_BIN" msg layers)" || fail "niri does not answer"
+  [[ "$1" != shell-picker ]] || name+=$'\n      Keyboard interactivity: exclusive'
+  [[ "$all" == *"$name"* ]]
+}
 no_layer() { ! layer "$1"; }
 # shows <x> <y> <rrggbb>: the colour on screen, for clicking only what is drawn.
 shows() { [[ "$(grim -g "$1,$2 1x1" -t ppm - | tail -c 3 | od -An -tx1 | tr -d ' ')" == "$3" ]]; }

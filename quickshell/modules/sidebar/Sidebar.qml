@@ -2,13 +2,14 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.components
+import qs.modules
 import qs.modules.sidebar
 import qs.services
 import qs.utils as Utils
 
 pragma ComponentBehavior: Bound
 
-// The right sidebar, over the focused output. Exists only while open.
+// The right sidebar, over the focused output.
 Scope {
   id: root
 
@@ -89,6 +90,12 @@ Scope {
     if (focusedWindow !== null) lastWindow = focusedWindow;
   }
 
+  Connections {
+    target: MenuRequests
+    function onSidebarAsked() { sidebarModel.toggleByKey(); }
+    function onWaitingAsked() { AiSessions.jumpToWaiting(); }
+  }
+
   // Into what was opened, and out of it again.
   Connections {
     target: SystemControls
@@ -136,55 +143,38 @@ Scope {
   }
 
   // Not pinned: a click anywhere else closes it.
-  LazyLoader {
-    active: sidebarModel.opened && !sidebarModel.pinned
+  WarmWindow {
+    name: "shell-sidebar-outside"
+    turn: 4
+    opened: sidebarModel.opened && !sidebarModel.pinned
+    layer: WlrLayer.Top
+    keyboardFocus: WlrKeyboardFocus.None
 
-    PanelWindow {
-      anchors.top: true
-      anchors.bottom: true
-      anchors.left: true
-      anchors.right: true
-      exclusiveZone: 0
-      color: "transparent"
-      WlrLayershell.namespace: "shell-sidebar-outside"
-      WlrLayershell.layer: WlrLayer.Top
-
-      ClickArea {
-        anchors.fill: parent
-        cursorShape: Qt.ArrowCursor
-        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-        onChosen: sidebarModel.close()
-      }
+    content: ClickArea {
+      cursorShape: Qt.ArrowCursor
+      acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+      onChosen: sidebarModel.close()
     }
   }
 
-  LazyLoader {
-    active: sidebarModel.opened
+  WarmWindow {
+    id: view
+    name: "shell-sidebar"
+    turn: 3
+    opened: sidebarModel.opened
+    breadth: Tokens.sidebarWidth
+    reserved: sidebarModel.pinned ? Tokens.sidebarWidth : 0 // windows make room for it
+    // Clicking here takes no keyboard, but does not take it away either.
+    keyboardFocus: sidebarModel.focused ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    onKeyboardChanged: root.viewHeld = keyboard
+    keepsContent: false
 
-    PanelWindow {
-      id: window
+    content: FocusScope {
+      focus: true
 
-      anchors.top: true
-      anchors.bottom: true
-      anchors.right: true
-      implicitWidth: Tokens.sidebarWidth
-      // Pinned: windows make room for it.
-      exclusiveZone: sidebarModel.pinned ? Tokens.sidebarWidth : 0
-      color: "transparent"
-      WlrLayershell.namespace: "shell-sidebar"
-      WlrLayershell.layer: WlrLayer.Overlay
-      // Clicking here takes no keyboard, but does not take it away either.
-      WlrLayershell.keyboardFocus: sidebarModel.focused ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-
-      SidebarKeys {
-        model: sidebarModel
-        property bool held: Window.active
-        onHeldChanged: root.viewHeld = held
-        Component.onDestruction: root.viewHeld = false
-      }
+      SidebarKeys { model: sidebarModel }
 
       SidebarView {
-        id: view
         width: parent.width
         height: parent.height
         model: sidebarModel
@@ -210,9 +200,10 @@ Scope {
 
   // Holds the keyboard while the sidebar has it. niri gives the keyboard to a new
   // on-demand surface, and takes it back when something else is clicked; the
-  // sidebar itself could only get it by being closed and opened again.
+  // sidebar itself is not new. This one is each time, so it waits for the first picture,
+  // which it would hold up.
   LazyLoader {
-    active: sidebarModel.focused
+    active: sidebarModel.focused && view.seen
 
     PanelWindow {
       anchors.top: true

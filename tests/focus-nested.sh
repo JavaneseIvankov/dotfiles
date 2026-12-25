@@ -67,7 +67,7 @@ echo "focus: a task from the vault can be started"
 # Anything that is typed, with a limit.
 open; type "shell move 90m"
 expect "what was typed is not offered" has '"count":1,"selected":0,"label":"shell move"'
-has "\"note\":\"until $(date -d '90 minutes' +%H:%M)\"" || has "\"note\":\"until $(date -d '89 minutes' +%H:%M)\"" || fail "the limit is not understood"
+has "\"note\":\"until $(date -d '90 minutes' +%H:%M)\"" || has "\"note\":\"until $(date -d '89 minutes' +%H:%M)\"" || fail "the limit is not understood: $(ipc menus state)"
 shot 2-typed
 input tap:enter; expect "Enter did not start it" bar '"name":"shell move"'
 expect "the panel stayed" closed

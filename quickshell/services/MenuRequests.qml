@@ -10,7 +10,11 @@ import Quickshell.Io
 //   {"op":"apps"}                     open the app launcher, or close it
 //   {"op":"focus"}                    the same for the "Now" panel; the answer has "focus"
 //   {"op":"leader"}                   Super+E was pressed; the answer is {"leader":true}
+//   {"op":"sidebar"}, {"op":"waiting"}  the same for Super+A and Super+Shift+A
 //   {"op":"press","name":"switch"}    close that menu if it is the one that is open
+//   {"op":"expect","name":"switch"}   the same, and open it if not: its list follows under
+//                                     the name in the answer, or nothing does and it hangs up
+// Shortcuts come from scripts/shell-key, with "at": when, in ms.
 // The shell confirms with "ok"; a list is answered later with its exit code, row
 // number and typed text. Hanging up closes the list.
 Singleton {
@@ -20,6 +24,51 @@ Singleton {
   property var current: null
   property var asker: null
   signal leaderAsked()
+  signal sidebarAsked()
+  signal waitingAsked()
+
+  // What Super+D opens. Always the same one, so that nothing has to be drawn again.
+  readonly property var launcher: ({ name: "apps", lines: 15, search: "" })
+
+  // A list of fuzzel-utils opens on the key itself, as large as it was last time; its
+  // rows come a moment later. Its name until then is "switch@4", as below.
+  property string due: ""
+  property string arrived: "" // may ask on, such as for a new name
+  property var waiter: null
+  property var shapes: ({}) // name -> what it looked like, without what was in it
+  property bool late: false
+
+  function expect(socket, name) {
+    const open = current !== null && current.name === name;
+    cancel();
+    if (open) {
+      send(socket, { ok: true, closed: true }, true);
+      return;
+    }
+    turn++;
+    waiter = socket;
+    due = `${name}@${turn}`;
+    late = false;
+    current = Object.assign({ lines: name === "park" ? 0 : 15, rows: 1 }, shapes[name], { name: name, items: [], due: true });
+    send(socket, { ok: true, name: due }, false);
+  }
+
+  function arrive(socket, request) {
+    const name = current.name;
+    arrived = due;
+    due = "";
+    waiter = null;
+    shapes[name] = { prompt: request.prompt, placeholder: request.placeholder, lines: request.lines ?? 15, index: request.index, rows: request.items.length };
+    asker = socket;
+    current = Object.assign(request, { name: name });
+    send(socket, { ok: true }, false);
+  }
+
+  Timer {
+    interval: 400
+    running: root.due !== ""
+    onTriggered: root.late = true
+  }
 
   // A list of fuzzel-utils shown inside the launcher, as one of its modes. Its name on
   // the socket is "cliphist@3": one that comes after the mode was left is refused, and
@@ -57,10 +106,15 @@ Singleton {
     send(socket, { code: code, index: index, text: text }, true);
   }
 
+  // As if it was closed at once.
+  function refuse(socket) {
+    send(socket, { ok: true }, false);
+    send(socket, { code: 2, index: -1, text: "" }, true);
+  }
+
   function lend(socket, request) {
     if (request.name !== awaited || lender) {
-      send(socket, { ok: true }, false);
-      send(socket, { code: 2, index: -1, text: "" }, true);
+      refuse(socket);
       return;
     }
     patience.stop();
@@ -79,6 +133,8 @@ Singleton {
   function answer(code, index, text) {
     const socket = asker;
     asker = null;
+    waiter = null;
+    due = "";
     current = null;
     if (socket) root.send(socket, { code: code, index: index, text: text }, true);
   }
@@ -94,7 +150,9 @@ Singleton {
   function toggle(name, search) {
     const open = current && current.name === name;
     cancel();
-    if (!open) current = { name: name, lines: ({ apps: 15, focus: 8 })[name] ?? 0, search: search || "" };
+    if (open) return;
+    if (name === "apps" && !search) current = launcher;
+    else current = { name: name, lines: ({ apps: 15, focus: 8 })[name] ?? 0, search: search || "" };
   }
 
   function send(socket, reply, last) {
@@ -112,8 +170,17 @@ Singleton {
       socket.connected = false;
       return;
     }
+    // Whoever pressed this has long been given something else.
+    if (request.at && Date.now() - request.at > 1000) {
+      socket.connected = false;
+      return;
+    }
     if (request.op === "list" && (request.name || "").includes("@")) {
-      const follows = request.name === answered;
+      if (request.name === due) {
+        arrive(socket, request);
+        return;
+      }
+      const follows = request.name === answered || request.name === arrived;
       request.name = follows ? request.name.split("@")[0] : request.name;
       if (!follows) {
         lend(socket, request);
@@ -128,6 +195,14 @@ Singleton {
     } else if (request.op === "leader") {
       leaderAsked();
       send(socket, { leader: true }, true);
+    } else if (request.op === "sidebar") {
+      sidebarAsked();
+      send(socket, { sidebar: true }, true);
+    } else if (request.op === "waiting") {
+      waitingAsked();
+      send(socket, { waiting: true }, true);
+    } else if (request.op === "expect") {
+      expect(socket, request.name);
     } else if (request.op === "apps") {
       toggle("apps", request.search);
       send(socket, { ok: true }, true);
@@ -153,7 +228,9 @@ Singleton {
             root.lender = null;
             root.borrowed = null;
           }
-          if (connected || root.asker !== socket) return;
+          if (connected) return;
+          if (root.waiter === socket) root.cancel();
+          if (root.asker !== socket) return;
           root.asker = null;
           root.current = null;
         }

@@ -41,6 +41,7 @@ until_ok "no message for a session that started waiting" layer shell-notice
 shot notice
 input tap:h tap:i tap:enter
 until_ok "the message took the keyboard" typed hi
+until_ok "the message is not drawn" shows "$((width / 2 - 60))" 4 100f0f
 input click:"$((width / 2 - 60)),15"
 until_ok "clicking the message did not jump" last_command "jump w"
 until_ok "the message stayed after the jump" no_layer shell-notice

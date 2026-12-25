@@ -50,6 +50,38 @@ TestCase {
     model.request = null;
   }
 
+  // The panel opens before its rows are known.
+  function test_rowsComeLater() {
+    open([], { name: "switch", rows: 6, due: true });
+    compare(view.rows, 6, "as large as it was last time");
+    compare(findChild(view, "empty").visible, false, "not empty, only early");
+    keyClick(Qt.Key_B); keyClick(Qt.Key_E); keyClick(Qt.Key_Return);
+    compare(did, []);
+    model.items = [{ label: "alpha", icon: "" }, { label: "beta", icon: "" }];
+    model.request = { name: "switch" };
+    compare(model.text, "be", "what was typed stays");
+    tryCompare(test, "did", ["0 1 be"]);
+
+    open([], { name: "switch", rows: 1, due: true });
+    keyClick(Qt.Key_Return); keyClick(Qt.Key_Down);
+    model.items = [{ label: "alpha", icon: "" }, { label: "beta", icon: "" }];
+    model.request = { name: "switch" };
+    wait(20);
+    compare(did, [], "Enter alone does not choose what nobody has seen");
+    compare(model.selected, 0);
+    model.request = { name: "switch" };
+    compare(model.text, "", "the question after it starts empty");
+
+    open([], { name: "switch", rows: 1, due: true });
+    keyClick(Qt.Key_A); keyClick(Qt.Key_Return);
+    model.request = { name: "apps" };
+    wait(20);
+    compare(did, [], "something else took its place");
+    open([], { name: "switch", rows: 1, due: true });
+    keyClick(Qt.Key_Escape);
+    compare(did, ["cancelled"]);
+  }
+
   function test_order() {
     compare(find(["Firefox", "Foot"], "oo"), ["Foot"]);
     compare(find(["b", "a", "c"], "", [1, 5, 1]), ["a", "b", "c"], "most used first, else as given");

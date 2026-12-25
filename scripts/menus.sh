@@ -22,6 +22,16 @@ chosen=fuzzel
 if [[ -r "$state" ]]; then read -r chosen < "$state" || true; fi
 stand_in="$here/menu-bin/fuzzel"
 
+# The quick way for these, which a shortcut starts directly. It comes back here when the
+# shell does not answer ("silent"), or is one from before it ("old").
+tried="${SHELL_KEY_TRIED:-}"
+unset SHELL_KEY_TRIED
+if [[ "$tried" == silent ]]; then chosen=fuzzel; fi
+case "${1:-status}" in
+  use|modes|mode|status|calendar) ;;
+  *) if [[ "$chosen" == quickshell && -z "$tried" ]] && command -v zsh >/dev/null; then exec "$here/shell-key" "$@"; fi ;;
+esac
+
 case "${1:-status}" in
   use)
     case "${2:-}" in
@@ -65,8 +75,9 @@ case "${1:-status}" in
     ;;
   park)
     if [[ "$chosen" == quickshell ]]; then
-      if "$stand_in" --press park; then exit 0; fi
-      export MENU_NAME=park PATH="$here/menu-bin:$PATH"
+      # "park@4": it is open already, and only waits for the question.
+      if [[ "${MENU_NAME:-}" != park@* ]] && "$stand_in" --press park; then exit 0; fi
+      export MENU_NAME="${MENU_NAME:-park}" PATH="$here/menu-bin:$PATH"
     fi
     text="$(fuzzel --dmenu --lines 0 --prompt "PARK: " --placeholder "what came up, for later" < /dev/null)" || exit 0
     if [[ "$text" == *[![:space:]]* ]]; then exec "$here/tasks.sh" park "$text"; fi
