@@ -80,6 +80,12 @@ sleep 0.5; shot theme-dots-full
 if picture; then fail "the picture stays although the list needs the place"; fi
 echo "[]" >> "$SESSIONS_FILE"; until_ok "the picture did not come back" picture
 input tap:esc
+# Closed just when the picture is ready: what answers then is gone.
+save dotted "{\"texture\": \"dots\", \"picture\": \"$TMP/ball.png\", \"tx2\": \"#878581\"}"
+for i in $(seq 1 14); do
+  ipc sidebar key; sleep "0.$((280 + i * 25))"; ipc sidebar key; sleep 0.1
+  ! grep -q "has crashed" "$TMP/qs.log" || fail "closing the sidebar while its picture is painted crashes the shell"
+done
 echo "theme: dots, and a picture only where there is room"
 
 for name in flexoki-soft gruvbox-dark halftone; do

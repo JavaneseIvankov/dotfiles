@@ -16,6 +16,9 @@ Item {
   readonly property string wanted: `${source} ${area} ${width} ${height} ${pitch} ${tone} ${Screen.devicePixelRatio}`
   property var finished: null // what grabToImage gave: the image lives as long as this does
 
+  readonly property var asker: ({ item: root })
+  Component.onDestruction: asker.item = null
+
   onWantedChanged: find()
   Component.onCompleted: find()
 
@@ -24,6 +27,12 @@ Item {
     finished = Utils.Dots.kept(wanted);
     if (finished || source.toString() === "" || width <= 0 || height <= 0) later.stop();
     else later.restart();
+  }
+
+  function show(name, picture) {
+    if (name !== wanted) return;
+    finished = picture;
+    painter.active = false;
   }
 
   Image {
@@ -68,14 +77,7 @@ Item {
       }
 
       onPainted: {
-        if (!dots.length) return;
-        const name = root.wanted;
-        grabToImage((result) => {
-          Utils.Dots.keep(name, result);
-          if (name !== root.wanted) return;
-          root.finished = result;
-          painter.active = false;
-        });
+        if (dots.length) grabToImage(Utils.Dots.finisher(root.wanted, root.asker));
       }
 
       function show(found) {

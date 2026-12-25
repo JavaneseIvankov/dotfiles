@@ -74,6 +74,16 @@ function keep(name, picture) {
   return picture;
 }
 
+// For grabToImage. Its answer can come when what asked for the picture is gone, and a
+// function written there would then crash the shell; this one stays. `asker.item` is null
+// from then on.
+function finisher(name, asker) {
+  return function (picture) {
+    keep(name, picture);
+    if (asker.item) asker.item.show(name, picture);
+  };
+}
+
 function kept(name) {
   var found = pictures.filter(function (one) { return one.name === name; })[0];
   return found ? found.picture : null;
