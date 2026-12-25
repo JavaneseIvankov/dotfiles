@@ -45,13 +45,20 @@ function edge(width, height, pitch) {
   return out;
 }
 
-// What a shadow of this size shows below and at the right of what it belongs to.
-function shade(width, height, offset, pitch) {
-  var out = [];
-  screen(width, height, pitch, function (x, y) {
-    if (x > width - offset - pitch || y > height - offset - pitch) out.push(dot(x, y, pitch * 0.34, true));
-  });
+// Evenly spread, for a strip of a shadow that begins `left` from the shadow's own edge.
+function shade(left, width, height, pitch) {
+  var step = pitch / Math.SQRT2, out = [];
+  for (var j = 0; j * step < height + step; j++) {
+    for (var i = j % 2 + 2 * Math.max(0, Math.floor((left / step - 1) / 2)); i * step < left + width + step; i += 2) {
+      out.push(dot(i * step - left, j * step, pitch * 0.34, true));
+    }
+  }
   return out;
+}
+
+// After this much further down the dots are where they were.
+function period(pitch) {
+  return pitch * Math.SQRT2;
 }
 
 // A picture: `light(x, y)` says how light it is there, 0 to 1.

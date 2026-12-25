@@ -50,14 +50,9 @@ Scope {
           border.width: Tokens.border
           border.color: modelData?.urgency === Utils.Notices.CRITICAL ? Tokens.red : Tokens.ui2
 
-          Loader {
-            active: Tokens.dots
+          Shadow {
             z: -1
-            x: Tokens.gap
-            y: Tokens.gap
-            width: parent.width
-            height: parent.height
-            sourceComponent: Dots { dots: Utils.Dots.shade(width, height, Tokens.gap, Tokens.dotPitch / 2); tone: Tokens.tx3 }
+            anchors.fill: parent
           }
 
           NotificationCard {

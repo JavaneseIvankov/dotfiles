@@ -17,4 +17,5 @@ TabButton 1.0 TabButton.qml
 Ground 1.0 Ground.qml
 LoadRow 1.0 LoadRow.qml
 Dots 1.0 Dots.qml
+Shadow 1.0 Shadow.qml
 DotPicture 1.0 DotPicture.qml
