@@ -8,7 +8,8 @@ import qs.utils as Utils
 
 // The one thing you do now, what is paused, and the tasks of the vault. It is kept in files,
 // so that it is still there when the shell starts again. Tasks are read and written by
-// scripts/tasks.sh; the rules are in utils/Focus.js, what can be typed in utils/Compose.js.
+// scripts/tasks.sh; the rules are in utils/Focus.js, what can be typed in utils/Compose.js, and what the
+// panel lists in utils/FocusPanel.js.
 Singleton {
   id: root
 
@@ -217,7 +218,7 @@ Singleton {
     if (one.id && found.status) ask(["reset", one.id, one.name]);
   }
 
-  // `found` is what utils/Focus.js made of the changed line.
+  // `found` is what utils/FocusPanel.js made of the changed line.
   function edit(task, found) {
     const old = { id: task.id, name: task.title }, name = found.task.title, vault = !task.id && Utils.Focus.isForVault(found.it);
     const more = Object.assign({ name: name }, found.task.minutes !== task.minutes ? { minutes: found.task.minutes } : {}, vault ? { vault: true } : {});

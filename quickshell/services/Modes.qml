@@ -149,7 +149,7 @@ Singleton {
   }
 
   // What you do now, and what you could do. Also a panel of its own (Super+T). What a line
-  // means is in utils/Compose.js, what is listed for it in utils/Focus.js.
+  // means is in utils/Compose.js, what is listed for it in utils/FocusPanel.js.
   readonly property Mode focus: Mode {
     key: ".t"
     name: "Now"
@@ -174,9 +174,9 @@ Singleton {
     }
 
     function rows(filter, query) {
-      if (step?.stretch) return Utils.Focus.mendRows(step.stretch, query, Focus.state, Focus.at);
-      if (step) return step.found ? Utils.Focus.resetRows(step.found, Focus.settings.time) : Utils.Focus.editRows(step.task, step.text, query, Focus.state, Focus.at);
-      const all = Utils.Focus.rows(Focus.state, query, Focus.at);
+      if (step?.stretch) return Utils.FocusPanel.mendRows(step.stretch, query, Focus.state, Focus.at);
+      if (step) return step.found ? Utils.FocusPanel.resetRows(step.found, Focus.settings.time) : Utils.FocusPanel.editRows(step.task, step.text, query, Focus.state, Focus.at);
+      const all = Utils.FocusPanel.rows(Focus.state, query, Focus.at);
       if (!between || query.trim()) return all;
       const others = AiSessions.sessions.filter((s) => s.state === "needs" || Utils.Sessions.isNew(s))
         .map((s) => ({ id: `ai:${s.id}`, kind: "session", label: s.name, note: s.state === "needs" ? "needs you" : "finished", mark: s.state, fresh: true }))
@@ -194,19 +194,19 @@ Singleton {
       return shown.map((row, i) => i ? row : Object.assign({}, row, { section: section }));
     }
 
-    function search(query) { return step ? step.found ? query : "" : Utils.Focus.wanted(query, Focus.state, Focus.at); }
-    function reading(query) { return step?.stretch ? [] : !step ? Utils.Focus.reading(query, Focus.state, Focus.at) : step.found ? [] : Utils.Focus.editReading(step.task, step.text, query, Focus.state, Focus.at); }
-    function marks(query) { return step?.stretch ? Utils.Focus.stretchMarks(step.stretch, query, Focus.at) : !step ? Utils.Focus.meaning(query, Focus.state, Focus.at).marks : step.found ? [] : Utils.Focus.changed(query, Focus.state, Focus.at).marks; }
+    function search(query) { return step ? step.found ? query : "" : Utils.FocusPanel.wanted(query, Focus.state, Focus.at); }
+    function reading(query) { return step?.stretch ? [] : !step ? Utils.FocusPanel.reading(query, Focus.state, Focus.at) : step.found ? [] : Utils.FocusPanel.editReading(step.task, step.text, query, Focus.state, Focus.at); }
+    function marks(query) { return step?.stretch ? Utils.FocusPanel.stretchMarks(step.stretch, query, Focus.at) : !step ? Utils.FocusPanel.meaning(query, Focus.state, Focus.at).marks : step.found ? [] : Utils.FocusPanel.changed(query, Focus.state, Focus.at).marks; }
 
     // The task as a line that can be changed.
     function editing(row) {
-      const task = Utils.Focus.editable(row.task, Focus.state);
-      return { label: "Edit", task: task, text: Utils.Focus.lineOf(task, Focus.state, Focus.at) };
+      const task = Utils.FocusPanel.editable(row.task, Focus.state);
+      return { label: "Edit", task: task, text: Utils.FocusPanel.lineOf(task, Focus.state, Focus.at) };
     }
 
     // A stretch of the day, the same way.
     function mending(entry) {
-      return { label: "Edit", stretch: entry, text: Utils.Focus.stretchLine(entry) };
+      return { label: "Edit", stretch: entry, text: Utils.FocusPanel.stretchLine(entry) };
     }
 
     function doubting(found) {
@@ -296,7 +296,7 @@ Singleton {
         out.push({ key: Config.keys.done, label: "done", stay: true, says: () => /^\s*\//.test(query) ? query : "", run: (one) => finish(one) });
         if (row.task.path) out.push({ key: Config.keys.note, label: "open note", run: (one) => Focus.open(one.task.path) });
         if (asked) out.push(no);
-        if (Utils.Focus.editable(row.task, Focus.state)) out.push({ key: Config.keys.change, label: "edit", unsaid: asked, step: (one) => editing(one) });
+        if (Utils.FocusPanel.editable(row.task, Focus.state)) out.push({ key: Config.keys.change, label: "edit", unsaid: asked, step: (one) => editing(one) });
         if (found) out.push({ key: Config.keys.reset, label: "reset", unsaid: asked, step: () => doubting(found) });
         out.push({ key: Config.keys.remove, label: "cancel it", stay: true, run: (one) => Focus.drop(one.label, one.task.id) });
       }
@@ -304,7 +304,7 @@ Singleton {
       if (asked) return out;
       // Only for a name. The button is for something new: next to all that can be done with a
       // task there is no room for it.
-      const it = Utils.Focus.meaning(query, Focus.state, Focus.at), off = it.kind !== "task" || !it.title || !!it.choices;
+      const it = Utils.FocusPanel.meaning(query, Focus.state, Focus.at), off = it.kind !== "task" || !it.title || !!it.choices;
       if (!row || ["now", "task", "paused", "new", "add"].includes(row.kind)) out.push({ key: "ctrl+s", label: "only add", always: !off, off: off, unsaid: row?.kind === "add" || !!row?.task, run: () => Focus.add(it.title, it) });
       return out;
     }
