@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Stands in for taskforge: the tasks are in $TASKS_FILE, never in a real vault.
 
-Knows only what scripts/tasks.sh uses. "fail" in $TASKS_FILE.fail makes writing fail.
+Knows only what scripts/tasks.sh uses. A file $TASKS_FILE.fail makes writing fail, and
+$TASKS_FILE.slow makes writing a note take a second.
 """
 import hashlib
 import json
 import os
 import sys
+import time
 
 path = os.environ["TASKS_FILE"]
 with open(path) as file:
@@ -34,6 +36,8 @@ if verb in ("read-note", "patch-note-frontmatter"):
     if verb == "read-note":
         json.dump({"ok": True, "note": {"content_digest": digest}}, sys.stdout)
         sys.exit()
+    if os.path.exists(path + ".slow"):
+        time.sleep(1)
     told = dict(zip(given[::2], given[1::2]))
     if os.path.exists(path + ".fail") or told["--expected-digest"] != digest:
         sys.exit("taskforge: could not write")

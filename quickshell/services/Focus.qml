@@ -609,6 +609,7 @@ Singleton {
       if (words[0] === "track") {
         if (code === 0) root.owed = Utils.Focus.paid(root.owed, root.sent);
         root.keepRest();
+        if (code === 0) Qt.callLater(root.pay); // what came while it was being written
         return;
       }
       if (words[0] === "add" && code !== 0) root.promise(words[1], false);

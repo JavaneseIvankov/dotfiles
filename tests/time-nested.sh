@@ -108,7 +108,7 @@ type "tidy cables"; expect "it is not said before Enter" has '"note":"time only"
 input tap:esc tap:esc; expect "the panel stayed" closed
 
 # Corrections. All of it is minutes ago, so the hour of the test does not matter.
-hm() { date -d "@$(($(date +%s) - $1 * 60))" +%H:%M; } # hm <minutes ago>
+from="$(date +%s)"; hm() { date -d "@$((from - $1 * 60))" +%H:%M; } # hm <minutes ago>, the same also when the minute changes meanwhile
 both() { cat "$state_dir"/days/*.json 2>/dev/null | jq -se "add | $1" > /dev/null; } # over midnight or not
 # Where the last block of the day is: the rightmost run of one colour in its line.
 block() {
@@ -164,6 +164,10 @@ expect "its note does not have both" tracked "Tidy the lecture notes" 2
 # Taken away, and back again.
 input tap:super+x; expect "it is not said that it is gone" has '"note":"removed'; expect "its note still has it" tracked "Tidy the lecture notes" 1; shot 7-removed
 input tap:enter; expect "it did not come back" tracked "Tidy the lecture notes" 2; has '"note":"removed' && fail "it is still said to be gone"
+# Also when the one comes while the other is still being written.
+touch "$TASKS_FILE.slow"; input tap:super+x; expect "it is not said that it is gone" has '"note":"removed'; sleep 0.5
+tracked "Tidy the lecture notes" 2 || fail "it is not being written any more, so this says nothing"; input tap:enter; expect "it did not come back" both 'map(select(.void)) == []'; sleep 1
+expect "its note does not have what came meanwhile" tracked "Tidy the lecture notes" 2; expect "it is still owed" owes 0; tracked "Tidy the lecture notes" 2 || fail "its note does not have both"; rm "$TASKS_FILE.slow"
 input tap:esc tap:esc; expect "the panel stayed" closed
 # With the mouse: its block in the day.
 open; expect "the day is not drawn" has '"text":""'; sleep 0.4; shot 8-line; input $(block); expect "a click on a block does not open the list" has '"text":"log"'
