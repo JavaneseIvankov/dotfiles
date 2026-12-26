@@ -37,8 +37,9 @@ CenterPanel {
       anchors.right: keys.left
       height: parent.height
       verticalAlignment: Text.AlignVCenter
-      text: root.model.titles[root.model.titles.length - 1]
+      text: root.model.wrong ? `no “${root.model.wrong}” here` : root.model.titles[root.model.titles.length - 1]
       title: true
+      color: root.model.wrong ? Tokens.attention : Tokens.tx
     }
 
     Row {
@@ -50,9 +51,9 @@ CenterPanel {
 
       KeyButton {
         objectName: "back"
-        visible: !root.model.atRoot
+        visible: !root.model.atRoot || root.model.wrong !== ""
         key: "backspace"
-        label: "back"
+        label: root.model.wrong ? "go on" : "back"
         onClicked: root.keyChosen("Backspace")
       }
 
@@ -71,6 +72,7 @@ CenterPanel {
     leftPadding: Tokens.margin - Tokens.gap * 2
     rightPadding: leftPadding
     bottomPadding: Tokens.gap * 2
+    opacity: root.model.wrong ? 0.4 : 1 // letters choose nothing now, a click still does
 
     Repeater {
       model: root.model.children
@@ -83,7 +85,10 @@ CenterPanel {
         keyName: modelData.key
         label: modelData.label
         submenu: modelData.kind === "submenu"
-        onClicked: root.keyChosen(row.keyName)
+        onClicked: {
+          root.model.wrong = "";
+          root.keyChosen(row.keyName);
+        }
       }
     }
   }

@@ -150,8 +150,9 @@ Mode {
   function actions(row, query) {
     const first = enter(row), out = first ? [first] : [], typed = query.trim() !== "";
     if (step) return out;
-    if (page(query)) return row?.kind !== "stretch" || row.entry.void ? out : out.concat([
-      { key: Config.keys.edit, label: "", unsaid: true, step: (one) => mending(one.entry) },
+    // There Enter edits already, and the key for that does the same.
+    if (page(query)) return !["stretch", "gap", "setting"].includes(row?.kind) || row.entry?.void ? out : out.concat([
+      Object.assign({}, first, { key: Config.keys.edit, unsaid: true })], row.kind !== "stretch" ? [] : [
       { key: Config.keys.remove, label: "remove", stay: true, says: () => "log", run: (one) => Focus.mend(one.entry, null) }]);
     if (row?.order) return row.kind === "add" ? out.concat([{ key: "ctrl+s", label: "only add", unsaid: true, run: (one) => Focus.add(one.searched, one.it) }]) : out;
     const asked = !typed && Utils.Focus.isAsked(Focus.state, Focus.at), it = row?.it;

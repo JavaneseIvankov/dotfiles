@@ -52,8 +52,9 @@ QtObject {
   function said(found) { return found.filter((one) => !one.unsaid).map((one) => ({ key: one.key, label: one.label, action: `press:${one.key}`, always: !!one.always, off: !!one.off })); }
   readonly property var above: day ? said(actions.filter((one) => one.above)) : []
   readonly property var buttons: mode ? said(actions.filter((one) => !one.above || !day)) : Utils.PickerKeys.buttons(request, keys)
-  // While something is being edited its key does nothing, rather than open the leader menu.
-  readonly property bool editing: !!step || request?.name === "switch" && !request.index
+  // Where things are edited its key never opens the leader menu, also when this one cannot be:
+  // what is typed next would choose something there.
+  readonly property bool editing: !!step || !!mode?.reads || request?.name === "switch" && !request.index
   readonly property var taken: (mode ? actions : buttons).map((one) => one.key).concat(editing ? [keys.edit] : [])
 
   // `index` is -1 when it is the typed text that counts.

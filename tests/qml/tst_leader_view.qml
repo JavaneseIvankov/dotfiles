@@ -108,6 +108,18 @@ TestCase {
     verify(!model.opened);
   }
 
+  function test_aWrongLetterIsSaid() {
+    keyClick(Qt.Key_F);
+    keyClick(Qt.Key_Q);
+    keyClick(Qt.Key_M);
+    compare([hits.length, item("title").text], [0, "no “q” here"]);
+    mouseClick(item("back"));
+    compare([model.path.join(), item("title").text], ["f", "Files"], "on where it was");
+    keyClick(Qt.Key_Q);
+    mouseClick(item("row-m"));
+    compare(hits, ["yazi"], "a click means what it is on");
+  }
+
   function test_longLabelsStayInsideTheirRow() {
     var row = item("row-x");
     for (var i = 0; i < row.children.length; i++) {

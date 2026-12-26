@@ -12,6 +12,11 @@ QtObject {
   property bool opened: false
   // Keys pressed so far, e.g. ["p", "o"] for Power & Session > Danger Layer.
   property var path: []
+  // A letter that is not in the menu. What comes after it is most likely the rest of a word,
+  // and one of its letters could be "Power Off": so nothing more is chosen by letters until
+  // Backspace.
+  property string wrong: ""
+  onPathChanged: wrong = ""
 
   readonly property var rootNode: leader ? leader.root : null
   readonly property var current: nodeFor(path)
@@ -80,12 +85,14 @@ QtObject {
 
   function open() {
     if (!opened) path = [];
+    wrong = "";
     opened = true;
   }
 
   function close() {
     opened = false;
     path = [];
+    wrong = "";
   }
 
   function toggle() {
@@ -104,7 +111,7 @@ QtObject {
   }
 
   // Menu-level key handling: Escape closes at any depth, Backspace goes up one
-  // level, keys are ignored
+  // level, or on after a wrong letter, keys are ignored
   // while closed, leaves resolve to { action, command } for the executor.
   function handleKey(key) {
     if (key === "Escape") {
@@ -113,9 +120,12 @@ QtObject {
     }
     if (!opened) return null;
     if (key === "Backspace") {
-      back();
+      if (wrong) wrong = "";
+      else back();
       return null;
     }
+    if (!wrong && key.length === 1 && !childFor(key)) wrong = key;
+    if (wrong) return null;
     var hit = pressKey(key);
     if (hit) close();
     return hit;
@@ -130,6 +140,7 @@ QtObject {
       open: opened,
       keyboard: keyboard,
       path: path,
+      wrong: wrong,
       keys: childKeys(),
       labels: childLabels()
     });

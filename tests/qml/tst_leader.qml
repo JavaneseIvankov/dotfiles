@@ -189,6 +189,27 @@ TestCase {
     verify(model.opened);
   }
 
+  // "proposal" was typed for something else, and p, o, o is Power Off.
+  function test_aWordChoosesNothing() {
+    model.open();
+    const hits = "proposal".split("").map((letter) => model.handleKey(letter)).filter(Boolean);
+    compare(hits, []);
+    compare([model.path, model.wrong, model.opened], [["p"], "r", true], "it stops at the first letter that is not there");
+    model.handleKey("Backspace");
+    compare([model.path, model.wrong], [["p"], ""], "and goes on where it was");
+    compare(model.handleKey("l").command, "swaylock --grace 1");
+    model.open();
+    compare(model.wrong, "");
+    model.handleKey("z");
+    model.handleKey("Up");
+    compare(JSON.parse(model.stateJson()).wrong, "z");
+    model.handleKey("Escape");
+    model.open();
+    compare(model.wrong, "", "opened again it is new");
+    model.handleKey("Down");
+    compare(model.wrong, "", "only letters are words");
+  }
+
   function test_toggleAndStateJson() {
     model.toggle();
     verify(model.opened);

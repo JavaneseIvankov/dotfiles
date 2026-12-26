@@ -428,7 +428,7 @@ Berlaku saat permukaan itu memegang keyboard. Tombol panah, `Tab`, `Home`/`End`,
 | Now, daftar `log`, `settings`, `reset` | `Enter` / `Esc` | Ubah baris itu / kembali ke daftar tugas. Di `not tracked`: isi itu tadi apa |
 | Now, yang sedang berjalan | `$MOD + b` | Jeda (*break*). Selalu tentang yang berjalan. `+` lalu `Enter`: tambah 10 menit |
 | Now, baris yang dipilih; tanpa itu yang sedang berjalan | `$MOD + f` / `$MOD + g` / `$MOD + x` | Selesai / buka catatannya / batal (`cancelled` di vault, catatannya tetap ada). Tombolnya tertulis di dekat yang kena |
-| Now, sama | `$MOD + e` | Ubah: barisnya terisi dengan tugas itu, seperti yang bisa diketik di §5.4. `Enter` menyimpan, `Esc` kembali ke daftar |
+| Now, sama | `$MOD + e` | Ubah: barisnya terisi dengan tugas itu, seperti yang bisa diketik di §5.4. `Enter` menyimpan, `Esc` kembali ke daftar. Di `log`, `not tracked`, dan `settings` sama dengan `Enter`; di mana tidak ada yang bisa diubah, tidak melakukan apa-apa |
 | Now | `$MOD + z` | Batalkan yang terakhir dilakukan, satu langkah: mulai, jeda, selesai, batal, reset, atau koreksi di `log`. Tombolnya menyebut yang mana. Yang tadi berjalan jalan lagi dengan waktunya saat itu; waktu sejak itu tidak dihitung. Mulai hanya bisa dibatalkan selama sepuluh menit, karena waktunya ikut hilang |
 | Now, yang punya waktu atau sudah selesai | `$MOD + r` | Reset, bertanya dulu: waktunya kembali nol dan statusnya kembali `open`. `Enter` = ya, `Esc` = tidak jadi |
 | Now, setelah ditanya "Doing what?" | `$MOD + s` / `$MOD + n` | Mulai yang dipilih sejak jam yang tertulis (sejak kamu duduk, atau sejak yang terakhir selesai) / tidak sedang kerja, jangan tanya selama satu jam |
@@ -440,7 +440,7 @@ Berlaku saat permukaan itu memegang keyboard. Tombol panah, `Tab`, `Home`/`End`,
 
 Menahan tombol hanya mengulang gerak dan ketikan. `Enter`, `Esc`, dan aksi (§5.2.1) jalan sekali per tekanan, dan yang menyingkirkan baris (`$MOD + f`, `$MOD + x`) dua kali dalam setengah detik, tanpa mengetik atau pindah baris di antaranya, dihitung sekali: baris berikutnya langsung menempati tempat yang hilang.
 
-Menu leader tidak punya tombol gerak: tiap huruf langsung menjalankan pilihannya.
+Menu leader tidak punya tombol gerak: tiap huruf langsung menjalankan pilihannya. **Huruf yang tidak ada di menu menghentikannya**: judulnya menyebut huruf itu dan huruf berikutnya tidak memilih apa-apa, sampai `Backspace` (lanjut di tempat yang sama) atau `Esc`. Yang menyusul biasanya sisa sebuah kata, dan "proposal" memuat `p`, `o`, `o` = Power Off.
 
 #### 5.2.1. Aksi di Daftar, dan Tombolnya Sendiri
 
@@ -484,7 +484,7 @@ Selama panel terbuka, `$MOD` milik panel itu, bukan milik jendela di bawahnya. P
 | `$MOD + h` / `l`, `u` / `i`, `1`–`9`, `Tab` / `n`, `Home` / `End` | Tidak melakukan apa-apa | Pindah seperti biasa; sidebar menutup, atau tetap tampil tanpa keyboard jika di-pin |
 | `$MOD` + lainnya | Tidak melakukan apa-apa | Tidak melakukan apa-apa |
 
-- **`$MOD + e` mengubah kalau `edit` atau `rename` bisa dilakukan, dan membuka leader kalau tidak.** Selama mengubah ia tidak melakukan apa-apa, jadi yang sedang diketik tidak hilang.
+- **`$MOD + e` mengubah kalau `edit` atau `rename` bisa dilakukan, dan membuka leader kalau tidak.** Kecuali di Now: di situ ia tidak pernah membuka leader, juga jika baris itu tidak bisa diubah. Yang diketik sesudahnya dimaksud untuk panel, dan di leader tiap huruf langsung memilih. Selama mengubah ia tidak melakukan apa-apa, jadi yang sedang diketik tidak hilang.
 - Setelah `$MOD + e` jempol boleh tetap menahan: yang diketik berikutnya adalah teks, seperti saat panel baru dibuka.
 - Di jendela password hanya `$MOD + q` yang melakukan sesuatu: panel lain tidak boleh terbuka di atasnya.
 - Sidebar tidak punya fase pertama, karena hurufnya bukan ketikan. Selama keyboard di jendela, juga di sebelah sidebar yang di-pin, shell tidak mengambil satu tombol pun.
