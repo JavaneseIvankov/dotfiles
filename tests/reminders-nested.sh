@@ -11,8 +11,9 @@ source "$REPO_ROOT/tests/lib/focus.sh"
 
 # Past the limit, after a restart of the shell: a line below the bar that is left alone.
 started 112 90 "shell move"; restart
-expect "it is not over" bar '"name":"shell move","spent":"1h 52m of 1h 30m","over":true'
-expect "nobody says so" card "22 min over"
+# Another minute may begin meanwhile.
+expect "it is not over" bar_like '"name":"shell move","spent":"1h 5[23]m of 1h 30m","over":true'
+expect "nobody says so" bar_like '"card":"2[23] min over"'
 expect "the card is not there" layer shell-focus
 expect "the time line is not orange past the limit" shows 1000 32 ec8b49
 shot 5-over
