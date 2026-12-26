@@ -46,6 +46,7 @@ Seluruh konfigurasi dalam repositori ini dibangun di atas prinsip-prinsip inti b
 ├── fuzzel/            # Cadangan launcher & menu
 ├── scripts/           # Modular automation, switcher, renamer, & system utilities
 │   └── fuzzel-utils/  # Submodule (repo privat): isi menu jendela dan clipboard, todo cadangan
+├── activitywatch/     # Config ActivityWatch (server Rust dan watcher Wayland)
 ├── systemd/user/      # Unit user, termasuk service shell
 ├── tests/             # Tes logika, QML, install.sh, dan niri nested
 ├── pi/                # Pi agent dan profil assistant
@@ -134,7 +135,7 @@ scripts/menus.sh use quickshell
 scripts/polkit.sh use quickshell          # opsional: jendela password admin
 ```
 
-`install.sh` tidak memasang program (niri, Quickshell, Go, dan lainnya). Untuk tugas di panel Now: `taskforge` (paket npm `taskforge-md`) dan vault Obsidian di `$TASKFORGE_VAULT`. Yang harus dibawa sendiri: `zsh/.zshrc.local`, login dan ekstensi Pi buatan sendiri di `~/.pi/agent`, gambar tema halftone, dan program di `~/.local/bin`.
+`install.sh` tidak memasang program (niri, Quickshell, Go, dan lainnya). ActivityWatch diekstrak ke `~/.local/share/activitywatch`; jika sudah ada, `install.sh` menyalakan `aw-server-rust` dan `aw-awatcher`. Jangan jalankan `aw-qt` bersamanya: server kedua berebut port 5600. Untuk tugas di panel Now: `taskforge` (paket npm `taskforge-md`) dan vault Obsidian di `$TASKFORGE_VAULT`. Yang harus dibawa sendiri: `zsh/.zshrc.local`, login dan ekstensi Pi buatan sendiri di `~/.pi/agent`, gambar tema halftone, dan program di `~/.local/bin`.
 
 ## Shell Quickshell
 
