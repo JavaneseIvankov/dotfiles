@@ -30,16 +30,16 @@ var ACTIONS = {
 };
 
 // `atEnd`: nothing after the cursor. There fuzzel's ctrl+k has nothing to delete, so it
-// can be the partner of ctrl+j.
-function action(key, modifiers, atEnd) {
+// can be the partner of ctrl+j. `taken`: the keys of what can be done with the row; they come
+// before editing. Those with Super are for PanelKeys.js.
+function action(key, modifiers, atEnd, taken) {
   var name = NAMES[key] || (key > 0x20 && key < 0x7f ? String.fromCharCode(key).toLowerCase() : "");
   if (!name) return "";
   if (key === BACKTAB) return "previous-wrap";
   var held = (modifiers & CTRL ? "ctrl+" : "") + (modifiers & ALT ? "alt+" : "") + (modifiers & SHIFT ? "shift+" : "");
-  // custom-1 is alt+1 and leaves with exit code 10; alt+0 is the tenth.
-  if (held === "alt+" && name >= "0" && name <= "9") return "custom-" + (name === "0" ? 10 : name);
+  if (taken && taken.indexOf(held + name) >= 0) return "press:" + held + name;
   if (atEnd && held + name === "ctrl+k") return "previous";
-  return ACTIONS[held + name] || "";
+  return ACTIONS[held + name] || (modifiers & ALT ? "nothing" : ""); // alt+q is not a q
 }
 
 function wordLeft(text, cursor) {
@@ -71,6 +71,12 @@ function edit(text, cursor, name) {
   return null;
 }
 
+// Whether holding the key does it again and again: moving and typing, but nothing that is
+// done to a row, because the next one takes its place.
+function repeats(action) {
+  return !/^(press:|custom-|cancel$|execute$|execute-input$|insert-selected$|forget$)/.test(action);
+}
+
 // What the list is about, from the prompt it was made with: "SWITCH:" or only ">".
 var TITLES = { apps: "Apps", switch: "Windows", cliphist: "Clipboard", todo: "Todo" };
 
@@ -83,18 +89,19 @@ function title(request) {
   return given === given.toUpperCase() ? given.slice(0, 1) + given.slice(1).toLowerCase() : given;
 }
 
-// Buttons for what has a key of its own, so the mouse can do it too.
-function buttons(request) {
+// Buttons for what has a key of its own, so the mouse can do it too. `keys`: ShellConfig.KEYS.
+function buttons(request, keys) {
   if (!request) return [];
-  if (request.lines === 0) return [{ key: "enter", label: "ok", action: "execute" }];
+  if (request.lines === 0) return [{ key: "enter", label: request.name === "park" ? "keep for later" : "ok", action: "execute" }];
   if (request.name === "apps") {
     return [{ key: "shift+del", label: "forget", action: "forget" }, { key: "shift+enter", label: "run as command", action: "execute-input" }];
   }
   if (request.name === "todo") return [{ key: "ctrl+s", label: "add", action: "execute-input" }];
-  // Only their main list answers with a row number; the questions after it do not.
-  if (request.index && request.name === "switch") return [{ key: "alt+2", label: "rename", action: "custom-2" }];
+  // custom-1 leaves with exit code 10, as in fuzzel. Only their main list has row numbers; the questions
+  // after it do not.
+  if (request.index && request.name === "switch") return [{ key: keys.edit, label: "rename", action: "custom-2" }];
   if (request.index && request.name === "cliphist") {
-    return [{ key: "alt+1", label: "delete", action: "custom-1" }, { key: "alt+0", label: "clear all", action: "custom-10" }];
+    return [{ key: keys.remove, label: "delete", action: "custom-1" }, { key: keys.clear, label: "clear all", action: "custom-10" }];
   }
   return [];
 }

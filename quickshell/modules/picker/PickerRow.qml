@@ -12,6 +12,8 @@ Ground {
   required property var spans // the parts of the label that match
   required property bool current
   property bool withIcon: false // keep the room even without one, so texts line up
+  property string heading: "" // the name of the group it is the first of
+  property bool armed: false // Enter once more
   property bool withNote: false // "(…)" at the end is a note
   property var iconSource: (icon) => ""
 
@@ -39,25 +41,44 @@ Ground {
       source: root.entry.icon ? root.iconSource(root.entry.icon) : ""
     }
 
+    Mark {
+      visible: !!root.entry.mark
+      state: root.entry.mark ?? ""
+      fresh: !!root.entry.fresh
+    }
+
     // No picture for it, or not a readable one: its first letter, as in the bar.
     ShellText {
       objectName: "letter"
       anchors.centerIn: parent
       visible: !!root.entry.icon && (image.status === Image.Null || image.status === Image.Error)
-      text: (root.entry.label[0] || "").toUpperCase()
+      text: (root.entry.letter || root.entry.label[0] || "").toUpperCase()
       color: root.current ? Tokens.tx : Tokens.tx2
     }
   }
 
   ShellText {
-    anchors.left: icon.right
-    anchors.leftMargin: root.withIcon ? Tokens.gap * 2 : 0
+    id: note
+    objectName: "note"
     anchors.right: parent.right
     anchors.rightMargin: Tokens.margin
+    anchors.baseline: name.baseline
+    width: Math.min(implicitWidth, parent.width * 0.6)
+    text: root.armed ? "enter again to do it" : root.heading || (root.entry.group ? "" : root.entry.note ?? "")
+    small: true
+    color: root.armed || (root.entry.alert || root.entry.mark === "needs") && !root.entry.group ? Tokens.attention : root.entry.faint && !root.current ? Tokens.tx3 : Tokens.tx2
+  }
+
+  ShellText {
+    id: name
+    anchors.left: icon.right
+    anchors.leftMargin: root.withIcon ? Tokens.gap * 2 : 0
+    anchors.right: note.left
+    anchors.rightMargin: note.text ? Tokens.gap * 2 : 0
     anchors.verticalCenter: parent.verticalCenter
     text: Utils.Match.markup(root.entry.label, root.spans, Tokens.tx.toString(),
-      (root.withNote ? Tokens.tx2 : root.current ? Tokens.tx : Tokens.body).toString())
-    color: root.current ? Tokens.tx : Tokens.body
+      (root.entry.faint && !root.current ? Tokens.tx3 : root.withNote ? Tokens.tx2 : root.current ? Tokens.tx : Tokens.body).toString())
+    color: root.current ? Tokens.tx : root.entry.faint ? Tokens.tx3 : Tokens.body
     textFormat: Text.StyledText
     maximumLineCount: 1
   }

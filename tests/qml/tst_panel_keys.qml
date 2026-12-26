@@ -1,0 +1,92 @@
+import QtQuick
+import QtTest
+import qs.modules
+import "../../quickshell/utils/PanelKeys.js" as PanelKeys
+
+TestCase {
+  id: test
+  name: "PanelKeys"
+
+  property var did: []
+
+  PanelKeys {
+    id: keys
+    onClosed: test.did.push("close")
+    onPressed: (key) => test.did.push(key)
+    onMoved: (step) => test.did.push(step)
+    onOpens: (what) => test.did.push(what)
+  }
+
+  function init() {
+    did = [];
+    keys.begin();
+  }
+
+  // Not with keyClick: with Super that also presses Super itself.
+  function test_theThumbIsStillOnIt() {
+    const M = Qt.MetaModifier;
+    for (const key of [Qt.Key_Q, Qt.Key_J, Qt.Key_T]) verify(!keys.press(key, M, false), "a letter to type");
+    keys.release(Qt.Key_T);
+    verify(!keys.press(Qt.Key_Q, M, false), "only when Super lets go");
+    keys.release(Qt.Key_Meta);
+    verify(!keys.press(Qt.Key_Q, Qt.NoModifier, false));
+    compare(did, []);
+    verify(keys.press(Qt.Key_Q, M, false));
+    compare(did, ["close"]);
+
+    keys.begin();
+    verify(!keys.press(Qt.Key_Q, M, false), "the next panel begins again");
+    keys.press(Qt.Key_Meta, M, false);
+    verify(keys.press(Qt.Key_Q, M, false), "it was not held when it opened");
+    compare(did, ["close", "close"]);
+  }
+
+  function test_holdingAKey() {
+    keys.release(Qt.Key_Meta);
+    for (const key of [Qt.Key_Q, Qt.Key_T, Qt.Key_J, Qt.Key_K]) verify(keys.press(key, Qt.MetaModifier, true));
+    compare(did, [1, -1]);
+  }
+
+  // specs/keymaps.md 5.2.1
+  function test_whatCanBeDone() {
+    const M = Qt.MetaModifier;
+    keys.taken = ["super+e", "super+shift+x", "super+q", "ctrl+s"];
+    verify(!keys.press(Qt.Key_E, M, false), "still a letter");
+    keys.release(Qt.Key_Meta);
+    for (const [key, modifiers] of [[Qt.Key_E, M], [Qt.Key_X, M | Qt.ShiftModifier], [Qt.Key_X, M], [Qt.Key_Q, M]]) verify(keys.press(key, modifiers, false));
+    verify(keys.press(Qt.Key_E, M, true), "held, and only once");
+    verify(!keys.press(Qt.Key_S, Qt.ControlModifier, false), "not about Super");
+    keys.taken = [];
+    keys.press(Qt.Key_E, M, false);
+    compare(did, ["super+e", "super+shift+x", "close", "leader"], "without edit it opens the leader menu, and closing stays closing");
+  }
+
+  function does(key, modifiers, sidebar) {
+    const meaning = PanelKeys.meaning(key, modifiers, sidebar);
+    return meaning && [meaning.does, meaning.what].filter(Boolean).join(" ");
+  }
+
+  function test_meaning() {
+    const M = Qt.MetaModifier, S = Qt.ShiftModifier, C = Qt.ControlModifier, A = Qt.AltModifier;
+    compare(does(Qt.Key_Q, Qt.NoModifier, false), null);
+    compare(does(Qt.Key_Q, C | A, false), null, "not about Super");
+    for (const sidebar of [false, true]) {
+      compare(does(Qt.Key_Q, M, sidebar), "close");
+      compare(does(Qt.Key_Q, M | S, sidebar), "nothing", "only that key, nothing near it");
+      compare(does(Qt.Key_J, M, sidebar), "next");
+      compare(does(Qt.Key_Up, M, sidebar), "previous");
+      compare(does(Qt.Key_T, M, sidebar), "open focus");
+      compare(does(Qt.Key_T, M | S, sidebar), "open park");
+      compare(does(Qt.Key_A, M | S, sidebar), "open system");
+      compare(does(Qt.Key_A, M | C | A, sidebar), "open system", "both thumbs + a");
+      compare(does(Qt.Key_R, M, sidebar), "nothing");
+      compare(does(Qt.Key_VolumeUp, M, sidebar), "nothing");
+    }
+    for (const [key, modifiers, what] of [[Qt.Key_H, M, "go focus-column-left"], [Qt.Key_2, M, "go focus-workspace 2"], [Qt.Key_Tab, M, "go focus-window-previous"],
+      [Qt.Key_Return, M, "start $TERMINAL"], [Qt.Key_S, M, "start $DROPDOWN_TERMINAL"]]) {
+      compare(does(key, modifiers, true), what);
+      compare(does(key, modifiers, false), "nothing");
+    }
+    compare(does(Qt.Key_H, M | S, true), "nothing", "moving a window is not going away");
+  }
+}

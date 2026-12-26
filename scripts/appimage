@@ -1,0 +1,176 @@
+#!/usr/bin/env bash
+# Install AppImages so they behave like any other application: a stable path, the
+# icons and desktop entry they carry inside, and their URL schemes.
+#
+#   appimage install <file | https URL | owner/repo> [--bin NAME]
+#   appimage list
+#   appimage remove <name>
+#
+# owner/repo takes the newest GitHub release and checks its published checksum.
+# Installing again replaces the old version. A local file is moved, not copied.
+# --bin adds ~/.local/bin/NAME; without it nothing new appears on PATH.
+set -euo pipefail
+
+data="${XDG_DATA_HOME:-$HOME/.local/share}"
+bin="$HOME/.local/bin"
+store="$bin/app-images"
+entries="$data/applications"
+icons="$data/icons/hicolor"
+
+die() { echo "appimage: $*" >&2; exit 1; }
+usage() { sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p}' "$0"; }
+
+# Value of a key in the [Desktop Entry] group.
+field() {
+  awk -v key="$2" '/^\[/ { on = ($0 == "[Desktop Entry]") }
+    on && index($0, key "=") == 1 { print substr($0, length(key) + 2); exit }' "$1"
+}
+
+refresh() {
+  update-desktop-database "$entries" 2>/dev/null || true
+  touch "$icons" 2>/dev/null || true
+}
+
+entry_for() {
+  local entry
+  for entry in "$entries"/*.desktop; do
+    [ -f "$entry" ] && [ "$(field "$entry" X-AppImage-Name)" = "$1" ] && { echo "$entry"; return; }
+  done
+  return 1
+}
+
+# Download to $work/download.AppImage.
+fetch() {
+  local url="$1" digest="" release
+  if [[ "$url" != https://* ]]; then
+    release="$(curl -fsSL "https://api.github.com/repos/$url/releases/latest")" || die "no release found for $url"
+    read -r url digest < <(jq -r --arg arch "$(uname -m)" '
+      ["arm64", "aarch64", "armv7l", "armhf", "i386", "i686", "ia32"] as $other
+      | [.assets[] | select(.name | test("\\.appimage$"; "i"))
+         | (.name | ascii_downcase) as $n
+         | select($arch != "x86_64" or all($other[]; . as $o | $n | contains($o) | not))
+         | select($arch != "aarch64" or ($n | test("arm64|aarch64")))]
+      | first // empty | "\(.browser_download_url) \(.digest // "")"' <<<"$release") || true
+    [ -n "$url" ] && [[ "$url" == https://* ]] || die "that release has no AppImage for $(uname -m)"
+  fi
+  echo "Downloading $url"
+  curl -fL --proto '=https' --proto-redir '=https' --progress-bar -o "$work/download.AppImage" "$url"
+  if [[ "$digest" == sha256:* ]]; then
+    echo "${digest#sha256:}  $work/download.AppImage" | sha256sum --check --quiet || die "checksum does not match"
+    echo "Checksum matches the release"
+  fi
+}
+
+install_app() {
+  local source="" command="" file entry name exec_args target id old
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --bin) command="${2:-}"; [[ "$command" =~ ^[A-Za-z0-9._-]+$ ]] || die "--bin needs a plain name"; shift 2 ;;
+      -*) die "unknown option $1" ;;
+      *) [ -z "$source" ] || die "one AppImage at a time"; source="$1"; shift ;;
+    esac
+  done
+  [ -n "$source" ] || die "nothing to install"
+
+  # On disk, beside the store: /tmp may be memory, and the last move must be atomic.
+  mkdir -p "$store" "$entries" "$icons"
+  work="$(mktemp -d "$store/.install-XXXXXX")"
+  trap 'rm -rf "$work"' EXIT
+
+  if [ -f "$source" ]; then
+    file="$(realpath "$source")"
+  elif [[ "$source" == https://* || "$source" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
+    fetch "$source"
+    file="$work/download.AppImage"
+  else
+    die "no such file: $source"
+  fi
+  [ "$(head -c 10 "$file" | tail -c 2)" = AI ] || die "not an AppImage: $source"
+  chmod u+x "$file"
+
+  local pattern
+  for pattern in '*.desktop' .DirIcon '*.png' '*.svg' 'usr/share/icons/*'; do
+    (cd "$work" && "$file" --appimage-extract "$pattern") >/dev/null 2>&1 || true
+  done
+  local root="$work/squashfs-root"
+  entry="$(find "$root" -maxdepth 1 -name '*.desktop' -print -quit 2>/dev/null)"
+  [ -n "$entry" ] && [ -f "$entry" ] || die "it has no desktop entry inside"
+
+  name="$(field "$entry" Icon)"
+  [[ "$name" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || die "unusable icon name '$name'"
+  target="$store/$name.AppImage"
+  [[ "$target" != *[[:space:]\"\\\`\$%]* ]] || die "unusable path $target"
+  if [ -n "$command" ] && [ -e "$bin/$command" ] && [ ! -L "$bin/$command" ] && [ "$(realpath "$bin/$command")" != "$file" ]; then
+    die "$bin/$command exists and is something else"
+  fi
+
+  # Some entries turn Chromium's sandbox off for distributions without user
+  # namespaces. Where those work, keep the sandbox.
+  local strip='s/ --no-sandbox\b//'
+  unshare -Ur true 2>/dev/null || strip=''
+  id="$(basename "$entry")"
+  sed -E -e "/^Exec=/{s|^Exec=(\"[^\"]*\"\|[^ ]+)|Exec=$target|;$strip}" \
+    -e '/^(TryExec|X-AppImage-Name)=/d' \
+    -e "0,/^\[Desktop Entry\]/s|^\[Desktop Entry\].*|&\nTryExec=$target\nX-AppImage-Name=$name|" \
+    "$entry" >"$work/$id"
+  desktop-file-validate "$work/$id" || echo "appimage: the entry has the problems above; installing it anyway" >&2
+
+  # Icons. Launchers such as fuzzel skip a theme folder that has no index.theme.
+  [ -e "$icons/index.theme" ] || cp /usr/share/icons/hicolor/index.theme "$icons/" 2>/dev/null || true
+  local icon rel found=""
+  while IFS= read -r icon; do
+    rel="${icon#"$root/usr/share/icons/hicolor/"}"
+    install -Dm644 "$icon" "$icons/$rel"
+    found=1
+  done < <(find "$root/usr/share/icons/hicolor" -type f \( -name "$name.png" -o -name "$name.svg" \) 2>/dev/null)
+  if [ -z "$found" ]; then
+    for icon in "$root/$name.svg" "$root/$name.png" "$root/.DirIcon"; do
+      [ -f "$icon" ] || continue
+      case "$(file -bL --mime-type "$icon")" in
+        image/svg*) install -Dm644 "$icon" "$icons/scalable/apps/$name.svg"; found=1 ;;
+        image/png) install -Dm644 "$icon" "$icons/256x256/apps/$name.png"; found=1 ;;
+      esac
+      [ -z "$found" ] || break
+    done
+  fi
+  [ -n "$found" ] || echo "appimage: no icon found inside" >&2
+
+  [ "$file" = "$target" ] || mv -f "$file" "$target"
+  [ -z "$command" ] || ln -sfn "$target" "$bin/$command"
+  old="$(entry_for "$name" || true)"
+  [ -z "$old" ] || rm -f "$old"
+  install -m644 "$work/$id" "$entries/$id"
+  refresh
+  echo "Installed $(field "$entry" Name) $(field "$entry" X-AppImage-Version) as $name"
+}
+
+list_apps() {
+  local entry
+  for entry in "$entries"/*.desktop; do
+    [ -f "$entry" ] && [ -n "$(field "$entry" X-AppImage-Name)" ] || continue
+    printf '%-20s %-12s %s\n' "$(field "$entry" X-AppImage-Name)" \
+      "$(field "$entry" X-AppImage-Version)" "$(field "$entry" TryExec)"
+  done
+}
+
+remove_app() {
+  local name="${1:-}" entry target link
+  [ -n "$name" ] || die "remove what? See: appimage list"
+  entry="$(entry_for "$name")" || die "$name is not installed. See: appimage list"
+  target="$store/$name.AppImage"
+  for link in "$bin"/*; do
+    [ -L "$link" ] && [ "$(readlink "$link")" = "$target" ] && rm -f "$link"
+  done
+  find "$icons" -type f \( -name "$name.png" -o -name "$name.svg" \) -delete
+  rm -f "$target" "$entry"
+  refresh
+  echo "Removed $name. Its settings and data were left alone"
+}
+
+case "${1:-}" in
+  install) shift; install_app "$@" ;;
+  list) list_apps ;;
+  remove) shift; remove_app "$@" ;;
+  -h | --help | help | "") usage ;;
+  *) die "unknown command $1. See: appimage --help" ;;
+esac

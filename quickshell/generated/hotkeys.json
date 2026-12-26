@@ -47,7 +47,15 @@
       ],
       "intent": "launch",
       "target": "$TODO_MANAGER",
-      "description": "Buka fast todo list (~/scripts/menus.sh todo)"
+      "description": "Panel Now: pilih tugas dari vault, atau ketik apa saja (proposal 25m), lalu Enter untuk mulai sekarang. Yang sedang berjalan ada di atas daftar, dengan tombolnya sendiri. Tombolnya di §5.2, yang bisa diketik di §5.4"
+    },
+    {
+      "shortcuts": [
+        "$MOD + Shift + t"
+      ],
+      "intent": "launch",
+      "target": "$QUICK_CAPTURE",
+      "description": "Parkir: ketik yang kepikiran, Enter, kembali ke window tadi"
     },
     {
       "shortcuts": [
@@ -63,15 +71,16 @@
       ],
       "intent": "toggle",
       "target": "$AI_SIDEBAR key",
-      "description": "Buka/tutup sidebar di tab Now: sesi AI yang aktif, notifikasi terbaru, dan kontrol yang sering dipakai. Panah memilih, Enter lompat ke sesi, p pin, Esc mengembalikan fokus. Mouse: klik hitungan AI di bar membuka tab AI, klik kanan = jumpToWaiting"
+      "description": "Buka/tutup sidebar di tab Waiting: semua yang menunggu kamu, yaitu sesi AI dan notifikasi dalam satu daftar. Panah memilih, Enter lompat ke sesi (yang paling lama menunggu sudah terpilih), p pin, Esc mengembalikan fokus. Mouse: klik tombol \"waiting\" di kanan bar, klik kanan = jumpToWaiting"
     },
     {
       "shortcuts": [
-        "$MOD + Shift + a"
+        "$MOD + Shift + a",
+        "Ctrl + Alt + $MOD + a"
       ],
-      "intent": "focus:session",
-      "target": "$AI_SIDEBAR jumpToWaiting",
-      "description": "Lompat ke sesi AI yang paling lama menunggu jawaban"
+      "intent": "toggle",
+      "target": "$AI_SIDEBAR systemKey",
+      "description": "Buka/tutup sidebar di tab System. Yang kedua dikirim kanata untuk kedua jempol + a (§0.3)"
     },
     {
       "shortcuts": [
@@ -438,19 +447,11 @@
     },
     {
       "shortcuts": [
-        "$MOD + Alt + s"
-      ],
-      "intent": "accessibility",
-      "target": "toggle_screen_reader",
-      "description": "Toggle Orca screen reader"
-    },
-    {
-      "shortcuts": [
         "$MOD + Escape"
       ],
       "intent": "system:input",
       "target": "toggle_key_inhibit",
-      "description": "Toggle keyboard shortcuts inhibitor"
+      "description": "Toggle keyboard shortcuts inhibitor. Juga jalan keluar dari panel shell yang macet (§5.2.2)"
     },
     {
       "shortcuts": [

@@ -3,8 +3,10 @@ import Quickshell
 import qs.components
 import qs.modules
 import qs.modules.calendar
+import qs.modules.focus
 import qs.modules.leader
 import qs.modules.notifications
+import qs.modules.password
 import qs.modules.picker
 import qs.modules.sidebar
 import qs.services
@@ -34,10 +36,16 @@ ShellRoot {
   Picker {
     id: pickMenu
     leader: leaderMenu
+    sidebar: sidePanel.model
   }
 
   Calendar {
     id: monthView
+  }
+
+  Password {
+    id: passwordWindow
+    leader: leaderMenu
   }
 
   Popups {
@@ -47,6 +55,8 @@ ShellRoot {
   Notice {
     centerBusy: leaderMenu.opened || MenuRequests.current !== null
   }
+
+  FocusNotice {}
 
   // After the tools its buttons open.
   Variants {
@@ -60,12 +70,15 @@ ShellRoot {
   }
 
   KeepAwake {}
+  BatteryWarning {}
 
   ShellIpc {}
   ThemeIpc {}
+  FocusIpc {}
   BarIpc {}
   NotificationsIpc {}
   LeaderIpc { menu: leaderMenu }
   SidebarIpc { sidebar: sidePanel }
+  PasswordIpc { password: passwordWindow }
   MenusIpc { picker: pickMenu; calendar: monthView }
 }

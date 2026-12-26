@@ -13,6 +13,10 @@ Singleton {
   readonly property var leader: leaderState.value
   readonly property var roles: rolesState.value
 
+  // The keys in lists. A machine can have its own, and then only those it changes.
+  readonly property var keys: Utils.ShellConfig.parseKeys(ownKeys.text(), (why) => console.warn(`config: ${ownKeys.path}: ${why}`))
+  readonly property string held: Utils.ShellConfig.parseHeld(ownKeys.text())
+
   // The command a role stands for, from specs/keymaps.md.
   function command(token) {
     return roles.tokens[token]?.provider ?? "";
@@ -38,6 +42,15 @@ Singleton {
     id: rolesFile
     path: root.rolesPath
     blockLoading: true
+  }
+
+  FileView {
+    id: ownKeys
+    path: Quickshell.env("SHELL_KEYS") || `${Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config"}/dotfiles-shell/keys.json`
+    blockLoading: true
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
   }
 
   Component.onCompleted: {

@@ -45,11 +45,36 @@
   _    _
 )
 
-(deflayer dual-thumb
-  _    _    _    _      _   _    _    _
-  _    _    _    _
-  C-z  bspc C-bspc M-ret
-  _    _
+;; Both thumbs: Alt for the app, and five keys of their own. Which thumb came first must not
+;; matter, so what one of them already holds (Shift or Super) is let go for the key.
+;; `both`: the thumb that is still held after the other one was released means what it always
+;; does: a capital, then quickly $MOD + j. The last case is both pressed at once; the chord
+;; below has taken them, so neither is a "real" input then.
+(deftemplate both (key action)
+  $key (switch
+    ((and (input real lalt) (input real ralt))) $action break
+    ((input real ralt)) (unmod (lsft rsft lalt) lmet $key) break
+    ((input real lalt)) (unmod (lmet lalt) rsft $key) break
+    () $action break)
+)
+
+(deftemplate alt (key)
+  (t! both $key (unmod (lsft rsft lmet) lalt $key))
+)
+
+(deflayermap (dual-thumb)
+  (t! both u (unmod (lsft rsft lmet) lctl z))
+  (t! both o (unmod bspc))
+  (t! both p (unmod (lsft rsft lmet) lctl bspc))
+  (t! both s (unmod (lsft rsft) lmet ret))
+  (t! both a (unmod (lsft rsft) lctl lalt lmet a)) ;; niri: the System tab, from anywhere
+  (t! alt b) (t! alt c) (t! alt d) (t! alt e) (t! alt f) (t! alt g)
+  (t! alt h) (t! alt i) (t! alt j) (t! alt k) (t! alt l) (t! alt m) (t! alt n)
+  (t! alt q) (t! alt r) (t! alt t) (t! alt v) (t! alt w) (t! alt x) (t! alt y)
+  (t! alt z) (t! alt 1) (t! alt 2) (t! alt 3) (t! alt 4) (t! alt 5) (t! alt 6)
+  (t! alt 7) (t! alt 8) (t! alt 9) (t! alt 0) (t! alt grv) (t! alt -) (t! alt =)
+  (t! alt [) (t! alt ]) (t! alt \) (t! alt ;) (t! alt ') (t! alt ,) (t! alt .)
+  (t! alt /) (t! alt ret)
 )
 
 (defalias

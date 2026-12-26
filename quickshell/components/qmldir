@@ -13,8 +13,10 @@ SystemRow 1.0 SystemRow.qml
 Heading 1.0 Heading.qml
 Mark 1.0 Mark.qml
 KeyButton 1.0 KeyButton.qml
-TabButton 1.0 TabButton.qml
 Ground 1.0 Ground.qml
 LoadRow 1.0 LoadRow.qml
 Dots 1.0 Dots.qml
+Shadow 1.0 Shadow.qml
 DotPicture 1.0 DotPicture.qml
+TimeLine 1.0 TimeLine.qml
+DayStrip 1.0 DayStrip.qml

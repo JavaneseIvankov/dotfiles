@@ -22,6 +22,8 @@ github = "unixorn/fzf-zsh-plugin"
 
 [plugins.zsh-vim]
 github = "jeffreytse/zsh-vi-mode"
+# only the plugin itself, not its bundled examples/ and packs/
+use = ["zsh-vi-mode.plugin.zsh"]
 
 [plugins.pure]
 github = "sindresorhus/pure"

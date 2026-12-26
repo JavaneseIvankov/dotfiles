@@ -1,15 +1,15 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
-import qs.components
+import qs.modules
 import qs.modules.leader
 import qs.services
 
 pragma ComponentBehavior: Bound
 
 // The leader menu: hangs from the top centre, over the focused output. Typing must
-// not wait for the picture: Super+E, e, b is often faster than a window can open. So
-// the keyboard goes to a surface that is always there, and the picture comes after.
+// not wait for the picture: Super+E, e, b is often faster than that. So the keyboard
+// goes to a surface of its own on every screen, that is always there.
 Scope {
   id: root
 
@@ -19,7 +19,6 @@ Scope {
   LeaderModel {
     id: leaderModel
     Component.onCompleted: setModel(Config.leader)
-    onOpenedChanged: root.shown = false
   }
 
   LeaderExecutor {
@@ -53,9 +52,9 @@ Scope {
 
       // Super may still be held after Super+E. Without this niri would take the
       // next letter as one of its own shortcuts.
-      ShortcutInhibitor {
+      HoldsSuper {
         window: catcher
-        enabled: true
+        onEscaped: root.pressKey("Escape")
       }
 
       LeaderKeys {
@@ -74,35 +73,15 @@ Scope {
     }
   }
 
-  // Making the picture takes longer than getting the keyboard, and would hold it up.
-  property bool shown: false
+  WarmWindow {
+    name: "shell-leader"
+    turn: 2
+    opened: leaderModel.opened
+    keyboardFocus: WlrKeyboardFocus.None
 
-  SequentialAnimation {
-    running: leaderModel.opened
-    PauseAnimation { duration: Tokens.leaderDelay }
-    ScriptAction { script: root.shown = leaderModel.opened }
-  }
-
-  LazyLoader {
-    active: leaderModel.opened && root.shown
-
-    PanelWindow {
-      anchors.top: true
-      anchors.bottom: true
-      anchors.left: true
-      anchors.right: true
-      // Reserve nothing, but stay below a bar that does.
-      exclusiveZone: 0
-      color: "transparent"
-      WlrLayershell.namespace: "shell-leader"
-      WlrLayershell.layer: WlrLayer.Overlay
-      WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-
-      LeaderView {
-        anchors.fill: parent
-        model: leaderModel
-        onKeyChosen: (key) => root.pressKey(key)
-      }
+    content: LeaderView {
+      model: leaderModel
+      onKeyChosen: (key) => root.pressKey(key)
     }
   }
 

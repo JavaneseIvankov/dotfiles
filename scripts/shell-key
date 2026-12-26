@@ -1,0 +1,62 @@
+#!/bin/zsh -f
+# What the shortcuts start: tells the shell which key was pressed, as fast as a program
+# can. One process and one line over its socket take 6 ms; bash and Python took 90.
+#
+#   shell-key apps|focus|leader     open or close the launcher, "Now", the leader menu
+#   shell-key sidebar|system        the sidebar, or its System tab
+#   shell-key switch|cliphist|todo|pkill|park
+#                                   a menu of fuzzel-utils: it opens at once, and the
+#                                   rows follow when fuzzel-utils has found them
+#   shell-key NAME                  any other one, which may first look at the window that
+#                                   has the focus, so it opens when it has its rows
+#
+# With no answer, an answer from an older shell, or fuzzel as the choice, the script
+# that did this before does it, with everything it falls back to.
+here=${0:A:h}
+name=$1
+
+case $name in
+  leader) slow=($here/leader-menu.sh) ;;
+  sidebar) slow=($here/shell-ipc.sh sidebar key) ;;
+  system) slow=($here/shell-ipc.sh sidebar systemKey) ;;
+  ''|*[^a-z-]*) sed -n '2,15p' $0 >&2; exit 2 ;;
+  *) slow=($here/menus.sh "$@") ;;
+esac
+
+# ask OP [NAME] -> $answer, empty when there is none. The time goes along so that a shell
+# that was stuck does not open a menu later, when something else has opened already.
+ask() {
+  zmodload zsh/net/socket zsh/datetime && zsocket $XDG_RUNTIME_DIR/dotfiles-menus.sock || return
+  shell=$REPLY
+  print -u $shell -r -- "{\"op\":\"$1\",\"name\":\"$2\",\"at\":$((epochtime[1] * 1000 + epochtime[2] / 1000000))}"
+  read -t 1 -r -u $shell answer
+} 2>/dev/null
+
+if [[ $name == (leader|sidebar|system) ]]; then
+  ask $name; good="\"$name\":true"
+else
+  chosen=fuzzel
+  read -r chosen 2>/dev/null < ${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles-shell/menus
+  [[ $chosen == quickshell ]] || exec $slow
+  case $name in
+    apps) ask apps; good='"ok":true' ;;
+    focus) ask focus; good='"focus":true' ;;
+    switch|cliphist|todo|pkill|park) ask expect $name; good='"closed":true' ;;
+    *) SHELL_KEY_TRIED=old exec $slow ;;
+  esac
+fi
+[[ $answer == *$good* ]] && exit 0
+
+# "switch@4": that menu is open now and waits for its rows. The connection stays open in
+# what comes next, so when that ends without any, it closes.
+if [[ $answer =~ '"name":"([a-z-]+@[0-9]+)"' ]]; then
+  export MENU_NAME=$match[1]
+  if [[ $name != park ]]; then
+    path=($here/menu-bin $path)
+    exec fuzzel-utils "$@"
+  fi
+fi
+
+# No use in asking the same shell again, and one that was only slow would close it.
+[[ -n $answer ]] && export SHELL_KEY_TRIED=old || export SHELL_KEY_TRIED=silent
+exec $slow

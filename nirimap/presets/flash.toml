@@ -1,4 +1,4 @@
-# flash — kedip lebih singkat: 250 ms, cuma muncul saat layout berubah
+# flash — a shorter flash: 250 ms, only when the layout changes
 
 [display]
 height = 80

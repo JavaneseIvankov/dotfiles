@@ -10,9 +10,12 @@ Singleton {
   id: root
 
   readonly property string control: Quickshell.env("SHELL_DICTATION") || `${Quickshell.env("HOME")}/scripts/dictation-ctl`
-  property string state: "idle" // idle | id | en
-  readonly property bool recording: state !== "idle"
+  property string state: "idle" // idle | id | en | transcribing
+  readonly property bool recording: state === "id" || state === "en"
+  readonly property bool transcribing: state === "transcribing"
+  readonly property bool busy: recording || transcribing
   readonly property string language: state === "en" ? "English" : state === "id" ? "Multilingual" : ""
+  property bool single: false // only one instance here: it answers to both clicks
   property int seconds: 0
 
   onStateChanged: seconds = 0
@@ -32,7 +35,9 @@ Singleton {
     stdout: SplitParser {
       onRead: (line) => {
         try {
-          root.state = JSON.parse(line).alt || "idle";
+          const status = JSON.parse(line);
+          root.state = status.alt || "idle";
+          if (root.state === "idle") root.single = status.single === true;
         } catch (error) {
           console.warn("dictation: not a status: " + error);
         }

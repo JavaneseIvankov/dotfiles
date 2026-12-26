@@ -18,6 +18,8 @@ TestCase {
 
   SignalSpy { id: closed; target: view; signalName: "dismissed" }
 
+  SignalSpy { id: opens; target: view; signalName: "opens" }
+
   function title() {
     return findChild(view, "title").text + " " + findChild(view, "year").text;
   }
@@ -26,6 +28,19 @@ TestCase {
     view.offset = 0;
     closed.clear();
     view.forceActiveFocus();
+  }
+
+  function test_super() {
+    keyClick(Qt.Key_J, Qt.MetaModifier);
+    compare(title(), "January 2027");
+    keyClick(Qt.Key_K, Qt.MetaModifier);
+    compare(title(), "December 2026");
+    keyClick(Qt.Key_L, Qt.MetaModifier);
+    compare(title(), "December 2026", "not a key of the calendar with Super");
+    keyClick(Qt.Key_D, Qt.MetaModifier);
+    compare(opens.signalArguments[0][0], "apps");
+    keyClick(Qt.Key_Q, Qt.MetaModifier);
+    compare(closed.count, 1);
   }
 
   function test_keyboard() {

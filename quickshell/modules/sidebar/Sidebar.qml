@@ -2,13 +2,14 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.components
+import qs.modules
 import qs.modules.sidebar
 import qs.services
 import qs.utils as Utils
 
 pragma ComponentBehavior: Bound
 
-// The right sidebar, over the focused output. Exists only while open.
+// The right sidebar, over the focused output.
 Scope {
   id: root
 
@@ -16,25 +17,22 @@ Scope {
 
   SidebarModel {
     id: sidebarModel
-    sessions: AiSessions.sessions
     systemIds: SystemControls.ids
     passive: SystemControls.passive
+    letters: SystemControls.letters
     systemHeads: SystemControls.ids.filter((id) => SystemControls.heading(id) !== "")
-    nowRows: Utils.Overview.rows({ sessions: AiSessions.sessions, status: AiSessions.status,
-      notices: Notifications.enabled ? Notifications.latest : null, system: SystemControls.nowIds })
+    waitingRows: Utils.Waiting.rows({ sessions: AiSessions.sessions, status: AiSessions.status, notices: Notifications.rows, unfolded: sidebarModel.unfolded })
     onChosen: (id) => AiSessions.jump(id)
-    notifIds: Notifications.ids
     follow: (id) => Notifications.follow(id)
     onActivated: (id) => {
-      // What it holds is shown on its own tab.
-      if (tab === "now" && SystemControls.holds(id)) {
-        tab = "system";
-        return SystemControls.open(id);
-      }
       // Not in the way of what comes forward.
       if (kindOf(id) === "system" ? SystemControls.activate(id) : Notifications.activate(id)) leave();
     }
-    onGroupAsked: (id) => Notifications.open(id)
+    onLeft: (does, what) => {
+      if (does === "open") MenuRequests.shortcut(what);
+      else if (does === "start") Commands.run(Config.command(what));
+      else Niri.act(what);
+    }
     onDismissed: (id) => Notifications.dismiss(id)
     onPressed: (id, index) => { if (Notifications.press(id, index)) leave(); }
     onCleared: Notifications.clear()
@@ -45,7 +43,10 @@ Scope {
     onTabChanged: SystemControls.closeMenu()
     onOpenedChanged: {
       // The list answers the message, so it need not stay.
-      if (opened) AiSessions.dismiss();
+      if (opened) {
+        AiSessions.dismiss();
+        Notifications.lookedAt = Date.now();
+      } else Notifications.openedApps = [];
       SystemControls.closeMenu();
     }
   }
@@ -89,6 +90,11 @@ Scope {
     if (focusedWindow !== null) lastWindow = focusedWindow;
   }
 
+  Connections {
+    target: MenuRequests
+    function onSidebarAsked(tab) { sidebarModel.toggleByKey(tab); }
+  }
+
   // Into what was opened, and out of it again.
   Connections {
     target: SystemControls
@@ -108,13 +114,13 @@ Scope {
   Binding {
     target: Stats
     property: "watched"
-    value: sidebarModel.opened && ["now", "system"].includes(sidebarModel.tab)
+    value: sidebarModel.opened && sidebarModel.tab === "system"
   }
 
   Binding {
     target: Brightness
     property: "watched"
-    value: sidebarModel.opened && ["now", "system"].includes(sidebarModel.tab)
+    value: sidebarModel.opened && sidebarModel.tab === "system"
   }
 
   Binding {
@@ -123,80 +129,48 @@ Scope {
     value: sidebarModel.noticesInView
   }
 
-  Binding {
-    target: Notifications
-    property: "topSeen"
-    value: sidebarModel.opened && sidebarModel.tab === "notif" && sidebarModel.topInView
-  }
-
-  Binding {
-    target: Notifications
-    property: "restSeen"
-    value: sidebarModel.opened && sidebarModel.tab === "notif" && sidebarModel.restInView
-  }
-
   // Not pinned: a click anywhere else closes it.
-  LazyLoader {
-    active: sidebarModel.opened && !sidebarModel.pinned
+  WarmWindow {
+    name: "shell-sidebar-outside"
+    turn: 4
+    opened: sidebarModel.opened && !sidebarModel.pinned
+    layer: WlrLayer.Top
+    keyboardFocus: WlrKeyboardFocus.None
 
-    PanelWindow {
-      anchors.top: true
-      anchors.bottom: true
-      anchors.left: true
-      anchors.right: true
-      exclusiveZone: 0
-      color: "transparent"
-      WlrLayershell.namespace: "shell-sidebar-outside"
-      WlrLayershell.layer: WlrLayer.Top
-
-      ClickArea {
-        anchors.fill: parent
-        cursorShape: Qt.ArrowCursor
-        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-        onChosen: sidebarModel.close()
-      }
+    content: ClickArea {
+      cursorShape: Qt.ArrowCursor
+      acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+      onChosen: sidebarModel.close()
     }
   }
 
-  LazyLoader {
-    active: sidebarModel.opened
+  WarmWindow {
+    id: view
+    name: "shell-sidebar"
+    turn: 3
+    opened: sidebarModel.opened
+    breadth: Tokens.sidebarWidth
+    reserved: sidebarModel.pinned ? Tokens.sidebarWidth : 0 // windows make room for it
+    // Clicking here takes no keyboard, but does not take it away either.
+    keyboardFocus: sidebarModel.focused ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    onKeyboardChanged: root.viewHeld = keyboard
+    onEscaped: sidebarModel.handleKey("Escape")
+    keepsContent: false
 
-    PanelWindow {
-      id: window
+    content: FocusScope {
+      focus: true
 
-      anchors.top: true
-      anchors.bottom: true
-      anchors.right: true
-      implicitWidth: Tokens.sidebarWidth
-      // Pinned: windows make room for it.
-      exclusiveZone: sidebarModel.pinned ? Tokens.sidebarWidth : 0
-      color: "transparent"
-      WlrLayershell.namespace: "shell-sidebar"
-      WlrLayershell.layer: WlrLayer.Overlay
-      // Clicking here takes no keyboard, but does not take it away either.
-      WlrLayershell.keyboardFocus: sidebarModel.focused ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-
-      SidebarKeys {
-        model: sidebarModel
-        property bool held: Window.active
-        onHeldChanged: root.viewHeld = held
-        Component.onDestruction: root.viewHeld = false
-      }
+      SidebarKeys { model: sidebarModel }
 
       SidebarView {
-        id: view
         width: parent.width
         height: parent.height
         model: sidebarModel
         now: Time.date.getTime()
         controls: SystemControls
-        sessionRows: ScriptModel { values: AiSessions.sessions; objectProp: "id" }
-        aiStatus: AiSessions.status
         systemRows: ScriptModel { values: SystemControls.ids }
-        nowRows: ScriptModel { values: sidebarModel.nowRows.filter((row) => row.kind !== "system"); objectProp: "id" }
-        dockRows: ScriptModel { values: SystemControls.nowIds }
+        waitingRows: ScriptModel { values: sidebarModel.waitingRows; objectProp: "id" }
         notifications: Notifications
-        notificationRows: ScriptModel { values: Notifications.rows; objectProp: "id" }
 
         NumberAnimation on x {
           from: Tokens.sidebarWidth
@@ -210,11 +184,13 @@ Scope {
 
   // Holds the keyboard while the sidebar has it. niri gives the keyboard to a new
   // on-demand surface, and takes it back when something else is clicked; the
-  // sidebar itself could only get it by being closed and opened again.
+  // sidebar itself is not new. This one is each time, so it waits for the first picture,
+  // which it would hold up.
   LazyLoader {
-    active: sidebarModel.focused
+    active: sidebarModel.focused && view.seen
 
     PanelWindow {
+      id: catcher
       anchors.top: true
       anchors.right: true
       implicitWidth: 1
@@ -226,10 +202,18 @@ Scope {
       WlrLayershell.layer: WlrLayer.Overlay
       WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
 
+      HoldsSuper {
+        window: catcher
+        onEscaped: sidebarModel.handleKey("Escape")
+      }
+
       SidebarKeys {
         model: sidebarModel
         property bool held: Window.active
         onHeldChanged: root.keysHeld = held
+        // The first key can arrive before Qt calls this window active: see WarmWindow.
+        readonly property var place: Window.window
+        onPlaceChanged: if (place) forceActiveFocus()
         Component.onDestruction: root.keysHeld = false
       }
     }

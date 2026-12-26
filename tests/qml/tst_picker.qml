@@ -4,6 +4,7 @@ import qs.components
 import qs.modules.picker
 import "../../quickshell/utils/Match.js" as Match
 import "../../quickshell/utils/PickerKeys.js" as PickerKeys
+import "../../quickshell/utils/ShellConfig.js" as ShellConfig
 
 TestCase {
   id: test
@@ -20,6 +21,7 @@ TestCase {
     onPicked: (code, index, text) => test.did.push([code, index, text].join(" "))
     onCancelled: test.did.push("cancelled")
     onForgotten: (index) => test.did.push("forget " + index)
+    onOpens: (what) => test.did.push("open " + what)
   }
 
   PickerView {
@@ -48,6 +50,58 @@ TestCase {
 
   function init() {
     model.request = null;
+    model.keys = ShellConfig.KEYS;
+  }
+
+  function test_superPressedAgain() {
+    open(["alpha", "beta", "gamma"]);
+    keyPress(Qt.Key_Meta); // it was not held any more
+    keyClick(Qt.Key_J, Qt.MetaModifier);
+    keyClick(Qt.Key_J, Qt.MetaModifier);
+    keyClick(Qt.Key_K, Qt.MetaModifier);
+    compare(model.selected, 1);
+    for (const key of [Qt.Key_H, Qt.Key_2, Qt.Key_F, Qt.Key_Return, Qt.Key_Tab]) keyClick(key, Qt.MetaModifier);
+    compare(did, [], "nothing at all, also not to the window below");
+    compare(model.text, "");
+    compare(model.selected, 1);
+    keyClick(Qt.Key_T, Qt.MetaModifier);
+    keyClick(Qt.Key_A, Qt.MetaModifier | Qt.ShiftModifier);
+    compare(did, ["open focus", "open system"]);
+    keyRelease(Qt.Key_Meta);
+    keyClick(Qt.Key_B);
+    compare(model.text, "b", "typing goes on");
+  }
+
+  // The panel opens before its rows are known.
+  function test_rowsComeLater() {
+    open([], { name: "switch", rows: 6, due: true });
+    compare(view.rows, 6, "as large as it was last time");
+    compare(findChild(view, "empty").visible, false, "not empty, only early");
+    keyClick(Qt.Key_B); keyClick(Qt.Key_E); keyClick(Qt.Key_Return);
+    compare(did, []);
+    model.items = [{ label: "alpha", icon: "" }, { label: "beta", icon: "" }];
+    model.request = { name: "switch" };
+    compare(model.text, "be", "what was typed stays");
+    tryCompare(test, "did", ["0 1 be"]);
+
+    open([], { name: "switch", rows: 1, due: true });
+    keyClick(Qt.Key_Return); keyClick(Qt.Key_Down);
+    model.items = [{ label: "alpha", icon: "" }, { label: "beta", icon: "" }];
+    model.request = { name: "switch" };
+    wait(20);
+    compare(did, [], "Enter alone does not choose what nobody has seen");
+    compare(model.selected, 0);
+    model.request = { name: "switch" };
+    compare(model.text, "", "the question after it starts empty");
+
+    open([], { name: "switch", rows: 1, due: true });
+    keyClick(Qt.Key_A); keyClick(Qt.Key_Return);
+    model.request = { name: "apps" };
+    wait(20);
+    compare(did, [], "something else took its place");
+    open([], { name: "switch", rows: 1, due: true });
+    keyClick(Qt.Key_Escape);
+    compare(did, ["cancelled"]);
   }
 
   function test_order() {
@@ -87,9 +141,12 @@ TestCase {
     compare(PickerKeys.action(Qt.Key_Return, Qt.ShiftModifier), "execute-input");
     compare(PickerKeys.action(Qt.Key_S, Qt.ControlModifier), "execute-input");
     compare(PickerKeys.action(Qt.Key_Backtab, Qt.ShiftModifier), "previous-wrap");
-    compare(PickerKeys.action(Qt.Key_2, Qt.AltModifier), "custom-2");
-    compare(PickerKeys.action(Qt.Key_0, Qt.AltModifier), "custom-10");
+    compare(["next", "delete-left", "execute-or-next"].map(PickerKeys.repeats), [true, true, true], "held");
+    compare(["press:alt+d", "execute", "custom-1", "cancel", "forget"].map(PickerKeys.repeats), [false, false, false, false, false], "the next row takes the place of this one");
     compare(PickerKeys.action(Qt.Key_A, 0), "");
+    compare(PickerKeys.action(Qt.Key_D, Qt.AltModifier), "delete-right-word");
+    compare(PickerKeys.action(Qt.Key_D, Qt.AltModifier, true, ["alt+d"]), "press:alt+d", "what a row can do comes before editing");
+    compare(PickerKeys.action(Qt.Key_Q, Qt.AltModifier), "nothing", "and is not typed");
     compare(PickerKeys.action(Qt.Key_K, Qt.ControlModifier, false), "delete-after", "as in fuzzel");
     compare(PickerKeys.edit("one two  ", 9, "delete-left-word"), { text: "one ", cursor: 4 });
     compare(PickerKeys.edit("one two", 0, "delete-right-word"), { text: " two", cursor: 0 });
@@ -124,10 +181,24 @@ TestCase {
     keyClick(Qt.Key_Backtab);
     keyClick(Qt.Key_Backtab);
     compare(model.selected, 2, "Tab goes round");
-    keyClick(Qt.Key_2, Qt.AltModifier);
-    compare(did[1], "11 2 ", "alt+2 leaves with 11");
     keyClick(Qt.Key_Escape);
-    compare(did[2], "cancelled");
+    compare(did[1], "cancelled");
+  }
+
+  function test_namedKeys() {
+    open(["alpha", "beta"], { name: "cliphist", index: true });
+    keyClick(Qt.Key_X, Qt.MetaModifier);
+    keyClick(Qt.Key_X, Qt.MetaModifier | Qt.ShiftModifier);
+    for (const key of [Qt.Key_F, Qt.Key_0, Qt.Key_Y]) keyClick(key, Qt.MetaModifier);
+    for (const key of [Qt.Key_W, Qt.Key_0]) keyClick(key, Qt.AltModifier);
+    compare([did, model.text], [["10 0 ", "19 0 "], ""], "delete, clear all, and nothing");
+    compare(["1", "10"].map((code) => findChild(view, "button-custom-" + code).again), [false, true], "Super is said once");
+    model.keys = Object.assign({}, model.keys, { remove: "ctrl+d" });
+    keyClick(Qt.Key_X, Qt.MetaModifier);
+    keyClick(Qt.Key_D, Qt.ControlModifier);
+    waitForRendering(view); // the buttons have moved
+    mouseClick(findChild(view, "button-custom-1"));
+    compare(did.slice(2), ["10 0 ", "10 0 "], "a key of one's own");
   }
 
   function test_ctrlJAndK() {
@@ -191,24 +262,54 @@ TestCase {
     open(Array.from({ length: 40 }, (_, i) => "row " + i), { name: "cliphist", index: true });
     const list = findChild(view, "list");
     compare(list.height, 15 * Tokens.rowHeight);
+    const lit = () => Array.from({ length: 40 }, (_, i) => i).filter((i) => list.itemAtIndex(i)?.children[1].hovered).join();
     mouseMove(list, 50, 100);
-    model.select(0, false);
-    model.request = Object.assign({}, model.request);
-    waitForRendering(view);
-    compare(model.selected, 0, "the pointer was already there");
+    compare([model.selected, lit()], [0, ""], "the pointer was already there");
     mouseMove(list, 52, 100);
-    compare(model.selected, 2);
+    compare([model.selected, lit()], [0, "2"], "on its way it chooses nothing, and only shows where a click would go");
     mouseWheel(list, 50, 100, 0, -120);
-    compare(model.selected, 5, "the row now under the pointer");
-    keyClick(Qt.Key_Down);
-    compare(model.selected, 6, "a resting pointer does not hold it");
+    compare([model.selected, list.contentY, lit()], [0, 3 * Tokens.rowHeight, "5"], "the wheel only looks around");
     mouseClick(list, 50, 15);
     compare(did, ["0 3 "]);
     mouseClick(findChild(view, "button-custom-1"));
     compare(did[1], "10 3 ");
-    mouseClick(list, 50, 15, Qt.RightButton);
+    mouseClick(list, 50, 60, Qt.RightButton);
+    compare([model.selected, did.length], [4, 2], "the right button chooses, and does nothing yet");
+    mouseClick(list, 50, 60, Qt.RightButton);
+    compare(model.selected, 4, "one is always chosen here");
+    mouseClick(findChild(view, "button-custom-1"));
+    compare(did[2], "10 4 ", "and the button is about that one");
     mouseClick(view, 20, 650);
-    compare(did.slice(2), ["cancelled", "cancelled"]);
+    mouseClick(findChild(view, "prompt"), 5, 5, Qt.RightButton);
+    compare(did.slice(3), ["cancelled", "cancelled"], "beside the rows it closes the panel");
+  }
+
+  function test_rowOutOfSight() {
+    open(Array.from({ length: 40 }, (_, i) => "row " + i), { name: "cliphist", index: true });
+    const list = findChild(view, "list"), away = () => { list.contentY = 0; mouseWheel(list, 50, 100, 0, -240); compare(list.contentY, 6 * Tokens.rowHeight); };
+    keyClick(Qt.Key_Down);
+    keyPress(Qt.Key_Meta); // it was not held any more
+    away();
+    keyClick(Qt.Key_X, Qt.MetaModifier);
+    compare([did.length, model.selected, list.contentY], [0, 1, Tokens.rowHeight], "first it is shown which one it is about");
+    keyClick(Qt.Key_X, Qt.MetaModifier);
+    compare(did, ["10 1 "]);
+    away();
+    keyClick(Qt.Key_Return);
+    compare(did.length, 1, "the same for Enter");
+    keyClick(Qt.Key_Return);
+    compare(did[1], "0 1 ");
+    away();
+    mouseClick(findChild(view, "button-custom-1"));
+    compare(did.length, 2, "and for the buttons");
+    mouseClick(findChild(view, "button-custom-10"));
+    compare(did[2], "19 1 ", "but not for what is about all of them");
+    away();
+    keyClick(Qt.Key_Down);
+    compare([model.selected, list.contentY], [2, 2 * Tokens.rowHeight], "moving goes on from where it was");
+    away();
+    keyClick(Qt.Key_R);
+    compare(list.contentY, 0, "typing starts at the top");
   }
 
   function test_quickEnough() {

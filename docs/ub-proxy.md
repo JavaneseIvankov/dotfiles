@@ -60,7 +60,7 @@ PAC URL to be reachable at launch, and a missing PAC fails open to `DIRECT`.
 | `scripts/ub-pac-server.py` | minimal HTTP server for the PAC (`/ub-proxy.pac` only) |
 | `systemd/user/ub-tunnel.service` | the SOCKS tunnel |
 | `systemd/user/ub-pac.service` | the PAC server |
-| `desktop-entry/{vivaldi-stable,brave-browser,google-chrome,chromium-browser,com.google.Chrome,com.brave.Browser}.desktop` | copies of the system entries with `--proxy-pac-url` injected |
+| `desktop-entry/{vivaldi-stable,brave-browser,google-chrome,chromium-browser,com.google.Chrome,com.brave.Browser}.desktop` | copies of the system entries with `--proxy-pac-url` injected; Vivaldi also gets `--remote-debugging-port=9222`, for the tabs in `fuzzel-utils switch` |
 | `install.sh` | links `ub-tunnel.sh` to `~/.local/bin/ub-tunnel` |
 
 `install.sh` already symlinks `scripts/` to `~/scripts` and every

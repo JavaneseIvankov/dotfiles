@@ -16,9 +16,15 @@ Singleton {
   readonly property bool muted: !!sink?.audio?.muted
   readonly property int micVolume: percent(source)
   readonly property bool micMuted: !!source?.audio?.muted
+  readonly property bool micUsed: listeners.linkGroups.length > 0 // a call, a recording or dictation
 
   PwObjectTracker {
     objects: [root.sink, root.source]
+  }
+
+  PwNodeLinkTracker {
+    id: listeners
+    node: root.source
   }
 
   function percent(node) {

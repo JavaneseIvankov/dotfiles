@@ -8,13 +8,10 @@ has() { ipc sidebar state | grep -qF -- "$1"; }
 bar() { "$REPO_ROOT/scripts/bar.sh" "$@"; }
 waybar_runs() { [[ -e "$RUNNING/waybar" ]]; }
 no_waybar() { ! waybar_runs; }
-last_command() { [[ "$(tail -n 1 "$COMMAND_LOG")" == "$1" ]]; }
-focused() { "$NIRI_BIN" msg -j focused-window | grep -qF "\"app_id\":\"$1\""; }
 workspace() { "$NIRI_BIN" msg -j workspaces | python3 -c 'import json,sys; sys.exit(not any(w["is_focused"] and w["idx"] == int(sys.argv[1]) for w in json.load(sys.stdin)))' "$1"; }
 windows() { [[ "$("$NIRI_BIN" msg -j windows | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))')" == "$1" ]]; }
 window_height() { "$NIRI_BIN" msg -j windows | python3 -c 'import json,sys; print(int(json.load(sys.stdin)[0]["layout"]["tile_size"][1]))'; }
 shorter_by() { (( before - $(window_height) == $1 )); }
-shot() { [[ -z "${SHOTS:-}" ]] || { sleep 0.4; grim "$SHOTS/$1.png"; }; }
 session() { printf '{"id":"%s","name":"%s","title":"Chat","agent":"claude","state":"%s","detail":"Which?","since":%s,"unread":true,"app":"orca-ide","active":false,"pids":[]}' "$1" "$1" "$2" "$(($(date +%s) * 1000))"; }
 
 # window <class> [title]: with "title" it takes the name written to $TMP/title.

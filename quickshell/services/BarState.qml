@@ -2,7 +2,6 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
-import Quickshell.Io
 
 // Which bar is in use. scripts/bar.sh writes the file: "quickshell dock",
 // "quickshell float" or "waybar".
@@ -24,12 +23,5 @@ Singleton {
     file.reload();
   }
 
-  FileView {
-    id: file
-    path: `${Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state"}/dotfiles-shell/bar`
-    blockLoading: true
-    watchChanges: true
-    printErrors: false
-    onFileChanged: reload()
-  }
+  StateFile { id: file; name: "bar" }
 }

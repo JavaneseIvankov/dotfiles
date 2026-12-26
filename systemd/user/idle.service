@@ -1,0 +1,22 @@
+[Unit]
+Description=Nobody here: lock after 5 minutes, then display off, then sleep on battery
+Documentation=file:%h/dotfiles/specs/keymaps.md
+PartOf=graphical-session.target
+After=graphical-session.target
+ConditionEnvironment=WAYLAND_DISPLAY
+
+[Service]
+# Seconds without input. Programs that keep the display on, such as video players, hold
+# all of it off. after-resume: opening the lid is no input, so the display stayed off.
+ExecStart=/usr/bin/swayidle -w \
+  timeout 300 %h/dotfiles/scripts/lock-before-sleep \
+  timeout 330 "niri msg action power-off-monitors" resume "niri msg action power-on-monitors" \
+  timeout 900 "systemd-ac-power || systemctl suspend" \
+  after-resume "niri msg action power-on-monitors"
+Restart=on-failure
+RestartSec=2
+# As in lock-before-sleep.service: swaylock runs in here and has to outlive this.
+KillMode=process
+
+[Install]
+WantedBy=graphical-session.target

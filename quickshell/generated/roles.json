@@ -33,6 +33,8 @@
     "$CLIPBOARD",
     "$PROCESS_KILLER",
     "$TODO_MANAGER",
+    "$QUICK_CAPTURE",
+    "$TASK_STORE",
     "$CALENDAR"
   ],
   "tokens": {
@@ -183,7 +185,7 @@
     "$NOTE_APP": {
       "token": "$NOTE_APP",
       "description": "Catatan / knowledge base",
-      "provider": "~/.local/bin/obsidian (AppImage, app_id: obsidian)",
+      "provider": "~/.local/bin/obsidian (AppImage, app_id: md.obsidian.Obsidian)",
       "notes": "flatpak run md.obsidian.Obsidian, Logseq"
     },
     "$DICTATION": {
@@ -230,9 +232,21 @@
     },
     "$TODO_MANAGER": {
       "token": "$TODO_MANAGER",
-      "description": "Pengelola daftar tugas cepat",
-      "provider": "~/scripts/menus.sh todo",
-      "notes": "Cache lokal ~/.cache/todo.cache"
+      "description": "Satu hal yang sedang dikerjakan (nama dan waktunya di bar), dipilih dari tugas di vault atau diketik",
+      "provider": "~/scripts/menus.sh focus",
+      "notes": "Tanpa shell: daftar lama menus.sh todo (~/.cache/todo.cache)"
+    },
+    "$QUICK_CAPTURE": {
+      "token": "$QUICK_CAPTURE",
+      "description": "Parkir pikiran yang lewat: satu catatan di `20-Inbox` vault",
+      "provider": "~/scripts/menus.sh park",
+      "notes": "fuzzel jika shell mati"
+    },
+    "$TASK_STORE": {
+      "token": "$TASK_STORE",
+      "description": "Tugas di vault Obsidian: baca, tambah, selesaikan",
+      "provider": "~/scripts/tasks.sh (memakai taskforge; vault dari $TASKFORGE_VAULT)",
+      "notes": "-"
     },
     "$CALENDAR": {
       "token": "$CALENDAR",

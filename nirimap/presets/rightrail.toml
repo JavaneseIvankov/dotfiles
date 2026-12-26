@@ -1,4 +1,4 @@
-# rightrail — rail kanan di bawah waybar, tidak menutupi modul tengah
+# rightrail — a rail on the right below waybar, clear of the middle modules
 
 [display]
 height = 72

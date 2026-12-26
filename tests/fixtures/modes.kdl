@@ -1,0 +1,12 @@
+// Nested compositor for tests/modes-nested.sh: the keys of menus.kdl, and one that
+// opens the launcher in a mode.
+input { keyboard { repeat-delay 10000; repeat-rate 1; }; }
+hotkey-overlay { skip-at-startup; }
+animations { off; }
+binds {
+    Super+D { spawn-sh "exec $REPO_ROOT/scripts/shell-key apps"; }
+    Super+W { spawn-sh "exec $REPO_ROOT/scripts/shell-key switch"; }
+    Super+A { spawn-sh "$REPO_ROOT/scripts/shell-ipc.sh menus search '.a '"; }
+    Super+E { spawn-sh "$REPO_ROOT/scripts/shell-ipc.sh leader open"; }
+    Super+Page_Down { focus-workspace-down; }
+}

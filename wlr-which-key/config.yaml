@@ -45,7 +45,7 @@ menu:
         cmd: '~/scripts/launch-or-focus.sh brave-web.whatsapp.com__-Default "brave-browser --app=https://web.whatsapp.com/"'
       - key: "o"
         desc: Obsidian
-        cmd: '~/scripts/launch-or-focus.sh obsidian "$HOME/.local/bin/obsidian"'
+        cmd: '~/scripts/launch-or-focus.sh md.obsidian.Obsidian "$HOME/.local/bin/obsidian"'
       - key: "v"
         desc: Doc Viewer
         cmd: '~/scripts/launch-or-focus.sh lektra "lektra"'
@@ -130,8 +130,11 @@ menu:
         desc: Kill Process
         cmd: '~/scripts/menus.sh pkill'
       - key: "t"
-        desc: Todo List
-        cmd: '~/scripts/menus.sh todo'
+        desc: Now (Tasks)
+        cmd: '~/scripts/menus.sh focus'
+      - key: "p"
+        desc: Park a Thought
+        cmd: '~/scripts/menus.sh park'
       - key: "c"
         desc: Calendar
         cmd: '~/scripts/menus.sh calendar'

@@ -5,6 +5,6 @@ hotkey-overlay { skip-at-startup; }
 animations { off; }
 layout { default-column-width { proportion 1.0; }; }
 binds {
-    Super+A { spawn-sh "$REPO_ROOT/scripts/shell-ipc.sh sidebar key"; }
-    Super+Shift+A { spawn-sh "$REPO_ROOT/scripts/shell-ipc.sh sidebar jumpToWaiting"; }
+    Super+A { spawn-sh "exec $REPO_ROOT/scripts/shell-key sidebar"; }
+    Super+Shift+A { spawn-sh "exec $REPO_ROOT/scripts/shell-key system"; }
 }

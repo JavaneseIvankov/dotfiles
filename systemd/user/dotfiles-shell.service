@@ -16,6 +16,8 @@ ExecStartPost=-%h/scripts/bar.sh sync
 ExecStartPost=-%h/scripts/notifications.sh sync
 # Waybar keeps showing the last count otherwise; an empty text hides the button.
 ExecStopPost=/bin/sh -c 'cd %t && echo "{\\"text\\":\\"\\"}" > ai-sessions.new && mv ai-sessions.new ai-sessions.waybar'
+# The shell asks for passwords, and a crash would write its memory to the disk.
+LimitCORE=0
 Restart=on-failure
 RestartSec=2
 # Not "failed" between tries, so OnFailure waits for the last one.

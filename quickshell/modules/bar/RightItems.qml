@@ -1,6 +1,8 @@
 import QtQuick
 import qs.components
+import qs.modules.sidebar
 import qs.services
+import qs.utils as Utils
 
 pragma ComponentBehavior: Bound
 
@@ -10,11 +12,13 @@ Row {
   id: root
 
   required property var sidebar
-  required property real room
-  // The title of a song gets what the others leave.
-  readonly property real least: [...children].reduce((sum, item) => sum + (item !== song && item.visible ? item.width : 0), 0)
-  readonly property real songIcon: Tokens.gap * 2 + Tokens.gapSmall + Tokens.iconMedium
-  readonly property bool songShown: song.visible
+  property bool centerBusy: false
+  property real noticeRoom: 0 // for the message, which comes in at the inner side
+  readonly property int waiting: AiSessions.counts.needs + AiSessions.counts.fresh + Notifications.unread
+  readonly property int others: waiting - AiSessions.counts.needs
+  readonly property bool noticed: AiSessions.notice !== null && !centerBusy
+  // Not to be missed, whatever is being done.
+  readonly property bool urgent: Battery.critical || Stats.hot || Network.available && !Network.online || Dictation.recording
   readonly property bool systemOpen: sidebar.opened && sidebar.tab === "system"
   signal tipChanged(var button)
 
@@ -26,23 +30,39 @@ Row {
     onTipShownChanged: root.tipChanged(this)
   }
 
-  TipButton {
-    id: song
-    visible: Media.playing
-    maximumTextWidth: Math.max(0, root.room - root.least - root.songIcon)
-    icon: "\u{f075a}"
-    text: Media.title.length > 30 ? Media.title.slice(0, 29) + "…" : Media.title
-    tip: `${Media.title}\nClick: pause, right click: next`
-    onClicked: (button) => button === Qt.RightButton ? Media.next() : Media.toggle()
+  // Everyone else, as one number. Without colour as long as something is being done.
+  Loader {
+    active: root.noticed
+    visible: active
+    height: parent.height
+    sourceComponent: NoticeView {
+      maximumWidth: root.noticeRoom
+      session: AiSessions.notice
+      onChosen: AiSessions.jump(session.id)
+      onDismissed: AiSessions.dismiss()
+    }
   }
 
   TipButton {
-    visible: Notifications.unread > 0 || Notifications.doNotDisturb
-    icon: Notifications.doNotDisturb ? "\u{f009b}" : "\u{f009a}"
-    text: Notifications.unread > 0 ? String(Notifications.unread) : ""
-    tip: `Notifications${Notifications.doNotDisturb ? " (do not disturb)" : ""}. ${Notifications.unread > 0 ? "Click: see the new one. " : ""}Right click: do not disturb`
-    active: root.sidebar.opened && root.sidebar.tab === "notif"
-    onClicked: (button) => button === Qt.RightButton ? Notifications.toggleDoNotDisturb() : root.sidebar.toggleByClick("notif", Notifications.unread > 0)
+    objectName: "waiting"
+    readonly property bool calls: AiSessions.counts.needs > 0
+    readonly property bool idle: !root.waiting && AiSessions.counts.working > 0 && Focus.now === null
+    visible: !root.noticed
+    marks: calls ? [{ state: "needs", count: AiSessions.counts.needs, quiet: Focus.now !== null }] : idle ? [{ state: "working", count: AiSessions.counts.working }] : []
+    icon: marks.length || root.waiting && !Notifications.doNotDisturb ? "" : Notifications.doNotDisturb ? "\u{f009b}" : "\u{f0687}"
+    label: root.others && !calls ? `${root.others} waiting` : ""
+    note: root.others && calls ? `${root.others} waiting` : ""
+    tip: `${Utils.Sessions.summary(AiSessions.sessions)}\n${Notifications.unread} notifications`
+    active: root.sidebar.opened && root.sidebar.tab === "waiting"
+    onClicked: (button) => button === Qt.RightButton ? AiSessions.jumpToWaiting() : root.sidebar.toggleByClick("waiting")
+  }
+
+  // Only a sign: a title that changes with every song draws the eye.
+  TipButton {
+    visible: Media.player !== null // also when paused, or nothing here could start it again
+    icon: Media.playing ? "\u{f075a}" : "\u{f040a}"
+    tip: `${Media.title}${Media.playing ? "" : " (paused)"}\nClick: ${Media.playing ? "pause" : "play"}, right click: next, middle click: previous`
+    onClicked: (button) => button === Qt.RightButton ? Media.next() : button === Qt.MiddleButton ? Media.previous() : Media.toggle()
   }
 
   TipButton {
@@ -74,12 +94,13 @@ Row {
   TipButton {
     icon: "\u{f05cb}"
     tone: Dictation.recording ? Tokens.recording : Tokens.tx
-    tip: "Dictation. Click: multilingual, right click: English, middle click: cancel"
+    tip: `Dictation. ${Dictation.single ? "Click: start or stop" : "Click: multilingual, right click: English"}, middle click: cancel`
     onClicked: (button) => button === Qt.MiddleButton ? Dictation.cancel() : Dictation.toggle(button === Qt.RightButton ? "en" : "id")
   }
 
   TipButton {
-    alert: Stats.cpuHigh
+    visible: Stats.cpuHigh
+    alert: true
     label: "CPU"
     text: Stats.cpu
     reserve: 3
@@ -88,7 +109,8 @@ Row {
   }
 
   TipButton {
-    alert: Stats.memoryHigh
+    visible: Stats.memoryHigh
+    alert: true
     label: "RAM"
     text: Stats.memory
     reserve: 3
