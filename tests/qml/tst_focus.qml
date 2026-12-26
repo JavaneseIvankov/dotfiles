@@ -708,14 +708,19 @@ TestCase {
     property bool keepOrder: true
     property bool reads: true
     readonly property var filters: ({})
-    function rows() { return step ? [{ id: "yes", label: "Yes, reset it" }, { id: "no", label: "No" }] : ["a", "b", "c"].map((name) => ({ id: name, label: name + " task" })); }
+    property var names: ["a", "b", "c"]
+    function rows() { return step ? [{ id: "yes", label: "Yes, reset it" }, { id: "no", label: "No" }] : names.map((name) => ({ id: name, label: name + " task" })); }
     function search(query) { return step ? "" : query; }
     function reading() { return []; }
     function marks() { return []; }
     function actions() {
-      return step ? [{ key: "enter", label: "reset", run: (row) => test.did.push(row.id) }]
+      return step?.moves ? [{ key: "enter", label: "save", shows: () => step.moves, run: () => stepping.names = step.names }]
+        : step ? [{ key: "enter", label: "reset", run: (row) => test.did.push(row.id) }]
         : [{ key: "enter", label: "start", run: (row) => test.did.push("start " + row.id) }, { key: "super+r", label: "reset", step: (row) => ({ label: `Reset ${row.id}?`, question: true }) },
-          { key: "super+e", label: "edit", step: (row) => ({ label: "Edit", text: row.label }) }];
+          { key: "super+e", label: "edit", step: (row) => ({ label: "Edit", text: row.label }) },
+          { key: "super+m", label: "move", step: () => ({ label: "Move", moves: "z", names: ["a", "c", "z"] }) }, { key: "super+g", label: "gone", step: () => ({ label: "Gone", moves: "?", names: ["a", "c"] }) },
+          { key: "super+f", label: "finish", sure: "finish", stay: true, once: true, run: (row) => { test.did.push("finish " + row.id); stepping.names = stepping.names.filter((name) => name !== row.id); } },
+          { key: "super+x", label: "cancel it", sure: "cancel it", stay: true, once: true, run: (row) => test.did.push("cancel " + row.id) }];
     }
   }
 
@@ -760,6 +765,83 @@ TestCase {
     stepping.step = null;
     model.only = Qt.binding(() => test.mode);
     model.items = Qt.binding(() => test.mode.rows("", model.query));
+  }
+
+  function listed() {
+    stepping.names = ["a", "b", "c"];
+    model.only = stepping;
+    model.items = Qt.binding(() => stepping.rows());
+    open();
+  }
+
+  function unlisted() {
+    stepping.step = null;
+    stepping.names = ["a", "b", "c"];
+    model.only = Qt.binding(() => test.mode);
+    model.items = Qt.binding(() => test.mode.rows("", model.query));
+  }
+
+  // What was changed can be somewhere else in the list, and is what the next key is about.
+  function test_whatWasChangedStaysChosen() {
+    listed();
+    keyClick(Qt.Key_Down);
+    model.act("press:super+m");
+    keyClick(Qt.Key_Return);
+    compare([model.selected, model.item.id], [2, "z"]);
+    listed();
+    keyClick(Qt.Key_Down);
+    model.act("press:super+g");
+    keyClick(Qt.Key_Return);
+    compare([model.selected, model.item.id], [1, "c"], "it is gone: what has its place, not the first one");
+    unlisted();
+  }
+
+  // The first row is only there for Enter. Nobody chose it, so it is not finished at once.
+  function test_theFirstRowIsNotFinishedAtOnce() {
+    const note = () => findChild(findChild(view, "list").itemAtIndex(model.selected), "note").text;
+    const later = () => model.struck = null; // more than half a second
+    listed();
+    model.act("press:super+f");
+    compare([did.length, note()], [0, "super+f again to finish"]);
+    model.act("press:super+f");
+    compare(did.length, 0, "a key that was hit twice");
+    later();
+    model.act("press:super+x");
+    compare([did.length, note()], [0, "super+x again to cancel it"], "another key asks for itself");
+    later();
+    keyClick(Qt.Key_Down);
+    compare([model.armed, note()], ["", ""]);
+    model.act("press:super+f");
+    compare(did, ["finish b"], "this one was chosen");
+    later();
+    model.act("press:super+f");
+    compare(did, ["finish b", "finish c"], "and goes on from there");
+    listed();
+    model.act("press:super+f");
+    later();
+    model.act("press:super+f");
+    compare(did, ["finish a"], "twice is meant");
+    listed();
+    type("c");
+    model.act("press:super+x");
+    compare(did, ["cancel c"], "so is what is typed");
+    keyClick(Qt.Key_Backspace);
+    later();
+    model.act("press:super+x");
+    compare(did, ["cancel c"], "and not when it is typed no more");
+    listed();
+    mouseClick(findChild(view, "list"), 50, Tokens.rowHeight / 2, Qt.RightButton);
+    model.act("press:super+f");
+    compare(did, ["finish a"], "the mouse chooses too");
+    unlisted();
+    // What ran is finished, and then the first row is selected by itself.
+    now = thing("x", 5);
+    open();
+    keyClick(Qt.Key_Down);
+    keyClick(Qt.Key_Up);
+    compare([model.selected, model.meant], [-1, false]);
+    now = null;
+    compare([model.selected, model.meant], [0, false]);
   }
 
   function test_adding() {

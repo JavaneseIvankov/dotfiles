@@ -96,6 +96,7 @@ CenterPanel {
   PanelKeys {
     id: superKeys
     taken: root.model.taken
+    asked: root.model.armed ? root.model.arming.key : ""
     onClosed: root.model.cancelled()
     onMoved: (step) => root.model.act(step > 0 ? "next" : "previous")
     onPressed: (key) => root.act("press:" + key)
@@ -369,7 +370,7 @@ CenterPanel {
           // A window's app name is a note; in copied text brackets are just text.
           withNote: root.model.request?.name === "switch" || root.model.key === ".w"
           heading: place.modelData.heading ?? ""
-          armed: root.model.armed !== "" && entry.id === root.model.armed
+          again: root.model.armed !== "" && entry.id === root.model.armed ? root.model.again : ""
           iconSource: root.iconSource
         }
       }

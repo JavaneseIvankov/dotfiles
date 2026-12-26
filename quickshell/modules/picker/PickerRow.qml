@@ -13,7 +13,7 @@ Ground {
   required property bool current
   property bool withIcon: false // keep the room even without one, so texts line up
   property string heading: "" // the name of the group it is the first of
-  property bool armed: false // Enter once more
+  property string again: "" // the key that is needed once more, and what for
   property bool withNote: false // "(…)" at the end is a note
   property var iconSource: (icon) => ""
 
@@ -64,9 +64,9 @@ Ground {
     anchors.rightMargin: Tokens.margin
     anchors.baseline: name.baseline
     width: Math.min(implicitWidth, parent.width * 0.6)
-    text: root.armed ? "enter again to do it" : root.heading || (root.entry.group ? "" : root.entry.note ?? "")
+    text: root.again || root.heading || (root.entry.group ? "" : root.entry.note ?? "")
     small: true
-    color: root.armed || (root.entry.alert || root.entry.mark === "needs") && !root.entry.group ? Tokens.attention : root.entry.faint && !root.current ? Tokens.tx3 : Tokens.tx2
+    color: root.again || (root.entry.alert || root.entry.mark === "needs") && !root.entry.group ? Tokens.attention : root.entry.faint && !root.current ? Tokens.tx3 : Tokens.tx2
   }
 
   ShellText {

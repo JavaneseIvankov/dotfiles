@@ -57,6 +57,13 @@ TestCase {
     did = [];
     keys.begin(true);
     word([Qt.Key_F]);
+    keys.asked = "super+f";
+    word([Qt.Key_X, Qt.Key_F]);
+    compare(did, ["super+f", "super+f"], "but the panel can ask for the same once more");
+    keys.asked = "";
+    did = [];
+    keys.begin(true);
+    word([Qt.Key_F]);
     keys.press(Qt.Key_Meta, M, false);
     word([Qt.Key_X, Qt.Key_Q]);
     compare(did, ["super+f", "super+x", "close"]);

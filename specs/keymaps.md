@@ -438,7 +438,7 @@ Berlaku saat permukaan itu memegang keyboard. Tombol panah, `Tab`, `Home`/`End`,
 
 **Mouse di daftar:** lewat = hanya menyorot, klik kiri = `Enter`, klik kanan = pilih barisnya, roda = gulir. Tombol selalu tentang baris yang terpilih, bukan yang di bawah mouse.
 
-Menahan tombol hanya mengulang gerak dan ketikan. `Enter`, `Esc`, dan aksi (§5.2.1) jalan sekali per tekanan, dan yang menyingkirkan baris (`$MOD + f`, `$MOD + x`) dua kali dalam setengah detik, tanpa mengetik atau pindah baris di antaranya, dihitung sekali: baris berikutnya langsung menempati tempat yang hilang.
+Menahan tombol hanya mengulang gerak dan ketikan. `Enter`, `Esc`, dan aksi (§5.2.1) jalan sekali per tekanan, dan yang menyingkirkan baris (`$MOD + f`, `$MOD + x`) dua kali dalam setengah detik, tanpa mengetik atau pindah baris di antaranya, dihitung sekali: baris berikutnya langsung menempati tempat yang hilang. Di Now, `$MOD + f` dan `$MOD + x` pada baris yang tidak kamu pilih (baris pertama saat panel baru dibuka, atau setelah yang berjalan selesai) hanya menyebut dirinya di baris itu, "super+f again to finish", dan baru jalan saat ditekan lagi. Memilih = bergerak ke situ, klik kanan, atau mengetik namanya.
 
 Menu leader tidak punya tombol gerak: tiap huruf langsung menjalankan pilihannya. **Huruf yang tidak ada di menu menghentikannya**: judulnya menyebut huruf itu dan huruf berikutnya tidak memilih apa-apa, sampai `Backspace` (lanjut di tempat yang sama) atau `Esc`. Yang menyusul biasanya sisa sebuah kata, dan "proposal" memuat `p`, `o`, `o` = Power Off.
 

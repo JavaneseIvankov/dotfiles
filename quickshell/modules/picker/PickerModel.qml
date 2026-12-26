@@ -30,7 +30,12 @@ QtObject {
   // What was opened from a row and goes back to it: { label, question, from }.
   readonly property var step: mode?.step ?? null
   property var struck: null // { key, at, once } of what was done just now, until something is typed or chosen
-  property string armed: "" // the dangerous row that Enter was pressed on once
+  // Whether the row was chosen: moved to, pointed at or typed. The first one is selected by
+  // itself, for Enter.
+  property bool meant: false
+  property string armed: "" // the row a key has to be pressed on once more
+  property var arming: null // that action
+  readonly property string again: armed && arming ? `${arming.key} again to ${arming.sure || "do it"}` : ""
 
   readonly property bool blank: query.trim() === ""
   readonly property string page: mode?.page?.(query) ?? ""
@@ -89,6 +94,7 @@ QtObject {
     held = { text: "", id: "" };
     struck = null;
     selected = loose ? -1 : 0;
+    meant = false;
     locked = "";
     text = request ? request.search || "" : "";
     began();
@@ -100,7 +106,11 @@ QtObject {
     if (action) act(action);
   }
 
-  onKeyChanged: selected = loose ? -1 : 0
+  onKeyChanged: {
+    selected = loose ? -1 : 0;
+    meant = false;
+  }
+  onBlankChanged: meant = false
   onTextChanged: {
     armed = "";
     struck = null;
@@ -123,7 +133,10 @@ QtObject {
     selected = same >= 0 ? same : loose && !held.id ? -1 : Math.max(0, Math.min(selected, matches.length - 1));
     hold();
   }
-  onSelectedChanged: hold()
+  onSelectedChanged: {
+    if (selected < 0) meant = false;
+    hold();
+  }
 
   function hold() {
     held = { text: text, id: items[matches[selected]?.index]?.id ?? "" }; // `item` may still be the one before
@@ -140,25 +153,30 @@ QtObject {
       return;
     }
     if (action.step) {
-      const from = { text: query, id: row?.id ?? "" }, next = action.step(row);
+      const from = { text: query, id: row?.id ?? "", at: selected }, next = action.step(row);
       mode.step = Object.assign({ from: from }, next);
       retype(next.text ?? "");
       select(0, false);
       return;
     }
-    if (row?.danger && armed !== row.id) {
-      armed = row.id;
-      return;
-    }
     // The next row takes the place of what is gone, so a key that was hit twice is not about
     // that. And nothing begins `afresh` by a key that came right after another one.
     if (struck && Date.now() - struck.at < 500 && (action.afresh || action.once && struck.once && struck.key === key)) return;
-    const says = action.says ? action.says(row) : null; // also when the row goes
+    if (row && (row.danger || action.sure && blank && !meant) && !(armed === row.id && arming.key === key)) {
+      arming = action;
+      armed = row.id;
+      struck = { key: key, at: Date.now(), once: !!action.once };
+      return;
+    }
+    const says = action.says ? action.says(row) : null, words = query; // also when the row goes
     action.run(row);
-    if (says !== null && action.shows) show(says, action.shows(row));
-    else if (says !== null) retype(says);
-    if (step) back();
-    else if (!action.stay) cancelled();
+    if (step) back(action.shows?.(row));
+    else {
+      if (says !== null && action.shows) show(says, action.shows(row), selected);
+      else if (says !== null) retype(says);
+      if (!action.stay) cancelled();
+    }
+    if (row && action.sure && (says ?? words) === words) meant = true; // on with the next one
     struck = { key: key, at: Date.now(), once: !!action.once };
   }
 
@@ -167,18 +185,18 @@ QtObject {
     textReplaced(text.slice(0, text.length - query.length) + words);
   }
 
-  // To the row it was opened from.
-  function back() {
+  // To the row it was opened from, or the one that has come of it.
+  function back(id) {
     const from = step.from;
     mode.step = null;
-    show(from.text, from.id);
+    show(from.text, id || from.id, from.at);
   }
 
-  // As if that was typed, and this row chosen.
-  function show(words, id) {
+  // As if that was typed, and this row chosen, or when it is gone what has its `place`.
+  function show(words, id, place) {
     retype(words);
     const at = matches.findIndex((match) => items[match.index]?.id === id);
-    if (at >= 0 || !loose) select(at, false);
+    if (at >= 0 || !loose) select(at >= 0 ? at : place ?? 0, false);
     else selected = -1;
   }
 
@@ -205,6 +223,7 @@ QtObject {
   function select(row, wrap) {
     struck = null;
     if (!matches.length) return;
+    meant = true;
     const last = matches.length - 1;
     selected = wrap && selected >= 0 ? (row + matches.length) % matches.length : Math.max(0, Math.min(last, row));
   }

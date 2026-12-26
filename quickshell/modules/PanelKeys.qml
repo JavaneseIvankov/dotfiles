@@ -14,6 +14,7 @@ Item {
   property bool opening: false
   property bool spent: false
   property var taken: [] // the keys of what can be done in the panel now
+  property string asked: "" // the one that is asked for once more
   signal closed()
   signal moved(int step)
   signal pressed(string key)
@@ -32,7 +33,7 @@ Item {
     const meaning = held ? null : Utils.PanelKeys.meaning(key, modifiers, false, taken);
     if (!meaning) return false;
     const moves = Utils.PanelKeys.repeats(meaning.does);
-    if (!moves && (again || opening && spent)) return true;
+    if (!moves && (again || opening && spent && !(asked && meaning.what === asked))) return true;
     if (meaning.does === "press") spent = true;
     if (meaning.does === "close") closed();
     else if (meaning.does === "next") moved(1);

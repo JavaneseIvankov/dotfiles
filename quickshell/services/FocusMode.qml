@@ -102,7 +102,8 @@ Mode {
     case "gap": return act("say what it was", null, { step: (one) => mending(one.entry) });
     case "setting": return act("edit", () => {}, { stay: true, says: (one) => one.type });
     case "reset": return act("reset\u2026", null, { step: (one) => doubting(one.found) });
-    case "mend": return act("save", (one) => step.stretch.gap ? Focus.record(one.next.name, one.next.id ? { id: one.next.id } : null, null, [one.next]) : Focus.mend(step.stretch, one.next), { off: !row.next });
+    case "mend": return act("save", (one) => step.stretch.gap ? Focus.record(one.next.name, one.next.id ? { id: one.next.id } : null, null, [one.next]) : Focus.mend(step.stretch, one.next),
+      { off: !row.next, shows: (one) => `stretch:${one.next.since}` });
     case "save": return act("save", (one) => Focus.edit(step.task, one.found), { off: !row.found.it.title });
     case "yes": return act("reset", (one) => Focus.reset(one.found));
     case "no": return act("keep it", () => {});
@@ -128,11 +129,11 @@ Mode {
   // What can be done with something of the list, or with what runs. `more`: how that is shown.
   function forThing(name, task, says, more) {
     const found = Utils.Focus.resetting(task, Focus.state, Focus.at), act = (key, label, rest) => Object.assign({ key: key, label: label }, more, rest);
-    const out = [act(Config.keys.finish, "finish", { stay: true, once: true, says: says, unsaid: false, run: () => Focus.finish(name, task.id) })];
+    const out = [act(Config.keys.finish, "finish", { sure: "finish", stay: true, once: true, says: says, unsaid: false, run: () => Focus.finish(name, task.id) })];
     if (task.path) out.push(act(Config.keys.go, "go to note", { run: () => Focus.open(task.path) }));
     if (Utils.FocusPanel.editable(task, Focus.state)) out.push(act(Config.keys.edit, "edit", { step: () => editing(task) }));
     if (found) out.push(act(Config.keys.reset, "reset", { step: () => doubting(found) }));
-    return out.concat([act(Config.keys.remove, "cancel it", { stay: true, once: true, run: () => Focus.drop(name, task.id) })]);
+    return out.concat([act(Config.keys.remove, "cancel it", { sure: "cancel it", stay: true, once: true, run: () => Focus.drop(name, task.id) })]);
   }
 
   // `above`: it is about what stands there, and not about the chosen row.
