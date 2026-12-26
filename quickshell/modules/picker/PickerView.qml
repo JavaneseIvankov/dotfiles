@@ -99,6 +99,7 @@ CenterPanel {
     asked: root.model.armed ? root.model.arming.key : ""
     onClosed: root.model.cancelled()
     onMoved: (step) => root.model.act(step > 0 ? "next" : "previous")
+    onTurned: (inside) => root.act(inside ? "press:right" : "press:left")
     onPressed: (key) => root.act("press:" + key)
     onOpens: (what) => root.model.opens(what)
   }
@@ -181,7 +182,7 @@ CenterPanel {
           event.accepted = true;
           return;
         }
-        const action = Utils.PickerKeys.action(event.key, event.modifiers, cursorPosition === text.length && !selectedText, root.model.taken);
+        const action = Utils.PickerKeys.action(event.key, event.modifiers, cursorPosition === text.length && !selectedText, root.model.taken, cursorPosition === 0 && !selectedText);
         if (!action) return;
         event.accepted = true;
         if (event.isAutoRepeat && !Utils.PickerKeys.repeats(action)) return;

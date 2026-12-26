@@ -763,7 +763,7 @@ TestCase {
         { id: "done", key: "super+f", stay: true, says: () => "", run: gone("done") }, { id: "plus", key: "+", stay: true, says: () => "+", run: () => {} }] };
     }
     function actions(row, query) {
-      return step?.list ? [Object.assign({}, row?.action, { key: "enter" })].concat(step.more, query ? [] : [{ key: "left", always: true, back: true }]) : step?.moves ? [{ key: "enter", label: "save", shows: () => step.moves, run: () => stepping.names = step.names }]
+      return step?.list ? [Object.assign({}, row?.action, { key: "enter" })].concat(step.more, { key: "left", always: true, back: true }) : step?.moves ? [{ key: "enter", label: "save", shows: () => step.moves, run: () => stepping.names = step.names }]
         : step ? [{ key: "enter", label: "reset", run: (row) => test.did.push(row.id) }]
         : [{ key: "enter", label: "start", afresh: true, run: (row) => test.did.push("start " + row.id) }, { key: "right", label: "more", step: more }, { key: "super+r", label: "reset", step: (row) => ({ label: `Reset ${row.id}?`, question: true }) },
           { key: "super+e", label: "edit", step: (row) => ({ label: "Edit", text: row.label }) },
@@ -839,9 +839,15 @@ TestCase {
     keyClick(Qt.Key_Return);
     keyClick(Qt.Key_Return);
     compare([at(), did.length], [",task,b", 0], "what is done goes back all the way");
-    keyClick(Qt.Key_Right);
+    keyClick(Qt.Key_L, Qt.MetaModifier);
     type("do");
     compare(at(), "Now \u203a b,do,done");
+    keyClick(Qt.Key_Left);
+    compare(at(), "Now \u203a b,do,done", "inside the text it moves in the text");
+    keyClick(Qt.Key_H, Qt.MetaModifier);
+    compare(at(), ",task,b");
+    keyClick(Qt.Key_L, Qt.MetaModifier);
+    type("do");
     keyClick(Qt.Key_Return);
     keyClick(Qt.Key_Return);
     compare([at(), did.join(), model.meant], [",,a", "done b", false], "the list stays, Enter hit twice begins nothing, and what was typed is gone");

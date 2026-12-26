@@ -72,6 +72,11 @@ input down:super tap:t; expect "no panel" menu_takes_keys focus
 before="$(tasks_now)"; input tap:f tap:i tap:x up:super; sleep 0.4
 [[ "$(tasks_now)" == "$before" ]] || fail "a word did more than one thing: $(tasks_now)"
 input tap:super+q; expect "Super+Q did not close it" closed
+# Into a task and out again without letting go, and a word that begins that way does nothing.
+input down:super tap:t; expect "no panel" menu_takes_keys focus
+input tap:j tap:l; expect "Super+L is not more" has '"selected":0,"label":"Edit"'; input tap:x tap:j; expect "it does not move there" has '"selected":1,"label":"Go to note"'
+input tap:h; expect "Super+H is not the way back" has '"label":"Tidy the lecture notes"'; input tap:l up:super; expect "not twice" has '"selected":0,"label":"Edit"'
+[[ "$(tasks_now)" == "$before" ]] || fail "a word did something to a task: $(tasks_now)"; input tap:super+q; expect "Super+Q did not close it" closed
 input down:super tap:shift+t; expect "no question" menu_takes_keys park
 input tap:q tap:t up:super; expect "a thought is not text" text_is qt
 input tap:super+q; expect "Super+Q did not close it" closed

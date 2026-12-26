@@ -17,6 +17,7 @@ Item {
   property string asked: "" // the one that is asked for once more
   signal closed()
   signal moved(int step)
+  signal turned(bool inside) // into what is chosen, or out of it
   signal pressed(string key)
   signal opens(string what)
 
@@ -32,12 +33,14 @@ Item {
     if (Utils.PanelKeys.isSuper(key)) held = opening = false; // pressed here, so not before
     const meaning = held ? null : Utils.PanelKeys.meaning(key, modifiers, false, taken);
     if (!meaning) return false;
-    const moves = Utils.PanelKeys.repeats(meaning.does);
-    if (!moves && (again || opening && spent && !(asked && meaning.what === asked))) return true;
-    if (meaning.does === "press") spent = true;
+    if (again && !Utils.PanelKeys.repeats(meaning.does)) return true;
+    if (opening && spent && !Utils.PanelKeys.moves(meaning.does) && !(asked && meaning.what === asked)) return true;
+    // What can be done in there is nearer than before, so a word that begins with this stops too.
+    if (meaning.does === "press" || meaning.does === "in") spent = true;
     if (meaning.does === "close") closed();
     else if (meaning.does === "next") moved(1);
     else if (meaning.does === "previous") moved(-1);
+    else if (meaning.does === "in" || meaning.does === "out") turned(meaning.does === "in");
     else if (meaning.does === "press") pressed(meaning.what);
     else if (meaning.does === "open") opens(meaning.what);
     return true;

@@ -31,13 +31,14 @@ var ACTIONS = {
 
 // `atEnd`: nothing after the cursor. There fuzzel's ctrl+k has nothing to delete, so it
 // can be the partner of ctrl+j. `taken`: the keys of what can be done with the row; they come
-// before editing, but an arrow only at the end of the text. Those with Super are for PanelKeys.js.
-function action(key, modifiers, atEnd, taken) {
+// before editing, but an arrow only where it has no further to go in the text (`atStart` for the
+// left one). Those with Super are for PanelKeys.js.
+function action(key, modifiers, atEnd, taken, atStart) {
   var name = NAMES[key] || (key > 0x20 && key < 0x7f ? String.fromCharCode(key).toLowerCase() : "");
   if (!name) return "";
   if (key === BACKTAB) return "previous-wrap";
   var held = (modifiers & CTRL ? "ctrl+" : "") + (modifiers & ALT ? "alt+" : "") + (modifiers & SHIFT ? "shift+" : "");
-  if (taken && taken.indexOf(held + name) >= 0 && (atEnd || held || name !== "left" && name !== "right")) return "press:" + held + name;
+  if (taken && taken.indexOf(held + name) >= 0 && (held || (name === "right" ? atEnd : name !== "left" || atStart))) return "press:" + held + name;
   if (taken && name === "+" && held === "shift+" && taken.indexOf(name) >= 0) return "press:" + name; // where that is a key of its own
   if (atEnd && held + name === "ctrl+k") return "previous";
   return ACTIONS[held + name] || (modifiers & ALT ? "nothing" : ""); // alt+q is not a q

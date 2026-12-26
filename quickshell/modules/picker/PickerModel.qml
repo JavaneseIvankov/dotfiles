@@ -63,7 +63,7 @@ QtObject {
     return !all || blank ? all : all.now && !page ? Object.assign({ brief: true }, all) : null;
   }
   readonly property var foot: blank ? mode?.foot ?? null : null
-  function said(found) { return found.filter((one) => !one.unsaid).map((one) => ({ key: one.key === "right" ? "\u2192" : one.key, label: one.label, action: `press:${one.key}`, always: !!one.always, off: !!one.off })); }
+  function said(found) { return found.filter((one) => !one.unsaid).map((one) => ({ key: one.shown ?? one.key, label: one.label, action: `press:${one.key}`, always: !!one.always, off: !!one.off })); }
   readonly property var above: day ? said(actions.filter((one) => one.above)) : []
   readonly property var buttons: mode ? said(actions.filter((one) => !one.above || !day)) : Utils.PickerKeys.buttons(request, keys)
   // Where things are edited its key never opens the leader menu, also when this one cannot be:

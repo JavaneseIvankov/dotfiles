@@ -116,8 +116,8 @@ open; expect "the tasks are not there" has '"count":3,"selected":-1'; shot 14-ru
 input tap:right; expect "there is no more of what runs" has '"count":4,"selected":0,"label":"More time"'; shot 15-more-runs
 input tap:enter; expect "it does not ask how much" has '"text":"+","count":1'; input tap:backspace
 input tap:down; expect "no task is chosen" has '"selected":0,"label":"Tidy the lecture notes"'; shot 16-chosen
-input tap:right; expect "there is no more of the task" has '"count":4,"selected":0,"label":"Edit"'; shot 17-more
-input tap:left; expect "the way back is another" has '"count":3,"selected":0,"label":"Tidy the lecture notes"'
+input tap:super+l; expect "there is no more of the task" has '"count":4,"selected":0,"label":"Edit"'; shot 17-more
+input tap:super+h; expect "the way back is another" has '"count":3,"selected":0,"label":"Tidy the lecture notes"'
 input tap:right tap:super+e; expect "the key it tells does nothing there" has '"text":"Tidy the lecture notes due'
 input tap:esc; expect "Esc is not one step" has '"count":4,"selected":0,"label":"Edit"'; input tap:esc; expect "Esc is not one step" has '"count":3,"selected":0'
 input tap:right; type "done"; expect "it cannot be marked as done" has '"count":1,"selected":0,"label":"Mark as done"'; input tap:enter

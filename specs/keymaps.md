@@ -430,7 +430,7 @@ Berlaku saat permukaan itu memegang keyboard. Tombol panah, `Tab`, `Home`/`End`,
 | Now, daftar `log`, `settings`, `reset` | `Enter` / `Esc` | Ubah baris itu / kembali ke daftar tugas. Di `not tracked`: isi itu tadi apa. Di `settings` hanya nilainya yang diketik; yang bukan nilai tidak melakukan apa-apa, dan simpan kembali ke daftarnya |
 | Now, yang sedang berjalan | `$MOD + b` / `$MOD + f` | Jeda (*break*) / selesai (*finish*). **Selalu tentang yang berjalan**, baris apa pun yang dipilih atau diketik. `+` lalu `Enter`: tambah 10 menit |
 | Now, tidak ada yang berjalan | `$MOD + f` | Selesai, untuk baris yang dipilih |
-| Now, baris yang dipilih; tanpa itu yang sedang berjalan | `→` (`Caps + l`) / `←` | Buka *more*: semua yang bisa dilakukan dengannya, beserta tombolnya / kembali. `→` hanya di akhir teks. Menandai tugas lain selesai selagi ada yang berjalan hanya dari sini (`Mark as done`) |
+| Now, baris yang dipilih; tanpa itu yang sedang berjalan | `$MOD + l` / `$MOD + h` | Buka *more*: semua yang bisa dilakukan dengannya, beserta tombolnya / kembali. Seperti `$MOD + j` / `k`: ke dalam dan ke luar. Juga `→` di akhir teks dan `←` di awalnya. Menandai tugas lain selesai selagi ada yang berjalan hanya dari sini (`Mark as done`) |
 | Now, sama | `$MOD + g` / `$MOD + x` | Buka catatannya / batal (`cancelled` di vault, catatannya tetap ada), tanpa membuka *more* |
 | Now, sama | `$MOD + e` | Ubah: barisnya terisi dengan tugas itu, seperti yang bisa diketik di §5.4. `Enter` atau `Ctrl + s` menyimpan, `Esc` kembali selangkah. Di `log`, `not tracked`, dan `settings` sama dengan `Enter`; di mana tidak ada yang bisa diubah, tidak melakukan apa-apa |
 | Now | `$MOD + z` | Batalkan yang terakhir dilakukan, sampai lima langkah ke belakang: mulai, jeda, selesai, batal, reset, ubah, tambah, atau koreksi di `log`. Tombolnya menyebut yang mana; selama ada yang diketik, tombolnya tidak tertulis tapi tetap jalan. Yang tadi berjalan jalan lagi dengan waktunya saat itu; waktu sejak itu tidak dihitung. Tugas yang baru ditambah menjadi `cancelled`, catatannya tetap ada. Mulai hanya bisa dibatalkan selama sepuluh menit, karena waktunya ikut hilang; sesudah itu langkah di belakangnya juga tidak |
@@ -465,7 +465,7 @@ Selain `Enter`, tiap aksi punya nama dan satu tombol yang artinya sama di semua 
 | `clear` | `Super + Shift + X` | Coret semuanya: kosongkan clipboard, bertanya dulu |
 | `undo` | `Super + Z` | *Undo*: batalkan yang terakhir dilakukan |
 
-Mengubahnya untuk satu mesin: `~/.config/dotfiles-shell/keys.json`, isinya hanya yang diganti, misalnya `{ "finish": "ctrl+d", "go": "alt+o" }`. Perlu `super`, `ctrl`, atau `alt`, dan dua aksi tidak boleh sama; yang tidak bisa dipakai diabaikan dan alasannya ada di log shell. `super+q`, `super+j`, dan `super+k` selalu milik panel. Perubahan langsung dibaca, kecuali jika foldernya baru dibuat (restart shell sekali). Tanpa file ini tidak ada yang berubah.
+Mengubahnya untuk satu mesin: `~/.config/dotfiles-shell/keys.json`, isinya hanya yang diganti, misalnya `{ "finish": "ctrl+d", "go": "alt+o" }`. Perlu `super`, `ctrl`, atau `alt`, dan dua aksi tidak boleh sama; yang tidak bisa dipakai diabaikan dan alasannya ada di log shell. `super+q` dan `super+h`/`j`/`k`/`l` selalu milik panel. Perubahan langsung dibaca, kecuali jika foldernya baru dibuat (restart shell sekali). Tanpa file ini tidak ada yang berubah.
 
 #### 5.2.2. `$MOD` Selama Shell Memegang Keyboard
 
@@ -473,7 +473,7 @@ Selama panel terbuka, `$MOD` milik panel itu, bukan milik jendela di bawahnya. P
 
 **`$MOD` masih tertahan sejak panel dibuka:** huruf dan angka adalah ketikan biasa, sampai `$MOD` dilepas. Jadi `$MOD + t` lalu cepat-cepat `quiz` menghasilkan `quiz`.
 
-**Bisa diganti:** dengan `{ "held": "super" }` di `keys.json` (§5.2.1), `$MOD` yang masih tertahan langsung berarti `$MOD` di daftar (Now, Apps, Windows, Clipboard): `$MOD` ditahan, `t`, `f` = selesai, dan `$MOD` ditahan, `t`, `t` menutupnya lagi. **Satu aksi per tahan:** setelah aksi pertama huruf tidak melakukan apa-apa sampai `$MOD` dilepas, kecuali bergerak (`j`/`k`). Kalau tidak, `fix` dengan jempol yang telat menyelesaikan satu tugas dan membatalkan yang berikutnya. `$MOD` yang ditekan di dalam panel boleh dipakai berkali-kali. Bawaannya `"typing"`, seperti di atas. Tempat yang hanya untuk menulis (mengubah tugas, nama baru, parkir) dan jendela password selalu seperti di atas.
+**Bisa diganti:** dengan `{ "held": "super" }` di `keys.json` (§5.2.1), `$MOD` yang masih tertahan langsung berarti `$MOD` di daftar (Now, Apps, Windows, Clipboard): `$MOD` ditahan, `t`, `f` = selesai, dan `$MOD` ditahan, `t`, `t` menutupnya lagi. **Satu aksi per tahan:** setelah aksi pertama huruf tidak melakukan apa-apa sampai `$MOD` dilepas, kecuali bergerak (`j`/`k`, `l`/`h`). Setelah `l` juga, karena di dalamnya aksinya lebih dekat: pilih dengan `j`/`k` dan `Enter`. Kalau tidak, `fix` dengan jempol yang telat menyelesaikan satu tugas dan membatalkan yang berikutnya. `$MOD` yang ditekan di dalam panel boleh dipakai berkali-kali. Bawaannya `"typing"`, seperti di atas. Tempat yang hanya untuk menulis (mengubah tugas, nama baru, parkir) dan jendela password selalu seperti di atas.
 
 **`$MOD` ditekan lagi:**
 
@@ -481,11 +481,12 @@ Selama panel terbuka, `$MOD` milik panel itu, bukan milik jendela di bawahnya. P
 | :--- | :--- | :--- |
 | `$MOD + q` | Menutup panel, dari tingkat mana pun (`Esc` mundur satu tingkat). Password: batal | Menutup sidebar, juga pinnya |
 | `$MOD + j` / `k` (juga panah) | Baris berikutnya / sebelumnya; kalender: bulan | Baris berikutnya / sebelumnya |
+| `$MOD + l` / `h` (juga panah) | Now: masuk ke *more* sebuah tugas / keluar lagi. Yang lain: tidak melakukan apa-apa | Kolom niri, lihat di bawah |
 | `$MOD` + tombol aksi (§5.2.1) | Aksinya, kalau tombolnya ada di layar | - |
 | `$MOD + t` / `Shift + t` / `d` / `w` / `v` / `e` | Yang sama menutup, yang lain mengganti | Terbuka; sidebar menutup, atau tetap tampil tanpa keyboard jika di-pin |
 | `$MOD + a` / `Shift + a` | Panel menutup, sidebar terbuka | Tab yang sama menutup, tab lain berpindah |
 | `$MOD + Return` / `s` / `Shift + s` | Tidak melakukan apa-apa | Terbuka, seperti baris `$MOD + t` |
-| `$MOD + h` / `l`, `u` / `i`, `1`–`9`, `Tab` / `n`, `Home` / `End` | Tidak melakukan apa-apa | Pindah seperti biasa; sidebar menutup, atau tetap tampil tanpa keyboard jika di-pin |
+| `$MOD + h` / `l`, `u` / `i`, `1`–`9`, `Tab` / `n`, `Home` / `End` | Tidak melakukan apa-apa, kecuali `h` / `l` di atas | Pindah seperti biasa; sidebar menutup, atau tetap tampil tanpa keyboard jika di-pin |
 | `$MOD` + lainnya | Tidak melakukan apa-apa | Tidak melakukan apa-apa |
 
 - **`$MOD + e` mengubah kalau `edit` atau `rename` bisa dilakukan, dan membuka leader kalau tidak.** Kecuali di Now: di situ ia tidak pernah membuka leader, juga jika baris itu tidak bisa diubah. Yang diketik sesudahnya dimaksud untuk panel, dan di leader tiap huruf langsung memilih. Selama mengubah ia tidak melakukan apa-apa, jadi yang sedang diketik tidak hilang.
@@ -511,7 +512,7 @@ Diketik di awal kotak pencarian `$APP_LAUNCHER`. Hidupkan dengan `~/scripts/menu
 | `.e` | Commands: semua isi `$LEADER` beserta tombolnya | Jalankan; yang berbahaya butuh Enter dua kali | - |
 | `.s` | System: suara, layar, daya. `volume 40` mengatur nilainya | Fungsi baris itu | - |
 | `.f` | Folders: dari zoxide | Terminal di situ | `Super+G` yazi, `Super+C` salin path |
-| `.t` | Now: sama dengan `$MOD + t` | Mulai | `Super+B` jeda, `Super+S` mulai sejak, `Super+Z` batalkan yang terakhir, `Super+F` selesai, `→` lainnya, `Super+G` buka catatan, `Super+E` ubah, `Super+R` reset, `Super+X` batal, `Ctrl+S` tambah ke vault |
+| `.t` | Now: sama dengan `$MOD + t` | Mulai | `Super+B` jeda, `Super+S` mulai sejak, `Super+Z` batalkan yang terakhir, `Super+F` selesai, `Super+L` lainnya, `Super+G` buka catatan, `Super+E` ubah, `Super+R` reset, `Super+X` batal, `Ctrl+S` tambah ke vault |
 | `.x` | Kill: proses, bertanya dulu | Hentikan | - |
 | `=` | Calculate: `=80+10%` | Salin hasilnya | - |
 

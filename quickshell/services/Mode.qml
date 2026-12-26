@@ -4,7 +4,8 @@ import QtQuick
 // what it reads changes. A row: { id, label } and maybe icon, mark, note, others
 // (also searched), `searched` (only this part of the label is), count (more is higher), preview, danger (needs Enter twice), typed
 // (it is the text itself, so nothing in it was found).
-// An action: { key, label, run(row) }, where the key is one of Config.keys, and maybe
+// An action: { key, label, run(row) }, where the key is one of Config.keys, or "right" and "left"
+// for into the row and out of it (also Super+L and Super+H), and maybe `shown` (how that is said),
 // `stay` (the list remains), `once` (its row goes: hit twice it is not about the next one),
 // `sure` (what it does, as a verb: on a row that nobody chose it is asked for once more),
 // `afresh` (something begins: not by a key right after another one) or `type(row)`, new text instead of something to do;

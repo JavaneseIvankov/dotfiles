@@ -156,7 +156,7 @@ Mode {
   function more(name, task, query, shown, rest) {
     const all = forThing(name, task, query);
     return all.filter((one) => one.key !== "+" && !one.unkeyed).map((one) => Object.assign({}, one, rest, { unsaid: true }))
-      .concat([Object.assign({ key: "right", label: "more", step: () => ({ label: `Now \u203a ${name}`, hint: "", list: true, more: all }) }, rest, { unsaid: !shown })]);
+      .concat([Object.assign({ key: "right", shown: "super+l", label: "more", step: () => ({ label: `Now \u203a ${name}`, hint: "", list: true, more: all }) }, rest, { unsaid: !shown })]);
   }
 
   // `above`: it is about what stands there, and not about the chosen row.
@@ -189,9 +189,9 @@ Mode {
   function doing(row, query) {
     const first = enter(row), out = first ? [first] : [], typed = query.trim() !== "";
     if (step) {
-      // The keys it tells are there as well, and so is the way back.
+      // The keys it tells work there as well, and so does the way back.
       if (step.list) return out.map((one) => Object.assign(one, { unsaid: true })).concat(step.more.filter((one) => !one.unkeyed).map((one) => Object.assign({}, one, { sure: "", always: true, unsaid: true })),
-        typed ? [] : [{ key: "left", always: true, unsaid: true, back: true }]);
+        { key: "left", always: true, unsaid: true, back: true });
       return !first || step.found ? out : out.concat([Object.assign({}, first, { key: "ctrl+s", unsaid: true })]);
     }
     // There Enter edits already, and the key for that does the same.

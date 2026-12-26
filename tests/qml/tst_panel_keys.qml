@@ -14,6 +14,7 @@ TestCase {
     onClosed: test.did.push("close")
     onPressed: (key) => test.did.push(key)
     onMoved: (step) => test.did.push(step)
+    onTurned: (inside) => test.did.push(inside ? "in" : "out")
     onOpens: (what) => test.did.push(what)
   }
 
@@ -67,12 +68,16 @@ TestCase {
     keys.press(Qt.Key_Meta, M, false);
     word([Qt.Key_X, Qt.Key_Q]);
     compare(did, ["super+f", "super+x", "close"]);
+    did = [];
+    keys.begin(true);
+    word([Qt.Key_J, Qt.Key_L, Qt.Key_X, Qt.Key_J, Qt.Key_H, Qt.Key_L]);
+    compare(did, [1, "in", 1, "out", "in"], "going in and out as well, but a word that begins with l does nothing else");
     keys.taken = [];
   }
 
   function test_holdingAKey() {
     keys.release(Qt.Key_Meta);
-    for (const key of [Qt.Key_Q, Qt.Key_T, Qt.Key_J, Qt.Key_K]) verify(keys.press(key, Qt.MetaModifier, true));
+    for (const key of [Qt.Key_Q, Qt.Key_T, Qt.Key_J, Qt.Key_K, Qt.Key_L, Qt.Key_H]) verify(keys.press(key, Qt.MetaModifier, true));
     compare(did, [1, -1]);
   }
 
@@ -111,7 +116,9 @@ TestCase {
       compare(does(Qt.Key_R, M, sidebar), "nothing");
       compare(does(Qt.Key_VolumeUp, M, sidebar), "nothing");
     }
-    for (const [key, modifiers, what] of [[Qt.Key_H, M, "go focus-column-left"], [Qt.Key_2, M, "go focus-workspace 2"], [Qt.Key_Tab, M, "go focus-window-previous"],
+    compare([does(Qt.Key_L, M, false), does(Qt.Key_Left, M, false), does(Qt.Key_L, M | S, false)], ["in", "out", "nothing"]);
+    compare([does(Qt.Key_L, M, true), does(Qt.Key_H, M, true)], ["go focus-column-right", "go focus-column-left"], "beside the windows it goes to them");
+    for (const [key, modifiers, what] of [[Qt.Key_2, M, "go focus-workspace 2"], [Qt.Key_Tab, M, "go focus-window-previous"],
       [Qt.Key_Return, M, "start $TERMINAL"], [Qt.Key_S, M, "start $DROPDOWN_TERMINAL"]]) {
       compare(does(key, modifiers, true), what);
       compare(does(key, modifiers, false), "nothing");

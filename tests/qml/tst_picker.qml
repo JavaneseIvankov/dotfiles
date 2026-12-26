@@ -140,8 +140,8 @@ TestCase {
   function test_keys() {
     compare(PickerKeys.action(Qt.Key_Return, Qt.ShiftModifier), "execute-input");
     compare([PickerKeys.action(Qt.Key_S, Qt.ControlModifier), PickerKeys.action(Qt.Key_Tab, 0)], ["save", "next-wrap"], "neither runs anything");
-    const deeper = (key, modifiers, atEnd) => PickerKeys.action(key, modifiers, atEnd, ["right", "left", "+"]);
-    compare([deeper(Qt.Key_Right, 0, true), deeper(Qt.Key_Left, 0, true), deeper(Qt.Key_Right, 0, false), deeper(Qt.Key_Right, Qt.ControlModifier, true)], ["press:right", "press:left", "", "right-word"], "inside the text an arrow moves in it");
+    const deeper = (key, modifiers, atEnd) => PickerKeys.action(key, modifiers, atEnd, ["right", "left", "+"], !atEnd);
+    compare([deeper(Qt.Key_Right, 0, true), deeper(Qt.Key_Left, 0, false), deeper(Qt.Key_Right, 0, false), deeper(Qt.Key_Left, 0, true), deeper(Qt.Key_Right, Qt.ControlModifier, true)], ["press:right", "press:left", "", "", "right-word"], "inside the text an arrow moves in it");
     compare([deeper(Qt.Key_Plus, Qt.ShiftModifier, true), PickerKeys.action(Qt.Key_Plus, Qt.ShiftModifier, true, [])], ["press:+", ""]);
     compare(PickerKeys.action(Qt.Key_Backtab, Qt.ShiftModifier), "previous-wrap");
     compare(["next", "delete-left", "next-wrap"].map(PickerKeys.repeats), [true, true, true], "held");
