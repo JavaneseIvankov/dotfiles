@@ -608,6 +608,7 @@ Singleton {
 
   component Kept: FileView {
     blockLoading: true
+    blockAllReads: true // or right after the day has turned it still says what is in the file before
     printErrors: false
   }
 

@@ -57,11 +57,18 @@ echo "time: what is no task says so, and can become one"
 
 # Switched off yesterday: that is where it belongs, and today is empty.
 nothing; late="$(($(date -d 'yesterday 23:00' +%s) * 1000))"
+ended() { printf '[{"name":"%s","id":"","since":%s,"until":%s,"done":false}]' "$1" "$(($2 - 3600000))" "$2"; } # a day with one entry
+earlier="$state_dir/days/$(date -d '2 days ago' +%F).json" yesterdays="$state_dir/days/$(date -d yesterday +%F).json"; mkdir -p "$state_dir/days"
+ended "long ago" "$((late - 86400000))" > "$earlier"; before="$(cat "$earlier")"; ended "dinner" "$late" > "$yesterdays"
 printf '{"name":"Answer the client","id":"mail","path":"","since":%s,"minutes":90}' "$late" > "$kept"; echo "$((late + 1800000))" > "$state_dir/now.seen"; restart
-yesterday() { jq -e '.[0].id == "mail"' "$state_dir/days/$(date -d yesterday +%F).json" > /dev/null 2>&1; }; expect "yesterday does not have it" yesterday
+yesterday() { jq -e '.[-1].id == "mail"' "$state_dir/days/$(date -d yesterday +%F).json" > /dev/null 2>&1; }; expect "yesterday does not have it" yesterday
 [[ ! -s "$state_dir/days/$(date +%F).json" ]] || fail "today has it"
 expect "its note does not have it" tracked "Answer the client" 1
 grep -qF "startTime: $(date -u -d "@$((late / 1000))" +%FT%T.000Z)" "$notes/Answer the client.md" || fail "not at that time: $(cat "$notes/Answer the client.md")"
+# The first of the new day goes in its own file, and leaves those of the days before as they are.
+open; type "relax -5m"; input tap:enter; expect "the panel stayed" closed; open; input tap:alt+p; expect "today does not have it" today 'map(.name) == ["relax"]'; expect "the panel stayed" closed
+sleep 0.3; jq -e 'map(.name) == ["dinner", "Answer the client"]' "$yesterdays" > /dev/null || fail "yesterday has changed: $(cat "$yesterdays")"
+[[ "$(cat "$earlier")" == "$before" ]] || fail "the day before has changed: $(cat "$earlier")"
 
 # You left before midnight and say so in the morning: that is of yesterday too.
 late="$(($(date -d 'yesterday 22:00' +%s) * 1000))"; nothing; rm -rf "$state_dir/days"
