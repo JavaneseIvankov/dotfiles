@@ -41,6 +41,28 @@ TestCase {
     compare(did, ["close", "close"]);
   }
 
+  // Where Super counts at once, a late thumb does one thing and not a word of them.
+  function test_oneThingWhileItIsStillHeld() {
+    const M = Qt.MetaModifier, word = (letters) => letters.forEach((key) => verify(keys.press(key, M, false), "it is not typed either"));
+    keys.taken = ["super+f", "super+x", "super+z"];
+    keys.begin(true);
+    word([Qt.Key_J, Qt.Key_F, Qt.Key_I, Qt.Key_X, Qt.Key_T, Qt.Key_Q, Qt.Key_Z]);
+    compare(did, [1, "super+f"]);
+    word([Qt.Key_J]);
+    compare(did, [1, "super+f", 1], "moving does nothing to anything");
+    keys.release(Qt.Key_Meta);
+    verify(!keys.press(Qt.Key_X, Qt.NoModifier, false), "now it is typed");
+    word([Qt.Key_X, Qt.Key_Z, Qt.Key_X]);
+    compare(did.slice(3), ["super+x", "super+z", "super+x"], "pressed on purpose it is as often as you like");
+    did = [];
+    keys.begin(true);
+    word([Qt.Key_F]);
+    keys.press(Qt.Key_Meta, M, false);
+    word([Qt.Key_X, Qt.Key_Q]);
+    compare(did, ["super+f", "super+x", "close"]);
+    keys.taken = [];
+  }
+
   function test_holdingAKey() {
     keys.release(Qt.Key_Meta);
     for (const key of [Qt.Key_Q, Qt.Key_T, Qt.Key_J, Qt.Key_K]) verify(keys.press(key, Qt.MetaModifier, true));

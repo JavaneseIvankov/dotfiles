@@ -9,6 +9,10 @@ Item {
   id: root
 
   property bool held: true
+  // The thumb is still on it from opening the panel, and it counts. Then only the first thing
+  // is done: a word that follows is meant to be typed, and "fix" is not finish and cancel.
+  property bool opening: false
+  property bool spent: false
   property var taken: [] // the keys of what can be done in the panel now
   signal closed()
   signal moved(int step)
@@ -18,14 +22,18 @@ Item {
   // The panel opens (again). `counts`: Super is Super at once, also when it is still held.
   function begin(counts) {
     held = !counts;
+    opening = !held;
+    spent = false;
   }
 
   // Whether it was one of these, and not for the panel itself.
   function press(key, modifiers, again) {
-    if (Utils.PanelKeys.isSuper(key)) held = false; // pressed here, so not before
+    if (Utils.PanelKeys.isSuper(key)) held = opening = false; // pressed here, so not before
     const meaning = held ? null : Utils.PanelKeys.meaning(key, modifiers, false, taken);
     if (!meaning) return false;
-    if (again && !Utils.PanelKeys.repeats(meaning.does)) return true;
+    const moves = Utils.PanelKeys.repeats(meaning.does);
+    if (!moves && (again || opening && spent)) return true;
+    if (meaning.does === "press") spent = true;
     if (meaning.does === "close") closed();
     else if (meaning.does === "next") moved(1);
     else if (meaning.does === "previous") moved(-1);
@@ -35,7 +43,7 @@ Item {
   }
 
   function release(key) {
-    if (Utils.PanelKeys.isSuper(key)) held = false;
+    if (Utils.PanelKeys.isSuper(key)) held = opening = false;
   }
 
   Keys.onPressed: (event) => event.accepted = press(event.key, event.modifiers, event.isAutoRepeat)
