@@ -415,7 +415,7 @@ Berlaku saat permukaan itu memegang keyboard. Tombol panah, `Tab`, `Home`/`End`,
 | Sidebar | `J` / `K` | Grup berikutnya / sebelumnya (mis. Needs you → Notifications → Sessions). Huruf besar = arah yang sama, tapi lebih jauh |
 | Sidebar | `H` / `L` | Pindah antara Waiting dan System (juga `Tab`) |
 | Sidebar, tab Waiting | `Enter` | Lompat ke sesi, atau aksi bawaan notifikasi. Pada aplikasi dengan beberapa notifikasi dan pada baris bertanda `›`: buka isinya **di tempat** |
-| Sidebar, tab Waiting, notifikasi | `x` / `Space` / `1`–`9` | Tutup (juga `Delete` / `Backspace`) / baca teks panjangnya / tombolnya |
+| Sidebar, tab Waiting, notifikasi | `x` / `Space` / `1`–`9` | Tutup (juga `Delete` / `Backspace`); pada baris aplikasi: semua isinya, kecuali yang datang dalam satu detik terakhir, karena itu belum sempat terbaca / baca teks panjangnya / tombolnya |
 | Sidebar, tab Waiting | `C` / `D` | Hapus semua notifikasi / do not disturb |
 | Sidebar, tab System | `Enter` | Melakukan fungsi baris itu; baris bawah sidebar menyebut apa (mute, turn on, open, choose). Baris bertanda `›` membuka isinya **di tempat**, tepat di bawahnya, dan menutupnya lagi |
 | Sidebar, tab System | `h` / `l` | Kecilkan / besarkan nilai; pada baris bertanda `›`: keluar / masuk |

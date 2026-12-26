@@ -84,6 +84,7 @@ Singleton {
     readonly property bool opens: notification.actions.some((action) => action.identifier === "default")
     readonly property bool stays: notification.resident
     property real time: Date.now()
+    readonly property real came: Date.now() // `time` is new again when the app changes it
     property bool popup: false
     property bool hovered: false // the pointer is on it: it stays
     property bool unread: false
@@ -171,10 +172,6 @@ Singleton {
     return items.find((item) => item.key === id) ?? null;
   }
 
-  function ofApp(id) {
-    return items.filter((item) => `app:${item.app}` === id);
-  }
-
   // Click or Enter: what the app offers, or else it just goes. True when an app acted.
   function activate(id) {
     if (id.startsWith("app:")) {
@@ -204,7 +201,7 @@ Singleton {
   }
 
   function dismiss(id) {
-    drop(id.startsWith("app:") ? ofApp(id) : items.filter((item) => item.key === id));
+    drop(Utils.Notices.closing(items, id, Date.now()));
   }
 
   function clear() {

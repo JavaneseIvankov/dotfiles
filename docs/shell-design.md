@@ -172,7 +172,7 @@ Tujuannya kembali ke hal yang penting, melihat waktu berjalan, dan tahu kapan be
 ## Notifikasi
 
 - `scripts/notifications.sh` memilih antara shell dan swaync, dengan pola yang sama seperti `bar.sh`. Hanya satu program bisa memegang nama D-Bus-nya, jadi kembali ke swaync me-restart shell.
-- Perilaku bawaan disamakan dengan `swaync/config.json`: 5 detik untuk rendah, 10 detik untuk biasa, yang kritis tetap sampai ditutup dan menembus "do not disturb". Aturannya ada di `utils/Notices.js`.
+- Perilaku bawaan disamakan dengan `swaync/config.json`: 5 detik untuk rendah, 10 detik untuk biasa, yang kritis tetap sampai ditutup dan menembus "do not disturb". Aturannya ada di `utils/Notices.js`. Menutup satu aplikasi menyisakan yang datang dalam satu detik terakhir (`closing`): yang ditutup hanya yang sempat dilihat.
 - Baterai di 15% dan 5% menjadi notifikasi kritis, masing-masing sekali sampai isinya jelas bertambah (`daemons/BatteryWarning.qml`). Warnanya di bar tidak terlihat saat layar penuh atau saat bar disembunyikan. Dikirim lewat `notify-send`, jadi swaync juga menampilkannya.
 - Klik kiri = aksi bawaan aplikasi, klik kanan atau tengah = tutup. Di tab Waiting: Enter, 1–9 untuk tombol, `x` tutup, Space untuk teks panjang, `C` hapus semua, `D` do not disturb.
 - Isi notifikasi tidak dipercaya: hanya tebal, miring, dan garis bawah yang ditampilkan. Tautan dan gambar dari internet dibuang.

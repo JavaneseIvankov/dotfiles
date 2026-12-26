@@ -68,6 +68,14 @@ function follow(items, id) {
   return !left ? "" : id === left.key ? "app:" + left.app : left.key;
 }
 
+// What closing a row is about. A message that came just now can have made one row of several
+// while the hand was on its way: it stays, and so does its app's row.
+var MOMENT = 1000;
+function closing(items, id, now) {
+  if (id.indexOf("app:") !== 0) return items.filter(function (item) { return item.key === id; });
+  return items.filter(function (item) { return id === "app:" + item.app && now - item.came >= MOMENT; });
+}
+
 // The keys that do something to a row: [[key, what it does]].
 function hint(row) {
   if (!row) return [];

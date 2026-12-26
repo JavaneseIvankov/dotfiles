@@ -98,6 +98,15 @@ TestCase {
     compare(N.ago(0, 3600000 * 25), "1d");
   }
 
+  // "x" was for the first one, and the second came while it was pressed.
+  function test_whatCameJustNowStays() {
+    const at = 10000, one = (key, app, came) => ({ key: key, app: app, came: came });
+    const closed = (all, id) => N.closing(all, id, at).map((item) => item.key).join();
+    compare(closed([one("n:1", "Chat", 1000), one("n:2", "Chat", 9900), one("n:3", "Mail", 1000)], "app:Chat"), "n:1");
+    compare(closed([one("n:1", "Chat", 1000), one("n:2", "Chat", 9000)], "app:Chat"), "n:1,n:2", "a second later it was seen");
+    compare(closed([one("n:1", "Chat", 9900), one("n:2", "Chat", 1000)], "n:1"), "n:1", "one by itself is what you see");
+  }
+
   function test_keyboard() {
     keyClick(Qt.Key_Return);
     keyClick(Qt.Key_Down);
