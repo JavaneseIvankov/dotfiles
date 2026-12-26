@@ -102,6 +102,7 @@ start_shell() {
   "$QS_BIN" -p "$SHELL_PATH" >> "$TMP/qs.log" 2>&1 &
   SHELL_PID=$!
   until_ok "shell did not start" ipc shell ping >/dev/null
+  python3 -I "$REPO_ROOT/tests/lib/settled.py" "$XDG_RUNTIME_DIR/dotfiles-menus.sock" || fail "the shell stays busy after its start"
 }
 
 input() { INNER_XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" INNER_WAYLAND_DISPLAY="$WAYLAND_DISPLAY" XDG_RUNTIME_DIR="$OUTER_RUNTIME" WAYLAND_DISPLAY="$OUTER_DISPLAY" "$REPO_ROOT/tests/lib/input.py" "$@"; }
