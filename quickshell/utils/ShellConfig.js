@@ -13,6 +13,7 @@ function emptyRoles() {
 // copied. The table for people is in specs/keymaps.md 5.2.
 var KEYS = {
   done: "alt+d", change: "alt+e", reset: "alt+r", remove: "alt+w", note: "alt+g", no: "alt+n",
+  pause: "alt+p", since: "alt+s", undo: "alt+z",
   copy: "alt+c", bring: "alt+b", files: "alt+f"
 };
 

@@ -92,7 +92,7 @@ type " old"; input tap:enter; expect "Enter did not copy" last_command $'copied 
 expect "the launcher stayed" closed
 open; type ".v old"; expect "the clipboard did not come" has '"label":"oldest text"'; input tap:alt+w
 expect "Alt+W did not delete, so the keys are not read again" last_command $'cliphist delete 1\toldest text'
-open; type ".t"; expect "no tasks" has '"count":3,"selected":0,"label":"buy milk","mode":".t"'; shot inline-t
+open; type ".t"; expect "no tasks" has '"count":2,"selected":0,"label":"buy milk","mode":".t"'; shot inline-t
 type " call home"; input tap:ctrl+s; expect "Ctrl+S did not add" grep -q '"call home"' "$TASKS_FILE"
 open; type ".t water"; input tap:enter; expect "Enter did not start it" bash -c "ipc focus state | grep -qF '\"name\":\"water the plants\"'"
 # What is asked after the choice is a menu of its own.

@@ -27,7 +27,7 @@ TestCase {
   readonly property var live: state({ now: now, paused: paused, tasks: tasks, present: here })
 
   readonly property var mode: ({
-    name: "Now", hint: "a task", help: "50m", empty: "No tasks", filters: {}, keepOrder: true, asks: true, reads: true, most: 0,
+    name: "Now", hint: "a task", help: "50m", unpicked: test.now !== null, empty: "No tasks", filters: {}, keepOrder: true, asks: true, reads: true, most: 0,
     rows: (filter, query) => Panel.rows(test.live, query, test.at),
     search: (query) => Panel.wanted(query, test.live, test.at),
     reading: (query) => Panel.reading(query, test.live, test.at),
@@ -148,7 +148,7 @@ TestCase {
     compare(Focus.read('{"name":"x","since":5,"minutes":25}'), { name: "x", id: "", path: "", since: 5, began: 5, minutes: 25, vault: false, parts: [] }, "also from before there were pauses");
     compare(["", "{", "null", "[]", '{"name":""}', '{"name":"x"}', '{"name":5,"since":5}'].map(Focus.read), Array(7).fill(null));
     compare([Focus.parseVault(""), Focus.parseVault("[]"), Focus.parseVault('{"tasks":[{"id":"a","title":"b"},{"id":"a"},null],"projects":["P",5]}')], [null, null, { tasks: [{ id: "a", title: "b" }], projects: ["P"] }]);
-    const nothing = { paused: [], closed: [], rest: null, stopped: 0, quiet: 0, settings: Focus.DEFAULTS, owed: [] };
+    const nothing = { paused: [], closed: [], rest: null, quiet: 0, settings: Focus.DEFAULTS, owed: [] };
     compare(["", "{", "null", "[]", '{"paused":5,"rest":{},"quiet":"x","settings":{"every":-1,"ask":"x","time":5}}'].map((text) => Focus.readRest(text, at)), Array(5).fill(nothing));
     const kept = Focus.readRest(JSON.stringify({ paused: [aside("a", 5, "go on"), Object.assign(aside("old", 5), { at: at - 9 * 86400000 })], rest: { since: at, minutes: 5 }, quiet: after(5), settings: { every: 0, time: "clock" } }), at);
     compare([kept.paused.map((one) => one.name + one.spent + one.line).join(), kept.rest.minutes, kept.quiet, kept.settings], ["a5go on", 5, after(5), { every: 0, ask: 20, limit: 50, time: "clock" }]);
@@ -162,43 +162,32 @@ TestCase {
     compare(begin("x -20m 25m"), "20,45", "25 minutes from now");
     compare(begin("x", {}, { id: "a", path: "", minutes: 90 }), "0,90", "what the task says");
     compare(begin("x", { settings: { every: 10, ask: 20, limit: 0 } }), "0,0", "no limit wanted");
-    // After the question what you do, it most likely began back then.
-    compare(begin("x", { present: after(-30) }), "30,50");
-    compare(begin("x now", { present: after(-30) }), "0,50");
-    compare(begin("x", { present: after(-19) }), "0,50", "too short to ask");
-    compare(begin("x", { present: after(-60), last: { until: after(-25) } }), "25,50", "since the last one was done");
+    // Always from now. What it most likely was is only offered.
+    const offer = (more, one) => Focus.offered(state(more), at, one);
+    compare([begin("x", { present: after(-30) }), begin("x now", { present: after(-30) })], ["0,50", "0,50"]);
+    compare([offer({ present: after(-30) }), offer({ present: after(-19) }), offer({ present: after(-60), last: { until: after(-25) } }), offer({ present: after(-600) })], [30, 0, 25, 180], "since you are here or the last one was done");
     // Never within what counts already; what was taken back leaves its time free.
     compare(begin("x -60m", { last: { until: after(-25) } }), "25,50");
     compare(begin("x -60m", { last: { until: after(-25), void: true }, log: [{ until: after(-25), void: true }, { until: after(-40) }] }), "40,50");
-    // Stopped by hand: what comes after it is no work until that is said, unless you were away since.
-    const stopped = (more) => Object.assign({ present: after(-90), last: { until: after(-40) }, stopped: after(-40) }, more);
-    compare([begin("x", stopped()), begin("x -30m", stopped()), begin("x", stopped({ last: { until: after(-25) } })), begin("x", stopped({ stopped: 0 }))], ["0,50", "30,50", "0,50", "40,50"]);
-    verify(Focus.isAsked(state(stopped()), at), "it still asks what you do");
     // The time goes on where it was, and there is some left to work.
     const on = (spent, limit, typed) => { const it = state(); const next = Focus.goOn(Object.assign(aside("x", spent), { minutes: limit }), typed ? Panel.meaning(typed, it, at) : null, it, at); return [(at - next.since) / 60000, next.began === at, next.minutes].join(); };
     compare([on(20, 50), on(45, 50), on(20, 0), on(20, 50, "x 15m")], ["20,true,50", "45,true,95", "20,true,0", "20,true,35"]);
-    // Forgotten to go on: counted like something new, but never from before the pause.
+    // Forgotten to go on: that is only offered as well, and never from before the pause.
     const back = (typed, more, ago) => { const it = state(more), one = Object.assign(aside("x", 20), { minutes: 50, at: after(-(ago ?? 40)) }), next = Focus.goOn(one, typed === null ? null : Panel.meaning(typed, it, at), it, at);
       return [(at - next.since) / 60000, (at - next.began) / 60000, next.minutes].join(); };
-    const here = { present: after(-90), last: { until: after(-40) } };
-    compare(back(null, here), "60,40,110", "20 minutes from before, and 40 since the pause");
-    compare([back("", here), back("go on", here), back("x", here)], Array(3).fill("60,40,110"), "each way to say it");
-    compare([back("x now", here), back("go on now", here)], ["20,0,50", "20,0,50"]);
+    const here = { present: after(-90), last: { until: after(-40) } }, aside40 = Object.assign(aside("x", 20), { at: after(-40) });
+    compare([back(null, here), back("", here), back("go on", here), back("x", here), back("go on now", here)], Array(5).fill("20,0,50"), "each way to say it");
     compare([back("x 10m ago", here), back("go on from 18:10", here), back("x 10m ago 15m", here)], ["30,10,50", "30,10,50", "30,10,45"]);
     compare(back("x 60m ago", here), "60,40,110", "what was before the pause it has already");
-    compare(back(null, { present: after(-90), last: { until: after(-19) } }, 19), "20,0,50", "too short to ask");
-    compare(back(null, { present: after(-25), last: null }, 600), "45,25,95", "away meanwhile: since you are here");
-    compare([back(null, stopped()), back("go on -30m", stopped())], ["20,0,50", "50,30,100"], "stopped by hand");
-    // A break that was planned is no work, whatever begins after it.
+    compare([offer(here, aside40), offer({ present: after(-25), last: null }, aside40), offer({ present: after(-90) }, aside40)], [40, 25, 40]);
+    // A break that was planned is no work.
     const rested = (minutes) => Object.assign({ rest: { since: after(-40), minutes: minutes } }, here);
-    compare([back(null, rested(15)), back(null, rested(30)), back(null, rested(60))], ["45,25,95", "20,0,50", "20,0,50"]);
-    compare([begin("x", rested(15)), begin("x", rested(30))], ["25,50", "0,50"]);
-    // And it is said before Enter.
-    const waits = (more) => state(Object.assign({ paused: [Object.assign(aside("x", 20), { at: after(-40) })] }, here, more));
-    compare(["", "go on", "go on now", "go on 10m ago 25m", "go on 60m ago", "x"].map((typed) => Panel.reading(typed, waits(), at).join()),
-      ["since 17:40", "since 17:40", "", "since 18:10,25 min", "since 17:40", "since 17:40"]);
-    compare(["x", "x 60m ago", "x 10m ago"].map((typed) => Panel.rows(waits(), typed, at)[0].note), ["20m", "since 17:40 \u00b7 20m", "20m"]);
-    compare(Panel.reading("go on 10m ago", waits({ now: thing("y", 5) }), at), [], "something runs");
+    compare([offer(rested(15)), offer(rested(30)), offer(rested(60))], [25, 0, 0]);
+    // What is typed is said before Enter.
+    const waits = (more) => state(Object.assign({ paused: [aside40] }, here, more)), order = (typed, more) => Panel.rows(waits(more), typed, at).map((row) => row.label).join();
+    compare([order("go on"), order("go on now"), order("go on 10m ago 25m"), order("go on 60m ago"), order("go on", { now: thing("y", 5) })],
+      ["Go on with x from now", "Go on with x from now", "Go on with x since 18:10, until 18:45", "Go on with x since 17:40", ""]);
+    compare([Panel.reading("x", waits(), at).join(), Panel.reading("x 10m ago", waits(), at).join()], ["", "since 18:10"]);
     const list = ["a", "b", "c", "d", "e"].map((name) => aside(name, 1)), next = Focus.pausing(thing("C", 12), "fig 3", list, at);
     compare(next.map((one) => one.name + one.spent + one.line), ["C12fig 3", "a1", "b1", "d1", "e1"], "the same one once, by name as it has no id");
     compare(Focus.pausing(thing("z", 1), "", list, at).length, 5);
@@ -212,7 +201,7 @@ TestCase {
     compare([moved("-10m", 5), moved("-10m", 5, undefined, 20), moved("-18:00", 5), moved("-18:18", 5)], ["15,15", "15,35", "20,20", "2,2"]);
     compare([moved("-30m", 5, 12), moved("-17:00", 5, 12), moved("-10m", 5, 5), moved("-10m", 20, 5)], ["12,12", "12,12", "5,5", "20,20"], "never within what was noted before");
     const row = (typed, last) => { const one = Panel.rows(state({ now: thing("x", 5), last: last }), typed, at)[0]; return [one.kind, one.label, one.note].join(); };
-    compare([row("-10m"), row("-18:00"), row("-10m", { until: after(-8) })], ["earlier,10 min earlier,since 18:05 \u00b7 15m", "earlier,Since 18:00,since 18:00 \u00b7 20m", "earlier,10 min earlier,since 18:12 \u00b7 8m"]);
+    compare([row("-10m"), row("-18:00"), row("-10m", { until: after(-8) })], ["earlier,x began at 18:05, so it is 15m now,", "earlier,x began at 18:00, so it is 20m now,", "earlier,x began at 18:12, so it is 8m now,"]);
   }
 
   // A day: "a" as a task from 17:20 to 17:50, and something else from 17:50 to 18:00.
@@ -230,10 +219,10 @@ TestCase {
     compare(free(60, 20, { log: day.log.map((one) => Object.assign({ void: true }, one)) }), "60-20", "what was removed has none");
     // Time that has been, for anything there is.
     const said = (typed, more) => Panel.rows(Object.assign({}, day, more), typed, at).map((row) => [row.kind, row.label, row.note].join());
-    compare(said("17:00-17:20"), ["record,a,17:00 to 17:20 \u00b7 20m", "record,chapter 2,17:00 to 17:20 \u00b7 20m", "record,gone,17:00 to 17:20 \u00b7 20m"]);
-    compare(said("relax 17:00-17:20").pop(), "record,relax,time only \u00b7 17:00 to 17:20 \u00b7 20m");
-    compare(said("mail 17:00-17:30 +thesis").pop(), "record,mail,17:00 to 17:20 \u00b7 20m, the rest is taken", "it will be a task");
-    compare(said("mail 17:20-17:40").pop(), "record,mail,there is something else then");
+    compare(said("17:00-17:20"), ["record,Add 17:00 to 17:20 (20m) to \u201ca\u201d,", "record,Add 17:00 to 17:20 (20m) to \u201cchapter 2\u201d,", "record,Add 17:00 to 17:20 (20m) to \u201cgone\u201d,"]);
+    compare(said("relax 17:00-17:20").pop(), "record,Add 17:00 to 17:20 (20m) to \u201crelax\u201d,time only");
+    compare(said("mail 17:00-17:30 +thesis").pop(), "record,Add 17:00 to 17:20 (20m) to \u201cmail\u201d,the rest is taken", "it will be a task");
+    compare(said("mail 17:20-17:40").pop(), "record,Not for \u201cmail\u201d, there is something else then,");
     compare(Panel.reading("mail 17:00-17:20", Object.assign({}, day, { present: after(-60) }), at), [], "it does not begin now");
     // What there is, and last night.
     const removed = Object.assign({}, day.log[1], { void: true });
@@ -267,7 +256,7 @@ TestCase {
     // Over since a while.
     const busy = { now: thing("x", 42, 50) };
     compare(["done -20m", "drop", "pause -18:00", "break 15m -10m: fig 3", "done -60m"].map((typed) => said(typed, busy)[0]),
-      ["done,x,since 18:00 \u00b7 22m", "drop,x,forgotten", "break,Pause,since 18:00 \u00b7 22m of x", "break,Break for 15 min,since 18:10 \u00b7 32m of x \u00b7 fig 3", "done,x,since 17:38 \u00b7 0m"]);
+      ["done,Finish x at 18:00, with 22m,", "drop,Cancel x,", "break,Pause x at 18:00, with 22m,", "break,Take a break for 15 min since 18:10, and pause x at 32m,next: fig 3", "done,Finish x at 17:38, with 0m,"]);
     compare(Focus.dayBefore("2027-01-01"), "2026-12-31");
   }
 
@@ -314,7 +303,7 @@ TestCase {
     const note = (typed, more) => Panel.rows(state(more), typed, at)[0].note;
     compare([note("cable"), note("cable 25m"), note("cable +thesis"), note("cable !")], ["time only", "time only, until 18:45", "new task", "new task"]);
     const label = Object.assign(aside("x", 5), { id: "" });
-    compare([note("", { paused: [label] }), note("", { paused: [aside("x", 5)] }), note("", { now: thing("x", 5) }), note("", { now: Object.assign(thing("x", 5), { vault: true }) })], ["time only \u00b7 5m", "5m", "time only \u00b7 5m", "5m"]);
+    compare([note("", { paused: [label] }), note("", { paused: [aside("x", 5)] })], ["paused \u00b7 time only \u00b7 5m", "paused \u00b7 5m"]);
   }
 
   function test_whenThereIsSomethingToSay() {
@@ -354,7 +343,7 @@ TestCase {
     compare(say("back", { paused: [aside("x", 5)] }), "Break is over,go on=resume,+5 min=rest");
     compare(say("back"), "Break is over,+5 min=rest");
     compare(say("ask"), "Doing what?,not working=quiet");
-    compare(say("ask", { tasks: [task("Groceries")], front: "groceries" }), "Groceries?,yes=guess,not working=quiet");
+    compare(say("ask", { tasks: [task("Groceries")], front: "groceries", present: after(-30) }), "Groceries?,start now=guess,since 17:50=since,not working=quiet");
     card.card = Focus.card("over", state({ now: thing("x", 61, 50) }), at);
     waitForRendering(card);
     verify(card.implicitHeight <= Tokens.barHeight, "one line");
@@ -363,7 +352,8 @@ TestCase {
     compare(did, ["more", "break", "open"]);
     card.card = Focus.card("ask", state({ tasks: [task("Compare every kind of bread in the whole town")], front: "compare bread kind whole town" }), at);
     waitForRendering(card);
-    verify(card.implicitWidth < 520 && findChild(card, "text").truncated, "a long name gives way");
+    verify(findChild(card, "text").truncated, "a long name gives way");
+    verify(card.implicitWidth < 700, `it is ${card.implicitWidth} wide`);
   }
 
   function test_theLine() {
@@ -385,26 +375,48 @@ TestCase {
     compare(shown(), ["late, 2 days late", "today, today", "later, Sat", "urgent", "some day"]);
     compare(model.items.map((row) => row.mark), ["needs", "", "", "", ""]);
     paused = [aside("later", 25, "fig 3"), aside("api", 5)];
-    compare(shown(), ["later, fig 3 \u00b7 25m", "api, 5m", "late, 2 days late", "today, today", "urgent", "some day"], "what waits for you is first, and only once");
-    now = Object.assign(thing("today", 42), { id: "today" });
-    compare(shown().slice(0, 4), ["today, 42m", "later, fig 3 \u00b7 25m", "api, 5m", "late, 2 days late"]);
+    compare(shown(), ["later, fig 3 \u00b7 paused \u00b7 25m", "api, paused \u00b7 5m", "late, 2 days late", "today, today", "urgent", "some day"], "what waits for you is first, and only once");
     compare(findChild(view, "prompt").text, "Now");
+    // What runs is no row, and is only found to say that.
+    now = Object.assign(thing("api tests", 42, 50), { id: "api" });
     paused = [];
-    now = Object.assign(thing("today", 42, 30), { id: "today" });
-    model.select(0, false);
-    compare([model.item.note, model.item.alert], ["42m of 30m", true]);
+    compare(shown(), ["late, 2 days late", "today, today", "later, Sat", "urgent", "some day"]);
+    type("api");
+    compare([shown().join("; "), model.items[model.matches[0].index].kind], ["api tests, running; api, time only", "here"]);
+    type(" tests");
+    compare(shown(), ["api tests, running"], "there is no second one with that name");
+    type(" 25m");
+    compare(shown(), ["api tests, until 18:45"], "but it can get another limit");
+    keyClick(Qt.Key_U, Qt.ControlModifier);
     type("25m");
-    compare([shown().join(), model.item.kind, model.item.it.minutes], ["today, until 18:45", "limit", 25], "a new limit for what runs");
+    compare([shown().join(), model.item.kind, model.item.it.minutes], ["End api tests at 18:45, 25 min from now", "limit", 25], "a new limit for what runs");
   }
 
-  function test_sinceWhen() {
+  // Enter must not begin anything before a row is chosen.
+  function test_nothingIsChosenAtFirst() {
+    const chosen = () => [model.selected, model.item?.label ?? ""].join();
+    now = thing("x", 5);
     open();
-    compare(findChild(view, "reading").text, "50m", "what can be typed");
+    compare(chosen(), "-1,");
+    keyClick(Qt.Key_Return);
+    compare(did, []);
+    keyClick(Qt.Key_Down);
+    compare(chosen(), "0,late");
+    keyClick(Qt.Key_Down);
+    keyClick(Qt.Key_Up);
+    keyClick(Qt.Key_Up);
+    compare(chosen(), "0,late");
+    keyClick(Qt.Key_L);
+    compare(chosen(), "0,late", "what is typed is about a row");
+    keyClick(Qt.Key_Backspace);
+    keyClick(Qt.Key_Backtab);
+    compare(model.selected >= 0, true);
+    open();
+    compare(chosen(), "-1,", "each time it is opened");
     now = null;
-    here = after(-30);
-    compare(findChild(view, "reading").text, "since 17:50", "what Enter would count");
-    type("now");
-    compare(findChild(view, "reading").text, "");
+    compare(chosen(), "0,late", "nothing runs any more");
+    now = thing("x", 5);
+    compare(chosen(), "-1,");
   }
 
   function test_typing() {
@@ -445,8 +457,7 @@ TestCase {
     compare(Panel.rows(live(), "/", at).map((row) => [row.label, row.note, row.type].join()), ["late,1 task,/late ", "today,2 tasks,/today ", "this week,3 tasks,/this week ", "next week,1 task,/next week ",
       "high priority,2 tasks,/! ", "My Thesis,2 tasks,/+my-thesis ", "Work,1 task,/+work "]);
     compare(Panel.rows(live(), "/+e", at)[1].type, "/+my-thesis ");
-    compare(some("/+work ", { now: { id: "chapter", name: "chapter", since: at, minutes: 50 } }), ["proposal"], "what runs is no exception");
-    compare(some("/+thesis ", { now: { id: "chapter", name: "chapter", since: at, minutes: 50 } }), ["chapter", "figure two"]);
+    compare(some("/+thesis ", { now: { id: "chapter", name: "chapter", since: at, minutes: 50 } }), ["figure two"], "what runs is not in the list");
     compare(Panel.reading("/+thesis late", live(), at), ["only My Thesis, late"]);
     compare(Panel.meaning("/+thesis late", live(), at).marks.sort((a, b) => a[0] - b[0]), [[0, 1], [1, 8], [9, 13]]);
     compare([Panel.wanted("/late", live(), at), Panel.wanted("/+thesis chap", live(), at)], ["", "chap"]);
@@ -459,29 +470,33 @@ TestCase {
   function test_orders() {
     const first = (typed, more) => { const row = Panel.rows(state(more), typed, at)[0]; return row ? [row.kind, row.label, row.note].join() : ""; };
     const busy = { now: thing("thesis", 42, 50) };
-    compare(first("+", busy), "more,10 min more,until 18:38");
-    compare(first("+25m", busy), "more,25 min more,until 18:53");
-    compare(first("break 15m", busy), "break,Break for 15 min,until 18:35");
-    compare(first("pause: fix figure 3", busy), "break,Pause,next: fix figure 3");
-    compare(first("done", busy), "done,thesis,42m");
+    compare(first("+", busy), "more,Give thesis 10 min more, until 18:38,");
+    compare(first("+25m", busy), "more,Give thesis 25 min more, until 18:53,");
+    compare(first("break 15m", busy), "break,Take a break for 15 min, until 18:35,");
+    compare(first("pause: fix figure 3", busy), "break,Pause thesis, with 42m,next: fix figure 3");
+    compare([first("pause"), first("done"), first("break 15m"), first("break 15m -5m")], ["", "", "break,Take a break for 15 min, until 18:35,", "break,Take a break for 15 min, until 18:35,"], "nothing runs");
+    compare(first("done", busy), "done,Finish thesis, with 42m,");
     const clock = Object.assign({}, Focus.DEFAULTS, { time: "clock" });
-    compare(first("done", Object.assign({ settings: clock }, busy)), "done,thesis,0:42", "as it is wanted");
-    compare(first("drop", busy), "drop,thesis,forgotten");
-    compare(first("go on", { paused: [aside("api", 5, "the tests")] }), "paused,api,the tests \u00b7 5m");
-    compare(first("not working 2 hours"), "quiet,Not working,no questions until 20:20");
-    compare(first("remind me every 5m"), "set,Remind past the limit, every,10 min \u2192 5 min");
-    compare(Panel.rows(state(), "settings", at).map((row) => row.note), ["10 min", "20 min", "50 min", "1h 20m \u2192 1:20"]);
-    compare(Panel.rows(state({ settings: clock }), "settings", at).map((row) => [row.kind, row.note, row.it.value].join()).pop(), "set,1:20 \u2192 1h 20m,words", "Enter takes the other one");
-    compare(first("> kitty font"), "park,kitty font,to the inbox");
-    compare(first("buy cable tomorrow at 2pm"), "add,buy cable,new task, due tomorrow 14:00");
-    compare(first("buy cable start tomorrow"), "add,buy cable,new task, scheduled tomorrow");
-    compare(Panel.rows(state(), "buy cable tomorrow", at).map((row) => row.kind), ["add", "new"], "a last day does not say when to begin");
+    compare(first("done", Object.assign({ settings: clock }, busy)), "done,Finish thesis, with 0:42,", "as it is wanted");
+    compare(first("drop", busy), "drop,Cancel thesis,");
+    compare(first("go on", { paused: [aside("api", 5, "the tests")] }), "paused,Go on with api from now,the tests");
+    compare(first("not working 2 hours"), "quiet,Ask nothing until 20:20,");
+    compare([first("remind me every 5m"), first("ask after off"), first("usually 45m"), first("time format 1:20")], ["set,Remind me every 5 min past the limit,now 10 min", "set,Never ask what I do,now 20 min", "set,Use 45 min as the limit when none is said,now 50 min", "set,Write times as 1:20,now 1h 20m"]);
+    for (const settings of [Focus.DEFAULTS, { every: 0, ask: 0, limit: 0, time: "clock" }])
+      compare(Panel.rows(state({ settings: settings }), "settings", at).map((row) => Panel.rows(state(), row.type, at)[0].kind), Array(4).fill("set"), "what Enter types is understood");
+    compare(Panel.rows(state(), "settings", at).map((row) => row.note), ["10 min", "20 min", "50 min", "1h 20m"]);
+    compare(["log", "settings", "reset", "late", "log in"].map((typed) => Panel.page(typed, state(), at)), ["Log", "Settings", "Reset", "", ""]);
+    compare(first("> kitty font"), "park,Keep \u201ckitty font\u201d in the inbox,");
+    compare(first("buy cable tomorrow at 2pm"), "add,Add \u201cbuy cable\u201d as a new task, due tomorrow 14:00,");
+    compare(first("buy cable start tomorrow"), "add,Add \u201cbuy cable\u201d as a new task, scheduled tomorrow,");
+    compare(Panel.rows(state(), "buy cable tomorrow", at).map((row) => row.kind + !!row.order), ["addtrue", "newtrue"], "a last day does not say when to begin");
     compare(Panel.rows(state(), "buy cable start tomorrow", at).map((row) => row.kind), ["add"]);
-    compare(first("late tomorrow", { tasks: tasks }), "move,late,\u2192 due tomorrow", "a task that is there gets the new day");
+    compare(first("late tomorrow", { tasks: tasks }), "move,Move \u201clate\u201d to tomorrow,due", "a task that is there gets the new day");
     const planned = Object.assign(task("late", "2026-12-22"), { due: "", scheduled: "2026-12-22" }), both = Object.assign({}, planned, { due: "2026-12-23" });
-    compare(first("late tomorrow", { tasks: [planned] }), "move,late,\u2192 scheduled tomorrow", "the day it has is the one that moves");
-    compare(first("late tomorrow", { tasks: [both] }), "move,late,\u2192 due tomorrow");
-    compare(first("late due tomorrow", { tasks: [planned] }), "move,late,\u2192 due tomorrow");
+    compare(first("late tomorrow", { tasks: [planned] }), "move,Move \u201clate\u201d to tomorrow,scheduled", "the day it has is the one that moves");
+    compare(first("late tomorrow", { tasks: [both] }), "move,Move \u201clate\u201d to tomorrow,due");
+    compare(first("late start tomorrow due saturday", { tasks: [both] }), "move,Move \u201clate\u201d to scheduled tomorrow, due Sat,");
+    compare(first("late due tomorrow", { tasks: [planned] }), "move,Move \u201clate\u201d to tomorrow,due");
     const moving = (one, typed) => Focus.moving(one, Panel.meaning(typed, state(), at), at).join(" ");
     compare([moving(planned, "late tomorrow"), moving(both, "late tomorrow !"), moving(planned, "late start tomorrow due 14:00 30m +thesis")],
       ["--set-scheduled 2026-12-25", "--due 2026-12-25 --set-priority high", "--due 2026-12-25T14:00 --set-scheduled 2026-12-25 --duration 30 --add-project Thesis"]);
@@ -545,8 +560,7 @@ TestCase {
     compare(Focus.closing({ name: "b", id: "b" }, "cancelled", closed, at).map((one) => one.id + one.how), ["bcancelled", "newdone"]);
     const kept = Focus.readRest(JSON.stringify({ closed: closed.concat([{ name: "old", at: at - 9 * 86400000 }, null, { name: 5 }]) }), at).closed;
     compare(kept.map((one) => one.name), ["buy cable", "new"]);
-    compare(list("buy", { closed: [Object.assign({}, closed[0], { at: at - 9 * 60000 })] , paused: [], tasks: [] }), ["again,buy cable,done", "new,buy,time only"], "just now that is what is meant");
-    compare(list("buy", { closed: [Object.assign({}, closed[0], { at: at - 11 * 60000 })] , paused: [], tasks: [] }), ["new,buy,time only", "again,buy cable,done"]);
+    compare(list("buy", { paused: [], tasks: [] }).slice(0, 2), ["new,buy,time only", "again,buy cable,done"], "what is done is never first");
     // Finished by mistake: its time waits, as it was with its pauses, and Reset is still there.
     const was = Focus.pausing(Object.assign(thing("api", 80, 90), { id: "api", parts: [after(-200)] }), "", [], at, after(-60))[0];
     const over = Focus.closing({ name: "api", id: "api" }, "done", [], at, was), again = Focus.readRest(JSON.stringify({ closed: over }), at).closed[0];
@@ -559,6 +573,16 @@ TestCase {
     compare(Focus.reopened(closed[0], state(), at), null, "it never ran");
     compare(Focus.reopened({ id: "api", name: "api", how: "done", at: at }, state({ log: log }), at).spent, 40, "from before its time was kept with it");
     compare(Focus.reopened({ id: "", name: "relax", how: "done", at: at, spent: 0 }, state(), at).name, "relax", "nothing else knows it");
+  }
+
+  function test_whatTheNotesHearOfAnUndo() {
+    const entry = (id, from, to, more) => Object.assign({ name: "n", id: id, since: from, until: to }, more);
+    const day = [entry("a", 1, 100000), entry("b", 200000, 400000), entry("", 500000, 700000)];
+    compare(Focus.turned(day, day), []);
+    compare(Focus.turned(day, day.slice(1)), [{ id: "a", add: [], drop: [1] }]);
+    compare(Focus.turned(day.slice(1), day), [{ id: "a", add: [[1, 100000]], drop: [1] }]);
+    compare(Focus.turned(day, [day[0], Object.assign({ void: true }, day[1])]), [{ id: "b", add: [], drop: [200000] }], "taken back");
+    compare(Focus.turned(day, [day[0], entry("b", 200000, 300000), day[2]]).map((one) => [one.id, one.add.length, one.drop.length].join()), ["b,0,1", "b,1,1"], "with another end");
   }
 
   // Into something that belongs to a row, and back to that row.

@@ -70,18 +70,20 @@ expect "a critical one was held back" news '"popups":["Battery empty"]'
 session working; expect "the session did not go on" ai '"needs":0'
 open; type done; input tap:enter; expect "done did not finish it" bar '"name":""'
 has '"open":true,"name":"focus"' || fail "it does not show what is next"
-expect "who waited is not in the panel" has '"count":5'; shot 10-next
+expect "the list is not what can be done" has '"count":4,"selected":0'; shot 10-next
 news '"popups":["Battery empty"]' || fail "what was held came all at once"
-input tap:esc; expect "Esc did not close it" closed
+input click:"$((middle - 180)),519"; expect "who waited is not one key away" ai '"open":true,"tab":"waiting"'
+input tap:super+a; expect "the sidebar stayed" ai '"open":false'; ! has '"open":true' || input tap:esc; expect "Esc did not close it" closed
 /usr/bin/notify-send -a Chat "Budi" "done?"; session needs
-expect "nothing pops up afterwards" news '"popups":["Budi","Battery empty"]'
+expect "nothing pops up afterwards" news '"popups":["Budi"]'
 expect "the session says nothing afterwards" ai '"notice":"a"'
 ipc notifications clear; session working
 echo "focus: others wait until it is done"
 
 # Done, cancelled, changed and added. Pausing and changing leave the vault alone.
 started 5 0 "Tidy the lecture notes" notes; restart
-open; has '"count":4,"selected":0,"label":"Tidy the lecture notes"' || fail "it is listed twice"
+open; has '"count":3,"selected":-1,"label":""' || fail "what runs is in the list, or something is chosen: $(ipc menus state)"
+input tap:enter; sleep 0.3; bar '"name":"Tidy the lecture notes"' && has '"open":true' || fail "Enter did something with nothing chosen"
 input tap:down tap:enter; expect "Enter on another task did not change to it" bar '"name":"Send the revised proposal"'
 expect "the panel stayed" closed; listed "Tidy the lecture notes" || fail "changing finished the task"
 bar_like '"paused":\["Tidy the lecture notes, [0-9]m' || fail "the first one does not wait"
@@ -93,7 +95,7 @@ type "answer"; expect "the task is not found" has '"label":"Answer the client"'
 input tap:alt+w; expect "Alt+W did not cancel it" grep -qF '"status": "cancelled"' "$TASKS_FILE"
 input tap:esc; expect "Esc did not close it" closed
 open; expect "a cancelled one is still listed" has '"count":2'
-type "buy cable tomorrow !"; expect "it is not offered for tomorrow" has '"note":"new task, due tomorrow"'; has '"label":"buy cable"' || fail "wrong name"; shot 11-add
+type "buy cable tomorrow !"; expect "it is not offered for tomorrow" has '"label":"Add “buy cable” as a new task, due tomorrow"'; shot 11-add
 input tap:ctrl+s; expect "Ctrl+S did not add it" listed "buy cable"
 expect "the panel stayed" closed; bar '"name":""' || fail "adding started it"
 vault "buy cable" ".due == \"$(day 1)\" and .scheduled == null and .priority == \"high\"" || fail "the details are not in the vault: $(cat "$TASKS_FILE")"

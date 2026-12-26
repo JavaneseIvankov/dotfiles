@@ -11,6 +11,7 @@ Item {
   property string label: ""
   property bool active: false
   property bool clickable: true // false: the key needs a selected row, and a row has its own click
+  property bool quiet: false // there to be found, not to be read: lit when pointed at
   readonly property bool lit: mouse.containsMouse && enabled
   signal clicked()
 
@@ -34,15 +35,15 @@ Item {
     ShellText {
       text: root.key
       small: true
-      font.weight: Tokens.bold
-      color: root.enabled ? Tokens.tx : Tokens.tx3
+      font.weight: root.quiet ? Font.Normal : Tokens.bold
+      color: !root.enabled || root.quiet && !root.lit ? Tokens.tx3 : Tokens.tx
     }
 
     ShellText {
       visible: root.label !== ""
       text: root.label
       small: true
-      color: !root.enabled ? Tokens.tx3 : root.active || root.lit ? Tokens.tx : Tokens.tx2
+      color: !root.enabled || root.quiet && !root.lit ? Tokens.tx3 : root.active || root.lit ? Tokens.tx : Tokens.tx2
     }
   }
 

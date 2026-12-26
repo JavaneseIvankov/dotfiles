@@ -32,7 +32,13 @@ QtObject {
   property var struck: null // { key, at } of what took a row away just now, until something is typed or chosen
   property string armed: "" // the dangerous row that Enter was pressed on once
 
-  readonly property int lines: request ? (request.lines ?? 15) : 0
+  readonly property bool blank: query.trim() === ""
+  readonly property string page: mode?.page?.(query) ?? ""
+  // Then Enter has nothing to do, and the keys are about what stands above the list.
+  readonly property bool loose: blank && !!mode?.unpicked
+  onLooseChanged: if (loose) selected = -1; else if (selected < 0 && matches.length) selected = 0
+
+  readonly property int lines: request ? blank && mode?.few || (request.lines ?? 15) : 0
   readonly property var matches: {
     if (!request) return [];
     if (!mode) return Utils.Match.filter(items, text, !!request.keepOrder);
@@ -41,8 +47,11 @@ QtObject {
   }
   readonly property var item: matches.length ? items[matches[selected]?.index] : undefined
   readonly property var actions: mode ? mode.actions(item, query) : []
-  readonly property var buttons: mode ? actions.filter((one) => !one.unsaid).map((one) => ({ key: one.key, label: one.label, action: `press:${one.key}`, always: !!one.always, off: !!one.off }))
-    : Utils.PickerKeys.buttons(request, keys)
+  readonly property var day: blank ? mode?.day ?? null : null
+  readonly property var foot: blank ? mode?.foot ?? null : null
+  function said(found) { return found.filter((one) => !one.unsaid).map((one) => ({ key: one.key, label: one.label, action: `press:${one.key}`, always: !!one.always, off: !!one.off })); }
+  readonly property var above: day ? said(actions.filter((one) => one.above)) : []
+  readonly property var buttons: mode ? said(actions.filter((one) => !one.above || !day)) : Utils.PickerKeys.buttons(request, keys)
   readonly property var taken: (mode ? actions : buttons).map((one) => one.key)
 
   // `index` is -1 when it is the typed text that counts.
@@ -50,6 +59,7 @@ QtObject {
   signal cancelled()
   signal forgotten(int index)
   signal textReplaced(string text)
+  signal asked(string what) // the click on `foot`
 
   // The panel can be there before its rows are ("due", services/MenuRequests.qml). What
   // is typed until then stays, and Enter after it waits for them.
@@ -72,7 +82,8 @@ QtObject {
 
   function reset() {
     early = "";
-    selected = 0;
+    held = { text: "", id: "" };
+    selected = loose ? -1 : 0;
     locked = "";
     text = request ? request.search || "" : "";
     began();
@@ -84,7 +95,7 @@ QtObject {
     if (action) act(action);
   }
 
-  onKeyChanged: selected = 0
+  onKeyChanged: selected = loose ? -1 : 0
   onTextChanged: {
     armed = "";
     struck = null;
@@ -104,7 +115,7 @@ QtObject {
   property var held: ({ text: "", id: "" })
   onMatchesChanged: {
     const same = mode && held.id && held.text === text ? matches.findIndex((match) => items[match.index]?.id === held.id) : -1;
-    selected = same >= 0 ? same : Math.max(0, Math.min(selected, matches.length - 1));
+    selected = same >= 0 ? same : loose && !held.id ? -1 : Math.max(0, Math.min(selected, matches.length - 1));
     hold();
   }
   onSelectedChanged: hold()
@@ -124,7 +135,7 @@ QtObject {
       return;
     }
     if (action.step) {
-      const from = { text: query, id: row.id }, next = action.step(row);
+      const from = { text: query, id: row?.id ?? "" }, next = action.step(row);
       mode.step = Object.assign({ from: from }, next);
       retype(next.text ?? "");
       select(0, false);
@@ -160,7 +171,9 @@ QtObject {
   // As if that was typed, and this row chosen.
   function show(words, id) {
     retype(words);
-    select(matches.findIndex((match) => items[match.index]?.id === id), false);
+    const at = matches.findIndex((match) => items[match.index]?.id === id);
+    if (at >= 0 || !loose) select(at, false);
+    else selected = -1;
   }
 
   // The same keys as elsewhere, for whatever the mode does with them.
@@ -187,7 +200,7 @@ QtObject {
     struck = null;
     if (!matches.length) return;
     const last = matches.length - 1;
-    selected = wrap ? (row + matches.length) % matches.length : Math.max(0, Math.min(last, row));
+    selected = wrap && selected >= 0 ? (row + matches.length) % matches.length : Math.max(0, Math.min(last, row));
   }
 
   function pick(code, typed) {
@@ -199,6 +212,10 @@ QtObject {
     if (!request) return false;
     if (step && action === "cancel") {
       back();
+      return true;
+    }
+    if (page && action === "cancel") {
+      retype("");
       return true;
     }
     if (due && action !== "cancel") {

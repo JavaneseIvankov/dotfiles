@@ -36,6 +36,7 @@ ShellRoot {
   Picker {
     id: pickMenu
     leader: leaderMenu
+    sidebar: sidePanel.model
   }
 
   Calendar {

@@ -7,4 +7,5 @@ binds {
     Super+T { spawn-sh "exec $REPO_ROOT/scripts/shell-key focus"; }
     Super+Shift+T { spawn-sh "exec $REPO_ROOT/scripts/shell-key park"; }
     Super+D { spawn-sh "exec $REPO_ROOT/scripts/shell-key apps"; }
+    Super+A { spawn-sh "exec $REPO_ROOT/scripts/shell-key sidebar"; }
 }

@@ -16,7 +16,7 @@ CenterPanel {
   // Icon name or file -> image source.
   property var iconSource: (icon) => ""
 
-  readonly property int rows: model.lines > 0 ? Math.max(1, Math.min(model.lines, model.due ? model.request.rows : model.items.length)) : 0
+  readonly property int rows: model.lines > 0 ? Math.max(1, Math.min(model.lines, model.due ? model.request.rows : model.item?.order ? model.matches.length : model.items.length)) : 0
   readonly property bool icons: model.items.some((item) => !!item.icon || !!item.mark) // then all texts line up
   readonly property bool pictured: !!model.item && (model.item.icon || "")[0] === "/" && model.request.name !== "apps"
   // "Delete history?" is a question, "Search clipboard..." a hint about typing.
@@ -91,7 +91,7 @@ CenterPanel {
       width: Math.min(implicitWidth, count.x - x - Tokens.gap * 2 - Tokens.rowHeight)
       height: parent.height
       verticalAlignment: Text.AlignVCenter
-      text: root.model.step ? root.model.step.label : root.model.mode ? [root.model.mode.name, root.model.mode.filters[root.model.filter]].filter(Boolean).join(" · ") : Utils.PickerKeys.title(root.model.request)
+      text: root.model.step ? root.model.step.label : root.model.mode ? root.model.page ? `${root.model.mode.name} \u203a ${root.model.page}` : [root.model.mode.name, root.model.mode.filters[root.model.filter]].filter(Boolean).join(" · ") : Utils.PickerKeys.title(root.model.request)
       small: !root.question
       color: root.question || root.model.mode ? Tokens.tx : Tokens.tx2
     }
@@ -170,7 +170,7 @@ CenterPanel {
       anchors.rightMargin: Tokens.gap
       height: parent.height
       verticalAlignment: Text.AlignVCenter
-      visible: root.model.lines > 0 && !root.model.due
+      visible: root.model.lines > 0 && !root.model.due && !root.model.mode?.reads
       text: `${root.model.matches.length}/${root.model.items.length}`
       small: true
     }
@@ -182,6 +182,7 @@ CenterPanel {
       anchors.rightMargin: Tokens.margin - Tokens.gapSmall
       anchors.verticalCenter: parent.verticalCenter
       key: "esc"
+      label: root.model.step || root.model.page ? "back" : ""
       onClicked: root.model.act("cancel")
     }
   }
@@ -227,10 +228,10 @@ CenterPanel {
     }
   }
 
-  readonly property var day: model.query.trim() === "" ? model.mode?.day ?? null : null
+  readonly property var day: model.day
   readonly property int sections: model.matches.filter((match) => model.items[match.index]?.section).length
 
-  // What was done today, between two things.
+  // What runs or was done last, and the day so far.
   Item {
     objectName: "day"
     visible: root.day !== null
@@ -245,6 +246,9 @@ CenterPanel {
       log: root.day?.log ?? []
       at: root.day?.at ?? 0
       length: root.day?.length ?? Utils.Focus.length
+      now: root.day?.now ?? null
+      buttons: root.model.above
+      onPressed: (action) => root.model.act(action)
       onOpened: (entry) => root.model.show("log", `stretch:${entry.since}`)
     }
   }
@@ -374,6 +378,32 @@ CenterPanel {
           label: modelData.label
           onClicked: root.model.act(modelData.action)
         }
+      }
+    }
+  }
+
+  // Something that is found elsewhere.
+  Item {
+    visible: root.model.foot !== null
+    width: parent.width
+    height: visible ? Tokens.footHeight : 0
+
+    Row {
+      x: Tokens.margin
+      height: Tokens.buttonHeight
+      spacing: Tokens.gapTiny
+
+      ShellText {
+        objectName: "foot"
+        anchors.verticalCenter: parent.verticalCenter
+        text: root.model.foot?.text ?? ""
+        small: true
+      }
+
+      KeyButton {
+        objectName: "foot-button"
+        key: root.model.foot?.key ?? ""
+        onClicked: root.model.asked(root.model.foot.asks)
       }
     }
   }

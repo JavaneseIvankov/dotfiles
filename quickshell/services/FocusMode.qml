@@ -4,48 +4,44 @@ import qs.utils as Utils
 
 // What you do now, and what you could do. Also a panel of its own (Super+T). What a line
 // means is in utils/Compose.js, what is listed for it in utils/FocusPanel.js.
+//
+// Enter means one thing at a time: in the list it starts the chosen row now, below an order
+// it does what the sentence says, and in a list of its own (`page`) it changes the row. What
+// runs is no row: it stands above the list, with its own keys.
 Mode {
+  id: root
   key: ".t"
   name: "Now"
   about: "The one thing you do, and your tasks"
-  hint: step ? "what is it called?" : Focus.now ? "another task, or + for more time" : "what are you doing?"
+  hint: step ? "what is it called?" : Focus.now ? "another task" : "what are you doing?"
   empty: Focus.status === "ok" ? "No tasks. Type what you want to do" : Focus.status === "starting" ? "Looking for tasks…" : "The tasks cannot be read. Type what you want to do"
   keepOrder: true
   asks: true
   reads: true
-  help: step ? "" : "50m   due fri 14:00   start tomorrow   +project   !   / to filter   > to the inbox"
-  // Between two things: what is next, and what has waited meanwhile.
-  readonly property bool between: Focus.now === null
+  few: 6
+  help: step ? "" : "50m   due fri 14:00   +project   / to filter   log   settings"
+  unpicked: Focus.now !== null && !step
   readonly property var log: Focus.log.filter((one) => !one.void)
-  day: between && log.length && !step ? { log: log, at: Focus.at, length: Focus.length } : null
-  property string unfolded: ""
+  day: step || !Focus.now && (Focus.between < 0 || !log.length) ? null : { log: log, at: Focus.at, length: Focus.length,
+    now: Focus.now ? { name: Focus.now.name, since: Focus.now.began, text: Focus.spent + (Focus.now.minutes && !Focus.over ? ` of ${Focus.length(Focus.now.minutes)}` : ""), over: Focus.over, alone: Utils.Focus.isTimeOnly(Focus.now) } : null }
+  // Between two things: how many have waited meanwhile. They are in the sidebar.
+  readonly property int waited: AiSessions.sessions.filter((one) => one.state === "needs" || Utils.Sessions.isNew(one)).length + Notifications.latest.length
+  foot: Focus.now || step || !waited ? null : { text: `${waited} waiting for you`, key: "super+a", asks: "waiting" }
   property real changed: 0 // when something was finished: Enter twice must not begin the next
 
   function opened() {
-    unfolded = "";
     step = null;
     Focus.refresh();
+  }
+
+  function page(query) {
+    return step ? "" : Utils.FocusPanel.page(query, Focus.state, Focus.at);
   }
 
   function rows(filter, query) {
     if (step?.stretch) return Utils.FocusPanel.mendRows(step.stretch, query, Focus.state, Focus.at);
     if (step) return step.found ? Utils.FocusPanel.resetRows(step.found, Focus.settings.time) : Utils.FocusPanel.editRows(step.task, step.text, query, Focus.state, Focus.at);
-    const all = Utils.FocusPanel.rows(Focus.state, query, Focus.at);
-    if (!between || query.trim()) return all;
-    const others = AiSessions.sessions.filter((s) => s.state === "needs" || Utils.Sessions.isNew(s))
-      .map((s) => ({ id: `ai:${s.id}`, kind: "session", label: s.name, note: s.state === "needs" ? "needs you" : "finished", mark: s.state, fresh: true }))
-      .concat(Notifications.latest.map((row) => ({ id: `notice:${row.id}`, kind: "notice", key: row.id, icon: row.item.icon || " ", letter: row.app[0], label: row.item.summary,
-        note: row.count > 1 ? `${row.app} ${row.count}` : row.app })));
-    return fold("next", all, unfolded === "next" ? all.length : 4, "Next", (left) => `${left} more`)
-      .concat(fold("waited", others, unfolded === "waited" ? 6 : 0, "Waited for you",
-        () => others.slice(0, 3).map((row) => row.kind === "notice" ? row.note : row.label).join(", ") + (others.length > 3 ? ` and ${others.length - 3} more` : "")));
-  }
-
-  // The first few, and one row for the others that shows them.
-  function fold(id, all, most, section, others) {
-    const shown = all.slice(0, most), left = all.length - shown.length;
-    if (left) shown.push({ id: `fold:${id}`, kind: "fold", fold: id, label: others(left), note: "\u203a" });
-    return shown.map((row, i) => i ? row : Object.assign({}, row, { section: section }));
+    return Utils.FocusPanel.rows(Focus.state, query, Focus.at).map((row, i) => !i && !query.trim() ? Object.assign({ section: "Next" }, row) : row);
   }
 
   function search(query) { return step ? step.found ? query : "" : Utils.FocusPanel.wanted(query, Focus.state, Focus.at); }
@@ -53,8 +49,8 @@ Mode {
   function marks(query) { return step?.stretch ? Utils.FocusPanel.stretchMarks(step.stretch, query, Focus.at) : !step ? Utils.FocusPanel.meaning(query, Focus.state, Focus.at).marks : step.found ? [] : Utils.FocusPanel.changed(query, Focus.state, Focus.at).marks; }
 
   // The task as a line that can be changed.
-  function editing(row) {
-    const task = Utils.FocusPanel.editable(row.task, Focus.state);
+  function editing(one) {
+    const task = Utils.FocusPanel.editable(one, Focus.state);
     return { label: "Edit", task: task, text: Utils.FocusPanel.lineOf(task, Focus.state, Focus.at) };
   }
 
@@ -73,41 +69,58 @@ Mode {
     changed = Date.now();
   }
 
+  // How a row of the list starts; `it` is what was typed with it.
+  function begin(row, it) {
+    if (row.kind === "paused") Focus.resume(row.task, it);
+    else if (row.kind === "again") Focus.startAgain(row.closed, it);
+    else Focus.start(row.label, row.kind === "task" ? row.task : null, it);
+  }
+
   // What Enter does with a row of this kind.
   function enter(row) {
     const act = (label, run, more) => Object.assign({ key: "enter", label: label, run: run }, more);
+    const order = (run, more) => act("do it", run, more);
     switch (row?.kind) {
-    case "now": return act("pause", () => Focus.pause("", 0));
-    case "paused": return act("go on", (one) => Focus.resume(one.task, one.it));
-    case "task": return act("start", (one) => Focus.start(one.label, one.task, one.it));
-    case "new": return act("start", (one) => Focus.start(one.label, null, one.it));
-    case "add": return act("add to the vault", (one) => Focus.add(one.label, one.it));
-    case "move": return act("move", (one) => Focus.move(one.task, one.it));
-    case "more": return act("go on", (one) => Focus.extend(one.it.minutes));
-    case "earlier": return act("move the start", (one) => Focus.sooner(one.it));
-    case "limit": return act("set the limit", (one) => Focus.limit(one.it.minutes));
-    case "break": return act(row.it.minutes ? "take a break" : "pause", (one) => Focus.pause(one.it.line, one.it.minutes, ended(one)));
-    case "done": return act("done", (one) => finish(one), { stay: true, says: () => "" });
-    case "drop": return act("cancel it", (one) => Focus.drop(one.label, one.task.id, ended(one)));
-    case "record": return act("add the time", (one) => Focus.record(one.label, one.task, one.it, one.parts), { off: !row.parts.length });
+    case "paused":
+    case "task":
+    case "new":
+    case "again":
+      if (!row.order) return begins(act("start now", (one) => begin(one, one.it)));
+      return order((one) => one.kind === "paused" ? begin(one, one.it) : Focus.start(one.searched, null, one.it));
+    case "here": return row.it.minutes ? act("set the limit", (one) => Focus.limit(one.it.minutes)) : act("it runs already", () => {}, { off: true });
+    case "add": return order((one) => Focus.add(one.searched, one.it));
+    case "move": return order((one) => Focus.move(one.task, one.it));
+    case "more": return order((one) => Focus.extend(one.it.minutes));
+    case "earlier": return order((one) => Focus.sooner(one.it));
+    case "limit": return order((one) => Focus.limit(one.it.minutes));
+    case "break": return order((one) => Focus.pause(one.it.line, one.it.minutes, ended(one)));
+    case "done": return order((one) => settle(() => Focus.finish(one.task.name, one.task.id, ended(one))), { stay: true, says: () => "" });
+    case "drop": return order((one) => Focus.drop(one.task.name, one.task.id, ended(one)));
+    case "record": return order((one) => Focus.record(one.searched, one.task, one.it, one.parts), { off: !row.parts.length });
+    case "quiet": return order((one) => Focus.hush(one.it.minutes));
+    case "set": return order((one) => Focus.set(one.it.name, one.it.value));
+    case "park": return order((one) => Focus.park(one.it.title));
     case "stretch": return row.entry.void ? act("put it back", (one) => putBack(one.entry), { stay: true, says: () => "log", off: !isFree(row.entry) })
       : act("edit", null, { step: (one) => mending(one.entry) });
-    case "mend": return act("save", (one) => settle(() => Focus.mend(step.stretch, one.next)), { off: !row.next });
-    case "quiet": return act("fine", (one) => Focus.hush(one.it.minutes));
-    case "set": return act("set", (one) => Focus.set(one.it.name, one.it.value));
-    case "park": return act("park", (one) => Focus.park(one.label));
-    case "again": return act("open again", (one) => settle(() => Focus.reopen(one.closed)), { stay: true, says: () => "", shows: (one) => `${Focus.paused.some((other) => Utils.Focus.same(other, one.closed)) ? "paused" : "task"}:${one.closed.id || one.closed.name}` });
+    case "setting": return act("edit", () => {}, { stay: true, says: (one) => one.type });
     case "reset": return act("reset\u2026", null, { step: (one) => doubting(one.found) });
+    case "mend": return act("save", (one) => settle(() => Focus.mend(step.stretch, one.next)), { off: !row.next });
+    case "save": return act("save", (one) => settle(() => Focus.edit(step.task, one.found)), { off: !row.found.it.title });
     case "yes": return act("reset", (one) => settle(() => Focus.reset(one.found)));
     case "no": return act("keep it", () => settle(() => {}));
-    case "save": return act("save", (one) => settle(() => Focus.edit(step.task, one.found)), { off: !row.found.it.title });
-    case "project":
-    case "setting": return act("choose", () => {}, { stay: true, says: (one) => one.type });
-    case "fold": return act("show", (one) => unfolded = one.fold, { stay: true });
-    case "session": return act("go there", (one) => AiSessions.jump(one.id.slice(3)));
-    case "notice": return act("open", (one) => Notifications.activate(one.key));
+    case "project": return act("choose", () => {}, { stay: true, says: (one) => one.type });
     }
     return null;
+  }
+
+  // Not when that key was only hit twice, for what was there before.
+  function begins(action) {
+    const run = action.run;
+    action.run = (one) => {
+      action.stay = Date.now() - changed < 500;
+      if (!action.stay) run(one);
+    };
+    return action;
   }
 
   // When it was over, if that was said: "done -20m".
@@ -124,44 +137,47 @@ Mode {
     Focus.mend(entry, { name: entry.name, id: entry.id, since: entry.since, until: entry.until });
   }
 
-  function finish(row) {
-    Focus.finish(row.label, row.task.id, ended(row));
-    changed = Date.now();
+  // What can be done with something of the list, or with what runs. `more`: how that is shown.
+  function forThing(name, task, says, more) {
+    const found = Utils.Focus.resetting(task, Focus.state, Focus.at), act = (key, label, rest) => Object.assign({ key: key, label: label }, more, rest);
+    const out = [act(Config.keys.done, "done", { stay: true, once: true, says: says, unsaid: false, run: () => settle(() => Focus.finish(name, task.id)) })];
+    if (task.path) out.push(act(Config.keys.note, "open note", { run: () => Focus.open(task.path) }));
+    if (Utils.FocusPanel.editable(task, Focus.state)) out.push(act(Config.keys.change, "edit", { step: () => editing(task) }));
+    if (found) out.push(act(Config.keys.reset, "reset", { step: () => doubting(found) }));
+    return out.concat([act(Config.keys.remove, "cancel it", { stay: true, once: true, run: () => settle(() => Focus.drop(name, task.id)) })]);
+  }
+
+  // `above`: it is about what stands there, and not about the chosen row.
+  function above(row) {
+    const out = [], now = Focus.now, past = Focus.undoable;
+    if (now) out.push({ key: Config.keys.pause, label: "pause", above: true, always: true, run: () => Focus.pause("", 0) });
+    if (now && !row) out.push(...forThing(now.name, now, () => "", { above: true, always: true, unsaid: true }), { key: "+", label: "more time", above: true, always: true, type: () => "+" });
+    // Its name too, when it is not the one that is there.
+    const named = past?.name && past.name !== (now?.name ?? log[log.length - 1]?.name) ? ` \u201c${past.name.length > 24 ? past.name.slice(0, 23) + "…" : past.name}\u201d` : "";
+    if (past) out.push({ key: Config.keys.undo, label: `undo ${past.label}${named}`, above: true, always: true, stay: true, run: () => settle(() => Focus.undo()) });
+    return out;
   }
 
   function actions(row, query) {
-    const first = enter(row), out = first ? [first] : [];
+    const first = enter(row), out = first ? [first] : [], typed = query.trim() !== "";
     if (step) return out;
-    // The short answers to "Doing what?": Enter for the guess, and this one.
-    const asked = !query.trim() && Utils.Focus.isAsked(Focus.state, Focus.at);
-    const no = { key: Config.keys.no, label: "not working", always: true, run: () => Focus.hush(60) };
-    if (first && ["now", "task", "paused"].includes(row.kind)) {
-      const begin = first.run;
-      first.run = (one) => {
-        first.stay = Date.now() - changed < 500;
-        if (!first.stay) begin(one);
-      };
-    }
-    if (row?.kind === "stretch") return row.entry.void ? out : out.concat([
+    if (page(query)) return row?.kind !== "stretch" || row.entry.void ? out : out.concat([
       { key: Config.keys.change, label: "", unsaid: true, step: (one) => mending(one.entry) },
       { key: Config.keys.remove, label: "remove", stay: true, says: () => "log", run: (one) => Focus.mend(one.entry, null) }]);
-    if (row?.kind === "again") return row.found ? out.concat([{ key: Config.keys.reset, label: "reset", step: () => doubting(row.found) }]) : out;
-    if (row?.kind === "notice") return out.concat([{ key: Config.keys.remove, label: "close", stay: true, once: true, run: (one) => Notifications.dismiss(one.key) }]);
-    if (row?.task && !["done", "drop", "move", "record"].includes(row.kind)) {
-      const found = Utils.Focus.resetting(row.task, Focus.state, Focus.at);
-      out.push({ key: Config.keys.done, label: "done", stay: true, once: true, says: () => /^\s*\//.test(query) ? query : "", run: (one) => finish(one) });
-      if (row.task.path) out.push({ key: Config.keys.note, label: "open note", run: (one) => Focus.open(one.task.path) });
-      if (asked) out.push(no);
-      if (Utils.FocusPanel.editable(row.task, Focus.state)) out.push({ key: Config.keys.change, label: "edit", unsaid: asked, step: (one) => editing(one) });
-      if (found) out.push({ key: Config.keys.reset, label: "reset", unsaid: asked, step: () => doubting(found) });
-      out.push({ key: Config.keys.remove, label: "cancel it", stay: true, once: true, run: (one) => settle(() => Focus.drop(one.label, one.task.id)) });
+    if (row?.order) return row.kind === "add" ? out.concat([{ key: "ctrl+s", label: "only add", unsaid: true, run: (one) => Focus.add(one.searched, one.it) }]) : out;
+    const asked = !typed && Utils.Focus.isAsked(Focus.state, Focus.at), it = row?.it;
+    if (row && ["task", "paused", "new"].includes(row.kind) && !it.ago) {
+      const ago = Utils.Focus.offered(Focus.state, Focus.at, row.task);
+      if (ago) out.push(begins({ key: Config.keys.since, label: `since ${Utils.Focus.clock(Focus.at - ago * 60000)} (${Focus.length(ago)})`,
+        run: (one) => begin(one, Object.assign({}, one.it, { ago: ago })) }));
     }
-    if (asked && !out.includes(no)) out.push(no);
-    if (asked) return out;
-    // Only for a name. The button is for something new: next to all that can be done with a
-    // task there is no room for it.
-    const it = Utils.FocusPanel.meaning(query, Focus.state, Focus.at), off = it.kind !== "task" || !it.title || !!it.choices;
-    if (!row || ["now", "task", "paused", "new", "add"].includes(row.kind)) out.push({ key: "ctrl+s", label: "only add", always: !off, off: off, unsaid: row?.kind === "add" || !!row?.task, run: () => Focus.add(it.title, it) });
-    return out;
+    if (row?.kind === "again" && row.found) out.push({ key: Config.keys.reset, label: "reset", step: () => doubting(row.found) });
+    if (row?.task) out.push(...forThing(row.label, row.task, () => /^\s*\//.test(query) ? query : "", { unsaid: asked }));
+    if (asked) out.push({ key: Config.keys.no, label: "not working", always: true, run: () => Focus.hush(60) });
+    if (typed) {
+      const said = Utils.FocusPanel.meaning(query, Focus.state, Focus.at), off = said.kind !== "task" || !said.title || !!said.choices;
+      out.push({ key: "ctrl+s", label: "only add", always: !off, off: off, unsaid: !!row?.task, run: () => Focus.add(said.title, said) });
+    }
+    return typed ? out : out.concat(above(row));
   }
 }

@@ -51,13 +51,14 @@ function things(state) {
 
 // Time that has been, for each thing there is and for a new one.
 function recordRows(it, state, at) {
-  var parts = Focus.free(it.span, state, at), note = freeText(it.span, parts, state.settings.time), name = it.title.toLowerCase();
+  var parts = Focus.free(it.span, state, at), note = parts.length ? between(parts.length === 1 ? parts[0] : it.span) + " (" + Focus.length(Focus.sum(parts), state.settings.time) + ")" : "there is something else then", name = it.title.toLowerCase();
   function row(one, more) {
-    return Object.assign({ id: "record:" + (one.id || one.name), kind: "record", label: one.name, note: (one.id || more && Focus.isForVault(it) || !parts.length ? "" : "time only \u00b7 ") + note, mark: "", it: it, parts: parts,
-      task: more ? null : one }, more);
+    var only = one.id || more && Focus.isForVault(it) ? "" : "time only";
+    return Object.assign({ id: "record:" + (one.id || one.name), kind: "record", searched: one.name, label: parts.length ? "Add " + note + " to " + quoted(one.name) : "Not for " + quoted(one.name) + ", " + note,
+      note: parts.length ? [only, Focus.sum(parts) < Focus.minutesOf(it.span) ? "the rest is taken" : ""].filter(Boolean).join(", ") : "", mark: "", it: it, parts: parts, order: true, task: more ? null : one }, more);
   }
   var out = things(state).map(function (one) { return row(one); });
-  if (it.title && !out.some(function (one) { return one.label.toLowerCase() === name; })) out.push(row({ name: it.title, id: "" }, { typed: true }));
+  if (it.title && !out.some(function (one) { return one.searched.toLowerCase() === name; })) out.push(row({ name: it.title, id: "" }, { typed: true }));
   return out;
 }
 
@@ -192,12 +193,10 @@ function reading(typed, state, at) {
     var looked = only.projects.concat(only.tags.map(function (name) { return "#" + name; }), only.contexts.map(function (name) { return "@" + name; }), only.priority ? only.priority + " priority" : "", day).filter(Boolean).join(", ");
     return (looked ? ["only " + looked] : []).concat(it.minutes ? Focus.told(it.minutes) : []);
   }
-  var goes = it.kind === "resume" && !state.now && state.paused[0];
-  if (it.kind !== "task" && !goes) return out;
-  var later = !goes && Compose.isLater(it, at), earlier = goes ? Focus.agoOn(goes, it, state, at) : later || it.span ? 0 : Focus.ago(it, state, at);
+  if (it.kind !== "task") return out; // an order says it all itself
+  var earlier = Compose.isLater(it, at) || it.span ? 0 : Focus.ago(it, state, at);
   if (earlier) out.push("since " + Focus.clock(at - earlier * Focus.MINUTE));
   if (it.minutes) out.push(Focus.told(it.minutes));
-  if (goes) return out;
   if (it.every) {
     var first = it.scheduled;
     out.push(it.said + (first.day > 0 ? ", first " + dateText(first, at) : first.time >= 0 ? " " + dateText(first, at).split(" ").pop() : ""));
@@ -315,72 +314,89 @@ var SETTINGS = {
   every: { label: "Remind past the limit, every", type: "remind every " },
   ask: { label: "Ask what you do, after", type: "ask after " },
   limit: { label: "The limit when none is said", type: "usually " },
-  time: { label: "How a time is written" }
+  time: { label: "How a time is written", type: "time format " }
 };
 
 function setText(name, value) {
   return name === "time" ? Focus.length(80, value) : value ? Focus.told(value) : "never";
 }
 
-// What the panel lists. `kind` says what Enter does with it (services/FocusMode.qml), `it` is
-// what was read from the line.
+// A sentence for each thing that can be set, with what it will be.
+var SETTING = {
+  every: function (value) { return value ? "Remind me every " + Focus.told(value) + " past the limit" : "Never remind me past the limit"; },
+  ask: function (value) { return value ? "Ask what I do after " + Focus.told(value) : "Never ask what I do"; },
+  limit: function (value) { return value ? "Use " + Focus.told(value) + " as the limit when none is said" : "Use no limit when none is said"; },
+  time: function (value) { return "Write times as " + Focus.length(80, value); }
+};
+
+function quoted(name) {
+  return "\u201c" + name + "\u201d";
+}
+
+// "log", "settings" and "reset" are lists of their own: their name, or "".
+function page(typed, state, at) {
+  return { log: "Log", settings: "Settings", resets: "Reset" }[meaning(typed, state, at).kind] || "";
+}
+
+// What the panel lists. Either things that can be done, where Enter always starts the chosen
+// one now, or orders (`order`): sentences that say what will happen, where Enter does it.
+// `kind` says how (services/FocusMode.qml), `it` is what was read from the line, and
+// `searched` the part of a sentence that is searched.
 function rows(state, typed, at) {
-  var it = meaning(typed, state, at), now = state.now, ended = it.ended ? Math.max(now ? now.began : 0, at - it.ended * Focus.MINUTE) : 0, empty = !String(typed).trim(), out = [];
+  var it = meaning(typed, state, at), now = state.now, time = state.settings.time, ended = now && it.ended ? Math.max(now.began, at - it.ended * Focus.MINUTE) : 0, empty = !String(typed).trim(), out = [];
   function row(kind, label, note, more) {
     out.push(Object.assign({ id: kind, kind: kind, label: label, note: note || "", mark: "", it: it }, more || {}));
   }
-  function setting(name, value) {
-    row("set", SETTINGS[name].label, setText(name, state.settings[name]) + " \u2192 " + setText(name, value), { id: "set:" + name, it: { kind: "set", name: name, value: value } });
-  }
+  function order(kind, label, note, more) { row(kind, label, note, Object.assign({ order: true }, more)); }
   function isListed(one) { return state.paused.some(function (other) { return Focus.same(other, { id: one.id, name: one.title || one.name }); }) || now && Focus.same(now, { id: one.id, name: one.title || one.name }); }
   // What was done or cancelled, and is not there again.
   function closed() { return (state.closed || []).filter(function (one) { return !isListed(one) && !state.tasks.some(function (task) { return one.id && task.id === one.id; }); }); }
   function reset(one) {
     var found = Focus.resetting(one, state, at);
-    if (found) row("reset", found.name, [found.status, found.minutes ? Focus.length(found.minutes, state.settings.time) : ""].filter(Boolean).join(" \u00b7 "), { id: "reset:" + (found.id || found.name), mark: found.status === "done" ? "done" : "", found: found });
+    if (found) row("reset", found.name, [found.status, found.minutes ? Focus.length(found.minutes, time) : ""].filter(Boolean).join(" \u00b7 "), { id: "reset:" + (found.id || found.name), mark: found.status === "done" ? "done" : "", found: found });
   }
-  // Finished or cancelled by mistake: its time waits.
+  // Finished or cancelled: it goes on with the time it had.
   function again(one) {
     var spent = Focus.tracked(one, state, at);
-    row("again", one.name, [one.how, spent ? Focus.length(spent, state.settings.time) : ""].filter(Boolean).join(" \u00b7 "),
+    row("again", one.name, [one.how, spent ? Focus.length(spent, time) : ""].filter(Boolean).join(" \u00b7 "),
       { id: "again:" + (one.id || one.name), mark: one.how === "done" ? "done" : "", closed: one, found: Focus.resetting(one, state, at) });
   }
-  function running() {
-    row("now", now.name, (Focus.isTimeOnly(now) ? "time only \u00b7 " : "") + Focus.spent(now, at, state.settings.time), { mark: "working", alert: Focus.isOver(now, at), task: now });
-  }
+  // When it stops, if that was a while ago, and how long it was done then.
+  function over() { return ended ? " at " + Focus.clock(ended) + ", with " + Focus.length(Focus.elapsed(now, ended), time) : ", with " + Focus.length(Focus.elapsed(now, at), time); }
 
   switch (it.kind) {
   case "more":
-    row("more", Focus.told(it.minutes) + " more", "until " + Focus.clock(at + (Math.max(0, now.minutes - Focus.elapsed(now, at)) + it.minutes) * Focus.MINUTE));
+    order("more", "Give " + now.name + " " + Focus.told(it.minutes) + " more, until " + Focus.clock(at + (Math.max(0, now.minutes - Focus.elapsed(now, at)) + it.minutes) * Focus.MINUTE));
     return out;
   case "earlier":
     var moved = Focus.sooner(now, it, state, at);
-    row("earlier", it.minutes ? Focus.told(it.minutes) + " earlier" : "Since " + Focus.clock(moved.began), "since " + Focus.clock(moved.began) + " \u00b7 " + Focus.length(Focus.elapsed(moved, at), state.settings.time));
+    order("earlier", now.name + " began at " + Focus.clock(moved.began) + ", so it is " + Focus.length(Focus.elapsed(moved, at), time) + " now");
     return out;
   case "break":
-    row("break", it.minutes ? "Break for " + Focus.told(it.minutes) : "Pause", it.line ? "next: " + it.line : it.minutes ? "until " + Focus.clock((ended || at) + it.minutes * Focus.MINUTE) : now && !ended ? now.name : "");
-    if (ended && now) out[0].note = ["since " + Focus.clock(ended), Focus.length(Focus.elapsed(now, ended), state.settings.time) + " of " + now.name, it.line].filter(Boolean).join(" \u00b7 ");
+    if (it.minutes) order("break", "Take a break for " + Focus.told(it.minutes) + (ended ? " since " + Focus.clock(ended) + ", and pause " + now.name + " at " + Focus.length(Focus.elapsed(now, ended), time) : ", until " + Focus.clock(at + it.minutes * Focus.MINUTE)), it.line ? "next: " + it.line : "");
+    else if (now) order("break", "Pause " + now.name + over(), it.line ? "next: " + it.line : "");
     return out;
   case "resume":
-    if (state.paused.length && !now) paused(state.paused[0]);
+    if (state.paused.length && !now) {
+      var next = state.paused[0], earlier = Focus.agoOn(next, it, state, at);
+      order("paused", "Go on with " + next.name + (earlier ? " since " + Focus.clock(at - earlier * Focus.MINUTE) : " from now") + (it.minutes ? ", until " + Focus.clock(at + it.minutes * Focus.MINUTE) : ""), next.line, { task: next });
+    }
     return out;
   case "done":
-    if (now) row("done", now.name, (ended ? "since " + Focus.clock(ended) + " \u00b7 " : "") + Focus.spent(now, ended || at, state.settings.time), { task: now, mark: "done" });
+    if (now) order("done", "Finish " + now.name + over(), "", { task: now });
     return out;
   case "drop":
-    if (now) row("drop", now.name, now.id ? "cancelled in the vault" : "forgotten", { task: now });
+    if (now) order("drop", "Cancel " + now.name, now.id ? "its note stays" : "", { task: now });
     return out;
   case "quiet":
-    row("quiet", "Not working", "no questions until " + Focus.clock(at + it.minutes * Focus.MINUTE));
+    order("quiet", "Ask nothing until " + Focus.clock(at + it.minutes * Focus.MINUTE));
     return out;
   case "set":
-    setting(it.name, it.value);
+    order("set", SETTING[it.name](it.value), "now " + setText(it.name, state.settings[it.name]));
     return out;
   case "settings":
     Object.keys(SETTINGS).forEach(function (name) {
-      // There are only two ways to write a time, so Enter takes the other one.
-      if (name === "time") setting(name, state.settings.time === "clock" ? "words" : "clock");
-      else row("setting", SETTINGS[name].label, setText(name, state.settings[name]), { id: "setting:" + name, type: SETTINGS[name].type });
+      row("setting", SETTINGS[name].label, setText(name, state.settings[name]), { id: "setting:" + name, type: SETTINGS[name].type + (name === "time" ? (state.settings.time === "clock" ? "42m" : "1:20") : state.settings[name] ? Focus.length(state.settings[name]) : "off") });
     });
     return out;
   case "log":
@@ -389,7 +405,7 @@ function rows(state, typed, at) {
     [now].concat(state.paused, state.tasks.filter(function (one) { return one.status === "in_progress" && !isListed(one); }), closed()).filter(Boolean).forEach(reset);
     return out;
   case "park":
-    row("park", it.title, "to the inbox");
+    order("park", "Keep " + quoted(it.title) + " in the inbox");
     return out;
   }
 
@@ -399,27 +415,26 @@ function rows(state, typed, at) {
 
   // Only a time was typed: that is about what runs.
   if (now && !it.title && it.minutes && it.kind === "task") {
-    row("limit", now.name, "until " + Focus.clock(at + it.minutes * Focus.MINUTE), { mark: "working", task: now });
+    order("limit", "End " + now.name + " at " + Focus.clock(at + it.minutes * Focus.MINUTE) + ", " + Focus.told(it.minutes) + " from now", "", { task: now });
     return out;
   }
 
-  var later = Compose.isLater(it, at), asked = Focus.isAsked(state, at), first = empty && asked ? Focus.guess(state) : null;
+  var later = Compose.isLater(it, at), first = empty && Focus.isAsked(state, at) ? Focus.guess(state) : null;
   var ends = it.minutes ? "until " + Focus.clock(at + it.minutes * Focus.MINUTE) : "";
 
   function paused(one) {
-    // Said to be from before the pause: then it is since the pause.
-    var earlier = Focus.agoOn(one, it, state, at), since = it.kind !== "resume" && it.ago > earlier ? "since " + Focus.clock(at - earlier * Focus.MINUTE) : "";
-    row("paused", one.name, [one.line, since, Focus.isTimeOnly(one) ? "time only" : "", Focus.length(one.spent, state.settings.time)].filter(Boolean).join(" \u00b7 "), { id: "paused:" + (one.id || one.name), mark: "paused", task: one });
+    row("paused", one.name, [one.line, "paused", Focus.isTimeOnly(one) ? "time only" : "", Focus.length(one.spent, time)].filter(Boolean).join(" \u00b7 "), { id: "paused:" + (one.id || one.name), task: one });
   }
   function task(one, note) {
-    var late = daysUntil(one.day, at) < 0 && !!one.day;
-    row(later ? "move" : "task", one.title, note || (later ? "\u2192 " + datesText(Focus.forTask(it, one), at) : ends || dayText(one.day, at)), { id: "task:" + one.id, mark: late && !later ? "needs" : "", task: one,
-      others: it.only ? (one.projects || []).concat(one.tags || []).map(function (name) { return name.toLowerCase(); }) : [] });
+    var more = { id: "task:" + one.id, task: one, others: it.only ? (one.projects || []).concat(one.tags || []).map(function (name) { return name.toLowerCase(); }) : [] };
+    if (later) {
+      var to = Focus.forTask(it, one), both = to.due && to.scheduled;
+      order("move", "Move " + quoted(one.title) + " to " + (both ? datesText(to, at) : dateText(to.due || to.scheduled, at)), both ? "" : to.due ? "due" : "scheduled", Object.assign({ searched: one.title }, more));
+    } else row("task", one.title, note || ends || dayText(one.day, at), Object.assign({ mark: daysUntil(one.day, at) < 0 && !!one.day ? "needs" : "" }, more));
   }
 
   // A new day is for what is in the vault, and a rhythm for something new.
   function shown(one) { return !it.only || fits(state.tasks.filter(function (task) { return task.id === one.id; })[0], it.only, at); }
-  if (now && !later && shown(now)) running();
   if (!later) {
     if (first && first.spent !== undefined) paused(first);
     state.paused.filter(function (one) { return one !== first && shown(one); }).forEach(paused);
@@ -430,15 +445,15 @@ function rows(state, typed, at) {
   }
 
   if (it.only) return out;
-  // Finished by mistake: found by its name, and just now that is most likely what is meant.
-  function isFresh(one) { return at - one.at < 10 * Focus.MINUTE; }
-  if (it.title && !later) closed().filter(isFresh).forEach(again);
   var name = it.title.toLowerCase();
-  if (it.title && !out.some(function (one) { return one.kind !== "again" && one.label.toLowerCase() === name; })) {
-    if (later) row("add", it.title, "new task, " + (it.every ? it.said : datesText(it, at)), { typed: true });
+  // It runs already, so there is nothing to start; only its end can be said.
+  if (now && it.title && !later) row("here", now.name, ends || "running", { mark: "working", task: now });
+  if (it.title && !out.some(function (one) { return (one.searched || one.label).toLowerCase() === name; })) {
+    if (later) order("add", "Add " + quoted(it.title) + " as a new task, " + (it.every ? it.said : datesText(it, at)), "", { searched: it.title, typed: true });
     // A last day does not say when to begin.
-    if (!later || !it.scheduled) row("new", it.title, later ? "new task, start now" : [Focus.isForVault(it) ? "new task" : "time only", ends].filter(Boolean).join(", "), { typed: true });
+    if (later && !it.scheduled) order("new", "Add " + quoted(it.title) + " and start it now", "", { searched: it.title, typed: true });
+    else if (!later) row("new", it.title, [Focus.isForVault(it) ? "new task" : "time only", ends].filter(Boolean).join(", "), { typed: true });
   }
-  if (it.title && !later) closed().filter(function (one) { return !isFresh(one); }).forEach(again);
+  if (it.title && !later) closed().forEach(again);
   return out;
 }

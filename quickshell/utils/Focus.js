@@ -119,7 +119,6 @@ function readRest(text, at) {
       .map(function (one) { return Object.assign({ name: one.name, id: String(one.id || ""), how: one.how === "cancelled" ? "cancelled" : "done", at: one.at },
         one.spent >= 0 ? { path: String(one.path || ""), line: String(one.line || ""), spent: one.spent | 0, minutes: Math.max(0, one.minutes | 0), vault: !!one.vault, parts: numbers(one.parts) } : {}); }),
     rest: kept.rest && kept.rest.since > 0 && kept.rest.minutes > 0 ? { since: kept.rest.since, minutes: kept.rest.minutes } : null,
-    stopped: kept.stopped > 0 ? kept.stopped : 0,
     quiet: kept.quiet > at && kept.quiet < at + DAY ? kept.quiet : 0,
     settings: settings,
     owed: (Array.isArray(kept.owed) ? kept.owed : []).filter(function (one) { return one && one.id && typeof one.id === "string"; })
@@ -161,7 +160,7 @@ function unnamed(state, at) {
   return elapsed({ since: Math.max(state.present, state.last ? state.last.until : 0, rested, state.quiet || 0) }, at);
 }
 
-// Long enough to be asked, so what starts now most likely began back then.
+// Long enough to be asked.
 function isAsked(state, at) {
   return state.settings.ask > 0 && unnamed(state, at) >= state.settings.ask;
 }
@@ -172,11 +171,16 @@ function noted(state) {
   return [state.last].concat(state.before || [], state.log || []).reduce(function (most, one) { return one && !one.void && one.until > most ? one.until : most; }, 0);
 }
 
-// How long ago it began: as said, or since when you are here. After a stop by hand
-// (`stopped`) that was no work, so then it has to be said.
+// How long ago it began: now, unless something else is said.
 function ago(it, state, at) {
-  if (it.ago) return Math.min(it.ago, elapsed({ since: noted(state) }, at));
-  return it.fresh || !isAsked(state, at) || state.stopped ? 0 : Math.min(180, unnamed(state, at));
+  return it.ago ? Math.min(it.ago, elapsed({ since: noted(state) }, at)) : 0;
+}
+
+// What it most likely was, to be chosen (`Alt+S`) and never taken for granted: since you are
+// here, and for what waits (`one`) not from before that. 0 when there is nothing to guess.
+function offered(state, at, one) {
+  var guess = isAsked(state, at) ? Math.min(180, ago({ ago: unnamed(state, at) }, state, at)) : 0;
+  return one && one.spent !== undefined ? Math.min(guess, elapsed({ since: one.at }, at)) : guess;
 }
 
 // A limit that leaves some time to work, also for what has run for a while.
@@ -279,6 +283,13 @@ function counted(one, minutes, less, more) {
   return Object.assign({}, one, { since: Math.min(one.began, one.since - minutes * MINUTE), parts: parts });
 }
 
+// What the notes of the tasks need to hear when the days `from` become `to`: { id, add, drop }.
+function turned(from, to) {
+  function left(some, others) { return some.filter(function (one) { return one.id && !one.void && !others.some(function (other) { return other.id === one.id && !other.void && isEntry(one, other); }); }); }
+  return left(from, to).map(function (one) { return { id: one.id, add: [], drop: [one.since] }; })
+    .concat(left(to, from).map(function (one) { return { id: one.id, add: [[one.since, one.until]], drop: [one.since] }; }));
+}
+
 // ------------------------------------------------------------------ the time in the vault
 
 // The note of a task has the time as well (`timeEntries`). What it does not know yet is
@@ -376,7 +387,7 @@ function card(kind, state, at) {
   }
   var maybe = guess(state);
   return { kind: kind, text: maybe ? (maybe.title || maybe.name) + "?" : "Doing what?",
-    actions: (maybe ? [{ label: "yes", act: "guess" }] : []).concat([{ label: "not working", act: "quiet" }]) };
+    actions: (maybe ? [{ label: "start now", act: "guess" }, { label: "since " + clock(at - offered(state, at, maybe) * MINUTE), act: "since" }] : []).concat([{ label: "not working", act: "quiet" }]) };
 }
 
 // ------------------------------------------------------------------ what scripts/tasks.sh is told

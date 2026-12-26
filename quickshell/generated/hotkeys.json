@@ -47,7 +47,7 @@
       ],
       "intent": "launch",
       "target": "$TODO_MANAGER",
-      "description": "Panel Now: pilih tugas dari vault, atau ketik apa saja (proposal 25m), lalu Enter untuk mulai. Yang sedang berjalan ada di baris pertama; Enter di situ menjedanya. Tombolnya di §5.2, yang bisa diketik di §5.4"
+      "description": "Panel Now: pilih tugas dari vault, atau ketik apa saja (proposal 25m), lalu Enter untuk mulai sekarang. Yang sedang berjalan ada di atas daftar, dengan tombolnya sendiri. Tombolnya di §5.2, yang bisa diketik di §5.4"
     },
     {
       "shortcuts": [

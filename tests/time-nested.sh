@@ -16,15 +16,15 @@ owes() { jq -e ".owed | length == $1" "$state_dir/focus.json" > /dev/null; }
 
 # A task: in the file of today by its id, and in its note.
 started 30 90 "Tidy the lecture notes" notes; restart
-open; expect "a task is marked" has '"label":"Tidy the lecture notes","mode":"","filter":"","locked":"","armed":false,"note":"30m"'
-input tap:enter; expect "today does not have it" today '.[-1] | .name == "Tidy the lecture notes" and .id == "notes" and .until - .since >= 1800000'
+open; expect "what runs is a row of the list" has '"count":3,"selected":-1'
+input tap:alt+p; expect "today does not have it" today '.[-1] | .name == "Tidy the lecture notes" and .id == "notes" and .until - .since >= 1800000'
 expect "its note does not have it" tracked "Tidy the lecture notes" 1
 grep -q '^status: open$' "$notes/Tidy the lecture notes.md" || fail "something else changed: $(cat "$notes/Tidy the lecture notes.md")"
 expect "it is still to be written" owes 0
 expect "the panel stayed" closed
 # Going on for a moment is not worth a line.
-open; input tap:enter; expect "it did not go on" bar '"name":"Tidy the lecture notes"'; expect "the panel stayed" closed
-open; input tap:enter; expect "it did not pause" bar '"name":""'; expect "the panel stayed" closed
+open; type "lecture"; input tap:enter; expect "it did not go on" bar '"name":"Tidy the lecture notes"'; expect "the panel stayed" closed
+open; input tap:alt+p; expect "it did not pause" bar '"name":""'; expect "the panel stayed" closed
 tracked "Tidy the lecture notes" 1 || fail "a few seconds are in the note"
 # Back to the start takes back what was written.
 open; input tap:alt+r; expect "it does not ask" has '"label":"Yes, reset it"'; input tap:enter
@@ -35,7 +35,7 @@ echo "time: a task has its time in its note"
 
 # The vault cannot be written: it is kept, also over a restart, and tried again.
 started 20 90 "Send the revised proposal" proposal; restart; touch "$TASKS_FILE.fail"
-open; input tap:enter; expect "it is not kept for later" owes 1; expect "the panel stayed" closed
+open; input tap:alt+p; expect "it is not kept for later" owes 1; expect "the panel stayed" closed
 restart; sleep 0.5; owes 1 || fail "it was forgotten"
 rm "$TASKS_FILE.fail"; open; expect "it is not tried again" tracked "Send the revised proposal" 1
 expect "it is still to be written" owes 0
@@ -44,15 +44,14 @@ echo "time: nothing is lost when the vault cannot be written"
 
 # No task: only its time, and that is said. When it becomes one, the time comes along.
 started 15 90 "shell move"; restart
-open; expect "it is not said that only the time is kept" has '"note":"time only · 15m"'
-input tap:enter; expect "today does not have it" today '.[-1] | .name == "shell move" and .id == ""'
+open; shot 0-alone; input tap:enter; sleep 0.3; bar '"name":"shell move"' || fail "Enter did something to what runs"
+input tap:alt+p; expect "today does not have it" today '.[-1] | .name == "shell move" and .id == ""'
 expect "the panel stayed" closed; [[ ! -e "$notes/shell move.md" ]] || fail "it is in the vault"
 open; input tap:alt+e; expect "Alt+E does not show the line" has '"text":"shell move'
 type "due tomorrow"; expect "the change is not understood" has 'to the vault'; input tap:enter
 expect "it is not in the vault" listed "shell move"
 expect "the time did not come along" tracked "shell move" 1
 today '.[-1].id | startswith("new")' || fail "today does not know the task"
-expect "it is still said to be time only" has '"label":"shell move","mode":"","filter":"","locked":"","armed":false,"note":"15m"'
 input tap:esc; expect "the panel stayed" closed
 echo "time: what is no task says so, and can become one"
 
@@ -78,16 +77,16 @@ hm() { date -d "@$(($(date +%s) - $1 * 60))" +%H:%M; } # hm <minutes ago>
 both() { cat "$state_dir"/days/*.json 2>/dev/null | jq -se "add | $1" > /dev/null; } # over midnight or not
 # Where the last block of the day is: the rightmost run of one colour in its line.
 block() {
-  grim -g "$((middle - 360)),181 720x1" -t ppm - | python3 -I -c '
+  grim -g "$((middle - 360)),216 720x1" -t ppm - | python3 -I -c '
 import sys
 data = sys.stdin.buffer.read()[-2160:]
 pixels = [data[i:i + 3] for i in range(0, 2160, 3)]
 end = next(i for i in range(719, 3, -1) if pixels[i] != pixels[-1] and len({*pixels[i - 3:i + 1]}) == 1)
-print(f"click:{int(sys.argv[1]) + end - 1},181")' "$((middle - 360))"
+print(f"click:{int(sys.argv[1]) + end - 1},216")' "$((middle - 360))"
 }
 # Forgotten to stop.
 started 60 90 "Tidy the lecture notes" notes; rm -rf "$notes"; restart
-open; type "pause -20m"; expect "a pause since a while is not understood" has "\"note\":\"since $(hm 20)"; shot 3-ended
+open; type "pause -20m"; expect "a pause since a while is not understood" has "Pause Tidy the lecture notes at $(hm 20), with 40m"; shot 3-ended
 input tap:enter; expect "it did not pause back then" both '.[-1].until - .[-1].since | . >= 2340000 and . <= 2460000'
 expect "it did not pause" bar_like '"paused":\["Tidy the lecture notes, (39|40|41)m"\]'
 expect "its note does not have it" tracked "Tidy the lecture notes" 1; expect "the panel stayed" closed
@@ -96,14 +95,14 @@ nothing; started 60 90 "Tidy the lecture notes" notes; rm -rf "$notes"; restart
 open; type "client -20m"; expect "the task is not found" has '"label":"Answer the client"'
 input tap:enter; expect "it did not begin back then" bar_like '"name":"Answer the client","spent":"(19|20|21)m'
 expect "the old one has that time as well" bar_like '"paused":\["Tidy the lecture notes, (39|40|41)m"\]'; expect "the panel stayed" closed
-open; input tap:enter; expect "it did not pause" bar '"name":""'; expect "the panel stayed" closed
+open; input tap:alt+p; expect "it did not pause" bar '"name":""'; expect "the panel stayed" closed
 both 'length == 2 and .[1].id == "mail" and .[0].until == .[1].since and (.[1].until - .[1].since | . >= 1140000 and . <= 1320000)' || fail "the day says otherwise: $(cat "$state_dir"/days/*.json)"
 started 60 90 "Tidy the lecture notes" notes; rm -rf "$notes"; restart; open; type "pause -20m"; input tap:enter; expect "it did not pause" bar '"name":""'; expect "the panel stayed" closed
 # Forgotten altogether: for a task, where nothing else was.
-open; type "client $(hm 90)-$(hm 50)"; expect "it is not offered" has '"label":"Answer the client"'; has 'the rest is taken' || fail "what is there already is not said: $(ipc menus state)"; shot 4-record
+open; type "client $(hm 90)-$(hm 50)"; expect "it is not offered" has 'to “Answer the client”"'; has 'the rest is taken' || fail "what is there already is not said: $(ipc menus state)"; shot 4-record
 input tap:enter; expect "it is not written down" both 'map(select(.id == "mail")) | length == 1 and (.[0].until - .[0].since | . >= 1740000 and . <= 1920000)'
 expect "its note does not have it" tracked "Answer the client" 1; bar '"name":""' || fail "it began"; expect "the panel stayed" closed
-open; type "relax $(hm 15)-$(hm 5)"; expect "it is not offered" has '"label":"relax"'; input tap:enter; expect "it is not written down" both 'map(select(.name == "relax" and .id == "")) | length == 1'
+open; type "relax $(hm 15)-$(hm 5)"; expect "it is not offered" has 'to “relax”"'; input tap:enter; expect "it is not written down" both 'map(select(.name == "relax" and .id == "")) | length == 1'
 expect "the panel stayed" closed
 # What was tracked, as a list. One is changed like a task: its line.
 open; type log; expect "the day is not listed" has '"count":3,"selected":0,"label":"relax"'; shot 5-log
@@ -115,10 +114,10 @@ expect "it did not go back to the list" has '"text":"log","count":3,"selected":0
 # Taken away, and back again.
 input tap:alt+w; expect "it is not said that it is gone" has '"note":"removed'; expect "its note still has it" tracked "Tidy the lecture notes" 1; shot 7-removed
 input tap:enter; expect "it did not come back" tracked "Tidy the lecture notes" 2; has '"note":"removed' && fail "it is still said to be gone"
-input tap:esc; expect "the panel stayed" closed
+input tap:esc tap:esc; expect "the panel stayed" closed
 # With the mouse: its block in the day.
 open; expect "the day is not drawn" has '"text":""'; sleep 0.4; shot 8-line; input $(block); expect "a click on a block does not open the list" has '"text":"log"'
-input tap:esc; expect "the panel stayed" closed
+input tap:esc tap:esc; expect "the panel stayed" closed
 echo "time: what was forgotten or wrong can be corrected"
 
 no_qml_errors

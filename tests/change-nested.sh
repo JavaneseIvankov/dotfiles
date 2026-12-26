@@ -35,9 +35,9 @@ started 25 50 "Tidy the lecture notes" notes; restart
 open; shot 4-keys; input tap:alt+r; expect "Alt+R does not ask" has '"count":2,"selected":0,"label":"Yes, reset it"'
 bar_like '"name":"Tidy the lecture notes","spent":"2[0-9]m"' || fail "it did not wait for the answer"
 has '→ 0m, stops"' || fail "it does not say what goes: $(ipc menus state)"; shot 2-reset
-input tap:esc; expect "Esc did not go back to the list" has '"label":"Tidy the lecture notes"'
+input tap:esc; expect "Esc did not go back to the list" has '"count":2,"selected":-1'
 bar_like '"spent":"2[0-9]m"' || fail "Esc reset it"
-input tap:alt+r tap:down tap:enter; expect "No did not go back" has '"label":"Tidy the lecture notes"'
+input tap:alt+r tap:down tap:enter; expect "No did not go back" has '"count":2,"selected":-1'
 bar_like '"spent":"2[0-9]m"' || fail "No reset it"
 sleep 0.6; input tap:alt+r tap:enter; expect "it still runs" bar '"name":"","spent":""'
 bar '"paused":[]' || fail "it waits with its time: $(ipc focus state)"
@@ -45,21 +45,23 @@ has '"open":true,"name":"focus"' || fail "the list is gone"; listed "Tidy the le
 # Finished by mistake: its name finds it, and it is open again.
 type tidy; expect "the task is not found" has '"label":"Tidy the lecture notes"'
 sleep 0.6; input tap:alt+d; expect "Alt+D did not finish it" vault "Tidy the lecture notes" '.status == "done"'
-type tidy; expect "a finished one is not found, above something new" has '"count":2,"selected":0,"label":"Tidy the lecture notes"'
-expect "it is not said that it is finished" has '"label":"Tidy the lecture notes","mode":"","filter":"","locked":"","armed":false,"note":"done"'; shot 3-finished
-input tap:enter; expect "it is not open again" vault "Tidy the lecture notes" '.status == "todo"'
-input tap:esc; expect "Esc did not close the list" closed
-open; expect "it is not in the list" has '"count":3,'; input tap:esc; expect "Esc did not close the list" closed
+type tidy; expect "a finished one is not found, below something new" has '"count":2,"selected":0,"label":"tidy"'
+input tap:down; expect "it is not said that it is finished" has '"label":"Tidy the lecture notes","mode":"","filter":"","locked":"","armed":false,"note":"done"'; shot 3-finished
+input tap:enter; expect "it is not open again" vault "Tidy the lecture notes" '.status == "todo"'; expect "it did not start" bar '"name":"Tidy the lecture notes"'
+expect "the panel stayed" closed
 # With its time, in the day and in its note.
 started 25 50 "Tidy the lecture notes" notes; rm -rf "$TASKFORGE_VAULT/TaskNotes/Tasks"; restart
 note="$TASKFORGE_VAULT/TaskNotes/Tasks/Tidy the lecture notes.md"; tracked() { [[ "$(grep -c 'startTime: ' "$note")" == 1 ]]; }
 open; input tap:alt+d; expect "Alt+D did not finish it" vault "Tidy the lecture notes" '.status == "done"'; expect "its note does not have the time" tracked
-type "tidy the"; expect "its time is not said" has '"note":"done · 25m"'; shot 5-again
-input tap:enter; expect "it is not open again" vault "Tidy the lecture notes" '.status == "todo"'
-bar_like '"paused":\["Tidy the lecture notes, 2[56]m"\]' || fail "its time is gone: $(ipc focus state)"; tracked || fail "its note lost the time"
-jq -e '.[-1] | .void != true and .done == false' "$state_dir/days/$(date +%F).json" > /dev/null || fail "the day has it otherwise"
-sleep 0.6; input tap:alt+d; type "tidy the"; input tap:alt+r; expect "Alt+R does not ask" has '"label":"Yes, reset it"'
-input tap:enter; untracked() { ! grep -q "startTime: " "$note"; }; expect "its note still has the time" untracked
+expect "it cannot be undone" bar '"undo":"done"'; shot 5-undo
+sleep 0.6; input tap:alt+z; expect "it is not open again" vault "Tidy the lecture notes" '.status == "todo"'
+bar_like '"name":"Tidy the lecture notes","spent":"2[56]m"' || fail "it does not go on: $(ipc focus state)"
+untracked() { ! grep -q "startTime: " "$note"; }; expect "its note still has the time" untracked
+sleep 0.6; input tap:alt+d; expect "its note does not have the time" tracked
+type "tidy the"; input tap:down; expect "its time is not said" has '"note":"done · 2'; input tap:enter; expect "it did not go on" bar_like '"name":"Tidy the lecture notes","spent":"2[56]m"'
+expect "the panel stayed" closed; tracked || fail "its note lost the time"
+open; input tap:alt+d; expect "Alt+D did not finish it" bar '"name":""'; type "tidy the"; input tap:down tap:alt+r; expect "Alt+R does not ask" has '"label":"Yes, reset it"'
+input tap:enter; expect "its note still has the time" untracked
 input tap:esc; expect "Esc did not close the list" closed
 echo "change: reset asks first, and what was finished by mistake keeps its time"
 
@@ -70,9 +72,7 @@ repeats() { sed -E "s/repeat-delay [0-9]+; repeat-rate [0-9]+/repeat-delay $1; r
 left() { [[ "$(jq '[.[] | select(.status != "done" and .status != "cancelled")] | length' "$TASKS_FILE")" == "$1" ]]; }
 open; expect "the tasks are not there" has '"count":3,'; repeats 300 20; input down:alt down:d wait:1500 up:d up:alt; repeats 10000 1; expect "Alt+D did nothing" left 2; sleep 0.5; left 2 || fail "holding Alt+D finished the next one"
 sleep 0.5; input tap:alt+w tap:alt+w; expect "Alt+W did nothing" left 1; sleep 0.5; left 1 || fail "Alt+W twice took the next one"
-# Opened again it is the chosen one at once, also when it never ran. Another row is on purpose.
-type second; input tap:enter; expect "it is not the chosen one" has '"text":"","count":2,"selected":1,"label":"second one"'; expect "it is not open again" left 2
-sleep 0.6; input tap:alt+d tap:up tap:alt+d; expect "a second one on purpose was ignored" left 0
+sleep 0.6; input tap:alt+d; expect "a second one on purpose was ignored" left 0
 input tap:esc; expect "Esc did not close the list" closed
 tasks "$(task proposal "Send the revised proposal" "\"$(day -2)\"")" "$(task notes "Tidy the lecture notes" "\"$(day 0)\"")"; nothing; restart
 echo "change: a held key takes one task"
@@ -94,7 +94,7 @@ started 25 50 "Tidy the lecture notes" notes; restart
 open; input tap:alt+d; expect "Alt+D did not finish it" vault "Tidy the lecture notes" '.status == "done"'
 type log; expect "the day is not listed" has '"label":"Tidy the lecture notes"'; input tap:alt+w
 expect "it is not taken back" jq -e '.[-1].void' "$state_dir/days/$(date +%F).json"
-input tap:esc; expect "Esc did not close the list" closed
+input tap:esc tap:esc; expect "Esc did not close the list" closed
 jq -e '.closed[0].spent == 0' "$state_dir/focus.json" > /dev/null || fail "it still has the time: $(cat "$state_dir/focus.json")"
 echo "change: what fails or is taken back leaves the right time"
 

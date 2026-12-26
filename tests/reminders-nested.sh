@@ -17,14 +17,14 @@ expect "the card is not there" layer shell-focus
 expect "the time line is not orange past the limit" shows 1000 32 ec8b49
 shot 5-over
 : > "$TMP/typed"; input tap:h tap:i tap:enter; expect "the card took the keyboard" grep -qx hi "$TMP/typed"
-card "22 min over" || fail "typing sent it away"
+layer shell-focus || fail "typing sent it away"
 open; card "" || fail "the card stays beside the panel"; no_layer shell-focus || fail "the card stays beside the panel"
-has '"selected":0,"label":"shell move"' || fail "what runs is not first"; shot 6-running
-type "+"; expect "+ is not more time" has '"label":"10 min more"'
+has '"count":4,"selected":-1' || fail "what runs is in the list: $(ipc menus state)"; shot 6-running
+type "+"; expect "+ is not more time" has '"label":"Give shell move 10 min more, until'
 input tap:enter; expect "+ did not give more time" bar '"name":"shell move","spent":"1h 5'
 expect "the panel stayed" closed; bar '"over":false' || fail "it is still over with more time"
 grep -q '"minutes":12[2-4]' "$kept" || fail "not ten minutes from now: $(cat "$kept")"
-open; type "-10m"; expect "- does not move the start" has '"label":"10 min earlier"'; shot 6-earlier
+open; type "-10m"; expect "- does not move the start" has '"label":"shell move began at'; shot 6-earlier
 input tap:enter; expect "- did not move the start" bar '"name":"shell move","spent":"2h '
 expect "the panel stayed" closed
 open; type 30m; input tap:enter; expect "a new limit was not taken" grep -q '"minutes":15[2-4]' "$kept"
@@ -42,7 +42,7 @@ echo "focus: past the limit it is said softly, and one key or click gives more t
 
 # A pause with a line for later. The time goes on where it was.
 started 20 50 "shell move"; restart
-open; type "break 5m: figure 3"; expect "no break is offered" has '"label":"Break for 5 min"'; shot 7-break
+open; type "break 5m: figure 3"; expect "no break is offered" has '"label":"Take a break for 5 min, until'; shot 7-break
 input tap:enter; expect "it did not pause" bar '"name":"","spent":""'
 bar '"paused":["shell move, 2' && bar 'figure 3"]' || fail "the line was not kept: $(ipc focus state)"
 expect "the panel stayed" closed; shot 8-paused
@@ -50,7 +50,11 @@ open; has '"selected":0,"label":"shell move"' && has '"note":"figure 3' || fail 
 input tap:enter; expect "it did not go on" bar '"name":"shell move","spent":"2'
 bar '"paused":[]' || fail "it still waits"
 expect "the panel stayed" closed
-open; input tap:enter; expect "Enter did not pause it" bar '"name":""'; expect "the panel stayed" closed
+open; input tap:alt+p; expect "Alt+P did not pause it" bar '"name":""'; expect "the panel stayed" closed
+# The last thing can be undone, whatever it was.
+open; has '"selected":0,"label":"shell move"' || fail "what waits is not first"; bar '"undo":"pause"' || fail "it cannot be undone"; shot 9-undo
+input tap:alt+z; expect "Alt+Z did not go on with it" bar_like '"name":"shell move","spent":"2.*"paused":\[\]'; bar '"undo":""' || fail "undone twice"
+input tap:esc; expect "the panel stayed" closed
 # Switched off half an hour ago: that was no work.
 started 60 90 "shell move"; echo "$((($(date +%s) - 1800) * 1000))" > "$state_dir/now.seen"; restart
 expect "the time went on while it was off" bar '"name":"","spent":"","over":false,"tasks":"ok","paused":["shell move, 30m"]'
@@ -64,36 +68,31 @@ expect "no second window" focused reader; restart
 expect "it does not see what is in front" card "Tidy the lecture notes?"; shot 13-guess
 expect "the card is not drawn" shows "$((middle - 100))" 38 100f0f
 open; has '"selected":0,"label":"Tidy the lecture notes"' && has '"note":"in front of you"' || fail "it is not the first answer"
-input tap:enter; expect "it did not begin back then" bar '"name":"Tidy the lecture notes","spent":"3'
+input tap:alt+s; expect "it did not begin back then" bar '"name":"Tidy the lecture notes","spent":"3'
 expect "the panel stayed" closed
 nothing; restart; expect "nobody asks again" card "Tidy the lecture notes?"
 open; shot 15-asked; input tap:alt+n; expect "the panel stayed" closed
 restart; sleep 0.5; card "" || fail "it asks although Alt+N said no"
 nothing; restart; expect "nobody asks once more" card "Tidy the lecture notes?"
-open; type "not working 2 hours"; expect "it is not understood" has '"label":"Not working"'
+open; type "not working 2 hours"; expect "it is not understood" has '"label":"Ask nothing until'
 input tap:enter; expect "the panel stayed" closed; restart; sleep 0.5; card "" || fail "it asks although nobody works"
-open; type "ask after 0"; expect "the question cannot be turned off" has '"label":"Ask what you do, after"'
+open; type "ask after 0"; expect "the question cannot be turned off" has '"label":"Never ask what I do"'
 input tap:enter; expect "the panel stayed" closed
 sed -i 's/"quiet":[0-9]*/"quiet":0/' "$state_dir/focus.json"; restart; sleep 0.5; card "" || fail "it asks although it was turned off"
 # Forgotten to go on: since you are here, unless it is only now.
 waits() { nothing; printf '{"paused":[{"name":"shell move","id":"","path":"","spent":10,"minutes":90,"line":"","at":%s}]}\n' "$((($(date +%s) - 7200) * 1000))" > "$state_dir/focus.json"; restart; }
 waits; open; expect "what waits is not first" has '"selected":0,"label":"shell move"'; shot 18-forgotten
-input tap:enter; expect "the time since you are here is not counted" bar_like '"name":"shell move","spent":"4[0-2]m'
+input tap:alt+s; expect "the time since you are here is not counted" bar_like '"name":"shell move","spent":"4[0-2]m'
 expect "the panel stayed" closed
-waits; open; type "go on now"; expect "it is not understood" has '"count":1,"selected":0,"label":"shell move"'
+waits; open; type "go on"; expect "it is not understood" has '"count":1,"selected":0,"label":"Go on with shell move from now"'
 input tap:enter; expect "it did not go on from now" bar_like '"name":"shell move","spent":"1[0-2]m'
 expect "the panel stayed" closed
-# Stopped by hand: that was no work, whatever comes after it.
-nothing; printf '{"paused":[{"name":"shell move","id":"","path":"","spent":10,"minutes":90,"line":"","at":%s}],"stopped":%s}\n' "$((($(date +%s) - 1500) * 1000))" "$((($(date +%s) - 1500) * 1000))" > "$state_dir/focus.json"; echo "$(($(date +%s) * 1000))" > "$state_dir/now.seen"; restart
-open; input tap:enter; expect "the pause is counted as work" bar_like '"name":"shell move","spent":"1[0-1]m'
+waits; open; input tap:enter; expect "Enter did not go on from now" bar_like '"name":"shell move","spent":"1[0-2]m'
 expect "the panel stayed" closed
 # Nobody is asked anything while away, and who comes back starts anew.
 nothing; export SHELL_AWAY_SECONDS=2; restart; expect "nobody asks before that" card "Tidy the lecture notes?"
 expect "it asks someone who is away" card ""
 input move:300,400; sleep 0.5; card "" || fail "it asks at once who comes back"
-nothing; printf '{"stopped":%s}\n' "$(($(date +%s) * 1000))" > "$state_dir/focus.json"; echo "$(($(date +%s) * 1000))" > "$state_dir/now.seen"; restart
-grep -q '"stopped":[1-9]' "$state_dir/focus.json" || fail "a pause does not outlive a restart"
-sleep 3; input move:320,420; expect "it is still stopped after being away" jq -e '.stopped == 0' "$state_dir/focus.json"
 unset SHELL_PRESENT_MINUTES SHELL_AWAY_SECONDS
 echo "focus: it asks what you do, and lets you be"
 
@@ -102,8 +101,8 @@ started 700 25 "Compare every kind of bread in the whole town and write down the
 expect "it is not over" bar '"spent":"11h 40m of 25m","over":true'; shot 14-long
 # How a time is written is a choice, and it is kept.
 open; type settings; expect "the settings are not listed" has '"count":4,"selected":0,"label":"Remind past the limit, every"'
-input tap:down tap:down tap:down; expect "it is not among them" has '"label":"How a time is written"'
-has '"note":"1h 20m → 1:20"' || fail "it does not say what Enter does: $(ipc menus state)"; shot 16-settings
+input tap:down tap:down tap:down; expect "it is not among them" has '"label":"How a time is written"'; shot 16-settings
+input tap:enter; expect "it does not say what will be" has '"text":"time format 1:20","count":1,"selected":0,"label":"Write times as 1:20"'
 input tap:enter; expect "the time is written as before" bar_like '"spent":"11:4[0-9] of 0:25"'
 expect "the panel stayed" closed; shot 17-clock
 restart; expect "it was not kept" bar_like '"spent":"11:4[0-9] of 0:25"'

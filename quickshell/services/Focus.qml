@@ -23,7 +23,11 @@ Singleton {
   property var closed: [] // { name, id, how: "done" or "cancelled", at } and its time as in `paused`, for when that was a mistake
   property var rest: null // a break of so long: { since, minutes }
   property real quiet: 0 // no questions until then
-  property real stopped: 0 // since when it was stopped by hand, and you did not go away or go on
+  // How it was before what was done last, for undo(): { label, name, at, goesOn (what ran was
+  // not stopped by it), back (what the vault is told then) } and all of that.
+  property var past: null
+  // What started a while ago is not thrown away with its time.
+  readonly property var undoable: past && (past.label !== "start" || Utils.Focus.elapsed({ since: past.at }, at) < 10) ? past : null
   property var settings: Utils.Focus.DEFAULTS
   readonly property real at: Time.date.getTime()
   readonly property int elapsed: now ? Utils.Focus.elapsed(now, at) : 0
@@ -47,7 +51,7 @@ Singleton {
 
   property string front: "" // the title of the window in use, looked at now and then
   // For the rules.
-  readonly property var state: ({ now: now, paused: paused, closed: closed, log: log, rest: rest, quiet: quiet, stopped: stopped, settings: settings, tasks: tasks, projects: projects,
+  readonly property var state: ({ now: now, paused: paused, closed: closed, log: log, rest: rest, quiet: quiet, settings: settings, tasks: tasks, projects: projects,
     before: before, last: last, present: Presence.away ? 0 : Presence.since, front: front })
 
   // Until when the time is known to be right: the laptop may have slept since.
@@ -90,16 +94,18 @@ Singleton {
 
   // Time that has been, for something that was never started. `parts`: utils/Focus.js.
   function record(name, task, it, parts) {
-    const vault = !task && Utils.Focus.isForVault(it), id = task?.id ?? "";
+    const was = snapshot("add", name, true), vault = !task && Utils.Focus.isForVault(it), id = task?.id ?? "";
     keepDays(Utils.Focus.mended(state, null, parts.map((one) => Object.assign({ name: name, id: id, since: one.since, until: one.until, done: false }, vault ? { vault: true } : {}))));
     count({ name: name, id: id }, Utils.Focus.sum(parts), 0, parts.map((one) => one.since));
     if (id) owe(id, parts.map((one) => [one.since, one.until]), []);
     if (vault) add(name, it);
+    past = was;
   }
 
   // An entry of the day becomes `next`, or is taken away without one. A removed one comes back
   // when `next` is the same.
   function mend(entry, next) {
+    past = snapshot(!next ? "remove" : entry.void ? "put back" : "change", entry.name, true);
     const minutes = Utils.Focus.minutesOf(entry), after = next ? Object.assign({ done: entry.done }, next) : null;
     keepDays(Utils.Focus.mended(state, entry, after));
     if (!entry.void) {
@@ -115,6 +121,7 @@ Singleton {
   function turn(t) {
     const today = Utils.Focus.dayOf(t);
     if (day === today) return;
+    past = null;
     day = today;
     log = Utils.Focus.readLog(book.text());
     before = Utils.Focus.readLog(shelf.text());
@@ -134,12 +141,12 @@ Singleton {
   }
 
   function keepRest() {
-    aside.setText(JSON.stringify({ paused: paused, closed: closed, rest: rest, quiet: quiet, stopped: stopped, settings: settings, owed: owed }) + "\n");
+    aside.setText(JSON.stringify({ paused: paused, closed: closed, rest: rest, quiet: quiet, settings: settings, owed: owed }) + "\n");
   }
 
   // `it` is what was read from the line, if anything was typed.
   function start(name, task, it) {
-    const t = Date.now(), next = Utils.Focus.begin(name, task, it || {}, state, t);
+    const was = snapshot("start", name), t = Date.now(), next = Utils.Focus.begin(name, task, it || {}, state, t);
     stop("", Math.max(now?.began ?? 0, next.began));
     if (it && !task && Utils.Focus.isForVault(it)) {
       next.vault = true;
@@ -148,16 +155,16 @@ Singleton {
     paused = paused.filter((one) => !Utils.Focus.same(one, next));
     rest = null;
     quiet = 0;
-    stopped = 0;
     keep(next);
     keepRest();
+    past = was;
   }
 
   // Its time stays, and so does a line about how to go on. `minutes`: how long the break is.
   function pause(line, minutes, at) {
+    if (now) past = snapshot(minutes ? "break" : "pause", now.name);
     const t = at || Date.now();
     stop(line, t);
-    stopped = minutes ? 0 : t;
     rest = minutes ? { since: t, minutes: minutes } : null;
     keepRest();
   }
@@ -166,7 +173,7 @@ Singleton {
   function lapse(t) {
     stop("", t);
     rest = null;
-    stopped = 0;
+    past = null;
     keepRest();
   }
 
@@ -179,19 +186,21 @@ Singleton {
   }
 
   function resume(one, it) {
-    const next = Utils.Focus.goOn(one, it, state, Date.now());
+    const was = snapshot("start", one.name), next = Utils.Focus.goOn(one, it, state, Date.now());
     stop("", Math.max(now?.began ?? 0, next.began));
     paused = paused.filter((other) => !Utils.Focus.same(other, one));
     rest = null;
     quiet = 0;
-    stopped = 0;
     keep(next);
     keepRest();
+    past = was;
   }
 
   // Out of the way, whether it is what runs, paused or only a task.
   function leave(name, id, done, ended) {
-    const one = { name: name, id: id || "" }, t = ended || Date.now();
+    const one = { name: name, id: id || "" }, t = ended || Date.now(), task = listed.find((other) => other.id === id);
+    // Only the vault knows which day of it is done.
+    past = snapshot(done ? task?.every ? "done, not in the vault" : "done" : "cancel", name, false, !id || done && task?.every ? [] : [["reset", id, name]]);
     let was = paused.find((other) => Utils.Focus.same(other, one));
     if (now && Utils.Focus.same(now, one)) {
       const from = note(done, t);
@@ -200,7 +209,7 @@ Singleton {
     }
     paused = paused.filter((other) => !Utils.Focus.same(other, one));
     // One that comes back is only done for this time.
-    if (!done || !listed.find((task) => task.id === id)?.every) closed = Utils.Focus.closing(one, done ? "done" : "cancelled", closed, Date.now(), Object.assign({ task: listed.find((task) => task.id === id) }, was));
+    if (!done || !task?.every) closed = Utils.Focus.closing(one, done ? "done" : "cancelled", closed, Date.now(), Object.assign({ task: task }, was));
     keepRest();
     if (!id) return;
     gone = gone.concat([id]);
@@ -216,10 +225,49 @@ Singleton {
     leave(name, id, false, ended);
   }
 
-  // Not finished or cancelled after all: open in the vault, and its time waits. `one` is of `closed`.
-  function reopen(one) {
+  // What was finished or cancelled goes on: open in the vault, with the time it had. `one` is of `closed`.
+  function startAgain(one, it) {
+    const was = snapshot("start", one.name, false, one.id ? [[one.how === "done" ? "done" : "drop", one.id, one.name]] : []);
     putBack(one);
     if (one.id) ask(["reset", one.id, one.name]);
+    const waits = paused.find((other) => Utils.Focus.same(other, one));
+    if (waits) resume(waits, it);
+    else start(one.name, tasks.find((task) => task.id === one.id) ?? null, it);
+    past = was;
+  }
+
+  // Before something is done, for undo().
+  function snapshot(label, name, goesOn, back) {
+    return { label: label, name: name, at: Date.now(), goesOn: !!goesOn, back: back || [], now: now, paused: paused, closed: closed, rest: rest, quiet: quiet, days: before.concat(log) };
+  }
+
+  // As if the last thing had not been done. What ran goes on with the time it had then: what
+  // passed since was no work.
+  function undo() {
+    const was = undoable, all = before.concat(log), over = closed;
+    if (!was) return;
+    paused = was.paused;
+    closed = was.closed;
+    rest = was.rest;
+    quiet = was.quiet;
+    keepDays(was.days);
+    keep(was.now);
+    if (was.now && !was.goesOn && Date.now() - was.at >= 60000) {
+      stop("", was.at);
+      resume(paused[0], null);
+      keep(Object.assign({}, now, { minutes: was.now.minutes }));
+    }
+    past = null;
+    Utils.Focus.turned(all, before.concat(log)).forEach((one) => owe(one.id, one.add, one.drop));
+    was.back.forEach((words) => {
+      if (words[0] === "reset") {
+        const task = over.find((one) => one.id === words[1])?.task;
+        gone = gone.filter((id) => id !== words[1]);
+        if (task && !listed.includes(task)) listed = listed.filter((one) => one.id !== task.id).concat([task]); // until the vault answers
+      } else gone = gone.concat([words[1]]);
+      ask(words);
+    });
+    keepRest();
   }
 
   function putBack(one) {
@@ -234,6 +282,9 @@ Singleton {
 
   // As if it had never begun. `found` is what utils/Focus.js says that changes.
   function reset(found) {
+    const back = !found.id ? [] : found.status === "done" ? [["done", found.id, found.name]] : found.status === "cancelled" ? [["drop", found.id, found.name]]
+      : found.status ? [["edit", found.id, found.name, "--set-status", "in_progress"]] : [];
+    past = snapshot("reset", found.name, false, back);
     const one = { name: found.name, id: found.id };
     if (found.running) note(false, Date.now()); // the time has passed, but not for this
     const parts = Utils.Focus.stretches(one, state);
@@ -258,6 +309,7 @@ Singleton {
 
   // `found` is what utils/FocusPanel.js made of the changed line.
   function edit(task, found) {
+    past = null;
     const old = { id: task.id, name: task.title }, name = found.task.title, vault = !task.id && Utils.Focus.isForVault(found.it);
     const more = Object.assign({ name: name }, found.task.minutes !== task.minutes ? { minutes: found.task.minutes } : {}, vault ? { vault: true } : {});
     const renew = (one) => Utils.Focus.same(one, old) ? Object.assign({}, one, more) : one;
@@ -273,19 +325,25 @@ Singleton {
   }
 
   function extend(minutes) {
-    if (now) keep(Utils.Focus.extended(now, minutes, Date.now()));
+    if (!now) return;
+    past = snapshot("more time", now.name, true);
+    keep(Utils.Focus.extended(now, minutes, Date.now()));
   }
 
   function sooner(it) {
-    if (now) keep(Utils.Focus.sooner(now, it, state, Date.now()));
+    if (!now) return;
+    past = snapshot("change", now.name, true);
+    keep(Utils.Focus.sooner(now, it, state, Date.now()));
   }
 
   // This long from now on.
   function limit(minutes) {
+    past = snapshot("limit", now.name, true);
     keep(Object.assign({}, now, { minutes: Utils.Focus.elapsed(now, Date.now()) + minutes }));
   }
 
   function hush(minutes) {
+    past = snapshot("not working", "", true);
     quiet = Date.now() + minutes * 60000;
     rest = null;
     keepRest();
@@ -309,11 +367,13 @@ Singleton {
   }
 
   function add(title, it) {
+    past = null;
     promise(title, true);
     ask(["add", title].concat(it ? Utils.Focus.details(it, Date.now()) : []));
   }
 
   function move(task, it) {
+    past = null;
     ask(["edit", task.id, task.title].concat(Utils.Focus.moving(task, it, Date.now())));
   }
 
@@ -356,10 +416,10 @@ Singleton {
       rest = { since: rest.since, minutes: Utils.Focus.elapsed(rest, Date.now()) + 5 };
       keepRest();
     } else if (name === "quiet") hush(60);
-    else if (name === "guess") {
-      const one = Utils.Focus.guess(state);
-      if (one.spent === undefined) start(one.title, one, null);
-      else resume(one, null);
+    else if (name === "guess" || name === "since") {
+      const one = Utils.Focus.guess(state), it = name === "since" ? { ago: Utils.Focus.offered(state, Date.now(), one) } : {};
+      if (one.spent === undefined) start(one.title, one, it);
+      else resume(one, it);
     } else if (name === "open") MenuRequests.toggle("focus");
   }
 
@@ -374,7 +434,7 @@ Singleton {
     const t = Date.now(), passed = t - seen, before = seen;
     seen = t;
     if (passed > 180000) {
-      if (now || stopped) lapse(before);
+      if (now) lapse(before);
       Presence.reset();
     } else if (passed < -60000) {
       if (now) keep(Object.assign({}, now, { since: now.since + passed, began: now.began + passed }));
@@ -383,10 +443,11 @@ Singleton {
       if (last) last = back(last);
       rest = null;
       quiet = 0;
+      past = null;
       Presence.reset();
     }
     turn(t);
-    if (now || stopped) pulse.setText(`${t}\n`);
+    if (now) pulse.setText(`${t}\n`);
     consider();
   }
 
@@ -401,15 +462,6 @@ Singleton {
   Connections {
     target: Niri
     function onStateChanged() { if (root.card?.kind === "ask" && !root.front) root.consider(); }
-  }
-  // Who comes back starts anew.
-  Connections {
-    target: Presence
-    function onAwayChanged() {
-      if (Presence.away || !root.stopped) return;
-      root.stopped = 0;
-      root.keepRest();
-    }
   }
   Connections {
     target: MenuRequests
@@ -536,7 +588,6 @@ Singleton {
     closed = others.closed;
     rest = others.rest;
     quiet = others.quiet;
-    stopped = t - alive > 180000 ? 0 : others.stopped;
     settings = others.settings;
     owed = others.owed;
     now = Utils.Focus.read(file.text());

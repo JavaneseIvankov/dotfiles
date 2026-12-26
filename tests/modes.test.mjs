@@ -23,7 +23,7 @@ test('the prefixes of the launcher are those in specs/keymaps.md', () => {
 });
 
 test('Enter does something with every row the panel lists', () => {
-  const made = new Set([...read('quickshell/utils/FocusPanel.js').matchAll(/\bkind: "([a-z]+)"|\brow\("([a-z]+)"|\brow\(later \? "([a-z]+)" : "([a-z]+)"/g)].flatMap((found) => found.slice(1).filter(Boolean)));
+  const made = new Set([...read('quickshell/utils/FocusPanel.js').matchAll(/\bkind: "([a-z]+)"|\b(?:row|order)\("([a-z]+)"/g)].flatMap((found) => found.slice(1).filter(Boolean)));
   const known = new Set([...read('quickshell/services/FocusMode.qml').matchAll(/^ {4}case "([a-z]+)":/gm)].map(([, kind]) => kind));
   // What a line can be, and no row: { kind: "find" }.
   assert.deepEqual([...made].filter((kind) => !known.has(kind) && kind !== 'find'), []);

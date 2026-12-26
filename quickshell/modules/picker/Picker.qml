@@ -12,6 +12,7 @@ Scope {
   id: root
 
   required property var leader
+  required property var sidebar
   readonly property bool opened: MenuRequests.current !== null && MenuRequests.current.name !== "calendar"
   readonly property alias model: pickerModel
   // Installed apps come from the shell itself, everything else with the request.
@@ -35,6 +36,10 @@ Scope {
     items: mode ? mode.rows(filter, mode.asks ? query : "") : root.apps ? Apps.rows
       : (request?.items || []).map((item) => ({ label: item[0], icon: item[1] || "" }))
     onCancelled: MenuRequests.cancel()
+    onAsked: (what) => {
+      MenuRequests.cancel();
+      root.sidebar.toggleByKey(what);
+    }
     onForgotten: (index) => { if (root.apps) Apps.forget(items[index].id); }
     onPicked: (code, index, text) => {
       if (!root.apps) {
