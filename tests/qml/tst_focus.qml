@@ -240,6 +240,11 @@ TestCase {
     compare(mend("chapter 17:20-17:50"), ["chapter; time only \u00b7 17:20 to 17:50 \u00b7 30m; 60-30", "chapter 2; 17:20 to 17:50 \u00b7 30m; chapter 260-30"], "or was it this");
     compare(mend("Gone 17:20-17:50"), ["gone; 17:20 to 17:50 \u00b7 30m; gone60-30"]);
     compare([mend("a"), mend(" 17:20-17:50")].map((rows) => rows[0].split(";")[0]), ["From when to when?", "What is it called?"]);
+    compare([mend("a 17:20-18:30"), mend("a 17:20-17:10"), mend("17:20-18:30")], [["a; 18:30 is still to come; -"], ["a; 17:10 is not after 17:20; -"], ["From when to when?; 18:30 is still to come; -"]], "and never yesterday");
+    const night = { name: "a", id: "a", since: after(-60 - 1440), until: after(-30 - 1440), done: false };
+    compare(Panel.mendRows(night, "a 23:50-00:20", dayWith({ log: [], before: [night] }), at)[0].note, "23:50 to 00:20 \u00b7 30m");
+    const early = Object.assign({}, night, { since: new Date(2026, 11, 24, 0, 10).getTime(), until: new Date(2026, 11, 24, 0, 40).getTime() });
+    compare(Panel.mendRows(early, "a 23:50-00:40", dayWith({ log: [early] }), at)[0].note, "yesterday 23:50 to 00:40 \u00b7 50m", "another day is said");
     // Both days with it.
     const names = (list) => list.map((one) => one.name + (one.void ? "!" : "")).join();
     compare(names(Focus.mended(all, day.log[0], null)), "long ago,late,a!,relax!");

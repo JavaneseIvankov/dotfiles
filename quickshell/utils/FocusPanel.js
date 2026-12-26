@@ -90,18 +90,22 @@ function stretchMarks(entry, typed, at) {
   return it ? it.marks : [];
 }
 
-// What a changed line makes of an entry: itself, or the time of something else.
+// What a changed line makes of an entry: itself, or the time of something else. A time that
+// cannot have been is said, and then there is nothing to save.
 function mendRows(entry, typed, state, at) {
   var it = Compose.stretch(typed, at, entry);
   var asks = { id: "mend", kind: "mend", label: !it ? "From when to when?" : entry.gap ? "What was it?" : "What is it called?", note: it && entry.gap ? "type it, or choose" : "13:00-14:00", mark: "", next: null };
+  if (it && !it.span) return [Object.assign(asks, { label: it.title || "From when to when?", note: it.why, alert: true })];
   if (!it || !it.title && !entry.gap) return [asks];
   var parts = Focus.free(it.span, state, at, entry), part = parts.slice().sort(function (a, b) { return Focus.minutesOf(b) - Focus.minutesOf(a); })[0];
+  // Only said when it is another day than it was.
+  var day = !part || Focus.dayOf(part.since) === Focus.dayOf(entry.since) ? "" : Focus.dayOf(part.since) === Focus.dayOf(at) ? "today " : "yesterday ";
   var name = it.title.toLowerCase(), kept = !entry.gap && it.title === entry.name, all = kept ? [] : things(state);
   var exact = kept ? { name: entry.name, id: entry.id } : all.filter(function (one) { return one.name.toLowerCase() === name; })[0] || { name: it.title, id: "" };
   function row(one) {
     var next = part ? Object.assign({ name: one.name, id: one.id }, part) : null, nothing = next && one.name === entry.name && next.since === entry.since && next.until === entry.until;
     return { id: "mend:" + (one.id || one.name), kind: "mend", label: one.name, mark: "", next: nothing ? null : next,
-      note: nothing ? "nothing changed" : (one.id === "" && part ? "time only \u00b7 " : "") + freeText(it.span, part ? [part] : [], state.settings.time) };
+      note: nothing ? "nothing changed" : (one.id === "" && part ? "time only \u00b7 " : "") + day + freeText(it.span, part ? [part] : [], state.settings.time) };
   }
   if (!it.title) return [asks].concat(all.slice(0, 6).map(row));
   return [row(exact)].concat(all.filter(function (one) { return one !== exact && one.name.toLowerCase().indexOf(name) >= 0; }).map(row));

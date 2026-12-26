@@ -180,6 +180,7 @@ test('times that have been, for what was forgotten', () => {
     // Not over yet, too long ago, or for a day: the times are part of the name.
     'meeting 15:00-16:00': { title: 'meeting 15:00-16:00', span: null, due: null }, 'meeting 14:00-15:00': { title: 'meeting 14:00-15:00', span: null, due: null },
     'x 01:00-02:00': { title: 'x 01:00-02:00', span: null }, 'meeting tomorrow 13:00-14:00': { span: null }, 'meeting 13:00-14:00 tomorrow': { title: 'meeting 13:00-14:00', span: null, due: on(1) },
+    'x 14:00-13:45': { title: 'x 14:00-13:45', span: null }, 'x 13:00-12:45': { title: 'x 13:00-12:45', span: null },
     'read pages 10-14': { title: 'read pages 10-14', span: null }, 'chapter 2 -2pm': { title: 'chapter 2', ago: 50, span: null }, 'x "13:00-14:00"': { title: 'x 13:00-14:00', span: null },
   });
   const night = time(26, 0, 30);
@@ -196,6 +197,25 @@ test('times that have been, for what was forgotten', () => {
   assert.deepEqual(['01:00-02:00 ', '01:00-02:00  thesis  chapter 2 ', ' 01:00-02:00 x'].map((line) => { const it = stretch(line, at, entry); return [it.title, it.span.since === entry.since, line.slice(...it.marks[0]).trim()]; }),
     [['', true, '01:00-02:00'], ['thesis chapter 2', true, '01:00-02:00'], ['x', true, '01:00-02:00']]);
   assert.deepEqual([stretch('01:00-02:00 x 01:10-01:20', at, entry).title, stretch('01:00-02:0', at, entry)], ['01:00-02:00 x', null], 'the times at the end count');
+});
+
+test('what is there gets another time of its own day, or none', () => {
+  const time = (day, hours, minutes = 0) => new Date(2026, 11, day, hours, minutes).getTime(), told = (then) => `${new Date(then).getDate()} ${new Date(then).toTimeString().slice(0, 5)}`;
+  const moved = (from, until, now = at) => (line) => { const it = stretch(`x ${line}`, now, { since: from, until }); return it.span ? `${told(it.span.since)} - ${told(it.span.until)}` : it.why; };
+  const cases = (read, wanted) => assert.deepEqual(Object.fromEntries(Object.keys(wanted).map((line) => [line, read(line)])), wanted);
+  // At 14:50: it is not over yet, and yesterday was not meant.
+  cases(moved(time(25, 13), time(25, 14)), {
+    '13:00-15:00': '15:00 is still to come', '15:00-16:00': '16:00 is still to come', '1:00-3:00': '3:00 is still to come', '1-3pm': '3pm is still to come', '14:00-02:00': '02:00 is still to come',
+    '13:00-12:45': '12:45 is not after 13:00', '13:00-13:00': '13:00 is not after 13:00', '9:30-9:00': '9:00 is not after 9:30', '08:00-23:00': 'that is more than 12 hours',
+    '13:00-14:50': '25 13:00 - 25 14:50', '12:45-14:00': '25 12:45 - 25 14:00', '11:00-1:00': '25 11:00 - 25 13:00', '08:00-08:30': '25 08:00 - 25 08:30', '23:50-00:40': '00:40 is still to come',
+  });
+  cases(moved(time(25, 0, 10), time(25, 0, 40), time(25, 1)), { '23:50-00:40': '24 23:50 - 25 00:40' });
+  // Late in the evening something of the same morning is nearer to tomorrow.
+  cases(moved(time(25, 23), time(25, 23, 30), time(25, 23, 50)), { '08:00-08:30': '25 08:00 - 25 08:30', '23:00-00:30': '00:30 is still to come' });
+  // Of last night, in the morning.
+  cases(moved(time(24, 22), time(24, 23), time(25, 9)), { '22:00-00:30': '24 22:00 - 25 00:30', '09:30-10:00': '24 09:30 - 24 10:00', '9:30-10:00': '24 21:30 - 24 22:00' });
+  // What ran all night is longer than anything that can be typed, and can still be cut.
+  cases(moved(time(24, 20), time(25, 10)), { '20:00-10:00': '24 20:00 - 25 10:00', '20:00-22:00': '24 20:00 - 24 22:00', '20:00-10:30': '10:30 is not after 20:00' });
 });
 
 test('what is over since a while', () => {

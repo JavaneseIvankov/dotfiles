@@ -67,36 +67,67 @@ function ahead(text, clock, most) {
 // From one time to another: "13:00-14:00", "1pm - 2pm", and "1-2pm".
 var SPAN = "(?:(" + CLOCK + ") ?[-\u2013] ?(" + CLOCK + ")|(\\d{1,2})[-\u2013](\\d{1,2}(?::\\d\\d)? ?(?:am|pm)))";
 
-// As two moments { since, until }, or null: the last time that was, twelve hours ago at most.
-// With `near`, something that is there already, it is the one closest to when that ended.
-function span(from, to, at, near) {
-  function moments(text, about) {
-    var said = hour(text), day = new Date(about), out = [];
-    if (said < 0) return out;
-    [-1, 0, 1].forEach(function (more) {
-      (/^([1-9]|1[0-2])(:|$)/.test(text) && !/m$/i.test(text) ? [said, (said + 720) % 1440] : [said]).forEach(function (minute) {
-        out.push(new Date(day.getFullYear(), day.getMonth(), day.getDate() + more, 0, minute).getTime());
-      });
+// Each moment around `about` that a time can be, the oldest first. "2:20" is twice a day, and
+// `other` when it is the second one, 14:20. `beside` is the time next to it.
+function moments(text, about, beside) {
+  var said = hour(text), day = new Date(about), out = [];
+  if (said < 0) return out;
+  [-1, 0, 1].forEach(function (more) {
+    (isTwice(text, beside) ? [said, (said + 720) % 1440] : [said]).forEach(function (minute, i) {
+      out.push({ at: new Date(day.getFullYear(), day.getMonth(), day.getDate() + more, 0, minute).getTime(), other: i > 0 });
     });
-    return out.sort(function (a, b) { return a - b; });
-  }
-  var ends = moments(to, near ? near.until : at).filter(function (one) { return one <= at && (near || at - one <= 43200000); });
-  if (near) ends.sort(function (a, b) { return Math.abs(b - near.until) - Math.abs(a - near.until); });
-  var until = ends.pop(), since = until && moments(from, until).filter(function (one) { return one < until && (near || until - one <= 43200000); }).pop();
-  return since ? { since: since, until: until } : null;
+  });
+  return out.sort(function (a, b) { return a.at - b.at; });
+}
+
+// "10:30" is not, beside "20:00" or "09:00".
+function isTwice(text, beside) {
+  return !/m$/i.test(text) && (/^[1-9](:|$)/.test(text) || /^1[0-2](:|$)/.test(text) && !/^(0\d|1[3-9]|2\d):/.test(beside));
+}
+
+// Whether that is one stretch: at most `most` long. "11:00-1:00" is until 13:00, but
+// "11:00-10:30" is a slip and not until 22:30.
+function isStretch(since, until, most) {
+  var long = until.at - since.at;
+  return long > 0 && long <= (since.other || until.other ? Math.min(most, 8 * 3600000) : most);
+}
+
+// As two moments { since, until }, or null: the last time that was, twelve hours ago at most.
+function span(from, to, at) {
+  var until = moments(to, at, from).filter(function (one) { return one.at <= at && at - one.at <= 43200000; }).pop();
+  var since = until && moments(from, until.at, to).filter(function (one) { return isStretch(one, until, 43200000); }).pop();
+  return since ? { since: since.at, until: until.at } : null;
+}
+
+// The same for something that is there already (`near`) and gets another time: { span, why }.
+// It is the one closest to when it was. When that is not over yet it is refused, and not taken
+// for the day before: only another time of its own day can be meant as well, and not by "2:20".
+function moved(from, to, at, near) {
+  var most = Math.max(43200000, near.until - near.since + 60000), first = hour(from), last = hour(to), all = [];
+  if (first < 0 || last < 0) return null;
+  function off(one) { return Math.abs(one.since - near.since) + Math.abs(one.until - near.until); }
+  function day(moment) { return new Date(moment).toDateString(); }
+  moments(from, near.since, to).forEach(function (since) {
+    moments(to, near.until, from).forEach(function (until) { if (isStretch(since, until, most)) all.push({ since: since.at, until: until.at }); });
+  });
+  all.sort(function (a, b) { return off(a) - off(b); });
+  var best = all[0], over = best && best.until > at && !isTwice(from, to) && !isTwice(to, from) ? all.filter(function (one) { return one.until <= at && day(one.since) === day(near.since); })[0] : best;
+  if (over && over.until <= at) return { span: over, why: "" };
+  return { span: null, why: last <= first && first - last < 720 ? to + " is not after " + from : best ? to + " is still to come" : "that is more than 12 hours" };
 }
 
 // A stretch of the day as a line that can be changed: "thesis 13:00-14:00". All before the
-// times is its name, or without that all after them. What still says the same keeps its seconds.
+// times is its name, or without that all after them. What still says the same keeps its
+// seconds. Without a `span` it says `why`.
 function stretch(line, at, near) {
   var found = new RegExp("^(.*?)\\s+" + SPAN + "\\s*$", "i").exec(line), first = found ? null : new RegExp("^(\\s*)" + SPAN + "(?=\\s|$)(.*)$", "i").exec(line);
   if (first) found = first;
-  var it = found && span(found[2] || found[4], found[3] || found[5], at, near);
+  var it = found && moved(found[2] || found[4], found[3] || found[5], at, near);
   if (!it) return null;
-  ["since", "until"].forEach(function (name) { if (Math.floor(near[name] / 60000) === Math.floor(it[name] / 60000)) it[name] = near[name]; });
-  if (first) return { title: first[6].replace(/\s+/g, " ").trim(), span: it, marks: [[first[1].length, line.length - first[6].length]] };
+  if (it.span) ["since", "until"].forEach(function (name) { if (Math.floor(near[name] / 60000) === Math.floor(it.span[name] / 60000)) it.span[name] = near[name]; });
+  if (first) return { title: first[6].replace(/\s+/g, " ").trim(), span: it.span, why: it.why, marks: [[first[1].length, line.length - first[6].length]] };
   var start = line.length - line.replace(new RegExp("\\s+" + SPAN + "\\s*$", "i"), "").length;
-  return { title: found[1].replace(/\s+/g, " ").trim(), span: it, marks: [[line.length - start + 1, line.replace(/\s+$/, "").length]] };
+  return { title: found[1].replace(/\s+/g, " ").trim(), span: it.span, why: it.why, marks: [[line.length - start + 1, line.replace(/\s+$/, "").length]] };
 }
 
 function midnight(at) {
