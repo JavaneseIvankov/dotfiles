@@ -15,7 +15,7 @@
 #                          when it was worked on, in the note: "timeEntries", as TaskNotes
 #                          has them. Nothing else in the note changes, and twice is once
 #   tasks.sh open PATH     show a note in Obsidian
-#   tasks.sh park TEXT     keep a thought as a note in 20-Inbox
+#   tasks.sh park TEXT     keep a thought as a note in 20-Inbox, tagged "parked"
 #
 # What changes a task answers with the list again. Words after an ID are only for the
 # message when it fails. "track" answers nothing and shows no message. With --projects first the answer is { tasks, projects }; an older
@@ -165,7 +165,7 @@ case "${1:-}" in
     file="$inbox/${name:=Parked}.md"
     for ((n = 2; ; n++)); do
       # Never over a note that is there: this fails when the file exists.
-      if (set -o noclobber; printf -- '---\ntype: inbox\nitem_status: unprocessed\ndate_captured: %s\nsource: "Parked from the desktop"\ntags:\n  - inbox\n---\n\n%s\n' "$(date +%F)" "$text" > "$file") 2>/dev/null; then break; fi
+      if (set -o noclobber; printf -- '---\ntype: inbox\nitem_status: unprocessed\ndate_captured: %s\nsource: "Parked from the desktop"\ntags:\n  - inbox\n  - parked\n---\n\n%s\n' "$(date +%F)" "$text" > "$file") 2>/dev/null; then break; fi
       [[ -e "$file" ]] || trouble "Not parked" "$text"
       file="$inbox/$name $n.md"
     done

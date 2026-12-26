@@ -124,7 +124,7 @@ test('a parked thought is an unprocessed note in the inbox', (t) => {
   const { run, inbox, note } = world(t);
   assert.equal(run('park', 'try another font').status, 0);
   assert.deepEqual(inbox(), ['try another font.md']);
-  assert.match(note('try another font.md'), /^---\ntype: inbox\nitem_status: unprocessed\ndate_captured: \d{4}-\d\d-\d\d\nsource: ".+"\ntags:\n {2}- inbox\n---\n\ntry another font\n$/);
+  assert.match(note('try another font.md'), /^---\ntype: inbox\nitem_status: unprocessed\ndate_captured: \d{4}-\d\d-\d\d\nsource: ".+"\ntags:\n {2}- inbox\n {2}- parked\n---\n\ntry another font\n$/);
 });
 
 test('parking never replaces a note and never leaves the inbox', (t) => {
