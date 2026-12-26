@@ -23,7 +23,7 @@ until_ok "the bar is not drawn" bar_is 100f0f
 [[ "$(theme use flexoki-light)" == "theme: flexoki-light" ]] || fail "it finds something wrong with a theme of its own"
 until_ok "the bar did not change" bar_is fffcf0
 ipc leader open; until_ok "no menu" leader_has_keyboard; sleep 0.2; shot theme-light-menu
-input tap:esc
+input tap:esc; until_ok "the menu stayed" leader_let_go
 input tap:super+a; until_ok "no sidebar" sidebar_has_keyboard; shot theme-light
 input tap:esc
 echo "theme: another one shows at once"
@@ -90,7 +90,7 @@ echo "theme: dots, and a picture only where there is room"
 
 for name in flexoki-soft gruvbox-dark halftone; do
   theme use "$name" > /dev/null
-  ipc leader open; until_ok "no menu" leader_has_keyboard; sleep 0.3; shot "$name-menu"; input tap:esc
+  ipc leader open; until_ok "no menu" leader_has_keyboard; sleep 0.3; shot "$name-menu"; input tap:esc; until_ok "the menu stayed" leader_let_go
   input tap:super+a; until_ok "no sidebar" sidebar_has_keyboard; shot "$name"; input tap:esc
   ipc menus calendar; until_ok "no calendar" calendar_has_keyboard; sleep 0.2; shot "$name-calendar"; input tap:esc
 done

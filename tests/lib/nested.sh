@@ -111,6 +111,8 @@ ipc() { timeout 5 "$QS_BIN" ipc -p "$SHELL_PATH" call "$@" 2>/dev/null; }
 sidebar_has_keyboard() { ipc sidebar state | grep -qF '"keyboard":true'; }
 calendar_has_keyboard() { ipc menus state | grep -qF '"name":"calendar","keyboard":true'; }
 leader_has_keyboard() { ipc leader state | grep -qF '"keyboard":true'; }
+# While the leader menu is open no shortcut works, and for a moment after Esc neither.
+leader_let_go() { ! "$NIRI_BIN" msg -j layers | jq -e 'any(.[]; (.namespace | startswith("shell-leader")) and .keyboard_interactivity != "None")' > /dev/null; }
 last_command() { [[ "$(tail -n 1 "$COMMAND_LOG")" == "$1" ]]; }
 focused() { "$NIRI_BIN" msg -j focused-window | grep -qF "\"app_id\":\"$1\""; }
 # shot <name>: a picture to look at, only when SHOTS is a folder.
