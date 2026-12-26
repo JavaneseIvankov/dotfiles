@@ -53,12 +53,13 @@ Singleton {
   // The last time you were gone for a while and came back, { since, until }, until you say what
   // that time was. What runs may have run on: `left` is when, as long as that is worth asking.
   property var away: null
+  property real slept: 0 // the laptop did, or was off, and what ran ended then
   readonly property var left: Utils.Focus.left(state, at)
 
   property string front: "" // the title of the window in use, looked at now and then
   // For the rules.
   readonly property var state: ({ now: now, paused: paused, closed: closed, log: log, rest: rest, quiet: quiet, settings: settings, tasks: tasks, projects: projects,
-    before: before, last: last, present: Presence.away ? 0 : Presence.since, away: away, front: front })
+    before: before, last: last, present: Presence.away ? 0 : Presence.since, away: away, slept: slept, front: front })
 
   // Until when the time is known to be right: the laptop may have slept since.
   property real seen: Date.now()
@@ -67,8 +68,8 @@ Singleton {
   function note(done, until) {
     const from = Math.max(now?.began ?? 0, Utils.Focus.noted(state));
     if (!now || until <= from) return 0;
-    last = Object.assign({ name: now.name, id: now.id, since: from, until: until, done: done }, now.vault ? { vault: true } : {});
-    keepLog(log.concat([last]));
+    // It may have ended before midnight.
+    keepDays(before.concat(log, [Object.assign({ name: now.name, id: now.id, since: from, until: until, done: done }, now.vault ? { vault: true } : {})]));
     if (now.id) owe(now.id, [[from, until]], []);
     return from;
   }
@@ -80,7 +81,7 @@ Singleton {
 
   // Both days at once, after something in them was corrected.
   function keepDays(all) {
-    const today = (one) => Utils.Focus.dayOf(one.until) === day, old = all.filter((one) => !today(one));
+    const today = (one) => Utils.Focus.dayOf(one.until) >= day, old = all.filter((one) => !today(one));
     keepLog(all.filter(today));
     if (JSON.stringify(old) !== JSON.stringify(before)) {
       before = old;
@@ -159,6 +160,7 @@ Singleton {
       add(name, it);
     }
     paused = paused.filter((one) => !Utils.Focus.same(one, next));
+    away = null; // what came before is said, or does not matter
     rest = null;
     quiet = 0;
     keep(next);
@@ -178,8 +180,9 @@ Singleton {
   // It ended when you went away. Or it went on without you, and that is all right.
   function pauseThen() {
     const then = left;
+    if (then && now) pause("", 0, then.since);
+    else if (then) mend(last, Object.assign({}, last, { until: then.since }));
     away = null;
-    if (then) pause("", 0, then.since);
   }
 
   function goneOn() {
@@ -188,9 +191,10 @@ Singleton {
     if (next) told = { moment: `${next.kind} ${next.moment}`, at: 0 }; // enough was asked for now
   }
 
-  // The laptop slept or was off since then.
-  function lapse(t) {
-    stop("", t);
+  // The laptop slept or was off since then, or since a moment later: `then` is up to a minute old.
+  function lapse(then) {
+    slept = Math.max(then, now?.began ?? 0);
+    stop("", slept);
     rest = null;
     past = null;
     keepRest();
@@ -208,6 +212,7 @@ Singleton {
     const was = snapshot("start", one.name), next = Utils.Focus.goOn(one, it, state, Date.now());
     stop("", Math.max(now?.began ?? 0, next.began));
     paused = paused.filter((other) => !Utils.Focus.same(other, one));
+    away = null;
     rest = null;
     quiet = 0;
     keep(next);
@@ -257,7 +262,7 @@ Singleton {
 
   // Before something is done, for undo().
   function snapshot(label, name, goesOn, back) {
-    return { label: label, name: name, at: Date.now(), goesOn: !!goesOn, back: back || [], now: now, paused: paused, closed: closed, rest: rest, quiet: quiet, days: before.concat(log) };
+    return { label: label, name: name, at: Date.now(), goesOn: !!goesOn, back: back || [], now: now, paused: paused, closed: closed, rest: rest, quiet: quiet, away: away, days: before.concat(log) };
   }
 
   // As if the last thing had not been done. What ran goes on with the time it had then: what
@@ -269,6 +274,7 @@ Singleton {
     closed = was.closed;
     rest = was.rest;
     quiet = was.quiet;
+    away = was.away;
     keepDays(was.days);
     keep(was.now);
     if (was.now && !was.goesOn && Date.now() - was.at >= 60000) {
@@ -475,7 +481,10 @@ Singleton {
 
   Connections {
     target: Presence
-    function onReturned(left) { root.away = Utils.Focus.back(root.away, left, root.settings, Date.now()); }
+    function onReturned(left) {
+      root.tick(); // it may have slept
+      root.away = Utils.Focus.back(root.away, left, root.settings, Date.now());
+    }
   }
 
   onAtChanged: tick()

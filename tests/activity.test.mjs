@@ -70,7 +70,7 @@ test('without a watcher or a server it fails, and says nothing', async (t) => {
 });
 
 test('its bucket has what the day has, however often it is told', async (t) => {
-  const { run, buckets, keep, asked } = await world(t), id = `dotfiles-shell-now_${host}`;
+  const { run, buckets, keep, asked } = await world(t), id = `aw-watcher-tasks_${host}`;
   const time = (day, hours, minutes = 0, ms = 0) => new Date(2026, 11, day, hours, minutes, 0, ms).getTime(), entry = (name, since, until, more) => ({ name, id: '', since, until, done: false, ...more });
   const there = () => buckets[id].events.map((one) => `${one.data.title} ${Date.parse(one.timestamp)} ${one.duration}`).sort();
   keep('2026-12-25', [entry('late "night"', time(25, 22), time(25, 23))]);
@@ -90,5 +90,9 @@ test('its bucket has what the day has, however often it is told', async (t) => {
   assert.deepEqual(there(), [all[0], `relax ${time(26, 9)} 1800`, `thesis ${time(25, 23, 50)} 1800.007`]);
   keep('2026-12-26', []);
   assert.equal((await run('publish', '2026-12-26')).code, 0);
+  assert.deepEqual(there(), [all[0]]);
+  // In the file of a later day it would never be found again, and be added each time.
+  keep('2026-12-26', [entry('misplaced', time(24, 9), time(24, 10))]);
+  for (let i = 0; i < 2; i++) assert.equal((await run('publish', '2026-12-26')).code, 0);
   assert.deepEqual(there(), [all[0]]);
 });

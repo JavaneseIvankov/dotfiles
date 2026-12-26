@@ -25,6 +25,7 @@ Item {
     return { from: from, hours: Math.max(10, Math.ceil((at - from) / hour)) };
   }
   readonly property real from: span.from
+  readonly property real first: Math.min(log[0]?.since ?? at, now?.since ?? at) // the line begins there
   readonly property int hours: span.hours
   readonly property real step: width / (hours * hour)
   readonly property var last: log[log.length - 1] ?? null
@@ -106,17 +107,16 @@ Item {
     height: root.band
 
     Rectangle {
-      readonly property real first: Math.min(root.log[0]?.since ?? root.at, root.now?.since ?? root.at)
       objectName: "line"
-      x: (first - root.from) * root.step
-      width: Math.max(0, (root.at - first) * root.step)
+      x: (root.first - root.from) * root.step
+      width: Math.max(0, (root.at - root.first) * root.step)
       height: Tokens.border
       anchors.bottom: parent.bottom
       color: Tokens.ui2
     }
 
     Repeater {
-      model: root.gaps
+      model: root.gaps.filter((one) => one.since >= root.first)
       Rectangle {
         id: gap
         required property var modelData

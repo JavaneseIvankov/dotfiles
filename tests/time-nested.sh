@@ -63,6 +63,14 @@ yesterday() { jq -e '.[0].id == "mail"' "$state_dir/days/$(date -d yesterday +%F
 expect "its note does not have it" tracked "Answer the client" 1
 grep -qF "startTime: $(date -u -d "@$((late / 1000))" +%FT%T.000Z)" "$notes/Answer the client.md" || fail "not at that time: $(cat "$notes/Answer the client.md")"
 
+# You left before midnight and say so in the morning: that is of yesterday too.
+late="$(($(date -d 'yesterday 22:00' +%s) * 1000))"; nothing; rm -rf "$state_dir/days"
+printf '{"name":"Answer the client","id":"mail","path":"","since":%s,"minutes":0}' "$late" > "$kept"; date +%s000 > "$state_dir/now.seen"; echo "$((late + 5400000))" > "$state_dir/away.since"; restart; sleep 1.5; input move:300,400 move:310,410
+if ((($(date +%s) * 1000 - late - 5400000) < 86400000)); then
+  expect "nobody asks who comes back" card "Away since 23:30"; open; input tap:alt+s; expect "the panel stayed" closed
+  expect "yesterday does not have it" yesterday; [[ ! -s "$state_dir/days/$(date +%F).json" ]] || jq -e '. == []' "$state_dir/days/$(date +%F).json" > /dev/null || fail "today has it"
+fi
+
 # The day as a line: a task is a full block, the rest a low one.
 nothing; mkdir -p "$state_dir/days"; end="$(($(date +%s) * 1000))"
 at() { echo "$((end - $1 * 60000))"; }
@@ -83,7 +91,9 @@ expect "its note does not have it" tracked "Send the revised proposal" 2 # one i
 input tap:alt+z; expect "nothing says undo in the log" has '"text":"log"'; input tap:esc; expect "the list is not back" has '"text":""'; input tap:alt+z
 expect "it cannot be undone" tracked "Send the revised proposal" 1
 # All of that is told to ActivityWatch.
-expect "the day is not told" grep -qx "$(date -d yesterday +%F) $(date +%F)" "$ACTIVITY_FILE.told"
+expect "it does not hear of the days it was off" grep -qsx "$(for i in 6 5 4 3 2 1 0; do date -d "$i days ago" +%F; done | xargs)" "$ACTIVITY_FILE.told"
+type log; expect "the log is not there" has '"text":"log","count":7'; input tap:alt+w; expect "the change is not told" grep -qsx "$(date +%F)" "$ACTIVITY_FILE.told"
+input tap:esc; expect "the list is not back" has '"text":""'
 rm "$ACTIVITY_FILE"; input tap:esc; expect "the panel stayed" closed; open; type "activitywatch off"; input tap:enter; expect "the panel stayed" closed
 sleep 3.2; : > "$ACTIVITY_FILE.told"; restart; sleep 3.5; [[ ! -s "$ACTIVITY_FILE.told" ]] || fail "it is told although it is off"
 open

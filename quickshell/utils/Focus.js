@@ -6,7 +6,8 @@
 // in here is what services/Focus.qml knows: { now, paused, closed, rest, quiet, settings,
 // tasks, projects, log, before, last, present, away, front }.
 var MINUTE = 60000;
-var DAY = 1440 * MINUTE;
+var HOUR = 60 * MINUTE;
+var DAY = 24 * HOUR;
 var PRIORITIES = ["highest", "high", "medium", "none", "low", "lowest"];
 // In minutes: a reminder past the limit, the question what you do, and the limit when none
 // was said, and how long you have to be gone to be asked about it. 0 is never. `time` is how a
@@ -269,28 +270,33 @@ function free(span, state, at, except) {
 
 // Time nothing was chosen for, since the first thing of the day: spans, the oldest first.
 // `known` is what ActivityWatch says, [{ since, until, here }], or null. Then only the time you
-// were here counts, also from before that first thing; going to the door is no end of it.
+// were here counts, also from before that first thing; going to the door is no end of it. When
+// it says nothing between two times it does know, the laptop slept or was off.
 function gaps(state, at, known) {
-  var entries = (state.before || []).filter(function (one) { return at - one.until < DAY / 2; }).concat(state.log || []);
+  var start = Math.floor((at - DAY / 2) / HOUR) * HOUR; // the same for an hour, so that rows stay what they are
+  var entries = (state.before || []).filter(function (one) { return one.until > start; }).concat(state.log || []);
   // What was taken back has a line of its own.
   var taken = entries.map(function (one) { return { name: one.name, since: one.since, until: one.until }; });
   var first = taken.concat(state.now ? [{ since: state.now.began }] : []).reduce(function (least, one) { return Math.min(least, one.since); }, at);
-  return free({ since: known ? Math.min(first, at - DAY / 2) : first, until: at }, { log: taken, now: state.now }, at).reduce(function (out, part) {
-    function within(one) { return { since: Math.max(one.since, part.since), until: Math.min(one.until, part.until), here: one.here }; }
-    function isAny(one) { return one.until > one.since; }
-    function long(parts) { return parts.reduce(function (all, one) { return all + one.until - one.since; }, 0); }
-    var said = (known || []).map(within).filter(isAny);
-    if (long(said) * 2 >= part.until - part.since)
-      return out.concat(said.concat(state.present ? [within({ since: state.present, until: at, here: true })].filter(isAny) : [])
-        .filter(function (one) { return one.here; }).sort(function (a, b) { return a.since - b.since; }).reduce(function (parts, one) {
-          var last = parts[parts.length - 1];
-          if (last && one.since - last.until < 10 * MINUTE) last.until = Math.max(last.until, one.until);
-          else parts.push({ since: one.since, until: one.until });
-          return parts;
-        }, []));
-    if (part.since < first) return out;
-    if (minutesOf(part) <= LONGEST) return out.concat([part]);
-    return part.until === at && state.present > part.since ? out.concat([{ since: state.present, until: at }]) : out;
+  var heard = (known || []).reduce(function (all, one) { return { since: Math.min(all.since, one.since), until: Math.max(all.until, one.until) }; }, { since: at, until: 0 });
+  if (at - heard.until < 10 * MINUTE) heard.until = at;
+  var here = (known || []).filter(function (one) { return one.here; }).concat(state.present ? [{ since: state.present, until: at }] : []);
+  // Where nobody knows: hours without a word were most likely no work, unless you are still here.
+  function likely(since, until) {
+    if (since < first) return [];
+    if (until - since <= LONGEST * MINUTE) return [{ since: since, until: until }];
+    return until === at && state.present ? [{ since: Math.max(state.present, since), until: at }] : [];
+  }
+  return free({ since: known ? Math.min(first, start) : first, until: at }, { log: taken, now: state.now }, at).reduce(function (out, part) {
+    var from = Math.max(part.since, heard.since), to = Math.min(part.until, heard.until);
+    var found = to <= from ? likely(part.since, part.until) : likely(part.since, from).concat(likely(to, part.until),
+      here.map(function (one) { return { since: Math.max(one.since, part.since), until: Math.min(one.until, part.until) }; }));
+    return out.concat(found.filter(function (one) { return one.until > one.since; }).sort(function (a, b) { return a.since - b.since; }).reduce(function (parts, one) {
+      var last = parts[parts.length - 1];
+      if (last && one.since - last.until < 10 * MINUTE) last.until = Math.max(last.until, one.until);
+      else parts.push({ since: one.since, until: one.until });
+      return parts;
+    }, []));
   }, []).filter(function (one) { return minutesOf(one) >= GAP; });
 }
 
@@ -382,10 +388,14 @@ function resetting(one, state, at) {
 // ------------------------------------------------------------------ reminders
 
 // When you went away from what still runs, { since, until }, as long as that is worth asking:
-// it is about the last time, for an hour after it, and no answer changes nothing.
+// it is about the last time, for an hour after it, and no answer changes nothing. On battery
+// the laptop fell asleep meanwhile (`slept`) and that ended it, which was later than you left.
 function left(state, at) {
-  var away = state.away;
-  return state.now && away && state.settings.away > 0 && away.since - state.now.began >= MINUTE && at - away.until < 60 * MINUTE ? away : null;
+  var away = state.away, last = state.last, next = state.paused[0], began = 0;
+  if (!away || !state.settings.away || at - away.until >= 60 * MINUTE) return null;
+  if (state.now) began = state.now.began;
+  else if (last && !last.void && last.until === state.slept && last.until - away.since >= MINUTE && next && isOf(last, next) && !isAsked(state, at)) began = last.since;
+  return began && away.since - began >= MINUTE ? away : null;
 }
 
 // You are back, and were gone since then. Being here for a moment meanwhile was no coming back,

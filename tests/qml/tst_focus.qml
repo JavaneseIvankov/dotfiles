@@ -270,12 +270,20 @@ TestCase {
     compare(gaps({ log: [entry("a", 100, 60), entry("b", 50, 40, { void: true })] }), "40-0", "what was removed has a line of its own");
     compare(gaps({ log: [entry("a", 700, 600)], present: after(-30) }), "30-0", "after a night only since you are here");
     compare(gaps({ log: [entry("a", 700, 600), entry("b", 10, 0)], present: after(-30) }), "", "nobody knows about ten hours");
-    compare(gaps({ log: [entry("b", 20, 0)], before: [entry("y", 800, 740), entry("z", 700, 650), entry("w", 610, 600)] }), "650-610", "last night, and not the evening before");
+    compare(gaps({ log: [entry("b", 20, 0)], before: [entry("y", 900, 840), entry("z", 700, 650), entry("w", 610, 600)] }), "650-610", "last night, and not the evening before");
     // Who asks ActivityWatch knows when you were here.
     const day = { log: [entry("a", 700, 600), entry("b", 200, 180)] };
     compare(gaps(day, [[720, 590, true], [590, 240, false], [240, 100, true], [100, 40, false], [40, 32, true], [32, 27, false], [27, 0, true]]), "720-700,240-200,180-100,40-0", "also before the first thing, and going to the door is no end");
     compare(gaps(day, []), "180-0", "it was not running");
     compare(gaps(Object.assign({ present: after(-20) }, day), [[600, 200, false], [180, 50, false], [50, 3, true]]), "50-0", "it hears of the last minutes later");
+    compare(gaps({ log: [entry("a", 300, 100)], present: after(-20) }, [[300, 95, true], [20, 0, true]]), "20-0", "it is silent while the laptop sleeps");
+    compare(gaps({ log: [entry("a", 100, 0)], present: after(-190) }, [[190, 0, true]]), "190-100", "or is off for the night");
+    compare(gaps({ log: [entry("a", 400, 350)] }, [[250, 0, true]]), "350-0", "since it came it knows, and before that nobody");
+    compare(gaps({ log: [entry("a", 400, 350)] }, [[400, 200, true]]), "350-200", "it stopped long ago");
+    compare([gaps({ log: [entry("a", 400, 181)], present: after(-250) }), gaps({ log: [entry("a", 400, 181)], present: after(-90) })], ["181-0", "90-0"], "you never left");
+    // A gap that has no beginning has the same one for an hour: it is the row that is chosen.
+    const starts = [0, 1, 2].map((minutes) => Focus.gaps(dayWith({ log: [entry("a", 100, 60)] }), after(minutes), [{ since: after(-900), until: after(2), here: true }])[0].since);
+    compare(starts, Array(3).fill(starts[0]));
     // As a line of the log, and what it can be.
     const it = dayWith(), rows = Panel.rows(it, "log", at, Focus.gaps(it, at, null)), hole = rows[0].entry;
     compare(rows.map((row) => [row.section, row.kind, row.label, row.note, !!row.faint].join()), ["Today,gap,not tracked,18:00 to 18:20 \u00b7 20m,true", ",stretch,relax,time only \u00b7 17:50 to 18:00 \u00b7 10m,false", ",stretch,a,17:20 to 17:50 \u00b7 30m,false"]);
@@ -293,6 +301,10 @@ TestCase {
     compare([left(away(60, 2)), left(away(60, 59)), left(away(90, 60)), left(null), left(away(60, 2), { now: null })], [60, 60, 0, 0, 0], "for an hour");
     compare([left(away(100, 2)), left(away(120, 2)), left(away(99, 2))], [0, 0, 99], "it had begun by then");
     compare(left(away(60, 2), { settings: Object.assign({}, Focus.DEFAULTS, { away: 0 }) }), 0, "never");
+    // On battery the laptop sleeps before you are back, and that ended it.
+    const x = { name: "x", id: "", since: after(-100), until: after(-45) }, slept = (more) => left(away(60, 2), Object.assign({ now: null, last: x, slept: x.until, paused: [{ name: "x", id: "", spent: 55, at: x.until }] }, more));
+    compare([slept(), slept({ slept: 0 }), slept({ last: Object.assign({}, x, { void: true }) }), slept({ last: Object.assign({}, x, { since: after(-60) }) }), slept({ paused: [] }), slept({ present: after(-20) })], [60, 0, 0, 0, 0, 0],
+      "but not when you stopped it, took it back, began it then, closed it, or are asked what you do");
     const back = (was, from, wait) => { const it = Focus.back(was, after(-from), Object.assign({}, Focus.DEFAULTS, wait === undefined ? {} : { away: wait }), at); return it ? [Math.round((at - it.since) / 60000), Math.round((at - it.until) / 60000)].join() : ""; };
     compare([back(null, 14), back(null, 15), back(null, 600, 0), back(away(60, 30), 5)], ["", "15,0", "", "60,30"]);
     compare([back(away(600, 20), 18), back(away(600, 60), 18)], ["600,0", "18,0"], "two minutes at the door were no coming back");
@@ -317,6 +329,8 @@ TestCase {
     mouseClick(strip, place.x, place.y);
     compare(did, ["chose not tracked"]);
     mouseMove(strip, 1, 1);
+    strip.gaps = [{ since: after(-200), until: after(-100) }];
+    compare(findChild(strip, "gap0"), null, "the line begins with the first thing");
     strip.gaps = [];
   }
 

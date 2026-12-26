@@ -15,7 +15,7 @@ set -euo pipefail
 
 api="${ACTIVITYWATCH_URL:-http://localhost:5600}/api/0"
 host="$(uname -n)"
-own="dotfiles-shell-now_$host"
+own="aw-watcher-tasks_$host" # its timeline leaves out "aw-watcher-", and so says "tasks"
 days="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles-shell/days"
 
 # ask PATH [CURL OPTION]…: nobody waits for a server that is not there.
@@ -45,8 +45,9 @@ case "${1:-}" in
       # What goes past midnight is with the day it ended, so it can begin the day before.
       range="start=$(date -u -d "$day 00:00 yesterday" +%FT%TZ)&end=$(date -u -d "$day 00:00 tomorrow" +%FT%TZ)"
       change="$(ask "buckets/$own/events?limit=-1&$range" | jq -c --arg day "$day" --slurpfile file "$days/$day.json" "$times"'
-        [.[] | span + { id, name: .data.title } | select(.until / 1000 | floor | strflocaltime("%F") == $day)] as $there |
-        [$file[0][] | select((.void | not) and .until - .since >= 60000) | { since, until, name }] as $wanted |
+        def today: select(.until / 1000 | floor | strflocaltime("%F") == $day);
+        [.[] | span + { id, name: .data.title } | today] as $there |
+        [$file[0][] | select((.void | not) and .until - .since >= 60000) | { since, until, name } | today] as $wanted |
         def same($one): .since == $one.since and .until == $one.until and .name == $one.name;
         { drop: [$there[] | . as $one | select(any($wanted[]; same($one)) | not) | .id],
           add: [$wanted[] | . as $one | select(any($there[]; same($one)) | not) | { timestamp: (.since | iso), duration: ((.until - .since) / 1000), data: { title: .name } }] }')"

@@ -32,6 +32,7 @@ Mode {
 
   function opened() {
     step = null;
+    Focus.tick(); // the laptop may have slept until just now
     Focus.refresh();
     Activity.refresh();
   }
@@ -138,7 +139,7 @@ Mode {
   function above(row) {
     const out = [], now = Focus.now, past = Focus.undoable;
     if (now) out.push({ key: Config.keys.pause, label: "pause", above: true, always: true, run: () => Focus.pause("", 0) });
-    if (Focus.left) out.push({ key: Config.keys.since, label: `pause at ${Utils.Focus.clock(Focus.left.since)}, when you left`, above: true, always: true, run: () => Focus.pauseThen() });
+    if (Focus.left) out.push({ key: Config.keys.since, label: `${now ? "pause" : "end"} at ${Utils.Focus.clock(Focus.left.since)}, when you left`, above: true, always: true, run: () => Focus.pauseThen() });
     if (now && !row) out.push(...forThing(now.name, now, () => "", { above: true, always: true, unsaid: true }), { key: "+", label: "more time", above: true, always: true, type: () => "+" });
     // Its name too, when it is not the one that is there.
     const named = past?.name && past.name !== (now?.name ?? log[log.length - 1]?.name) ? ` \u201c${past.name.length > 24 ? past.name.slice(0, 23) + "…" : past.name}\u201d` : "";
