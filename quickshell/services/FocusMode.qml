@@ -128,9 +128,9 @@ Mode {
   // What can be done with something of the list, or with what runs. `more`: how that is shown.
   function forThing(name, task, says, more) {
     const found = Utils.Focus.resetting(task, Focus.state, Focus.at), act = (key, label, rest) => Object.assign({ key: key, label: label }, more, rest);
-    const out = [act(Config.keys.done, "done", { stay: true, once: true, says: says, unsaid: false, run: () => Focus.finish(name, task.id) })];
-    if (task.path) out.push(act(Config.keys.note, "open note", { run: () => Focus.open(task.path) }));
-    if (Utils.FocusPanel.editable(task, Focus.state)) out.push(act(Config.keys.change, "edit", { step: () => editing(task) }));
+    const out = [act(Config.keys.finish, "finish", { stay: true, once: true, says: says, unsaid: false, run: () => Focus.finish(name, task.id) })];
+    if (task.path) out.push(act(Config.keys.go, "go to note", { run: () => Focus.open(task.path) }));
+    if (Utils.FocusPanel.editable(task, Focus.state)) out.push(act(Config.keys.edit, "edit", { step: () => editing(task) }));
     if (found) out.push(act(Config.keys.reset, "reset", { step: () => doubting(found) }));
     return out.concat([act(Config.keys.remove, "cancel it", { stay: true, once: true, run: () => Focus.drop(name, task.id) })]);
   }
@@ -138,7 +138,7 @@ Mode {
   // `above`: it is about what stands there, and not about the chosen row.
   function above(row) {
     const out = [], now = Focus.now, past = Focus.undoable;
-    if (now) out.push({ key: Config.keys.pause, label: "pause", above: true, always: true, run: () => Focus.pause("", 0) });
+    if (now) out.push({ key: Config.keys.break, label: "break", above: true, always: true, run: () => Focus.pause("", 0) });
     if (Focus.left) out.push({ key: Config.keys.since, label: `${now ? "pause" : "end"} at ${Utils.Focus.clock(Focus.left.since)}, when you left`, above: true, always: true, run: () => Focus.pauseThen() });
     if (now && !row) out.push(...forThing(now.name, now, () => "", { above: true, always: true, unsaid: true }), { key: "+", label: "more time", above: true, always: true, type: () => "+" });
     // Its name too, when it is not the one that is there.
@@ -151,7 +151,7 @@ Mode {
     const first = enter(row), out = first ? [first] : [], typed = query.trim() !== "";
     if (step) return out;
     if (page(query)) return row?.kind !== "stretch" || row.entry.void ? out : out.concat([
-      { key: Config.keys.change, label: "", unsaid: true, step: (one) => mending(one.entry) },
+      { key: Config.keys.edit, label: "", unsaid: true, step: (one) => mending(one.entry) },
       { key: Config.keys.remove, label: "remove", stay: true, says: () => "log", run: (one) => Focus.mend(one.entry, null) }]);
     if (row?.order) return row.kind === "add" ? out.concat([{ key: "ctrl+s", label: "only add", unsaid: true, run: (one) => Focus.add(one.searched, one.it) }]) : out;
     const asked = !typed && Utils.Focus.isAsked(Focus.state, Focus.at), it = row?.it;

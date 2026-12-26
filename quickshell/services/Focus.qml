@@ -170,7 +170,7 @@ Singleton {
 
   // Its time stays, and so does a line about how to go on. `minutes`: how long the break is.
   function pause(line, minutes, at) {
-    if (now) past = snapshot(minutes ? "break" : "pause", now.name);
+    if (now) past = snapshot("break", now.name);
     const t = at || Date.now();
     stop(line, t);
     rest = minutes ? { since: t, minutes: minutes } : null;
@@ -224,7 +224,7 @@ Singleton {
   function leave(name, id, done, ended) {
     const one = { name: name, id: id || "" }, t = ended || Date.now(), task = listed.find((other) => other.id === id);
     // Only the vault knows which day of it is done.
-    past = snapshot(done ? task?.every ? "done, not in the vault" : "done" : "cancel", name, false, !id || done && task?.every ? [] : [["reset", id, name]]);
+    past = snapshot(done ? task?.every ? "finish, not in the vault" : "finish" : "cancel", name, false, !id || done && task?.every ? [] : [["reset", id, name]]);
     let was = paused.find((other) => Utils.Focus.same(other, one));
     if (now && Utils.Focus.same(now, one)) {
       const from = note(done, t);

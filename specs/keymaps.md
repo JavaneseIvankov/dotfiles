@@ -62,7 +62,7 @@ Layer ini diaktifkan secara independen melalui kanata `defchordsv2` saat kedua j
 | **`u`** | `Ctrl + z` | Tangan Kanan (Top Row) | Undo teks instan (telunjuk) |
 | **`s`** | `Launch Terminal` (`$TERMINAL`) | Tangan Kiri (Home Row) | Memancarkan `Super + Return` untuk men-trigger Niri native spawn Kitty |
 | **`a`** | Sidebar System (`$AI_SIDEBAR`) | Tangan Kiri (Home Row) | Memancarkan `Ctrl + Alt + Super + a`, yang hanya dipakai Niri untuk ini. Jempol kanan saja + `a` = Waiting |
-| **huruf lain, angka, tanda baca, `Enter`** | `Alt` + tombol itu | Kedua tangan | Aksi di daftar shell (§5.2.1: `d` selesai, `e` ubah, ...), pane tmux (`h` / `j` / `k` / `l`), Zsh, Neovim |
+| **huruf lain, angka, tanda baca, `Enter`** | `Alt` + tombol itu | Kedua tangan | Pane tmux (`h` / `j` / `k` / `l`), Zsh, Neovim |
 
 - **Urutan jempol tidak berpengaruh.** Yang sudah telanjur ditahan (Shift atau Super) dilepas dulu untuk tombol itu, jadi `u` selalu undo dan `o` selalu menghapus.
 - **Jempol yang tinggal satu kembali ke artinya sendiri:** huruf kapital lalu cepat-cepat `$MOD + j` tetap `$MOD + j`.
@@ -426,40 +426,40 @@ Berlaku saat permukaan itu memegang keyboard. Tombol panah, `Tab`, `Home`/`End`,
 | Now, daftarnya | `Enter` | Mulai yang dipilih **sekarang**: tugas, yang dijeda, sesuatu yang baru, atau yang sudah selesai atau batal (ketik namanya; ia di bawah yang baru). Waktu yang sudah ada tetap. Yang sedang berjalan otomatis dijeda. Selama ada yang berjalan, belum ada baris yang terpilih; `↑` di baris pertama kembali ke keadaan itu |
 | Now, kalimat perintah (§5.4) | `Enter` | Lakukan persis yang tertulis |
 | Now, daftar `log`, `settings`, `reset` | `Enter` / `Esc` | Ubah baris itu / kembali ke daftar tugas. Di `not tracked`: isi itu tadi apa |
-| Now, yang sedang berjalan | `Alt + p` | Jeda. Selalu tentang yang berjalan. `+` lalu `Enter`: tambah 10 menit |
-| Now, baris yang dipilih; tanpa itu yang sedang berjalan | `Alt + d` / `Alt + g` / `Alt + w` | Selesai / buka catatannya / batal (`cancelled` di vault, catatannya tetap ada). Tombolnya tertulis di dekat yang kena |
-| Now, sama | `Alt + e` | Ubah: barisnya terisi dengan tugas itu, seperti yang bisa diketik di §5.4. `Enter` menyimpan, `Esc` kembali ke daftar |
-| Now | `Alt + z` | Batalkan yang terakhir dilakukan, satu langkah: mulai, jeda, selesai, batal, reset, atau koreksi di `log`. Tombolnya menyebut yang mana. Yang tadi berjalan jalan lagi dengan waktunya saat itu; waktu sejak itu tidak dihitung. Mulai hanya bisa dibatalkan selama sepuluh menit, karena waktunya ikut hilang |
-| Now, yang punya waktu atau sudah selesai | `Alt + r` | Reset, bertanya dulu: waktunya kembali nol dan statusnya kembali `open`. `Enter` = ya, `Esc` = tidak jadi |
-| Now, setelah ditanya "Doing what?" | `Alt + s` / `Alt + n` | Mulai yang dipilih sejak jam yang tertulis (sejak kamu duduk, atau sejak yang terakhir selesai) / tidak sedang kerja, jangan tanya selama satu jam |
-| Now, kembali setelah lama pergi dari yang berjalan | `Alt + s` | Jeda sejak jam kamu pergi, yang tertulis di tombolnya. Ditawarkan selama satu jam; tanpa jawaban tidak ada yang berubah |
+| Now, yang sedang berjalan | `$MOD + b` | Jeda (*break*). Selalu tentang yang berjalan. `+` lalu `Enter`: tambah 10 menit |
+| Now, baris yang dipilih; tanpa itu yang sedang berjalan | `$MOD + f` / `$MOD + g` / `$MOD + x` | Selesai / buka catatannya / batal (`cancelled` di vault, catatannya tetap ada). Tombolnya tertulis di dekat yang kena |
+| Now, sama | `$MOD + e` | Ubah: barisnya terisi dengan tugas itu, seperti yang bisa diketik di §5.4. `Enter` menyimpan, `Esc` kembali ke daftar |
+| Now | `$MOD + z` | Batalkan yang terakhir dilakukan, satu langkah: mulai, jeda, selesai, batal, reset, atau koreksi di `log`. Tombolnya menyebut yang mana. Yang tadi berjalan jalan lagi dengan waktunya saat itu; waktu sejak itu tidak dihitung. Mulai hanya bisa dibatalkan selama sepuluh menit, karena waktunya ikut hilang |
+| Now, yang punya waktu atau sudah selesai | `$MOD + r` | Reset, bertanya dulu: waktunya kembali nol dan statusnya kembali `open`. `Enter` = ya, `Esc` = tidak jadi |
+| Now, setelah ditanya "Doing what?" | `$MOD + s` / `$MOD + n` | Mulai yang dipilih sejak jam yang tertulis (sejak kamu duduk, atau sejak yang terakhir selesai) / tidak sedang kerja, jangan tanya selama satu jam |
+| Now, kembali setelah lama pergi dari yang berjalan | `$MOD + s` | Jeda sejak jam kamu pergi, yang tertulis di tombolnya. Ditawarkan selama satu jam; tanpa jawaban tidak ada yang berubah |
 | Now | `Ctrl + s` | Tambahkan yang diketik sebagai tugas di vault, tanpa memulainya. Hanya jika ada yang diketik, dan tombolnya tertulis saat namanya baru |
 | Kartu di bawah bar (kembali setelah pergi, lewat batas, istirahat habis, "Doing what?") | - | Tidak menangkap tombol apa pun, mengetik jalan terus. Jawab lewat `$MOD + t`, atau klik |
 
-Menahan tombol hanya mengulang gerak dan ketikan. `Enter`, `Esc`, dan aksi (§5.2.1) jalan sekali per tekanan, dan yang menyingkirkan baris (`Alt + d`, `Alt + w`) dua kali dalam setengah detik, tanpa mengetik atau pindah baris di antaranya, dihitung sekali: baris berikutnya langsung menempati tempat yang hilang.
+Menahan tombol hanya mengulang gerak dan ketikan. `Enter`, `Esc`, dan aksi (§5.2.1) jalan sekali per tekanan, dan yang menyingkirkan baris (`$MOD + f`, `$MOD + x`) dua kali dalam setengah detik, tanpa mengetik atau pindah baris di antaranya, dihitung sekali: baris berikutnya langsung menempati tempat yang hilang.
 
 Menu leader tidak punya tombol gerak: tiap huruf langsung menjalankan pilihannya.
 
 #### 5.2.1. Aksi di Daftar, dan Tombolnya Sendiri
 
-Selain `Enter`, tiap aksi punya nama dan satu tombol yang artinya sama di semua daftar (Now, Windows, Clipboard, dan awalan §5.3). Hanya `Alt` dan huruf biasa, jadi jalan di keyboard apa pun; kanata (§0.3) cuma cara lain menekan `Alt`. Bawaannya di `quickshell/utils/ShellConfig.js`; `tests/modes.test.mjs` gagal jika tabel ini berbeda.
+Selain `Enter`, tiap aksi punya nama dan satu tombol yang artinya sama di semua daftar (Now, Windows, Clipboard, dan awalan §5.3). **Polanya: `$MOD` + huruf pertama dari katanya.** Huruf yang membuka panel (`t`, `d`, `w`, `v`, `a`) tidak dipakai, jadi artinya tetap sama di mana-mana; hanya `e` yang dipakai bersama (§5.2.2). `o` dan `p` juga tidak, karena kanata memakainya untuk menghapus (§0.2). Bawaannya di `quickshell/utils/ShellConfig.js`; `tests/modes.test.mjs` gagal jika tabel ini berbeda.
 
 | Nama | Tombol | Artinya |
 | :--- | :--- | :--- |
-| `done` | `Alt + D` | *Done*: tugasnya selesai |
-| `change` | `Alt + E` | *Edit*: ubah tugas, ganti nama window atau tab |
-| `reset` | `Alt + R` | *Reset*: seolah belum pernah dimulai, bertanya dulu |
-| `remove` | `Alt + W` | Singkirkan, seperti `Ctrl + W` menutup tab: batalkan tugas, tutup window atau notifikasi, hapus dari clipboard |
-| `note` | `Alt + G` | *Go to note*: buka catatannya |
-| `no` | `Alt + N` | *Not working*: jangan tanya selama satu jam |
-| `copy` | `Alt + C` | *Copy*: salin nama atau path |
-| `bring` | `Alt + B` | *Bring*: bawa window ke sini |
-| `pause` | `Alt + P` | *Pause*: jeda yang sedang berjalan |
-| `since` | `Alt + S` | *Since*: pakai jam yang tertulis: mulai sejak itu, atau jeda sejak kamu pergi |
-| `undo` | `Alt + Z` | *Undo*: batalkan yang terakhir dilakukan |
-| `files` | `Alt + F` | *Files*: buka folder di yazi |
+| `finish` | `Super + F` | *Finish*: tugasnya selesai |
+| `break` | `Super + B` | *Break*: jeda yang sedang berjalan |
+| `edit` | `Super + E` | *Edit*: ubah tugas, ganti nama window atau tab |
+| `copy` | `Super + C` | *Copy*: salin nama atau path |
+| `go` | `Super + G` | *Go to*: buka catatannya, atau foldernya di yazi |
+| `move` | `Super + M` | *Move here*: bawa window ke sini |
+| `reset` | `Super + R` | *Reset*: seolah belum pernah dimulai, bertanya dulu |
+| `since` | `Super + S` | *Since*: pakai jam yang tertulis: mulai sejak itu, atau jeda sejak kamu pergi |
+| `no` | `Super + N` | *Not working*: jangan tanya selama satu jam |
+| `remove` | `Super + X` | Coret, seperti `x` pada notifikasi di sidebar: batalkan tugas, tutup window, hapus dari clipboard |
+| `clear` | `Super + Shift + X` | Coret semuanya: kosongkan clipboard, bertanya dulu |
+| `undo` | `Super + Z` | *Undo*: batalkan yang terakhir dilakukan |
 
-Mengubahnya untuk satu mesin: `~/.config/dotfiles-shell/keys.json`, isinya hanya yang diganti, misalnya `{ "done": "ctrl+d", "note": "alt+o" }`. Perlu `ctrl` atau `alt`, dan dua aksi tidak boleh sama; yang tidak bisa dipakai diabaikan dan alasannya ada di log shell. Perubahan langsung dibaca, kecuali jika foldernya baru dibuat (restart shell sekali). Tanpa file ini tidak ada yang berubah.
+Mengubahnya untuk satu mesin: `~/.config/dotfiles-shell/keys.json`, isinya hanya yang diganti, misalnya `{ "finish": "ctrl+d", "go": "alt+o" }`. Perlu `super`, `ctrl`, atau `alt`, dan dua aksi tidak boleh sama; yang tidak bisa dipakai diabaikan dan alasannya ada di log shell. `super+q`, `super+j`, dan `super+k` selalu milik panel. Perubahan langsung dibaca, kecuali jika foldernya baru dibuat (restart shell sekali). Tanpa file ini tidak ada yang berubah.
 
 #### 5.2.2. `$MOD` Selama Shell Memegang Keyboard
 
@@ -473,12 +473,15 @@ Selama panel terbuka, `$MOD` milik panel itu, bukan milik jendela di bawahnya. P
 | :--- | :--- | :--- |
 | `$MOD + q` | Menutup panel, dari tingkat mana pun (`Esc` mundur satu tingkat). Password: batal | Menutup sidebar, juga pinnya |
 | `$MOD + j` / `k` (juga panah) | Baris berikutnya / sebelumnya; kalender: bulan | Baris berikutnya / sebelumnya |
+| `$MOD` + tombol aksi (§5.2.1) | Aksinya, kalau tombolnya ada di layar | - |
 | `$MOD + t` / `Shift + t` / `d` / `w` / `v` / `e` | Yang sama menutup, yang lain mengganti | Terbuka; sidebar menutup, atau tetap tampil tanpa keyboard jika di-pin |
 | `$MOD + a` / `Shift + a` | Panel menutup, sidebar terbuka | Tab yang sama menutup, tab lain berpindah |
 | `$MOD + Return` / `s` / `Shift + s` | Tidak melakukan apa-apa | Terbuka, seperti baris `$MOD + t` |
 | `$MOD + h` / `l`, `u` / `i`, `1`–`9`, `Tab` / `n`, `Home` / `End` | Tidak melakukan apa-apa | Pindah seperti biasa; sidebar menutup, atau tetap tampil tanpa keyboard jika di-pin |
 | `$MOD` + lainnya | Tidak melakukan apa-apa | Tidak melakukan apa-apa |
 
+- **`$MOD + e` mengubah kalau `edit` atau `rename` bisa dilakukan, dan membuka leader kalau tidak.** Selama mengubah ia tidak melakukan apa-apa, jadi yang sedang diketik tidak hilang.
+- Setelah `$MOD + e` jempol boleh tetap menahan: yang diketik berikutnya adalah teks, seperti saat panel baru dibuka.
 - Di jendela password hanya `$MOD + q` yang melakukan sesuatu: panel lain tidak boleh terbuka di atasnya.
 - Sidebar tidak punya fase pertama, karena hurufnya bukan ketikan. Selama keyboard di jendela, juga di sebelah sidebar yang di-pin, shell tidak mengambil satu tombol pun.
 - `$MOD + Tab` dari sidebar pindah ke jendela sebelumnya, sama dengan sekali ketuk; daftar jendelanya hanya bisa dibuka niri sendiri.
@@ -493,14 +496,14 @@ Diketik di awal kotak pencarian `$APP_LAUNCHER`. Hidupkan dengan `~/scripts/menu
 | :--- | :--- | :--- | :--- |
 | `.` | Daftar awalan ini | Masuk ke pilihan itu | - |
 | `..` | Everything: sesi AI, window, app, perintah (4 per kelompok) | Sesuai barisnya | Sesuai barisnya |
-| `.a` | Agents: sesi AI. `.a!` menunggu kamu, `.a>` berjalan, `.a+` selesai | Lompat ke sesi | `Alt+C` salin nama |
-| `.w` | Windows, yang terakhir dipakai di atas | Pindah ke window | `Alt+B` bawa ke sini, `Alt+W` tutup |
-| `.b` | Tabs: tab browser | Pindah ke tab | `Alt+E` ganti nama |
-| `.v` | Clipboard | Salin lagi | `Alt+W` hapus |
+| `.a` | Agents: sesi AI. `.a!` menunggu kamu, `.a>` berjalan, `.a+` selesai | Lompat ke sesi | `Super+C` salin nama |
+| `.w` | Windows, yang terakhir dipakai di atas | Pindah ke window | `Super+M` bawa ke sini, `Super+X` tutup |
+| `.b` | Tabs: tab browser | Pindah ke tab | `Super+E` ganti nama |
+| `.v` | Clipboard | Salin lagi | `Super+X` hapus |
 | `.e` | Commands: semua isi `$LEADER` beserta tombolnya | Jalankan; yang berbahaya butuh Enter dua kali | - |
 | `.s` | System: suara, layar, daya. `volume 40` mengatur nilainya | Fungsi baris itu | - |
-| `.f` | Folders: dari zoxide | Terminal di situ | `Alt+F` yazi, `Alt+C` salin path |
-| `.t` | Now: sama dengan `$MOD + t` | Mulai | `Alt+P` jeda, `Alt+S` mulai sejak, `Alt+Z` batalkan yang terakhir, `Alt+D` selesai, `Alt+G` buka catatan, `Alt+E` ubah, `Alt+R` reset, `Alt+W` batal, `Ctrl+S` tambah ke vault |
+| `.f` | Folders: dari zoxide | Terminal di situ | `Super+G` yazi, `Super+C` salin path |
+| `.t` | Now: sama dengan `$MOD + t` | Mulai | `Super+B` jeda, `Super+S` mulai sejak, `Super+Z` batalkan yang terakhir, `Super+F` selesai, `Super+G` buka catatan, `Super+E` ubah, `Super+R` reset, `Super+X` batal, `Ctrl+S` tambah ke vault |
 | `.x` | Kill: proses, bertanya dulu | Hentikan | - |
 | `=` | Calculate: `=80+10%` | Salin hasilnya | - |
 
@@ -533,7 +536,7 @@ Satu baris, dalam bahasa Inggris; nama tugasnya boleh bahasa apa saja. Tandanya 
 | `go on` / `done` / `drop` | Lanjut dari sekarang / selesai / batal |
 | `done -20m`, `pause -14:20`, `break 15m -20m` | Lupa berhenti: sudah selesai atau jeda sejak 20 menit yang lalu, atau sejak jam itu. Juga `done 20m ago` dan `pause since 14:20` |
 | `thesis 13:00-14:00`, `relax 1pm-2pm` | Lupa mencatat: waktu yang sudah lewat, tanpa menjalankan apa pun. Yang terakhir lewat, paling jauh 12 jam. Bagian yang sudah tercatat untuk hal lain tidak ditimpa. Dengan hari (`tomorrow 13:00-14:00`) jamnya adalah nama |
-| `log` | Waktu yang tercatat hari ini, dan tadi malam. `Enter` atau `Alt + E` mengubah nama atau jamnya, `Alt + W` membuangnya, dan `Enter` di yang dibuang mengembalikannya. Klik baloknya di garis hari ini membuka hal yang sama. `not tracked` adalah waktu di antaranya yang tidak tercatat, dari 15 menit: `Enter`, lalu ketik apa itu tadi atau pilih tugasnya |
+| `log` | Waktu yang tercatat hari ini, dan tadi malam. `Enter` atau `$MOD + e` mengubah nama atau jamnya, `$MOD + x` membuangnya, dan `Enter` di yang dibuang mengembalikannya. Klik baloknya di garis hari ini membuka hal yang sama. `not tracked` adalah waktu di antaranya yang tidak tercatat, dari 15 menit: `Enter`, lalu ketik apa itu tadi atau pilih tugasnya |
 | `go on -14:20`, `go on -20m`, `go on 25m` | Lanjut sejak jam itu / dengan batas baru |
 | `not working`, `not working 2 hours`, `not working until 20:00` | Tidak ditanya dulu selama itu (bawaannya satu jam) |
 | `remind every 5m`, `ask after 30m`, `away after 15m`, `usually 45m`, `time format 1:20`, `activitywatch off`, `settings` | Pengaturan: jarak pengingat, kapan ditanya, setelah pergi berapa lama ditanya, batas bawaan (`off` mematikannya), cara waktu ditulis (`1h 20m` atau `1:20`), memakai ActivityWatch atau tidak, dan daftar semuanya |

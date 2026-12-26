@@ -41,6 +41,7 @@ TestCase {
     only: test.mode
     items: mode.rows("", query)
     onCancelled: test.did.push("closed")
+    onOpens: (what) => test.did.push("open " + what)
   }
 
   PickerView {
@@ -708,8 +709,8 @@ TestCase {
     function marks() { return []; }
     function actions() {
       return step ? [{ key: "enter", label: "reset", run: (row) => test.did.push(row.id) }]
-        : [{ key: "enter", label: "start", run: (row) => test.did.push("start " + row.id) }, { key: "alt+r", label: "reset", step: (row) => ({ label: `Reset ${row.id}?`, question: true }) },
-          { key: "alt+e", label: "edit", step: (row) => ({ label: "Edit", text: row.label }) }];
+        : [{ key: "enter", label: "start", run: (row) => test.did.push("start " + row.id) }, { key: "super+r", label: "reset", step: (row) => ({ label: `Reset ${row.id}?`, question: true }) },
+          { key: "super+e", label: "edit", step: (row) => ({ label: "Edit", text: row.label }) }];
     }
   }
 
@@ -719,15 +720,17 @@ TestCase {
     open();
     type("task");
     keyClick(Qt.Key_Down);
-    keyClick(Qt.Key_R, Qt.AltModifier);
+    keyClick(Qt.Key_R, Qt.MetaModifier);
     compare([findChild(view, "prompt").text, model.text, model.item.id, findChild(view, "hint").visible, did.length], ["Reset b?", "", "yes", false, 0]);
     keyClick(Qt.Key_Escape);
     compare([model.text, model.item.id, did.length, findChild(view, "prompt").text], ["task", "b", 0, "Now"], "Esc goes back, and does not close");
-    mouseClick(findChild(view, "button-press:alt+r"));
+    mouseClick(findChild(view, "button-press:super+r"));
     mouseClick(findChild(view, "button-press:enter"));
     compare([did.join(), model.item.id, model.text], ["yes", "b", "task"], "so does the answer, and the mouse is enough");
-    keyClick(Qt.Key_E, Qt.AltModifier);
+    keyClick(Qt.Key_E, Qt.MetaModifier);
     compare([findChild(view, "input").text, findChild(view, "input").cursorPosition], ["b task", 6], "ready to be changed");
+    keyClick(Qt.Key_E, Qt.MetaModifier);
+    compare([did.join(), model.text], ["yes", "b task"], "again: what is being typed is not lost to the leader menu");
     mouseClick(view, 5, 600);
     compare(did.slice(-1)[0], "closed", "a click beside it closes all of it");
     stepping.step = null;

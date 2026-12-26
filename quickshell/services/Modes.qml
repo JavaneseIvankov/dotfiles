@@ -68,7 +68,7 @@ Singleton {
     }
     function actions() {
       return [{ key: "enter", label: "go there", run: (row) => Niri.focusWindow(row.window) },
-        { key: Config.keys.bring, label: "bring here", run: (row) => Niri.bringWindow(row.window) },
+        { key: Config.keys.move, label: "move here", run: (row) => Niri.bringWindow(row.window) },
         { key: Config.keys.remove, label: "close it", stay: true, once: true, run: (row) => Niri.closeWindow(row.window) }];
     }
   }
@@ -108,7 +108,7 @@ Singleton {
     hint: "title or site"
     borrows: "switch"
     verb: "go there"
-    more: [{ key: Config.keys.change, label: "rename", code: 11 }]
+    more: [{ key: Config.keys.edit, label: "rename", code: 11 }]
     // The switcher marks them; its windows have a mode of their own.
     function rows() {
       return (MenuRequests.borrowed?.items ?? []).map((item, i) => ({ id: `.b:${i}`, index: i, label: item[0].replace(/^\[\.t\]\s*/, ""), icon: item[1] || "", tab: item[0].startsWith("[.t]") }))
@@ -171,7 +171,7 @@ Singleton {
     function actions() {
       const terminal = Config.command("$TERMINAL").split(" ");
       return [{ key: "enter", label: "terminal", run: (row) => Commands.launch(terminal, row.path, false) },
-        { key: Config.keys.files, label: "files", run: (row) => Commands.launch(["yazi"], row.path, true) },
+        { key: Config.keys.go, label: "go to files", run: (row) => Commands.launch(["yazi"], row.path, true) },
         { key: Config.keys.copy, label: "copy path", run: (row) => root.copy(row.path) }];
     }
   }

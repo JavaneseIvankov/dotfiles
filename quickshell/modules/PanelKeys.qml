@@ -9,8 +9,10 @@ Item {
   id: root
 
   property bool held: true
+  property var taken: [] // the keys of what can be done in the panel now
   signal closed()
   signal moved(int step)
+  signal pressed(string key)
   signal opens(string what)
 
   // The panel opens (again).
@@ -21,12 +23,13 @@ Item {
   // Whether it was one of these, and not for the panel itself.
   function press(key, modifiers, again) {
     if (Utils.PanelKeys.isSuper(key)) held = false; // pressed here, so not before
-    const meaning = held ? null : Utils.PanelKeys.meaning(key, modifiers, false);
+    const meaning = held ? null : Utils.PanelKeys.meaning(key, modifiers, false, taken);
     if (!meaning) return false;
     if (again && !Utils.PanelKeys.repeats(meaning.does)) return true;
     if (meaning.does === "close") closed();
     else if (meaning.does === "next") moved(1);
     else if (meaning.does === "previous") moved(-1);
+    else if (meaning.does === "press") pressed(meaning.what);
     else if (meaning.does === "open") opens(meaning.what);
     return true;
   }

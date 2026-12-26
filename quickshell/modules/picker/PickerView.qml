@@ -59,6 +59,8 @@ CenterPanel {
       superKeys.begin();
       root.reset();
     }
+    // The thumb is still on Super, and what comes next is typed.
+    function onStepChanged() { if (root.model.step) superKeys.begin(); }
     function onTextReplaced(text) { root.type({ text: text, cursor: text.length }); }
     function onSelectedChanged() { list.positionViewAtIndex(root.model.selected, ListView.Contain); }
   }
@@ -76,8 +78,10 @@ CenterPanel {
 
   PanelKeys {
     id: superKeys
+    taken: root.model.taken
     onClosed: root.model.cancelled()
     onMoved: (step) => root.model.act(step > 0 ? "next" : "previous")
+    onPressed: (key) => root.model.act("press:" + key)
     onOpens: (what) => root.model.opens(what)
   }
 
@@ -387,7 +391,9 @@ CenterPanel {
 
         KeyButton {
           required property var modelData
+          required property int index
           objectName: "button-" + modelData.action
+          again: index > 0 && [modelData.key, root.model.buttons[index - 1]?.key ?? ""].every((key) => key.startsWith("super+"))
           // Running the text needs text, everything else a row or the text field itself.
           enabled: !modelData.off && (modelData.always || (modelData.action === "execute-input" ? root.model.text !== "" : modelData.action === "execute" || !!root.model.item))
           key: modelData.key

@@ -24,15 +24,15 @@ TestCase {
   function test_keys() {
     var why = [], read = (given) => ShellConfig.parseKeys(typeof given === "string" ? given : JSON.stringify(given), (reason) => why.push(reason));
     compare(read(""), ShellConfig.KEYS, "without the file");
-    compare(read({ done: "Shift + Alt + D", copy: "ctrl+/" }), Object.assign({}, ShellConfig.KEYS, { done: "alt+shift+d", copy: "ctrl+/" }));
+    compare(read({ finish: "Shift + Alt + D", copy: "ctrl+/", undo: "shift+super+u" }), Object.assign({}, ShellConfig.KEYS, { finish: "alt+shift+d", copy: "ctrl+/", undo: "super+shift+u" }));
     compare(why, []);
-    for (var wrong of ["{", "[]", { dnoe: "alt+q" }, { done: "d" }, { done: "shift+d" }, { done: "alt+enter" }, { done: 1 }, { done: "alt+e" }]) {
+    for (var wrong of ["{", "[]", { finsh: "alt+q" }, { finish: "d" }, { finish: "shift+d" }, { finish: "alt+enter" }, { finish: 1 }, { finish: "super+e" }]) {
       why = [];
       compare(read(wrong), ShellConfig.KEYS, JSON.stringify(wrong));
       compare(why.length, 1, JSON.stringify(wrong));
     }
-    compare(read({ done: "d", copy: "alt+q" }).copy, "alt+q", "the others still count");
-    compare(read({ done: "alt+e", change: "alt+d" }).done, "alt+e", "two can change places");
+    compare(read({ finish: "d", copy: "alt+q" }).copy, "alt+q", "the others still count");
+    compare(read({ finish: "super+e", edit: "super+f" }).finish, "super+e", "two can change places");
   }
 
   function test_wrong_shaped_leader_uses_empty_tree() {

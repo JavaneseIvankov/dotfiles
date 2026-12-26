@@ -35,13 +35,15 @@ function chord(key, modifiers) {
     + (KeyNames.fromEvent(key, 0).toLowerCase() || "?");
 }
 
-// { does: "close" | "next" | "previous" | "open" | "start" | "go" | "nothing", what }, or
-// null when it is not about Super. `sidebar`: it is not a panel but the sidebar.
-function meaning(key, modifiers, sidebar) {
+// { does: "close" | "next" | "previous" | "press" | "open" | "start" | "go" | "nothing", what },
+// or null when it is not about Super. `sidebar`: it is not a panel but the sidebar. `taken`:
+// the keys of what can be done there now ("super+f"); they come before opening something.
+function meaning(key, modifiers, sidebar, taken) {
   var pressed = chord(key, modifiers);
   if (!pressed) return null;
   if (pressed === "q") return { does: "close" };
   if (MOVES[pressed]) return { does: MOVES[pressed] };
+  if (taken && taken.indexOf("super+" + pressed) >= 0) return { does: "press", what: "super+" + pressed };
   if (OPENS[pressed]) return { does: "open", what: OPENS[pressed] };
   if (sidebar && STARTS[pressed]) return { does: "start", what: STARTS[pressed] };
   if (sidebar && GOES[pressed]) return { does: "go", what: GOES[pressed] };

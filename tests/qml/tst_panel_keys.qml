@@ -12,6 +12,7 @@ TestCase {
   PanelKeys {
     id: keys
     onClosed: test.did.push("close")
+    onPressed: (key) => test.did.push(key)
     onMoved: (step) => test.did.push(step)
     onOpens: (what) => test.did.push(what)
   }
@@ -44,6 +45,20 @@ TestCase {
     keys.release(Qt.Key_Meta);
     for (const key of [Qt.Key_Q, Qt.Key_T, Qt.Key_J, Qt.Key_K]) verify(keys.press(key, Qt.MetaModifier, true));
     compare(did, [1, -1]);
+  }
+
+  // specs/keymaps.md 5.2.1
+  function test_whatCanBeDone() {
+    const M = Qt.MetaModifier;
+    keys.taken = ["super+e", "super+shift+x", "super+q", "ctrl+s"];
+    verify(!keys.press(Qt.Key_E, M, false), "still a letter");
+    keys.release(Qt.Key_Meta);
+    for (const [key, modifiers] of [[Qt.Key_E, M], [Qt.Key_X, M | Qt.ShiftModifier], [Qt.Key_X, M], [Qt.Key_Q, M]]) verify(keys.press(key, modifiers, false));
+    verify(keys.press(Qt.Key_E, M, true), "held, and only once");
+    verify(!keys.press(Qt.Key_S, Qt.ControlModifier, false), "not about Super");
+    keys.taken = [];
+    keys.press(Qt.Key_E, M, false);
+    compare(did, ["super+e", "super+shift+x", "close", "leader"], "without edit it opens the leader menu, and closing stays closing");
   }
 
   function does(key, modifiers, sidebar) {

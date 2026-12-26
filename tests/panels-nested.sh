@@ -11,7 +11,7 @@ source "$REPO_ROOT/tests/lib/panels.sh"
 # Every panel: Super+Q closes it and not the window below.
 for one in t:focus d:apps w:switch v:cliphist shift+t:park; do
   panel "${one%:*}" "${one#*:}"
-  input tap:super+h tap:super+2 tap:super+f
+  input tap:super+h tap:super+2 tap:super+comma
   sleep 0.2
   workspace_is 1 || fail "Super+2 went to another workspace below ${one#*:}"
   text_is "" || fail "Super typed into ${one#*:}"
@@ -38,6 +38,11 @@ expect "Super+D did not take its place" menu_takes_keys apps
 input tap:super+d
 expect "the same key did not close it" closed
 panel t focus
+input down:super tap:e; expect "Super+E did not edit the task" has '"text":"Send the revised proposal due'
+input tap:t tap:d up:super; expect "typing after Super+E with the thumb still down" has ' td","count"'
+input tap:super+e; sleep 0.2; has '"open":true' || fail "Super+E while editing threw away what was typed"
+input tap:super+q; expect "Super+Q did not close it while editing" closed
+panel d apps
 input tap:super+e
 expect "Super+E did not open the leader menu" leader_has_keyboard
 expect "the panel stayed below the leader menu" has '"open":false'

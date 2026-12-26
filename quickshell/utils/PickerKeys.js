@@ -31,15 +31,13 @@ var ACTIONS = {
 
 // `atEnd`: nothing after the cursor. There fuzzel's ctrl+k has nothing to delete, so it
 // can be the partner of ctrl+j. `taken`: the keys of what can be done with the row; they come
-// before editing.
+// before editing. Those with Super are for PanelKeys.js.
 function action(key, modifiers, atEnd, taken) {
   var name = NAMES[key] || (key > 0x20 && key < 0x7f ? String.fromCharCode(key).toLowerCase() : "");
   if (!name) return "";
   if (key === BACKTAB) return "previous-wrap";
   var held = (modifiers & CTRL ? "ctrl+" : "") + (modifiers & ALT ? "alt+" : "") + (modifiers & SHIFT ? "shift+" : "");
   if (taken && taken.indexOf(held + name) >= 0) return "press:" + held + name;
-  // custom-1 is alt+1 and leaves with exit code 10; alt+0 is the tenth.
-  if (held === "alt+" && name >= "0" && name <= "9") return "custom-" + (name === "0" ? 10 : name);
   if (atEnd && held + name === "ctrl+k") return "previous";
   return ACTIONS[held + name] || (modifiers & ALT ? "nothing" : ""); // alt+q is not a q
 }
@@ -99,10 +97,11 @@ function buttons(request, keys) {
     return [{ key: "shift+del", label: "forget", action: "forget" }, { key: "shift+enter", label: "run as command", action: "execute-input" }];
   }
   if (request.name === "todo") return [{ key: "ctrl+s", label: "add", action: "execute-input" }];
-  // Only their main list answers with a row number; the questions after it do not.
-  if (request.index && request.name === "switch") return [{ key: keys.change, label: "rename", action: "custom-2" }];
+  // custom-1 leaves with exit code 10, as in fuzzel. Only their main list has row numbers; the questions
+  // after it do not.
+  if (request.index && request.name === "switch") return [{ key: keys.edit, label: "rename", action: "custom-2" }];
   if (request.index && request.name === "cliphist") {
-    return [{ key: keys.remove, label: "delete", action: "custom-1" }, { key: "alt+0", label: "clear all", action: "custom-10" }];
+    return [{ key: keys.remove, label: "delete", action: "custom-1" }, { key: keys.clear, label: "clear all", action: "custom-10" }];
   }
   return [];
 }

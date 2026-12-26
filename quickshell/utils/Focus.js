@@ -182,7 +182,7 @@ function ago(it, state, at) {
   return it.ago ? Math.min(it.ago, elapsed({ since: noted(state) }, at)) : 0;
 }
 
-// What it most likely was, to be chosen (`Alt+S`) and never taken for granted: since you are
+// What it most likely was, to be chosen (`Super+S`) and never taken for granted: since you are
 // here, and for what waits (`one`) not from before that. 0 when there is nothing to guess.
 function offered(state, at, one) {
   var guess = isAsked(state, at) ? Math.min(180, ago({ ago: unnamed(state, at) }, state, at)) : 0;

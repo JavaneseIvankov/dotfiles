@@ -17,17 +17,17 @@ owes() { jq -e ".owed | length == $1" "$state_dir/focus.json" > /dev/null; }
 # A task: in the file of today by its id, and in its note.
 started 30 90 "Tidy the lecture notes" notes; restart
 open; expect "what runs is a row of the list" has '"count":3,"selected":-1'
-input tap:alt+p; expect "today does not have it" today '.[-1] | .name == "Tidy the lecture notes" and .id == "notes" and .until - .since >= 1800000'
+input tap:super+b; expect "today does not have it" today '.[-1] | .name == "Tidy the lecture notes" and .id == "notes" and .until - .since >= 1800000'
 expect "its note does not have it" tracked "Tidy the lecture notes" 1
 grep -q '^status: open$' "$notes/Tidy the lecture notes.md" || fail "something else changed: $(cat "$notes/Tidy the lecture notes.md")"
 expect "it is still to be written" owes 0
 expect "the panel stayed" closed
 # Going on for a moment is not worth a line.
 open; type "lecture"; input tap:enter; expect "it did not go on" bar '"name":"Tidy the lecture notes"'; expect "the panel stayed" closed
-open; input tap:alt+p; expect "it did not pause" bar '"name":""'; expect "the panel stayed" closed
+open; input tap:super+b; expect "it did not pause" bar '"name":""'; expect "the panel stayed" closed
 tracked "Tidy the lecture notes" 1 || fail "a few seconds are in the note"
 # Back to the start takes back what was written.
-open; input tap:alt+r; expect "it does not ask" has '"label":"Yes, reset it"'; input tap:enter
+open; input tap:super+r; expect "it does not ask" has '"label":"Yes, reset it"'; input tap:enter
 expect "the note still has it" tracked "Tidy the lecture notes" 0
 today 'all(.void)' || fail "today still has it"
 input tap:esc; expect "the panel stayed" closed
@@ -35,7 +35,7 @@ echo "time: a task has its time in its note"
 
 # The vault cannot be written: it is kept, also over a restart, and tried again.
 started 20 90 "Send the revised proposal" proposal; restart; touch "$TASKS_FILE.fail"
-open; input tap:alt+p; expect "it is not kept for later" owes 1; expect "the panel stayed" closed
+open; input tap:super+b; expect "it is not kept for later" owes 1; expect "the panel stayed" closed
 restart; sleep 0.5; owes 1 || fail "it was forgotten"
 rm "$TASKS_FILE.fail"; open; expect "it is not tried again" tracked "Send the revised proposal" 1
 expect "it is still to be written" owes 0
@@ -45,9 +45,9 @@ echo "time: nothing is lost when the vault cannot be written"
 # No task: only its time, and that is said. When it becomes one, the time comes along.
 started 15 90 "shell move"; restart
 open; shot 0-alone; input tap:enter; sleep 0.3; bar '"name":"shell move"' || fail "Enter did something to what runs"
-input tap:alt+p; expect "today does not have it" today '.[-1] | .name == "shell move" and .id == ""'
+input tap:super+b; expect "today does not have it" today '.[-1] | .name == "shell move" and .id == ""'
 expect "the panel stayed" closed; [[ ! -e "$notes/shell move.md" ]] || fail "it is in the vault"
-open; input tap:alt+e; expect "Alt+E does not show the line" has '"text":"shell move'
+open; input tap:super+e; expect "Super+E does not show the line" has '"text":"shell move'
 type "due tomorrow"; expect "the change is not understood" has 'to the vault'; input tap:enter
 expect "it is not in the vault" listed "shell move"
 expect "the time did not come along" tracked "shell move" 1
@@ -66,7 +66,7 @@ yesterday() { jq -e '.[-1].id == "mail"' "$state_dir/days/$(date -d yesterday +%
 expect "its note does not have it" tracked "Answer the client" 1
 grep -qF "startTime: $(date -u -d "@$((late / 1000))" +%FT%T.000Z)" "$notes/Answer the client.md" || fail "not at that time: $(cat "$notes/Answer the client.md")"
 # The first of the new day goes in its own file, and leaves those of the days before as they are.
-open; type "relax -5m"; input tap:enter; expect "the panel stayed" closed; open; input tap:alt+p; expect "today does not have it" today 'map(.name) == ["relax"]'; expect "the panel stayed" closed
+open; type "relax -5m"; input tap:enter; expect "the panel stayed" closed; open; input tap:super+b; expect "today does not have it" today 'map(.name) == ["relax"]'; expect "the panel stayed" closed
 sleep 0.3; jq -e 'map(.name) == ["dinner", "Answer the client"]' "$yesterdays" > /dev/null || fail "yesterday has changed: $(cat "$yesterdays")"
 [[ "$(cat "$earlier")" == "$before" ]] || fail "the day before has changed: $(cat "$earlier")"
 
@@ -74,7 +74,7 @@ sleep 0.3; jq -e 'map(.name) == ["dinner", "Answer the client"]' "$yesterdays" >
 late="$(($(date -d 'yesterday 22:00' +%s) * 1000))"; nothing; rm -rf "$state_dir/days"
 printf '{"name":"Answer the client","id":"mail","path":"","since":%s,"minutes":0}' "$late" > "$kept"; date +%s000 > "$state_dir/now.seen"; echo "$((late + 5400000))" > "$state_dir/away.since"; restart; sleep 1.5; input move:300,400 move:310,410
 if ((($(date +%s) * 1000 - late - 5400000) < 86400000)); then
-  expect "nobody asks who comes back" card "Away since 23:30"; open; input tap:alt+s; expect "the panel stayed" closed
+  expect "nobody asks who comes back" card "Away since 23:30"; open; input tap:super+s; expect "the panel stayed" closed
   expect "yesterday does not have it" yesterday; [[ ! -s "$state_dir/days/$(date +%F).json" ]] || jq -e '. == []' "$state_dir/days/$(date +%F).json" > /dev/null || fail "today has it"
 fi
 
@@ -95,11 +95,11 @@ input tap:enter; expect "it does not ask what it was" has '"count":6,"selected":
 type "proposal"; expect "the task is not among what it can be" has '"count":2,"selected":0,"label":"proposal"'; input tap:down tap:enter
 expect "the gap is not filled" today 'map(select(.id == "proposal")) | length == 1 and .[0].until - .[0].since == 1200000'
 expect "its note does not have it" tracked "Send the revised proposal" 2 # one is from before
-input tap:alt+z; expect "nothing says undo in the log" has '"text":"log"'; input tap:esc; expect "the list is not back" has '"text":""'; input tap:alt+z
+input tap:super+z; expect "nothing says undo in the log" has '"text":"log"'; input tap:esc; expect "the list is not back" has '"text":""'; input tap:super+z
 expect "it cannot be undone" tracked "Send the revised proposal" 1
 # All of that is told to ActivityWatch.
 expect "it does not hear of the days it was off" grep -qsx "$(for i in 6 5 4 3 2 1 0; do date -d "$i days ago" +%F; done | xargs)" "$ACTIVITY_FILE.told"
-type log; expect "the log is not there" has '"text":"log","count":7'; input tap:alt+w; expect "the change is not told" grep -qsx "$(date +%F)" "$ACTIVITY_FILE.told"
+type log; expect "the log is not there" has '"text":"log","count":7'; input tap:super+x; expect "the change is not told" grep -qsx "$(date +%F)" "$ACTIVITY_FILE.told"
 input tap:esc; expect "the list is not back" has '"text":""'
 rm "$ACTIVITY_FILE"; input tap:esc; expect "the panel stayed" closed; open; type "activitywatch off"; input tap:enter; expect "the panel stayed" closed
 sleep 3.2; : > "$ACTIVITY_FILE.told"; restart; sleep 3.5; [[ ! -s "$ACTIVITY_FILE.told" ]] || fail "it is told although it is off"
@@ -130,7 +130,7 @@ nothing; started 60 90 "Tidy the lecture notes" notes; rm -rf "$notes"; restart
 open; type "client -20m"; expect "the task is not found" has '"label":"Answer the client"'
 input tap:enter; expect "it did not begin back then" bar_like '"name":"Answer the client","spent":"(19|20|21)m'
 expect "the old one has that time as well" bar_like '"paused":\["Tidy the lecture notes, (39|40|41)m"\]'; expect "the panel stayed" closed
-open; input tap:alt+p; expect "it did not pause" bar '"name":""'; expect "the panel stayed" closed
+open; input tap:super+b; expect "it did not pause" bar '"name":""'; expect "the panel stayed" closed
 both 'length == 2 and .[1].id == "mail" and .[0].until == .[1].since and (.[1].until - .[1].since | . >= 1140000 and . <= 1320000)' || fail "the day says otherwise: $(cat "$state_dir"/days/*.json)"
 started 60 90 "Tidy the lecture notes" notes; rm -rf "$notes"; restart; open; type "pause -20m"; input tap:enter; expect "it did not pause" bar '"name":""'; expect "the panel stayed" closed
 # Forgotten altogether: for a task, where nothing else was.
@@ -147,7 +147,7 @@ input tap:down tap:enter; expect "it is not for the task now" both 'map(select(.
 expect "its note does not have both" tracked "Tidy the lecture notes" 2
 expect "it did not go back to the list" has '"text":"log","count":3,"selected":0,"label":"Tidy the lecture notes"'
 # Taken away, and back again.
-input tap:alt+w; expect "it is not said that it is gone" has '"note":"removed'; expect "its note still has it" tracked "Tidy the lecture notes" 1; shot 7-removed
+input tap:super+x; expect "it is not said that it is gone" has '"note":"removed'; expect "its note still has it" tracked "Tidy the lecture notes" 1; shot 7-removed
 input tap:enter; expect "it did not come back" tracked "Tidy the lecture notes" 2; has '"note":"removed' && fail "it is still said to be gone"
 input tap:esc tap:esc; expect "the panel stayed" closed
 # With the mouse: its block in the day.
