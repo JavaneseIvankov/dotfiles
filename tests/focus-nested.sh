@@ -10,6 +10,7 @@ NIRI_BIN="${NIRI_BIN:-niri}"
 source "$REPO_ROOT/tests/lib/nested.sh"
 source "$REPO_ROOT/tests/lib/focus.sh"
 
+not_open() { vault "$1" '.status == "cancelled"'; }
 # A task of the vault: what is late is first, Enter starts it.
 open; has '"count":4,"selected":0,"label":"Send the revised proposal"' || fail "wrong list: $(ipc menus state)"
 has '"note":"2 days late"' || fail "it is not said that it is late"
@@ -99,9 +100,41 @@ type "buy cable tomorrow !"; expect "it is not offered for tomorrow" has '"label
 input tap:ctrl+s; expect "Ctrl+S did not add it" listed "buy cable"
 expect "the panel stayed" closed; bar '"name":""' || fail "adding started it"
 vault "buy cable" ".due == \"$(day 1)\" and .scheduled == null and .priority == \"high\"" || fail "the details are not in the vault: $(cat "$TASKS_FILE")"
+# Only what is typed is added, and only where that is the chosen row.
+open; type "back up"; expect "it is not found" has '"label":"Back up the old laptop"'; input tap:ctrl+s; sleep 0.4
+[[ "$(jq length "$TASKS_FILE")" == 5 ]] && has '"open":true' || fail "Ctrl+S added what was only searched: $(cat "$TASKS_FILE")"
+input tap:down; expect "the new one is not below it" has '"label":"back up"'; input tap:ctrl+s; expect "Ctrl+S did not add it" listed "back up"
+expect "the panel stayed" closed; open; input tap:super+z; expect "it is still a task" not_open "back up"; input tap:esc; expect "the panel stayed" closed
 open; input tap:super+g; expect "Super+G did not open the note" last_command "$SHELL_TASKS open $TASKFORGE_VAULT/TaskNotes/Tasks/Tidy the lecture notes.md"
 expect "the panel stayed" closed
 echo "focus: done, cancel, change, add and open"
+
+# Break and finish are about what runs, whatever is chosen or typed. The rest is in "more".
+tasks "$(task backup "Back up the old laptop")" "$(task mail "Answer the client" "\"$(day 3)\"")" "$(task notes "Tidy the lecture notes" "\"$(day 0)\"")"
+started 12 50 "shell move"; restart
+open; expect "the tasks are not there" has '"count":3,"selected":-1'; shot 14-runs
+input tap:right; expect "there is no more of what runs" has '"count":4,"selected":0,"label":"More time"'; shot 15-more-runs
+input tap:enter; expect "it does not ask how much" has '"text":"+","count":1'; input tap:backspace
+input tap:down; expect "no task is chosen" has '"selected":0,"label":"Tidy the lecture notes"'; shot 16-chosen
+input tap:right; expect "there is no more of the task" has '"count":4,"selected":0,"label":"Edit"'; shot 17-more
+input tap:left; expect "the way back is another" has '"count":3,"selected":0,"label":"Tidy the lecture notes"'
+input tap:right tap:super+e; expect "the key it tells does nothing there" has '"text":"Tidy the lecture notes due'
+input tap:esc; expect "Esc is not one step" has '"count":4,"selected":0,"label":"Edit"'; input tap:esc; expect "Esc is not one step" has '"count":3,"selected":0'
+input tap:right; type "done"; expect "it cannot be marked as done" has '"count":1,"selected":0,"label":"Mark as done"'; input tap:enter
+expect "it was not finished" not_listed "Tidy the lecture notes"; bar '"name":"shell move"' || fail "what runs was finished"
+expect "it is not back in the list" has '"text":"","count":2,"selected":0,"label":"Answer the client"'
+type "back"; expect "the task is not found" has '"label":"Back up the old laptop"'; shot 18-typed
+input tap:super+f; expect "Super+F did not finish what runs" bar '"name":""'; listed "Back up the old laptop" || fail "Super+F finished what was searched"
+has '"text":"back","count":2,"selected":0,"label":"Back up the old laptop"' || fail "what was typed is gone: $(ipc menus state)"
+sleep 0.6; input tap:super+z; expect "it does not go on" bar '"name":"shell move"'; input tap:esc; expect "Esc did not close it" closed
+echo "focus: what runs has its keys, and a task has the rest one step further"
+
+# The vault cannot be read: the tasks are those from before, and it says so.
+mv "$TASKS_FILE" "$TASKS_FILE.away"; echo "{" > "$TASKS_FILE"; open; expect "it was read" bar '"tasks":"failed"'; has '"count":2' || fail "the tasks are gone"; shot 19-stale
+input tap:esc; expect "Esc did not close it" closed; mv "$TASKS_FILE.away" "$TASKS_FILE"; open; expect "it is not read again" bar '"tasks":"ok"'; input tap:esc; expect "Esc did not close it" closed
+# A break that has an end tells it.
+open; type "break 10m"; input tap:enter; expect "it did not pause" bar '"name":""'; expect "the panel stayed" closed; shot 20-break
+tasks "$(task backup "Back up the old laptop")" "$(task mail "Answer the client" "\"$(day 3)\"")" "$(task notes "Tidy the lecture notes" "\"$(day 0)\"")"
 
 # The vault cannot be written: the task comes back, and it is said.
 nothing; restart; touch "$TASKS_FILE.fail"

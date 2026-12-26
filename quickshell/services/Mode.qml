@@ -10,7 +10,8 @@ import QtQuick
 // `afresh` (something begins: not by a key right after another one) or `type(row)`, new text instead of something to do;
 // `says(row)`, what is typed after it, without the prefix, and `shows(row)`, which row is
 // chosen then, also after a step; `step(row)`, something to change or to answer first: { label, text,
-// question }, and what the mode needs; `off` when it cannot be done now, `unsaid` when no
+// question, list (of more things to do: they are done as from the list before) }, and what the mode
+// needs; `back`, out of that again; `off` when it cannot be done now, `unsaid` when no
 // button should tell about it; `above` when it is about what stands above the list.
 QtObject {
   property string key
@@ -25,8 +26,8 @@ QtObject {
   property string borrows: "" // this menu of fuzzel-utils
   property bool reads: false // it understands words in the text: `marks` which, `reading` how
   property string help: "" // what those can be, while there is no text
-  property var day: null // what stands above the list while nothing is typed: { log, at, length, now }
   property bool warns: false // that is something you should know instead
+  property var day: null // what stands above the list while nothing is typed: { log, at, length, now }
   property var foot: null // and below it: { text, key, asks }
   property bool unpicked: false // no row is chosen until you move to one, or type
   property int few: 0 // so many rows at once while nothing is typed; the others by going down

@@ -27,7 +27,7 @@ QtObject {
   readonly property var reading: mode?.reads ? mode.reading(query) : []
   // Which letters of the text were understood as something: [[from, to]].
   readonly property var marks: mode?.reads ? mode.marks(query).map((mark) => mark.map((place) => place + text.length - query.length)) : []
-  // What was opened from a row and goes back to it: { label, question, from }.
+  // What was opened from a row and goes back to it: { label, question, list, from }.
   readonly property var step: mode?.step ?? null
   property var struck: null // { key, at, once } of what was done just now, until something is typed or chosen
   // Whether the row was chosen: moved to, pointed at or typed. The first one is selected by
@@ -41,7 +41,12 @@ QtObject {
   readonly property string page: mode?.page?.(query) ?? ""
   // Then Enter has nothing to do, and the keys are about what stands above the list.
   readonly property bool loose: blank && !!mode?.unpicked
-  onLooseChanged: if (loose) selected = -1; else if (selected < 0 && matches.length) selected = 0
+  onLooseChanged: {
+    if (loose) selected = -1;
+    else if (selected < 0 && matches.length) selected = 0;
+    // What ran is over, and its keys are about the chosen row now: that was not meant by them.
+    if (blank) meant = false;
+  }
 
   readonly property int lines: request ? blank && mode?.few || (request.lines ?? 15) : 0
   readonly property var matches: {
@@ -52,9 +57,13 @@ QtObject {
   }
   readonly property var item: matches.length ? items[matches[selected]?.index] : undefined
   readonly property var actions: mode ? mode.actions(item, query) : []
-  readonly property var day: blank ? mode?.day ?? null : null
+  // What runs stays in sight while something is typed, because its keys go on.
+  readonly property var day: {
+    const all = mode?.day ?? null;
+    return !all || blank ? all : all.now && !page ? Object.assign({ brief: true }, all) : null;
+  }
   readonly property var foot: blank ? mode?.foot ?? null : null
-  function said(found) { return found.filter((one) => !one.unsaid).map((one) => ({ key: one.key, label: one.label, action: `press:${one.key}`, always: !!one.always, off: !!one.off })); }
+  function said(found) { return found.filter((one) => !one.unsaid).map((one) => ({ key: one.key === "right" ? "\u2192" : one.key, label: one.label, action: `press:${one.key}`, always: !!one.always, off: !!one.off })); }
   readonly property var above: day ? said(actions.filter((one) => one.above)) : []
   readonly property var buttons: mode ? said(actions.filter((one) => !one.above || !day)) : Utils.PickerKeys.buttons(request, keys)
   // Where things are edited its key never opens the leader menu, also when this one cannot be:
@@ -152,8 +161,9 @@ QtObject {
       textReplaced(action.type(row));
       return;
     }
+    if (action.back) return leaveStep();
     if (action.step) {
-      const from = { text: query, id: row?.id ?? "", at: selected }, next = action.step(row);
+      const from = { text: query, id: row?.id ?? "", at: selected, step: step }, next = action.step(row);
       mode.step = Object.assign({ from: from }, next);
       retype(next.text ?? "");
       select(0, false);
@@ -170,12 +180,11 @@ QtObject {
     }
     const says = action.says ? action.says(row) : null, words = query; // also when the row goes
     action.run(row);
-    if (step) back(action.shows?.(row));
-    else {
-      if (says !== null && action.shows) show(says, action.shows(row), selected);
-      else if (says !== null) retype(says);
-      if (!action.stay) cancelled();
-    }
+    const inside = step !== null, closes = !action.stay && (!inside || !!step.list);
+    if (inside) back(action.shows?.(row), says);
+    else if (says !== null && action.shows) show(says, action.shows(row), selected);
+    else if (says !== null) retype(says);
+    if (closes) cancelled();
     if (row && action.sure && (says ?? words) === words) meant = true; // on with the next one
     struck = { key: key, at: Date.now(), once: !!action.once };
   }
@@ -185,19 +194,29 @@ QtObject {
     textReplaced(text.slice(0, text.length - query.length) + words);
   }
 
-  // To the row it was opened from, or the one that has come of it.
-  function back(id) {
-    const from = step.from;
+  // To the row it was opened from, or the one that has come of it, however deep it was.
+  function back(id, words) {
+    let from = step.from;
+    while (from.step) from = from.step.from;
     mode.step = null;
-    show(from.text, id || from.id, from.at);
+    show(words ?? from.text, id || from.id, (words ?? from.text) === from.text ? from.at : -1);
+  }
+
+  // Only one step.
+  function leaveStep() {
+    const from = step.from;
+    mode.step = from.step ?? null;
+    show(from.text, from.id, from.at);
   }
 
   // As if that was typed, and this row chosen, or when it is gone what has its `place`.
   function show(words, id, place) {
     retype(words);
     const at = matches.findIndex((match) => items[match.index]?.id === id);
-    if (at >= 0 || !loose) select(at >= 0 ? at : place ?? 0, false);
+    const chosen = at >= 0 || place >= 0;
+    if (chosen || !loose) select(at >= 0 ? at : Math.max(0, place ?? 0), false);
     else selected = -1;
+    if (!chosen) meant = false;
   }
 
   // The same keys as elsewhere, for whatever the mode does with them.
@@ -252,7 +271,7 @@ QtObject {
   function act(action) {
     if (!request) return false;
     if (step && action === "cancel") {
-      back();
+      leaveStep();
       return true;
     }
     if (page && action === "cancel") {
@@ -275,6 +294,7 @@ QtObject {
     case "execute": if (text !== "" || matches.length) pick(0, false); break;
     case "next-wrap": select(selected + 1, true); break;
     case "execute-input": pick(0, true); break;
+    case "save": if (request.lines === 0) pick(0, true); break; // elsewhere there is nothing to save
     case "insert-selected": if (item) textReplaced(item.label); break;
     case "forget": if (item) forgotten(matches[selected].index); break;
     case "next": select(selected + 1, false); break;
@@ -293,4 +313,3 @@ QtObject {
     return true;
   }
 }
-    case "save": if (request.lines === 0) pick(0, true); break; // elsewhere there is nothing to save

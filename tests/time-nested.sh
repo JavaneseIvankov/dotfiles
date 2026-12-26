@@ -27,7 +27,7 @@ open; type "lecture"; input tap:enter; expect "it did not go on" bar '"name":"Ti
 open; input tap:super+b; expect "it did not pause" bar '"name":""'; expect "the panel stayed" closed
 tracked "Tidy the lecture notes" 1 || fail "a few seconds are in the note"
 # Back to the start takes back what was written.
-open; input tap:super+r; expect "it does not ask" has '"label":"Yes, reset it"'; input tap:enter
+open; input tap:super+r; expect "it does not ask" has '"label":"No, keep it"'; input tap:down tap:enter
 expect "the note still has it" tracked "Tidy the lecture notes" 0
 today 'all(.void)' || fail "today still has it"
 input tap:esc; expect "the panel stayed" closed

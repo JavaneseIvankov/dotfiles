@@ -427,20 +427,22 @@ Berlaku saat permukaan itu memegang keyboard. Tombol panah, `Tab`, `Home`/`End`,
 | Apps | `Shift + Enter` | Jalankan yang diketik sebagai perintah. `Ctrl + s` tidak: di shell artinya simpan |
 | Now, daftarnya | `Enter` | Mulai yang dipilih **sekarang**: tugas, yang dijeda, sesuatu yang baru, atau yang sudah selesai atau batal (ketik namanya; ia di bawah yang baru). Waktu yang sudah ada tetap. Yang sedang berjalan otomatis dijeda. Selama ada yang berjalan, belum ada baris yang terpilih; `↑` di baris pertama kembali ke keadaan itu |
 | Now, kalimat perintah (§5.4) | `Enter` | Lakukan persis yang tertulis |
-| Now, daftar `log`, `settings`, `reset` | `Enter` / `Esc` | Ubah baris itu / kembali ke daftar tugas. Di `not tracked`: isi itu tadi apa |
-| Now, yang sedang berjalan | `$MOD + b` | Jeda (*break*). Selalu tentang yang berjalan. `+` lalu `Enter`: tambah 10 menit |
-| Now, baris yang dipilih; tanpa itu yang sedang berjalan | `$MOD + f` / `$MOD + g` / `$MOD + x` | Selesai / buka catatannya / batal (`cancelled` di vault, catatannya tetap ada). Tombolnya tertulis di dekat yang kena |
-| Now, sama | `$MOD + e` | Ubah: barisnya terisi dengan tugas itu, seperti yang bisa diketik di §5.4. `Enter` menyimpan, `Esc` kembali ke daftar. Di `log`, `not tracked`, dan `settings` sama dengan `Enter`; di mana tidak ada yang bisa diubah, tidak melakukan apa-apa |
+| Now, daftar `log`, `settings`, `reset` | `Enter` / `Esc` | Ubah baris itu / kembali ke daftar tugas. Di `not tracked`: isi itu tadi apa. Di `settings` hanya nilainya yang diketik; yang bukan nilai tidak melakukan apa-apa, dan simpan kembali ke daftarnya |
+| Now, yang sedang berjalan | `$MOD + b` / `$MOD + f` | Jeda (*break*) / selesai (*finish*). **Selalu tentang yang berjalan**, baris apa pun yang dipilih atau diketik. `+` lalu `Enter`: tambah 10 menit |
+| Now, tidak ada yang berjalan | `$MOD + f` | Selesai, untuk baris yang dipilih |
+| Now, baris yang dipilih; tanpa itu yang sedang berjalan | `→` (`Caps + l`) / `←` | Buka *more*: semua yang bisa dilakukan dengannya, beserta tombolnya / kembali. `→` hanya di akhir teks. Menandai tugas lain selesai selagi ada yang berjalan hanya dari sini (`Mark as done`) |
+| Now, sama | `$MOD + g` / `$MOD + x` | Buka catatannya / batal (`cancelled` di vault, catatannya tetap ada), tanpa membuka *more* |
+| Now, sama | `$MOD + e` | Ubah: barisnya terisi dengan tugas itu, seperti yang bisa diketik di §5.4. `Enter` atau `Ctrl + s` menyimpan, `Esc` kembali selangkah. Di `log`, `not tracked`, dan `settings` sama dengan `Enter`; di mana tidak ada yang bisa diubah, tidak melakukan apa-apa |
 | Now | `$MOD + z` | Batalkan yang terakhir dilakukan, sampai lima langkah ke belakang: mulai, jeda, selesai, batal, reset, ubah, tambah, atau koreksi di `log`. Tombolnya menyebut yang mana; selama ada yang diketik, tombolnya tidak tertulis tapi tetap jalan. Yang tadi berjalan jalan lagi dengan waktunya saat itu; waktu sejak itu tidak dihitung. Tugas yang baru ditambah menjadi `cancelled`, catatannya tetap ada. Mulai hanya bisa dibatalkan selama sepuluh menit, karena waktunya ikut hilang; sesudah itu langkah di belakangnya juga tidak |
-| Now, yang punya waktu atau sudah selesai | `$MOD + r` | Reset, bertanya dulu: waktunya kembali nol dan statusnya kembali `open`. `Enter` = ya, `Esc` = tidak jadi |
+| Now, yang punya waktu atau sudah selesai | `$MOD + r` | Reset, bertanya dulu: waktunya kembali nol dan statusnya kembali `open`. Yang terpilih "No"; `↓` lalu `Enter` = ya |
 | Now, setelah ditanya "Doing what?" | `$MOD + s` / `$MOD + n` | Mulai yang dipilih sejak jam yang tertulis (sejak kamu duduk, atau sejak yang terakhir selesai) / tidak sedang kerja, jangan tanya selama satu jam |
 | Now, kembali setelah lama pergi dari yang berjalan | `$MOD + s` | Jeda sejak jam kamu pergi, yang tertulis di tombolnya. Ditawarkan selama satu jam; tanpa jawaban tidak ada yang berubah |
-| Now | `Ctrl + s` | Tambahkan yang diketik sebagai tugas di vault, tanpa memulainya. Hanya jika ada yang diketik, dan tombolnya tertulis saat namanya baru |
+| Now, baris yang baru diketik | `Ctrl + s` | Tambahkan sebagai tugas di vault, tanpa memulainya. Jika yang terpilih tugas yang sudah ada, tidak terjadi apa-apa: turun dulu ke yang baru |
 | Kartu di bawah bar (kembali setelah pergi, lewat batas, istirahat habis, "Doing what?") | - | Tidak menangkap tombol apa pun, mengetik jalan terus. Jawab lewat `$MOD + t`, atau klik |
 
 **Mouse di daftar:** lewat = hanya menyorot, klik kiri = `Enter`, klik kanan = pilih barisnya, roda = gulir. Tombol selalu tentang baris yang terpilih, bukan yang di bawah mouse.
 
-Menahan tombol hanya mengulang gerak dan ketikan. `Enter`, `Esc`, dan aksi (§5.2.1) jalan sekali per tekanan, dan yang menyingkirkan baris (`$MOD + f`, `$MOD + x`) dua kali dalam setengah detik, tanpa mengetik atau pindah baris di antaranya, dihitung sekali: baris berikutnya langsung menempati tempat yang hilang. Di Now, `$MOD + f` dan `$MOD + x` pada baris yang tidak kamu pilih (baris pertama saat panel baru dibuka, atau setelah yang berjalan selesai) hanya menyebut dirinya di baris itu, "super+f again to finish", dan baru jalan saat ditekan lagi. Memilih = bergerak ke situ, klik kanan, atau mengetik namanya.
+Menahan tombol hanya mengulang gerak dan ketikan. `Enter`, `Esc`, dan aksi (§5.2.1) jalan sekali per tekanan, dan yang menyingkirkan baris (`$MOD + f`, `$MOD + x`) dua kali dalam setengah detik, tanpa mengetik atau pindah baris di antaranya, dihitung sekali: baris berikutnya langsung menempati tempat yang hilang. Di Now, `$MOD + x`, dan `$MOD + f` saat tidak ada yang berjalan, pada baris yang tidak kamu pilih (baris pertama saat panel baru dibuka, atau setelah yang berjalan selesai) hanya menyebut dirinya di baris itu, "super+f again to finish", dan baru jalan saat ditekan lagi. Memilih = bergerak ke situ, klik kanan, atau mengetik namanya.
 
 Menu leader tidak punya tombol gerak: tiap huruf langsung menjalankan pilihannya. **Huruf yang tidak ada di menu menghentikannya**: judulnya menyebut huruf itu dan huruf berikutnya tidak memilih apa-apa, sampai `Backspace` (lanjut di tempat yang sama) atau `Esc`. Yang menyusul biasanya sisa sebuah kata, dan "proposal" memuat `p`, `o`, `o` = Power Off.
 
@@ -509,7 +511,7 @@ Diketik di awal kotak pencarian `$APP_LAUNCHER`. Hidupkan dengan `~/scripts/menu
 | `.e` | Commands: semua isi `$LEADER` beserta tombolnya | Jalankan; yang berbahaya butuh Enter dua kali | - |
 | `.s` | System: suara, layar, daya. `volume 40` mengatur nilainya | Fungsi baris itu | - |
 | `.f` | Folders: dari zoxide | Terminal di situ | `Super+G` yazi, `Super+C` salin path |
-| `.t` | Now: sama dengan `$MOD + t` | Mulai | `Super+B` jeda, `Super+S` mulai sejak, `Super+Z` batalkan yang terakhir, `Super+F` selesai, `Super+G` buka catatan, `Super+E` ubah, `Super+R` reset, `Super+X` batal, `Ctrl+S` tambah ke vault |
+| `.t` | Now: sama dengan `$MOD + t` | Mulai | `Super+B` jeda, `Super+S` mulai sejak, `Super+Z` batalkan yang terakhir, `Super+F` selesai, `→` lainnya, `Super+G` buka catatan, `Super+E` ubah, `Super+R` reset, `Super+X` batal, `Ctrl+S` tambah ke vault |
 | `.x` | Kill: proses, bertanya dulu | Hentikan | - |
 | `=` | Calculate: `=80+10%` | Salin hasilnya | - |
 

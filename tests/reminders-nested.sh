@@ -124,9 +124,9 @@ expect "it is not over" bar '"spent":"11h 40m of 25m","over":true'; shot 14-long
 # How a time is written is a choice, and it is kept.
 open; type settings; expect "the settings are not listed" has '"count":6,"selected":0,"label":"Remind past the limit, every"'
 input tap:down tap:down tap:down tap:down; expect "it is not among them" has '"label":"How a time is written"'; shot 16-settings
-input tap:enter; expect "it does not say what will be" has '"text":"time format 1:20","count":1,"selected":0,"label":"Write times as 1:20"'
+input tap:enter; expect "it does not say what will be" has '"text":"1:20","count":1,"selected":0,"label":"Write times as 1:20"'
 input tap:enter; expect "the time is written as before" bar_like '"spent":"11:4[0-9] of 0:25"'
-expect "the panel stayed" closed; shot 17-clock
+expect "it is not back at the settings" has '"text":"settings","count":6,"selected":4'; input tap:esc tap:esc; expect "the panel stayed" closed; shot 17-clock
 restart; expect "it was not kept" bar_like '"spent":"11:4[0-9] of 0:25"'
 
 no_qml_errors

@@ -62,7 +62,7 @@ CenterPanel {
       root.reset();
     }
     // The thumb is still on Super, and what comes next is typed.
-    function onStepChanged() { if (root.model.step) root.beginKeys(); }
+    function onStepChanged() { if (root.model.step && !root.model.step.list) root.beginKeys(); }
     function onTextReplaced(text) { root.type({ text: text, cursor: text.length }); }
     function onSelectedChanged() { list.positionViewAtIndex(root.model.selected, ListView.Contain); }
   }
@@ -181,7 +181,7 @@ CenterPanel {
           event.accepted = true;
           return;
         }
-        const action = Utils.PickerKeys.action(event.key, event.modifiers, cursorPosition === text.length, root.model.taken);
+        const action = Utils.PickerKeys.action(event.key, event.modifiers, cursorPosition === text.length && !selectedText, root.model.taken);
         if (!action) return;
         event.accepted = true;
         if (event.isAutoRepeat && !Utils.PickerKeys.repeats(action)) return;
@@ -286,6 +286,7 @@ CenterPanel {
       at: root.day?.at ?? 0
       length: root.day?.length ?? Utils.Focus.length
       now: root.day?.now ?? null
+      brief: !!root.day?.brief
       buttons: root.model.above
       onPressed: (action) => root.model.act(action)
       onOpened: (entry) => root.model.show("log", `${entry.gap ? "gap" : "stretch"}:${entry.since}`)

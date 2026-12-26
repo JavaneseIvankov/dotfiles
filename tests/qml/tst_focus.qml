@@ -599,7 +599,12 @@ TestCase {
     compare(first("not working 2 hours"), "quiet,Ask nothing until 20:20,");
     compare([first("remind me every 5m"), first("ask after off"), first("usually 45m"), first("time format 1:20")], ["set,Remind me every 5 min past the limit,now 10 min", "set,Never ask what I do,now 20 min", "set,Use 45 min as the limit when none is said,now 50 min", "set,Write times as 1:20,now 1h 20m"]);
     for (const settings of [Focus.DEFAULTS, { every: 0, ask: 0, away: 0, limit: 0, time: "clock", watch: false }])
-      compare(Panel.rows(state({ settings: settings }), "settings", at).map((row) => Panel.rows(state(), row.type, at)[0].kind), Array(6).fill("set"), "what Enter types is understood");
+      compare(Panel.rows(state({ settings: settings }), "settings", at).map((row) => Panel.setRows(row.name, row.value, state(), at)[0].wrong), Array(6).fill(false), "what is there at first is understood");
+    const value = (name, typed) => { const row = Panel.setRows(name, typed, state(), at)[0]; return [row.label, row.note, row.wrong].join(); };
+    compare([value("every", "5m"), value("every", " 5 "), value("ask", "off"), value("time", "1:20"), value("watch", "off")], ["Remind me every 5 min past the limit,now 10 min,false", "Remind me every 5 min past the limit,now 10 min,false",
+      "Never ask what I do,now 20 min,false", "Write times as 1:20,now 1h 20m,false", "Do not use ActivityWatch,now on,false"]);
+    compare([["every", ""], ["every", "soon"], ["limit", "tomorrow"], ["watch", "5m"], ["time", "off"]].map((one) => value(one[0], one[1])), ["Type a time like 10m, or off,now 10 min,true", "Type a time like 10m, or off,now 10 min,true",
+      "Type a time like 50m, or off,now 50 min,true", "Type on or off,now on,true", "Type 42m or 1:20,now 1h 20m,true"], "and never something to start");
     compare(Panel.rows(state(), "settings", at).map((row) => row.note), ["10 min", "20 min", "15 min", "50 min", "1h 20m", "on"]);
     compare([first("away after 30m"), first("away after off"), first("activitywatch off")], ["set,Ask what to do with the time when I was away for 30 min,now 15 min", "set,Never ask about the time I was away,now 15 min", "set,Do not use ActivityWatch,now on"]);
     compare(["log", "settings", "reset", "late", "log in"].map((typed) => Panel.page(typed, state(), at)), ["Log", "Settings", "Reset", "", ""]);
@@ -668,7 +673,7 @@ TestCase {
     compare(reset({ id: "api", title: "api" }, state({ tasks: [task("api")], log: log })), "40,,false,0", "what today says, without what was reset before");
     compare(reset({ id: "b", name: "b" }, state({ closed: [{ id: "b", name: "b", how: "cancelled", at: at }] })), "0,cancelled,false,0");
     compare([reset(Object.assign(aside("x", 0), { id: "" }), state({ paused: [Object.assign(aside("x", 0), { id: "" })] })), reset(aside("x", 5), state({ paused: [aside("x", 5)] }))], [null, "5,,false,0"]);
-    compare(Panel.resetRows(Focus.resetting({ id: "api", name: "api" }, busy, at)).map((row) => row.kind + " " + row.note), ["yes 42m \u2192 0m, in progress \u2192 open, stops", "no "]);
+    compare(Panel.resetRows(Focus.resetting({ id: "api", name: "api" }, busy, at)).map((row) => row.kind + " " + row.note), ["no ", "yes 42m \u2192 0m, in progress \u2192 open, stops"], "Enter twice keeps it");
     const closed = [{ id: "b", name: "buy cable", how: "done", at: at }, { id: "new", name: "new", how: "done", at: at }];
     const list = (typed, more) => Panel.rows(state(Object.assign({ closed: closed, tasks: [task("new")], paused: [aside("later", 25)] }, more)), typed, at).map((row) => [row.kind, row.label, row.note].join());
     compare(list("reset"), ["reset,later,25m", "reset,buy cable,done"], "not what is open again already");
@@ -748,14 +753,19 @@ TestCase {
     property bool reads: true
     readonly property var filters: ({})
     property var names: ["a", "b", "c"]
-    function rows() { return step ? [{ id: "yes", label: "Yes, reset it" }, { id: "no", label: "No" }] : names.map((name) => ({ id: name, label: name + " task" })); }
-    function search(query) { return step ? "" : query; }
+    function rows() { return step?.list ? step.more.map((one) => ({ id: one.id, label: one.id, action: one })) : step ? [{ id: "yes", label: "Yes, reset it" }, { id: "no", label: "No" }] : names.map((name) => ({ id: name, label: name + " task" })); }
+    function search(query) { return step && !step.list ? "" : query; }
     function reading() { return []; }
     function marks() { return []; }
-    function actions() {
-      return step?.moves ? [{ key: "enter", label: "save", shows: () => step.moves, run: () => stepping.names = step.names }]
+    function more(row) {
+      const gone = (did) => (one) => { test.did.push(did + " " + row.id); stepping.names = stepping.names.filter((name) => name !== row.id); };
+      return { label: `Now \u203a ${row.id}`, list: true, more: [{ id: "edit", key: "super+e", step: () => ({ label: "Edit", text: row.label, moves: row.id, names: ["a", "b", "c"] }) }, { id: "note", key: "super+g", run: () => test.did.push("note " + row.id) },
+        { id: "done", key: "super+f", stay: true, says: () => "", run: gone("done") }, { id: "plus", key: "+", stay: true, says: () => "+", run: () => {} }] };
+    }
+    function actions(row, query) {
+      return step?.list ? [Object.assign({}, row?.action, { key: "enter" })].concat(step.more, query ? [] : [{ key: "left", always: true, back: true }]) : step?.moves ? [{ key: "enter", label: "save", shows: () => step.moves, run: () => stepping.names = step.names }]
         : step ? [{ key: "enter", label: "reset", run: (row) => test.did.push(row.id) }]
-        : [{ key: "enter", label: "start", run: (row) => test.did.push("start " + row.id) }, { key: "super+r", label: "reset", step: (row) => ({ label: `Reset ${row.id}?`, question: true }) },
+        : [{ key: "enter", label: "start", afresh: true, run: (row) => test.did.push("start " + row.id) }, { key: "right", label: "more", step: more }, { key: "super+r", label: "reset", step: (row) => ({ label: `Reset ${row.id}?`, question: true }) },
           { key: "super+e", label: "edit", step: (row) => ({ label: "Edit", text: row.label }) },
           { key: "super+m", label: "move", step: () => ({ label: "Move", moves: "z", names: ["a", "c", "z"] }) }, { key: "super+g", label: "gone", step: () => ({ label: "Gone", moves: "?", names: ["a", "c"] }) },
           { key: "super+f", label: "finish", sure: "finish", stay: true, once: true, run: (row) => { test.did.push("finish " + row.id); stepping.names = stepping.names.filter((name) => name !== row.id); } },
@@ -792,7 +802,9 @@ TestCase {
     compare([findChild(view, "prompt").text, model.text, model.item.id, findChild(view, "hint").visible, did.length], ["Reset b?", "", "yes", false, 0]);
     keyClick(Qt.Key_Escape);
     compare([model.text, model.item.id, did.length, findChild(view, "prompt").text], ["task", "b", 0, "Now"], "Esc goes back, and does not close");
+    waitForPolish(view); // the buttons are where they were
     mouseClick(findChild(view, "button-press:super+r"));
+    waitForPolish(view);
     mouseClick(findChild(view, "button-press:enter"));
     compare([did.join(), model.item.id, model.text], ["yes", "b", "task"], "so does the answer, and the mouse is enough");
     keyClick(Qt.Key_E, Qt.MetaModifier);
@@ -804,6 +816,64 @@ TestCase {
     stepping.step = null;
     model.only = Qt.binding(() => test.mode);
     model.items = Qt.binding(() => test.mode.rows("", model.query));
+  }
+
+  // All that can be done with a row, one step further, and back.
+  function test_moreOfARow() {
+    const at = () => [model.step?.label ?? "", model.text, model.item?.id].join();
+    listed();
+    type("task");
+    keyClick(Qt.Key_Down);
+    keyClick(Qt.Key_Left);
+    keyClick(Qt.Key_Right);
+    compare(at(), ",task,b", "inside the text it moves in the text");
+    keyClick(Qt.Key_Right);
+    compare(at(), "Now \u203a b,,edit");
+    keyClick(Qt.Key_Left);
+    compare(at(), ",task,b");
+    keyClick(Qt.Key_Right);
+    keyClick(Qt.Key_Return);
+    compare(at(), "Edit,b task,yes");
+    keyClick(Qt.Key_Escape);
+    compare(at(), "Now \u203a b,,edit", "Esc is one step");
+    keyClick(Qt.Key_Return);
+    keyClick(Qt.Key_Return);
+    compare([at(), did.length], [",task,b", 0], "what is done goes back all the way");
+    keyClick(Qt.Key_Right);
+    type("do");
+    compare(at(), "Now \u203a b,do,done");
+    keyClick(Qt.Key_Return);
+    keyClick(Qt.Key_Return);
+    compare([at(), did.join(), model.meant], [",,a", "done b", false], "the list stays, Enter hit twice begins nothing, and what was typed is gone");
+    keyClick(Qt.Key_Right);
+    keyClick(Qt.Key_Plus, Qt.ShiftModifier);
+    compare(at(), ",+,", "the key it tells works there as well");
+    listed();
+    keyClick(Qt.Key_Right);
+    keyClick(Qt.Key_G, Qt.MetaModifier);
+    compare(did, ["note a", "closed"], "what is done elsewhere closes the panel");
+    unlisted();
+  }
+
+  // Its keys go on while something is typed, so it is still there.
+  function test_whatRunsStaysInSight() {
+    const about = { log: [], gaps: [], at: at, length: Focus.length, now: { name: "thesis", since: after(-20), text: "20m", over: false, alone: false } };
+    let page = "";
+    model.only = Object.assign({}, mode, { unpicked: true, day: about, page: () => page, actions: () => [{ key: "super+b", label: "break", above: true, always: true, run: () => test.did.push("break") }] });
+    open();
+    const day = findChild(view, "day"), full = day.height;
+    compare([day.visible, findChild(view, "running").visible], [true, true]);
+    type("la");
+    compare([day.visible, findChild(view, "running").visible, findChild(day, "name").text, day.height < full], [true, false, "thesis", true]);
+    waitForPolish(view);
+    mouseClick(findChild(view, "above-press:super+b"));
+    compare(did, ["break", "closed"]);
+    page = "Log";
+    type("t");
+    compare(day.visible, false, "a list of its own is not about that");
+    model.only = Object.assign({}, model.only, { page: () => "", day: Object.assign({}, about, { now: null }) });
+    compare(day.visible, false, "nothing runs");
+    model.only = Qt.binding(() => test.mode);
   }
 
   function listed() {

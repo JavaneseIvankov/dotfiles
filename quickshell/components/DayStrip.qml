@@ -16,6 +16,7 @@ Item {
   property var length: Utils.Focus.length // how a time is written
   property var now: null // what runs: { name, since, text, over, alone (no task) }
   property var buttons: [] // [{ key, label, action }]
+  property bool brief: false // without the line
   signal pressed(action: string)
   readonly property real hour: 3600000
   readonly property real band: Tokens.gap * 2
@@ -34,7 +35,7 @@ Item {
   readonly property var running: now && !pointed ? now : null
   readonly property var told: pointed ?? last
   readonly property int blockHead: head.height + (keys.visible ? keys.height : 0)
-  implicitHeight: told || now ? blockHead + root.band + Tokens.gapSmall + Tokens.fontSizeSmall + Tokens.gap * 2 : 0
+  implicitHeight: brief ? blockHead + Tokens.gap : told || now ? blockHead + root.band + Tokens.gapSmall + Tokens.fontSizeSmall + Tokens.gap * 2 : 0
 
   Item {
     id: head
@@ -91,7 +92,9 @@ Item {
       model: root.buttons
       KeyButton {
         required property var modelData
+        required property int index
         objectName: "above-" + modelData.action
+        again: index > 0 && [modelData.key, root.buttons[index - 1]?.key ?? ""].every((key) => key.startsWith("super+"))
         key: modelData.key
         label: modelData.label
         quiet: true
@@ -102,6 +105,7 @@ Item {
 
   Item {
     id: blocks
+    visible: !root.brief
     y: root.blockHead
     width: parent.width
     height: root.band
@@ -170,7 +174,7 @@ Item {
 
   Rectangle {
     objectName: "running"
-    visible: root.now !== null
+    visible: root.now !== null && !root.brief
     x: ((root.now?.since ?? root.from) - root.from) * root.step
     y: root.blockHead + root.band - height
     width: Math.max(Tokens.trackHeight, (root.at - (root.now?.since ?? root.at)) * root.step)
@@ -183,7 +187,7 @@ Item {
     ShellText {
       required property int index
       readonly property real place: index * 2 * root.hour * root.step
-      visible: place < root.width - width
+      visible: !root.brief && place < root.width - width
       x: place
       anchors.top: blocks.bottom
       anchors.topMargin: Tokens.gapSmall

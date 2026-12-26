@@ -310,9 +310,10 @@ function editReading(task, line, typed, state, at) {
   return task.every && !changed(line, state, at).every && !changed(typed, state, at).every ? [task.every] : [];
 }
 
+// "No" is first: Enter hit twice loses nothing.
 function resetRows(found, time) {
   var note = [found.minutes ? Focus.length(found.minutes, time) + " \u2192 " + Focus.length(0, time) : "", found.status ? found.status + " \u2192 " + (found.id ? "open" : "waiting") : "", found.running ? "stops" : ""];
-  return [{ id: "yes", kind: "yes", label: "Yes, reset it", note: note.filter(Boolean).join(", "), mark: "", found: found }, { id: "no", kind: "no", label: "No, keep it", note: "", mark: "" }];
+  return [{ id: "no", kind: "no", label: "No, keep it", note: "", mark: "" }, { id: "yes", kind: "yes", label: "Yes, reset it", note: note.filter(Boolean).join(", "), mark: "", found: found }];
 }
 
 // ------------------------------------------------------------------ the rows
@@ -324,13 +325,14 @@ function choices(it, typed) {
   });
 }
 
+// `type` and a value is how it is said in the line, `asks` what a value can be.
 var SETTINGS = {
-  every: { label: "Remind past the limit, every", type: "remind every " },
-  ask: { label: "Ask what you do, after", type: "ask after " },
-  away: { label: "Ask when you were away for", type: "away after " },
-  limit: { label: "The limit when none is said", type: "usually " },
-  time: { label: "How a time is written", type: "time format " },
-  watch: { label: "ActivityWatch", type: "activitywatch " }
+  every: { label: "Remind past the limit, every", type: "remind every ", asks: "a time like 10m, or off" },
+  ask: { label: "Ask what you do, after", type: "ask after ", asks: "a time like 20m, or off" },
+  away: { label: "Ask when you were away for", type: "away after ", asks: "a time like 15m, or off" },
+  limit: { label: "The limit when none is said", type: "usually ", asks: "a time like 50m, or off" },
+  time: { label: "How a time is written", type: "time format ", asks: "42m or 1:20" },
+  watch: { label: "ActivityWatch", type: "activitywatch ", asks: "on or off" }
 };
 
 function setText(name, value) {
@@ -347,6 +349,12 @@ var SETTING = {
   limit: function (value) { return value ? "Use " + Focus.told(value) + " as the limit when none is said" : "Use no limit when none is said"; },
   time: function (value) { return "Write times as " + Focus.length(80, value); }
 };
+
+// What a value makes of one setting. Anything else is not read as something to do.
+function setRows(name, typed, state, at) {
+  var it = String(typed).trim() ? meaning(SETTINGS[name].type + String(typed).trim(), state, at) : {}, right = it.kind === "set" && it.name === name;
+  return [{ id: "set", kind: "set", label: right ? SETTING[name](it.value) : "Type " + SETTINGS[name].asks, note: "now " + setText(name, state.settings[name]), wrong: !right, mark: "", it: it }];
+}
 
 function quoted(name) {
   return "\u201c" + name + "\u201d";
@@ -415,7 +423,8 @@ function rows(state, typed, at, gaps) {
     return out;
   case "settings":
     Object.keys(SETTINGS).forEach(function (name) {
-      row("setting", SETTINGS[name].label, setText(name, state.settings[name]), { id: "setting:" + name, type: SETTINGS[name].type + (name === "watch" ? (state.settings.watch ? "off" : "on") : name === "time" ? (state.settings.time === "clock" ? "42m" : "1:20") : state.settings[name] ? Focus.length(state.settings[name]) : "off") });
+      row("setting", SETTINGS[name].label, setText(name, state.settings[name]), { id: "setting:" + name, name: name,
+        value: name === "watch" ? (state.settings.watch ? "off" : "on") : name === "time" ? (state.settings.time === "clock" ? "42m" : "1:20") : state.settings[name] ? Focus.length(state.settings[name]) : "off" });
     });
     return out;
   case "log":

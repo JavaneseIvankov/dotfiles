@@ -36,7 +36,14 @@ input tap:esc; expect "Esc did not close the list" closed
 ran="$(grep -vc '^taskforge\|tasks' "$COMMAND_LOG" || true)"
 open; type "xyz "; input tap:super+e; type proposal; sleep 0.3; has '"text":"xyz proposal"' || fail "it went somewhere else: $(ipc menus state), $(ipc leader state)"
 [[ "$(grep -vc '^taskforge\|tasks' "$COMMAND_LOG" || true)" == "$ran" ]] || fail "a word chose $(tail -n 1 "$COMMAND_LOG")"
-input tap:ctrl+u; type settings; expect "the settings are not there" has '"count":6,'; input tap:super+e; expect "Super+E does not change a setting" has '"text":"remind every 10m"'
+input tap:ctrl+u; type settings; expect "the settings are not there" has '"count":6,'; input tap:super+e; expect "Super+E does not change a setting" has '"text":"10m"'
+# Without a value there is nothing to do, and never something to start. Esc is one step.
+input tap:ctrl+u; expect "it does not say what it takes" has '"label":"Type a time like 10m, or off"'; shot 1-setting; input tap:enter; sleep 0.3
+bar '"name":""' && has '"label":"Type a time' || fail "it did something else: $(ipc menus state), $(ipc focus state)"
+input tap:esc; expect "Esc does not go back to the settings" has '"text":"settings","count":6,"selected":0'
+input tap:down tap:enter; expect "Enter does not change a setting" has '"text":"20m"'; input tap:ctrl+u; type "30m"; input tap:ctrl+s
+expect "it is not back at the setting that was changed" has '"text":"settings","count":6,"selected":1,"label":"Ask what you do, after","mode":"","filter":"","locked":"","armed":false,"note":"30 min"'
+input tap:esc; expect "Esc did not go back to the tasks" has '"text":"","count":2'
 input tap:esc; expect "Esc did not close the list" closed
 # Also what runs, whether the vault has it or not.
 started 5 50 "shell move"; restart
@@ -49,14 +56,14 @@ echo "change: a task is changed as a line"
 
 # Back to the start, with Super+R. It asks first.
 started 25 50 "Tidy the lecture notes" notes; restart
-open; shot 4-keys; input tap:super+r; expect "Super+R does not ask" has '"count":2,"selected":0,"label":"Yes, reset it"'
+open; shot 4-keys; input tap:super+r; expect "Super+R does not ask" has '"count":2,"selected":0,"label":"No, keep it"'
 bar_like '"name":"Tidy the lecture notes","spent":"2[0-9]m"' || fail "it did not wait for the answer"
-has '→ 0m, stops"' || fail "it does not say what goes: $(ipc menus state)"; shot 2-reset
+shot 2-reset; input tap:down; expect "it does not say what goes" has '→ 0m, stops"'
 input tap:esc; expect "Esc did not go back to the list" has '"count":2,"selected":-1'
 bar_like '"spent":"2[0-9]m"' || fail "Esc reset it"
-input tap:super+r tap:down tap:enter; expect "No did not go back" has '"count":2,"selected":-1'
-bar_like '"spent":"2[0-9]m"' || fail "No reset it"
-sleep 0.6; input tap:super+r tap:enter; expect "it still runs" bar '"name":"","spent":""'
+input tap:super+r tap:enter tap:enter; expect "Enter did not go back" has '"count":2,"selected":-1'
+bar_like '"spent":"2[0-9]m"' || fail "Enter hit twice reset it"
+sleep 0.6; input tap:super+r tap:down tap:enter; expect "it still runs" bar '"name":"","spent":""'
 bar '"paused":[]' || fail "it waits with its time: $(ipc focus state)"
 has '"open":true,"name":"focus"' || fail "the list is gone"; listed "Tidy the lecture notes" || fail "the task is gone"
 # Finished by mistake: its name finds it, and it is open again.
@@ -77,8 +84,8 @@ untracked() { ! grep -q "startTime: " "$note"; }; expect "its note still has the
 sleep 0.6; input tap:super+f; expect "its note does not have the time" tracked
 type "tidy the"; input tap:down; expect "its time is not said" has '"note":"done · 2'; input tap:enter; expect "it did not go on" bar_like '"name":"Tidy the lecture notes","spent":"2[56]m"'
 expect "the panel stayed" closed; tracked || fail "its note lost the time"
-open; input tap:super+f; expect "Super+F did not finish it" bar '"name":""'; type "tidy the"; input tap:down tap:super+r; expect "Super+R does not ask" has '"label":"Yes, reset it"'
-input tap:enter; expect "its note still has the time" untracked
+open; input tap:super+f; expect "Super+F did not finish it" bar '"name":""'; type "tidy the"; input tap:down tap:super+r; expect "Super+R does not ask" has '"label":"No, keep it"'
+input tap:down tap:enter; expect "its note still has the time" untracked
 input tap:esc; expect "Esc did not close the list" closed
 echo "change: reset asks first, and what was finished by mistake keeps its time"
 

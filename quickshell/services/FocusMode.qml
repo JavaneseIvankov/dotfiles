@@ -7,13 +7,14 @@ import qs.utils as Utils
 //
 // Enter means one thing at a time: in the list it starts the chosen row now, below an order
 // it does what the sentence says, and in a list of its own (`page`) it changes the row. What
-// runs is no row: it stands above the list, with its own keys.
+// runs is no row: it stands above the list with its own keys, break and finish, whatever row
+// is chosen. All the rest that can be done with something is one step further, in "more".
 Mode {
   id: root
   key: ".t"
   name: "Now"
   about: "The one thing you do, and your tasks"
-  hint: step ? "what is it called?" : Focus.now ? "another task" : "what are you doing?"
+  hint: step ? step.hint ?? "what is it called?" : Focus.now ? "another task" : "what are you doing?"
   empty: Focus.status === "ok" ? "No tasks. Type what you want to do" : Focus.status === "starting" ? "Looking for tasks…" : "The tasks cannot be read. Type what you want to do"
   keepOrder: true
   asks: true
@@ -43,14 +44,18 @@ Mode {
   }
 
   function rows(filter, query) {
+    if (step?.list) return step.more.map((one) => ({ id: "choice:" + one.key, kind: "choice", label: one.title, note: one.unkeyed ? "" : one.key, mark: "", action: one }));
+    if (step?.setting) return Utils.FocusPanel.setRows(step.setting, query, Focus.state, Focus.at);
     if (step?.stretch) return Utils.FocusPanel.mendRows(step.stretch, query, Focus.state, Focus.at);
     if (step) return step.found ? Utils.FocusPanel.resetRows(step.found, Focus.settings.time) : Utils.FocusPanel.editRows(step.task, step.text, query, Focus.state, Focus.at);
     return Utils.FocusPanel.rows(Focus.state, query, Focus.at, gaps).map((row, i) => !i && !query.trim() ? Object.assign({ section: "Next" }, row) : row);
   }
 
-  function search(query) { return step ? step.found ? query : "" : Utils.FocusPanel.wanted(query, Focus.state, Focus.at); }
-  function reading(query) { return step?.stretch ? [] : !step ? Utils.FocusPanel.reading(query, Focus.state, Focus.at) : step.found ? [] : Utils.FocusPanel.editReading(step.task, step.text, query, Focus.state, Focus.at); }
-  function marks(query) { return step?.stretch ? Utils.FocusPanel.stretchMarks(step.stretch, query, Focus.at) : !step ? Utils.FocusPanel.meaning(query, Focus.state, Focus.at).marks : step.found ? [] : Utils.FocusPanel.changed(query, Focus.state, Focus.at).marks; }
+  // What only has an answer is searched, what is written there is not.
+  readonly property bool written: !!step && !step.found && !step.list
+  function search(query) { return step ? written ? "" : query : Utils.FocusPanel.wanted(query, Focus.state, Focus.at); }
+  function reading(query) { return !step ? Utils.FocusPanel.reading(query, Focus.state, Focus.at) : !step.task ? [] : Utils.FocusPanel.editReading(step.task, step.text, query, Focus.state, Focus.at); }
+  function marks(query) { return step?.stretch ? Utils.FocusPanel.stretchMarks(step.stretch, query, Focus.at) : !step ? Utils.FocusPanel.meaning(query, Focus.state, Focus.at).marks : !step.task ? [] : Utils.FocusPanel.changed(query, Focus.state, Focus.at).marks; }
 
   // The task as a line that can be changed.
   function editing(one) {
@@ -65,6 +70,10 @@ Mode {
 
   function doubting(found) {
     return { label: `Reset \u201c${found.name}\u201d?`, question: true, found: found };
+  }
+
+  function setting(row) {
+    return { label: row.label, hint: "", setting: row.name, text: row.value };
   }
 
   // How a row of the list starts; `it` is what was typed with it.
@@ -96,12 +105,13 @@ Mode {
     case "drop": return order((one) => Focus.drop(one.task.name, one.task.id, ended(one)));
     case "record": return order((one) => Focus.record(one.searched, one.task, one.it, one.parts), { off: !row.parts.length });
     case "quiet": return order((one) => Focus.hush(one.it.minutes));
-    case "set": return order((one) => Focus.set(one.it.name, one.it.value));
+    case "set": return act(step ? "save" : "do it", (one) => Focus.set(one.it.name, one.it.value), { off: !!row.wrong });
+    case "choice": return Object.assign({}, row.action, { key: "enter", label: "do it", sure: "" });
     case "park": return order((one) => Focus.park(one.it.title));
     case "stretch": return row.entry.void ? act("put it back", (one) => putBack(one.entry), { stay: true, says: () => "log", off: !isFree(row.entry) })
       : act("edit", null, { step: (one) => mending(one.entry) });
     case "gap": return act("say what it was", null, { step: (one) => mending(one.entry) });
-    case "setting": return act("edit", () => {}, { stay: true, says: (one) => one.type });
+    case "setting": return act("edit", null, { step: setting });
     case "reset": return act("reset\u2026", null, { step: (one) => doubting(one.found) });
     case "mend": return act("save", (one) => step.stretch.gap ? Focus.record(one.next.name, one.next.id ? { id: one.next.id } : null, null, [one.next]) : Focus.mend(step.stretch, one.next),
       { off: !row.next, shows: (one) => `stretch:${one.next.since}` });
@@ -127,48 +137,70 @@ Mode {
     Focus.mend(entry, { name: entry.name, id: entry.id, since: entry.since, until: entry.until });
   }
 
-  // What can be done with something of the list, or with what runs. `more`: how that is shown.
-  function forThing(name, task, says, more) {
-    const found = Utils.Focus.resetting(task, Focus.state, Focus.at), act = (key, label, rest) => Object.assign({ key: key, label: label }, more, rest);
-    const out = [act(Config.keys.finish, "finish", { sure: "finish", stay: true, once: true, says: says, unsaid: false, run: () => Focus.finish(name, task.id) })];
-    if (task.path) out.push(act(Config.keys.go, "go to note", { run: () => Focus.open(task.path) }));
-    if (Utils.FocusPanel.editable(task, Focus.state)) out.push(act(Config.keys.edit, "edit", { step: () => editing(task) }));
-    if (found) out.push(act(Config.keys.reset, "reset", { step: () => doubting(found) }));
-    return out.concat([act(Config.keys.remove, "cancel it", { sure: "cancel it", stay: true, once: true, run: () => Focus.drop(name, task.id) })]);
+  // What can be done with something of the list, or with what runs. Its key works without the
+  // list that tells it. `title`: how it is called there. Break and finish are about what runs
+  // as long as something does, so there the row has no key for that.
+  function forThing(name, task, query) {
+    const runs = !!Focus.now && Utils.Focus.same(Focus.now, { id: task.id, name: name }), found = Utils.Focus.resetting(task, Focus.state, Focus.at), out = [];
+    const act = (key, title, rest) => out.push(Object.assign({ key: key, label: title.toLowerCase(), title: title }, rest));
+    if (runs) act("+", "More time", { stay: true, says: () => "+", run: () => {} });
+    if (Utils.FocusPanel.editable(task, Focus.state)) act(Config.keys.edit, "Edit", { step: () => editing(task) });
+    if (task.path) act(Config.keys.go, "Go to note", { run: () => Focus.open(task.path) });
+    if (!runs) act(Config.keys.finish, "Mark as done", { unkeyed: !!Focus.now, sure: "finish", stay: true, once: true, says: () => /^\s*\//.test(query) ? query : "", run: () => Focus.finish(name, task.id) });
+    if (found) act(Config.keys.reset, "Reset", { step: () => doubting(found) });
+    act(Config.keys.remove, "Cancel it", { sure: "cancel it", stay: true, once: true, run: () => Focus.drop(name, task.id) });
+    return out;
+  }
+
+  // Those, and the one that shows them all. `shown`: with a button.
+  function more(name, task, query, shown, rest) {
+    const all = forThing(name, task, query);
+    return all.filter((one) => one.key !== "+" && !one.unkeyed).map((one) => Object.assign({}, one, rest, { unsaid: true }))
+      .concat([Object.assign({ key: "right", label: "more", step: () => ({ label: `Now \u203a ${name}`, hint: "", list: true, more: all }) }, rest, { unsaid: !shown })]);
   }
 
   // `above`: it is about what stands there, and not about the chosen row.
-  function above(row) {
-    const out = [], now = Focus.now;
-    if (now) out.push({ key: Config.keys.break, label: "break", above: true, always: true, run: () => Focus.pause("", 0) });
-    if (Focus.left) out.push({ key: Config.keys.since, label: `${now ? "pause" : "end"} at ${Utils.Focus.clock(Focus.left.since)}, when you left`, above: true, always: true, run: () => Focus.pauseThen() });
-    if (now && !row) out.push(...forThing(now.name, now, () => "", { above: true, always: true, unsaid: true }), { key: "+", label: "more time", above: true, always: true, type: () => "+" });
+  function above(row, query) {
+    const out = [], now = Focus.now, blank = query.trim() === "", about = { above: true, always: true };
+    if (now) out.push(Object.assign({ key: Config.keys.break, label: "break", run: () => Focus.pause("", 0) }, about),
+      Object.assign({ key: Config.keys.finish, label: "finish", stay: true, once: true, run: () => Focus.finish(now.name, now.id) }, about));
+    if (Focus.left && blank) out.push(Object.assign({ key: Config.keys.since, label: `${now ? "pause" : "end"} at ${Utils.Focus.clock(Focus.left.since)}, when you left`, run: () => Focus.pauseThen() }, about));
+    if (now && !row && blank) out.push(...more(now.name, now, query, true, about));
     return out;
   }
 
   // The last thing can be taken back from everywhere, and the ones before it after that. It
-  // says which, with its name when that is not the one that is there.
+  // says which, with its name when that is not the one that is there, and there is room.
   property real returned: 0 // when the stretch of the day began that came back
   function undoing(query) {
     const past = Focus.undoable, typed = query.trim() !== "", listed = page(query) !== "";
     if (!past) return [];
-    const name = past.name.length > 24 ? past.name.slice(0, 23) + "…" : past.name, named = name && (listed || past.name !== (Focus.now?.name ?? log[log.length - 1]?.name));
+    const name = past.name.length > 24 ? past.name.slice(0, 23) + "…" : past.name, named = name && (listed || !Focus.left) && (listed || past.name !== (Focus.now?.name ?? log[log.length - 1]?.name));
     return [Object.assign({ key: Config.keys.undo, label: `undo ${past.label}${named ? ` \u201c${name}\u201d` : ""}`, above: !typed, unsaid: typed && !listed, always: true, stay: true,
       run: () => root.returned = Focus.undo() }, listed ? { says: () => query, shows: (row) => root.returned ? `stretch:${root.returned}` : row?.id ?? "" } : {})];
   }
 
   function actions(row, query) {
-    return step ? doing(row, query) : doing(row, query).concat(undoing(query));
+    if (step) return doing(row, query);
+    const out = doing(row, query).concat(page(query) ? [] : above(row, query)), at = out.findIndex((one) => one.above && one.key === "right"), undo = undoing(query);
+    return at < 0 ? out.concat(undo) : out.slice(0, at).concat(undo, out.slice(at)); // "more" is the last one
   }
 
   function doing(row, query) {
     const first = enter(row), out = first ? [first] : [], typed = query.trim() !== "";
-    if (step) return out;
+    if (step) {
+      // The keys it tells are there as well, and so is the way back.
+      if (step.list) return out.map((one) => Object.assign(one, { unsaid: true })).concat(step.more.filter((one) => !one.unkeyed).map((one) => Object.assign({}, one, { sure: "", always: true, unsaid: true })),
+        typed ? [] : [{ key: "left", always: true, unsaid: true, back: true }]);
+      return !first || step.found ? out : out.concat([Object.assign({}, first, { key: "ctrl+s", unsaid: true })]);
+    }
     // There Enter edits already, and the key for that does the same.
     if (page(query)) return !["stretch", "gap", "setting"].includes(row?.kind) || row.entry?.void ? out : out.concat([
       Object.assign({}, first, { key: Config.keys.edit, unsaid: true })], row.kind !== "stretch" ? [] : [
       { key: Config.keys.remove, label: "remove", stay: true, says: () => "log", run: (one) => Focus.mend(one.entry, null) }]);
+    // Only what is typed is added, and only where that is the chosen row.
     if (row?.order) return row.kind === "add" ? out.concat([{ key: "ctrl+s", label: "only add", unsaid: true, run: (one) => Focus.add(one.searched, one.it) }]) : out;
+    if (row?.kind === "new") out.push({ key: "ctrl+s", label: "only add", run: (one) => Focus.add(one.label, one.it) });
     const asked = !typed && Utils.Focus.isAsked(Focus.state, Focus.at), it = row?.it;
     if (row && ["task", "paused", "new"].includes(row.kind) && !it.ago) {
       const ago = Utils.Focus.offered(Focus.state, Focus.at, row.task);
@@ -176,12 +208,7 @@ Mode {
         run: (one) => begin(one, Object.assign({}, one.it, { ago: ago })) });
     }
     if (row?.kind === "again" && row.found) out.push({ key: Config.keys.reset, label: "reset", step: () => doubting(row.found) });
-    if (row?.task) out.push(...forThing(row.label, row.task, () => /^\s*\//.test(query) ? query : "", { unsaid: asked }));
     if (asked) out.push({ key: Config.keys.no, label: "not working", always: true, run: () => Focus.hush(60) });
-    if (typed) {
-      const said = Utils.FocusPanel.meaning(query, Focus.state, Focus.at), off = said.kind !== "task" || !said.title || !!said.choices;
-      out.push({ key: "ctrl+s", label: "only add", always: !off, off: off, unsaid: !!row?.task, run: () => Focus.add(said.title, said) });
-    }
-    return typed ? out : out.concat(above(row));
+    return row?.task ? out.concat(more(row.label, row.task, query, !asked)) : out;
   }
 }
