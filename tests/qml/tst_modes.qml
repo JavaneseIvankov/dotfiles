@@ -42,7 +42,14 @@ TestCase {
     search: (query) => query,
     actions: () => [{ key: "enter", label: "search it", type: (row) => row.id + (row.id[0] === "." ? " " : "") }]
   })
-  readonly property var all: [list, agents, commands, sums]
+  readonly property var jobs: ({
+    key: ".j", name: "Jobs", hint: "", empty: "", filters: {}, keepOrder: true, asks: false, most: 0,
+    rows: () => [{ id: "a", label: "write" }, { id: "b", label: "water" }],
+    search: (query) => query,
+    actions: () => [{ key: "enter", label: "start", afresh: true, run: (row) => test.did.push("start " + row.id) },
+      { key: "alt+d", label: "done", stay: true, once: true, says: () => "", run: (row) => test.did.push("done " + row.id) }]
+  })
+  readonly property var all: [list, agents, commands, sums, jobs]
 
   PickerModel {
     id: model
@@ -216,6 +223,15 @@ TestCase {
     keyClick(Qt.Key_Return);
     keyClick(Qt.Key_Return);
     compare(did, ["run off", "closed"]);
+  }
+
+  function test_nothingBeginsByAccident() {
+    const after = (then) => { open("inline", ".j "); model.act("press:alt+d"); then(); return did.join(", "); };
+    compare(after(() => model.act("press:alt+d")), "done a", "hit twice");
+    compare(after(() => model.act("execute")), "done a", "right after another key");
+    compare(after(() => { type("wat"); model.act("execute"); }), "done a, start b, closed", "who typed a name means it");
+    compare(after(() => { model.act("next"); model.act("execute"); }), "done a, start b, closed", "who chose a row, too");
+    compare(after(() => { wait(520); model.act("execute"); }), "done a, start a, closed", "a moment later");
   }
 
   function test_enterMeansTheSameRowWhenTheListChanges() {

@@ -27,7 +27,6 @@ Mode {
   // Between two things: how many have waited meanwhile. They are in the sidebar.
   readonly property int waited: AiSessions.sessions.filter((one) => one.state === "needs" || Utils.Sessions.isNew(one)).length + Notifications.latest.length
   foot: Focus.now || step || !waited ? null : { text: `${waited} waiting for you`, key: "super+a", asks: "waiting" }
-  property real changed: 0 // when something was finished: Enter twice must not begin the next
 
   function opened() {
     step = null;
@@ -63,12 +62,6 @@ Mode {
     return { label: `Reset \u201c${found.name}\u201d?`, question: true, found: found };
   }
 
-  // Something changed: Enter twice must not begin what is there now.
-  function settle(run) {
-    run();
-    changed = Date.now();
-  }
-
   // How a row of the list starts; `it` is what was typed with it.
   function begin(row, it) {
     if (row.kind === "paused") Focus.resume(row.task, it);
@@ -85,7 +78,7 @@ Mode {
     case "task":
     case "new":
     case "again":
-      if (!row.order) return begins(act("start now", (one) => begin(one, one.it)));
+      if (!row.order) return act("start now", (one) => begin(one, one.it), { afresh: true });
       return order((one) => one.kind === "paused" ? begin(one, one.it) : Focus.start(one.searched, null, one.it));
     case "here": return row.it.minutes ? act("set the limit", (one) => Focus.limit(one.it.minutes)) : act("it runs already", () => {}, { off: true });
     case "add": return order((one) => Focus.add(one.searched, one.it));
@@ -94,7 +87,7 @@ Mode {
     case "earlier": return order((one) => Focus.sooner(one.it));
     case "limit": return order((one) => Focus.limit(one.it.minutes));
     case "break": return order((one) => Focus.pause(one.it.line, one.it.minutes, ended(one)));
-    case "done": return order((one) => settle(() => Focus.finish(one.task.name, one.task.id, ended(one))), { stay: true, says: () => "" });
+    case "done": return order((one) => Focus.finish(one.task.name, one.task.id, ended(one)), { stay: true, says: () => "" });
     case "drop": return order((one) => Focus.drop(one.task.name, one.task.id, ended(one)));
     case "record": return order((one) => Focus.record(one.searched, one.task, one.it, one.parts), { off: !row.parts.length });
     case "quiet": return order((one) => Focus.hush(one.it.minutes));
@@ -104,23 +97,13 @@ Mode {
       : act("edit", null, { step: (one) => mending(one.entry) });
     case "setting": return act("edit", () => {}, { stay: true, says: (one) => one.type });
     case "reset": return act("reset\u2026", null, { step: (one) => doubting(one.found) });
-    case "mend": return act("save", (one) => settle(() => Focus.mend(step.stretch, one.next)), { off: !row.next });
-    case "save": return act("save", (one) => settle(() => Focus.edit(step.task, one.found)), { off: !row.found.it.title });
-    case "yes": return act("reset", (one) => settle(() => Focus.reset(one.found)));
-    case "no": return act("keep it", () => settle(() => {}));
+    case "mend": return act("save", (one) => Focus.mend(step.stretch, one.next), { off: !row.next });
+    case "save": return act("save", (one) => Focus.edit(step.task, one.found), { off: !row.found.it.title });
+    case "yes": return act("reset", (one) => Focus.reset(one.found));
+    case "no": return act("keep it", () => {});
     case "project": return act("choose", () => {}, { stay: true, says: (one) => one.type });
     }
     return null;
-  }
-
-  // Not when that key was only hit twice, for what was there before.
-  function begins(action) {
-    const run = action.run;
-    action.run = (one) => {
-      action.stay = Date.now() - changed < 500;
-      if (!action.stay) run(one);
-    };
-    return action;
   }
 
   // When it was over, if that was said: "done -20m".
@@ -140,11 +123,11 @@ Mode {
   // What can be done with something of the list, or with what runs. `more`: how that is shown.
   function forThing(name, task, says, more) {
     const found = Utils.Focus.resetting(task, Focus.state, Focus.at), act = (key, label, rest) => Object.assign({ key: key, label: label }, more, rest);
-    const out = [act(Config.keys.done, "done", { stay: true, once: true, says: says, unsaid: false, run: () => settle(() => Focus.finish(name, task.id)) })];
+    const out = [act(Config.keys.done, "done", { stay: true, once: true, says: says, unsaid: false, run: () => Focus.finish(name, task.id) })];
     if (task.path) out.push(act(Config.keys.note, "open note", { run: () => Focus.open(task.path) }));
     if (Utils.FocusPanel.editable(task, Focus.state)) out.push(act(Config.keys.change, "edit", { step: () => editing(task) }));
     if (found) out.push(act(Config.keys.reset, "reset", { step: () => doubting(found) }));
-    return out.concat([act(Config.keys.remove, "cancel it", { stay: true, once: true, run: () => settle(() => Focus.drop(name, task.id)) })]);
+    return out.concat([act(Config.keys.remove, "cancel it", { stay: true, once: true, run: () => Focus.drop(name, task.id) })]);
   }
 
   // `above`: it is about what stands there, and not about the chosen row.
@@ -154,7 +137,7 @@ Mode {
     if (now && !row) out.push(...forThing(now.name, now, () => "", { above: true, always: true, unsaid: true }), { key: "+", label: "more time", above: true, always: true, type: () => "+" });
     // Its name too, when it is not the one that is there.
     const named = past?.name && past.name !== (now?.name ?? log[log.length - 1]?.name) ? ` \u201c${past.name.length > 24 ? past.name.slice(0, 23) + "…" : past.name}\u201d` : "";
-    if (past) out.push({ key: Config.keys.undo, label: `undo ${past.label}${named}`, above: true, always: true, stay: true, run: () => settle(() => Focus.undo()) });
+    if (past) out.push({ key: Config.keys.undo, label: `undo ${past.label}${named}`, above: true, always: true, stay: true, run: () => Focus.undo() });
     return out;
   }
 
@@ -168,8 +151,8 @@ Mode {
     const asked = !typed && Utils.Focus.isAsked(Focus.state, Focus.at), it = row?.it;
     if (row && ["task", "paused", "new"].includes(row.kind) && !it.ago) {
       const ago = Utils.Focus.offered(Focus.state, Focus.at, row.task);
-      if (ago) out.push(begins({ key: Config.keys.since, label: `since ${Utils.Focus.clock(Focus.at - ago * 60000)} (${Focus.length(ago)})`,
-        run: (one) => begin(one, Object.assign({}, one.it, { ago: ago })) }));
+      if (ago) out.push({ key: Config.keys.since, afresh: true, label: `since ${Utils.Focus.clock(Focus.at - ago * 60000)} (${Focus.length(ago)})`,
+        run: (one) => begin(one, Object.assign({}, one.it, { ago: ago })) });
     }
     if (row?.kind === "again" && row.found) out.push({ key: Config.keys.reset, label: "reset", step: () => doubting(row.found) });
     if (row?.task) out.push(...forThing(row.label, row.task, () => /^\s*\//.test(query) ? query : "", { unsaid: asked }));

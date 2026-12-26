@@ -29,7 +29,7 @@ QtObject {
   readonly property var marks: mode?.reads ? mode.marks(query).map((mark) => mark.map((place) => place + text.length - query.length)) : []
   // What was opened from a row and goes back to it: { label, question, from }.
   readonly property var step: mode?.step ?? null
-  property var struck: null // { key, at } of what took a row away just now, until something is typed or chosen
+  property var struck: null // { key, at, once } of what was done just now, until something is typed or chosen
   property string armed: "" // the dangerous row that Enter was pressed on once
 
   readonly property bool blank: query.trim() === ""
@@ -83,6 +83,7 @@ QtObject {
   function reset() {
     early = "";
     held = { text: "", id: "" };
+    struck = null;
     selected = loose ? -1 : 0;
     locked = "";
     text = request ? request.search || "" : "";
@@ -145,15 +146,16 @@ QtObject {
       armed = row.id;
       return;
     }
-    // The next row takes the place of what is gone, so a key that was hit twice is not about that.
-    if (action.once && struck?.key === key && Date.now() - struck.at < 500) return;
+    // The next row takes the place of what is gone, so a key that was hit twice is not about
+    // that. And nothing begins `afresh` by a key that came right after another one.
+    if (struck && Date.now() - struck.at < 500 && (action.afresh || action.once && struck.once && struck.key === key)) return;
     const says = action.says ? action.says(row) : null; // also when the row goes
     action.run(row);
     if (says !== null && action.shows) show(says, action.shows(row));
     else if (says !== null) retype(says);
     if (step) back();
     else if (!action.stay) cancelled();
-    struck = action.once ? { key: key, at: Date.now() } : null;
+    struck = { key: key, at: Date.now(), once: !!action.once };
   }
 
   // The prefix stays.
