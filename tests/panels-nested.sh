@@ -6,6 +6,7 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export REPO_ROOT QS_BIN="${QS_BIN:-qs}"
 NIRI_BIN="${NIRI_BIN:-niri}"
 source "$REPO_ROOT/tests/lib/nested.sh"
+echo "{}" > "$SHELL_KEYS"
 source "$REPO_ROOT/tests/lib/panels.sh"
 
 # Every panel: Super+Q closes it and not the window below.
@@ -48,6 +49,27 @@ expect "Super+E did not open the leader menu" leader_has_keyboard
 expect "the panel stayed below the leader menu" has '"open":false'
 input tap:esc; expect "the leader menu keeps the keyboard" leader_let_go
 echo "panels: typing with the thumb still down, and one panel after the other"
+
+# The other choice: Super counts while it is still held, except where there is only writing.
+echo '{ "held": "super" }' > "$SHELL_KEYS"; sleep 0.5
+for one in t:focus d:apps w:switch; do
+  input down:super "tap:${one%:*}"; expect "${one#*:} did not open" menu_takes_keys "${one#*:}"
+  input "tap:${one%:*}" up:super; expect "the same key with Super held did not close ${one#*:}" closed
+done
+input down:super tap:t; expect "no panel" menu_takes_keys focus
+input tap:x; expect "Super+X with Super held did nothing" vault "Send the revised proposal" '.status == "cancelled"'
+text_is "" || fail "it was typed as well"
+input tap:z; expect "Super+Z with Super held did nothing" vault "Send the revised proposal" '.status != "cancelled"'
+input tap:e; expect "Super+E with Super held did not edit" has '"text":"Tidy the lecture notes due'
+input tap:t tap:d; expect "what is written after Super+E is not text" has ' td","count"'
+input tap:esc up:super; expect "Esc did not go back" has '"text":"","count"'
+input tap:super+q; expect "Super+Q did not close it" closed
+input down:super tap:shift+t; expect "no question" menu_takes_keys park
+input tap:q tap:t up:super; expect "a thought is not text" text_is qt
+input tap:super+q; expect "Super+Q did not close it" closed
+stay 3 "a window closed with Super held"
+echo "{}" > "$SHELL_KEYS"; sleep 0.5
+echo "panels: Super can count while it is still held"
 
 # Always niri's.
 panel t focus

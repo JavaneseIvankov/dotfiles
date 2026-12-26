@@ -467,6 +467,8 @@ Selama panel terbuka, `$MOD` milik panel itu, bukan milik jendela di bawahnya. P
 
 **`$MOD` masih tertahan sejak panel dibuka:** huruf dan angka adalah ketikan biasa, sampai `$MOD` dilepas. Jadi `$MOD + t` lalu cepat-cepat `quiz` menghasilkan `quiz`.
 
+**Bisa diganti:** dengan `{ "held": "super" }` di `keys.json` (§5.2.1), `$MOD` yang masih tertahan langsung berarti `$MOD` di daftar (Now, Apps, Windows, Clipboard): `$MOD` ditahan, `t`, `f` = selesai, dan `$MOD` ditahan, `t`, `t` menutupnya lagi. Bawaannya `"typing"`, seperti di atas. Tempat yang hanya untuk menulis (mengubah tugas, nama baru, parkir) dan jendela password selalu seperti di atas.
+
 **`$MOD` ditekan lagi:**
 
 | Tombol | Panel | Sidebar yang memegang keyboard |

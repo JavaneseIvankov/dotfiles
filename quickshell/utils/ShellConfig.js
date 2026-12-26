@@ -39,6 +39,10 @@ function parseKeys(text, report) {
     return keys;
   }
   Object.keys(given).forEach(function(name) {
+    if (name === "held") {
+      if (HELD.indexOf(given.held) < 0 && report) report("held is " + HELD.join(" or "));
+      return;
+    }
     var key = chord(given[name]);
     if (!KEYS.hasOwnProperty(name)) { if (report) report(name + " is not one of " + Object.keys(KEYS).join(", ")); }
     else if (!key) { if (report) report(name + " needs a key with super, ctrl or alt, like super+f"); }
@@ -48,6 +52,19 @@ function parseKeys(text, report) {
   if (!twice.length) return keys;
   if (report) report(twice.join(" and ") + " have the same key, so none is changed");
   return Object.assign({}, KEYS);
+}
+
+// What Super means in a list while it is still held from opening it: { "held": "super" } in
+// the same file. "typing": nothing until it is let go, and letters are letters.
+var HELD = ["typing", "super"];
+
+function parseHeld(text) {
+  try {
+    var held = JSON.parse(String(text)).held;
+    return HELD.indexOf(held) >= 0 ? held : HELD[0];
+  } catch (error) {
+    return HELD[0]; // parseKeys says why
+  }
 }
 
 function validLeaderNode(node, isRoot) {

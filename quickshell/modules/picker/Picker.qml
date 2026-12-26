@@ -78,6 +78,7 @@ Scope {
     content: PickerView {
       model: pickerModel
       shown: root.opened
+      heldCounts: Config.held === "super"
       iconSource: Apps.iconSource
     }
   }

@@ -15,6 +15,7 @@ Singleton {
 
   // The keys in lists. A machine can have its own, and then only those it changes.
   readonly property var keys: Utils.ShellConfig.parseKeys(ownKeys.text(), (why) => console.warn(`config: ${ownKeys.path}: ${why}`))
+  readonly property string held: Utils.ShellConfig.parseHeld(ownKeys.text())
 
   // The command a role stands for, from specs/keymaps.md.
   function command(token) {

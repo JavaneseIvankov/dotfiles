@@ -15,9 +15,9 @@ Item {
   signal pressed(string key)
   signal opens(string what)
 
-  // The panel opens (again).
-  function begin() {
-    held = true;
+  // The panel opens (again). `counts`: Super is Super at once, also when it is still held.
+  function begin(counts) {
+    held = !counts;
   }
 
   // Whether it was one of these, and not for the panel itself.

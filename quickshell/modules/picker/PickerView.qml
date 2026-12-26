@@ -13,9 +13,10 @@ CenterPanel {
 
   required property var model
   property bool shown: true // it stays when its window is closed
+  property bool heldCounts: false // Super that is still held from opening it, see utils/ShellConfig.js
   onShownChanged: {
     mouse.last = null;
-    superKeys.begin();
+    root.beginKeys();
   }
   // Icon name or file -> image source.
   property var iconSource: (icon) => ""
@@ -56,11 +57,11 @@ CenterPanel {
   Connections {
     target: root.model
     function onBegan() {
-      superKeys.begin();
+      root.beginKeys();
       root.reset();
     }
     // The thumb is still on Super, and what comes next is typed.
-    function onStepChanged() { if (root.model.step) superKeys.begin(); }
+    function onStepChanged() { if (root.model.step) root.beginKeys(); }
     function onTextReplaced(text) { root.type({ text: text, cursor: text.length }); }
     function onSelectedChanged() { list.positionViewAtIndex(root.model.selected, ListView.Contain); }
   }
@@ -74,6 +75,11 @@ CenterPanel {
   function type(next) {
     input.text = next.text;
     input.cursorPosition = next.cursor;
+  }
+
+  // Where there is only something to write, a letter is always that until the thumb lets go.
+  function beginKeys() {
+    superKeys.begin(heldCounts && !model.step && model.request?.lines !== 0);
   }
 
   PanelKeys {

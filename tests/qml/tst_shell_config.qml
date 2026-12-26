@@ -21,6 +21,15 @@ TestCase {
     verify(/SyntaxError/.test(why[0]) && /not a table/.test(why[1]), why.join());
   }
 
+  function test_held() {
+    const why = [], text = (held) => JSON.stringify({ held: held, finish: "ctrl+d" });
+    compare(["", "{", "{}", "null", text("super"), text("typing"), text("yes")].map(ShellConfig.parseHeld), ["typing", "typing", "typing", "typing", "super", "typing", "typing"]);
+    compare(ShellConfig.parseKeys(text("super"), (reason) => why.push(reason)).finish, "ctrl+d");
+    compare(why.length, 0, "it is no action");
+    ShellConfig.parseKeys(text("yes"), (reason) => why.push(reason));
+    compare(why, ["held is typing or super"]);
+  }
+
   function test_keys() {
     var why = [], read = (given) => ShellConfig.parseKeys(typeof given === "string" ? given : JSON.stringify(given), (reason) => why.push(reason));
     compare(read(""), ShellConfig.KEYS, "without the file");
