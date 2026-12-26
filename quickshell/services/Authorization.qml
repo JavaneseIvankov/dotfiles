@@ -2,7 +2,6 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import Quickshell.Services.Polkit
 
 pragma ComponentBehavior: Bound
@@ -61,12 +60,7 @@ Singleton {
     choice.reload();
   }
 
-  FileView {
-    id: choice
-    path: `${Quickshell.env("XDG_STATE_HOME") || `${Quickshell.env("HOME")}/.local/state`}/dotfiles-shell/polkit`
-    blockLoading: true
-    printErrors: false
-  }
+  StateFile { id: choice; name: "polkit"; watchChanges: false }
 
   LazyLoader {
     id: agent

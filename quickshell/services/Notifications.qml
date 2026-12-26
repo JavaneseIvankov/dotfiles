@@ -2,7 +2,6 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import Quickshell.Services.Notifications
 import qs.utils as Utils
 
@@ -15,12 +14,11 @@ Singleton {
 
   readonly property bool enabled: file.text().trim() === "quickshell"
   readonly property bool doNotDisturb: enabled && quiet.text().trim() === "on"
-  // The list is open and shows the place where a new one appears, which then needs no
-  // popup and is not unread: the top for an app with a critical one, else below those.
-  property bool topSeen: false
-  property bool restSeen: false
-  // Rows that are on screen on the Now tab. Read by that, but a new one still pops up.
+  // Also by itself, as long as something is being done.
+  readonly property bool held: doNotDisturb || Focus.now !== null
+  // Rows that are on screen in the sidebar. Read by that, but a new one still pops up.
   property var glimpsed: []
+  property real lookedAt: 0 // when the sidebar was opened: older ones need no popup beside it
   property var items: []
   property var openedApps: []
   // An app that floods should not fill the memory; swaync keeps everything.
@@ -29,36 +27,26 @@ Singleton {
   readonly property var popups: items.filter((item) => item.popup)
   readonly property var rows: Utils.Notices.rows(items.filter((item) => !item.passing), openedApps)
   readonly property var ids: rows.map((row) => row.id)
-  readonly property var latest: Utils.Notices.rows(items.filter((item) => !item.passing), []) // each app one row
-  readonly property string folder: `${Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state"}/dotfiles-shell`
+  readonly property var latest: Utils.Notices.rows(items.filter((item) => !item.passing), []) // each app one row, for the Super+T panel
 
   // Not at once: while the list moves its rows they are in the wrong places for a moment.
-  onTopSeenChanged: Qt.callLater(root.markRead)
-  onRestSeenChanged: Qt.callLater(root.markRead)
   onGlimpsedChanged: Qt.callLater(root.markRead)
 
-  // Apps with a critical one in the list: all of theirs are at the top.
-  readonly property var loud: new Set(items.filter((item) => item.urgency === Utils.Notices.CRITICAL && !item.passing).map((item) => item.app))
-
-  // A passing one is never in the list.
-  function seen(item) {
-    return !item.passing && (loud.has(item.app) ? topSeen : restSeen);
+  function markRead() {
+    items.filter((item) => item.unread && isGlimpsed(item)).forEach((item) => item.unread = false);
+    items.filter((item) => item.popup && item.time < lookedAt && isGlimpsed(item)).forEach((item) => item.hide());
   }
 
-  function markRead() {
-    items.filter((item) => (item.unread || item.popup) && seen(item)).forEach((item) => {
-      item.unread = false;
-      if (item.popup) item.hide();
-    });
-    items.filter((item) => item.unread && (glimpsed.includes(item.key) || glimpsed.includes(`app:${item.app}`))).forEach((item) => item.unread = false);
+  function isGlimpsed(item) {
+    return glimpsed.includes(item.key) || glimpsed.includes(`app:${item.app}`);
   }
 
   function reload() {
     file.reload();
   }
 
-  FileView { id: file; path: `${root.folder}/notifications`; blockLoading: true; watchChanges: true; printErrors: false; onFileChanged: reload() }
-  FileView { id: quiet; path: `${root.folder}/do-not-disturb`; blockLoading: true; watchChanges: true; printErrors: false; onFileChanged: reload() }
+  StateFile { id: file; name: "notifications" }
+  StateFile { id: quiet; name: "do-not-disturb" }
 
   LazyLoader {
     active: root.enabled
@@ -102,14 +90,14 @@ Singleton {
 
     // It is news: a new one, or one the app has written anew.
     function arrive() {
-      unread = !passing && !root.seen(item);
+      unread = !passing;
       show();
-      Qt.callLater(root.markRead); // a critical one takes the others of its app to the top
+      Qt.callLater(root.markRead);
     }
 
     function show() {
       time = Date.now();
-      popup = Utils.Notices.popsUp(urgency, root.doNotDisturb, root.seen(item), notification.hints["swaync-bypass-dnd"]);
+      popup = Utils.Notices.popsUp(urgency, root.held, notification.hints["swaync-bypass-dnd"]);
       if (popup && !hovered) timer.restart();
       // Not from inside the server's own signal.
       if (!popup && passing) Qt.callLater(item.leave);
@@ -199,11 +187,6 @@ Singleton {
     if (action) action.invoke();
     else if (item && !item.notification.resident) item.notification.dismiss();
     return !!action;
-  }
-
-  // All of one app, each in its own row.
-  function open(id) {
-    if (!openedApps.includes(id.slice(4))) activate(id);
   }
 
   // Button number `index`; the copy button, when there is one, is the first.

@@ -56,6 +56,16 @@ TestCase {
     compare(view.flow.answers.length, 1, "sent while the first is checked");
   }
 
+  function test_super() {
+    word("a");
+    for (const key of [Qt.Key_T, Qt.Key_A, Qt.Key_J, Qt.Key_Return]) keyClick(key, Qt.MetaModifier);
+    compare(input.displayText.length, 1);
+    compare(view.flow.answers.length, 0);
+    compare(view.flow.cancelled, 0);
+    keyClick(Qt.Key_Q, Qt.MetaModifier);
+    compare(view.flow.cancelled, 1);
+  }
+
   function test_nothing_typed_is_not_an_answer() {
     keyClick(Qt.Key_Return);
     compare(view.flow.answers.length, 0);

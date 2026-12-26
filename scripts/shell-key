@@ -3,7 +3,7 @@
 # can. One process and one line over its socket take 6 ms; bash and Python took 90.
 #
 #   shell-key apps|focus|leader     open or close the launcher, "Now", the leader menu
-#   shell-key sidebar|waiting       the sidebar, or the AI session that waits
+#   shell-key sidebar|system        the sidebar, or its System tab
 #   shell-key switch|cliphist|todo|pkill|park
 #                                   a menu of fuzzel-utils: it opens at once, and the
 #                                   rows follow when fuzzel-utils has found them
@@ -18,7 +18,7 @@ name=$1
 case $name in
   leader) slow=($here/leader-menu.sh) ;;
   sidebar) slow=($here/shell-ipc.sh sidebar key) ;;
-  waiting) slow=($here/shell-ipc.sh sidebar jumpToWaiting) ;;
+  system) slow=($here/shell-ipc.sh sidebar systemKey) ;;
   ''|*[^a-z-]*) sed -n '2,15p' $0 >&2; exit 2 ;;
   *) slow=($here/menus.sh "$@") ;;
 esac
@@ -32,7 +32,7 @@ ask() {
   read -t 1 -r -u $shell answer
 } 2>/dev/null
 
-if [[ $name == (leader|sidebar|waiting) ]]; then
+if [[ $name == (leader|sidebar|system) ]]; then
   ask $name; good="\"$name\":true"
 else
   chosen=fuzzel

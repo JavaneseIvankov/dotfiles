@@ -17,25 +17,22 @@ Scope {
 
   SidebarModel {
     id: sidebarModel
-    sessions: AiSessions.sessions
     systemIds: SystemControls.ids
     passive: SystemControls.passive
+    letters: SystemControls.letters
     systemHeads: SystemControls.ids.filter((id) => SystemControls.heading(id) !== "")
-    nowRows: Utils.Overview.rows({ sessions: AiSessions.sessions, status: AiSessions.status,
-      notices: Notifications.enabled ? Notifications.latest : null, system: SystemControls.nowIds })
+    waitingRows: Utils.Waiting.rows({ sessions: AiSessions.sessions, status: AiSessions.status, notices: Notifications.rows, unfolded: sidebarModel.unfolded })
     onChosen: (id) => AiSessions.jump(id)
-    notifIds: Notifications.ids
     follow: (id) => Notifications.follow(id)
     onActivated: (id) => {
-      // What it holds is shown on its own tab.
-      if (tab === "now" && SystemControls.holds(id)) {
-        tab = "system";
-        return SystemControls.open(id);
-      }
       // Not in the way of what comes forward.
       if (kindOf(id) === "system" ? SystemControls.activate(id) : Notifications.activate(id)) leave();
     }
-    onGroupAsked: (id) => Notifications.open(id)
+    onLeft: (does, what) => {
+      if (does === "open") MenuRequests.shortcut(what);
+      else if (does === "start") Commands.run(Config.command(what));
+      else Niri.act(what);
+    }
     onDismissed: (id) => Notifications.dismiss(id)
     onPressed: (id, index) => { if (Notifications.press(id, index)) leave(); }
     onCleared: Notifications.clear()
@@ -46,7 +43,10 @@ Scope {
     onTabChanged: SystemControls.closeMenu()
     onOpenedChanged: {
       // The list answers the message, so it need not stay.
-      if (opened) AiSessions.dismiss();
+      if (opened) {
+        AiSessions.dismiss();
+        Notifications.lookedAt = Date.now();
+      } else Notifications.openedApps = [];
       SystemControls.closeMenu();
     }
   }
@@ -92,8 +92,7 @@ Scope {
 
   Connections {
     target: MenuRequests
-    function onSidebarAsked() { sidebarModel.toggleByKey(); }
-    function onWaitingAsked() { AiSessions.jumpToWaiting(); }
+    function onSidebarAsked(tab) { sidebarModel.toggleByKey(tab); }
   }
 
   // Into what was opened, and out of it again.
@@ -115,31 +114,19 @@ Scope {
   Binding {
     target: Stats
     property: "watched"
-    value: sidebarModel.opened && ["now", "system"].includes(sidebarModel.tab)
+    value: sidebarModel.opened && sidebarModel.tab === "system"
   }
 
   Binding {
     target: Brightness
     property: "watched"
-    value: sidebarModel.opened && ["now", "system"].includes(sidebarModel.tab)
+    value: sidebarModel.opened && sidebarModel.tab === "system"
   }
 
   Binding {
     target: Notifications
     property: "glimpsed"
     value: sidebarModel.noticesInView
-  }
-
-  Binding {
-    target: Notifications
-    property: "topSeen"
-    value: sidebarModel.opened && sidebarModel.tab === "notif" && sidebarModel.topInView
-  }
-
-  Binding {
-    target: Notifications
-    property: "restSeen"
-    value: sidebarModel.opened && sidebarModel.tab === "notif" && sidebarModel.restInView
   }
 
   // Not pinned: a click anywhere else closes it.
@@ -167,6 +154,7 @@ Scope {
     // Clicking here takes no keyboard, but does not take it away either.
     keyboardFocus: sidebarModel.focused ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     onKeyboardChanged: root.viewHeld = keyboard
+    onEscaped: sidebarModel.handleKey("Escape")
     keepsContent: false
 
     content: FocusScope {
@@ -180,13 +168,9 @@ Scope {
         model: sidebarModel
         now: Time.date.getTime()
         controls: SystemControls
-        sessionRows: ScriptModel { values: AiSessions.sessions; objectProp: "id" }
-        aiStatus: AiSessions.status
         systemRows: ScriptModel { values: SystemControls.ids }
-        nowRows: ScriptModel { values: sidebarModel.nowRows.filter((row) => row.kind !== "system"); objectProp: "id" }
-        dockRows: ScriptModel { values: SystemControls.nowIds }
+        waitingRows: ScriptModel { values: sidebarModel.waitingRows; objectProp: "id" }
         notifications: Notifications
-        notificationRows: ScriptModel { values: Notifications.rows; objectProp: "id" }
 
         NumberAnimation on x {
           from: Tokens.sidebarWidth
@@ -206,6 +190,7 @@ Scope {
     active: sidebarModel.focused && view.seen
 
     PanelWindow {
+      id: catcher
       anchors.top: true
       anchors.right: true
       implicitWidth: 1
@@ -217,10 +202,18 @@ Scope {
       WlrLayershell.layer: WlrLayer.Overlay
       WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
 
+      HoldsSuper {
+        window: catcher
+        onEscaped: sidebarModel.handleKey("Escape")
+      }
+
       SidebarKeys {
         model: sidebarModel
         property bool held: Window.active
         onHeldChanged: root.keysHeld = held
+        // The first key can arrive before Qt calls this window active: see WarmWindow.
+        readonly property var place: Window.window
+        onPlaceChanged: if (place) forceActiveFocus()
         Component.onDestruction: root.keysHeld = false
       }
     }

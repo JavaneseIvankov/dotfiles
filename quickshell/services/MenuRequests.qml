@@ -10,7 +10,7 @@ import Quickshell.Io
 //   {"op":"apps"}                     open the app launcher, or close it
 //   {"op":"focus"}                    the same for the "Now" panel; the answer has "focus"
 //   {"op":"leader"}                   Super+E was pressed; the answer is {"leader":true}
-//   {"op":"sidebar"}, {"op":"waiting"}  the same for Super+A and Super+Shift+A
+//   {"op":"sidebar"}, {"op":"system"}  the same for Super+A and Super+Shift+A
 //   {"op":"press","name":"switch"}    close that menu if it is the one that is open
 //   {"op":"expect","name":"switch"}   the same, and open it if not: its list follows under
 //                                     the name in the answer, or nothing does and it hangs up
@@ -24,8 +24,7 @@ Singleton {
   property var current: null
   property var asker: null
   signal leaderAsked()
-  signal sidebarAsked()
-  signal waitingAsked()
+  signal sidebarAsked(string tab)
 
   // What Super+D opens. Always the same one, so that nothing has to be drawn again.
   readonly property var launcher: ({ name: "apps", lines: 15, search: "" })
@@ -79,6 +78,7 @@ Singleton {
   property string awaited: ""
   property string answered: ""
   property int turn: 0
+  readonly property string menus: Quickshell.env("SHELL_MENUS") || `${Quickshell.env("HOME")}/scripts/menus.sh`
 
   function borrow(name) {
     giveBack();
@@ -87,7 +87,7 @@ Singleton {
     awaited = `${name}@${turn}`;
     borrowState = "Looking…";
     patience.restart();
-    Quickshell.execDetached([Modes.menus, "mode", name, awaited]);
+    Quickshell.execDetached([menus, "mode", name, awaited]);
   }
 
   function giveBack() {
@@ -155,6 +155,17 @@ Singleton {
     else current = { name: name, lines: ({ apps: 15, focus: 8 })[name] ?? 0, search: search || "" };
   }
 
+  // A shortcut that opens something, pressed where niri does not get it: as if it had. The
+  // sidebar does not take the place of a panel, so that one closes first.
+  readonly property string shellKey: Quickshell.env("SHELL_KEY") || `${Quickshell.env("HOME")}/scripts/shell-key`
+
+  function shortcut(name) {
+    if (name === "sidebar" || name === "system") {
+      cancel();
+      sidebarAsked(name === "system" ? name : "waiting");
+    } else Quickshell.execDetached([shellKey, name]);
+  }
+
   function send(socket, reply, last) {
     socket.write(JSON.stringify(reply) + "\n");
     socket.flush();
@@ -196,11 +207,11 @@ Singleton {
       leaderAsked();
       send(socket, { leader: true }, true);
     } else if (request.op === "sidebar") {
-      sidebarAsked();
+      sidebarAsked("waiting");
       send(socket, { sidebar: true }, true);
-    } else if (request.op === "waiting") {
-      waitingAsked();
-      send(socket, { waiting: true }, true);
+    } else if (request.op === "system") {
+      sidebarAsked("system");
+      send(socket, { system: true }, true);
     } else if (request.op === "expect") {
       expect(socket, request.name);
     } else if (request.op === "apps") {

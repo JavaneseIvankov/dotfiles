@@ -12,6 +12,7 @@ Scope {
   id: root
 
   required property var leader
+  required property var sidebar
   readonly property bool opened: MenuRequests.current !== null && MenuRequests.current.name !== "calendar"
   readonly property alias model: pickerModel
   // Installed apps come from the shell itself, everything else with the request.
@@ -22,18 +23,24 @@ Scope {
 
   // The one thing you do now, and the tasks: a mode of the launcher with its own panel.
   readonly property bool focus: request.name === "focus"
-  onFocusChanged: if (focus) Focus.refresh()
+  onFocusChanged: if (focus) Modes.focus.opened()
 
   PickerModel {
     id: pickerModel
     request: root.request
     late: MenuRequests.late
+    keys: Config.keys
     modes: root.apps ? Modes.all : []
     only: root.focus ? Modes.focus : null
     chips: root.apps && Modes.style === "chips"
     items: mode ? mode.rows(filter, mode.asks ? query : "") : root.apps ? Apps.rows
       : (request?.items || []).map((item) => ({ label: item[0], icon: item[1] || "" }))
     onCancelled: MenuRequests.cancel()
+    onAsked: (what) => {
+      MenuRequests.cancel();
+      root.sidebar.toggleByKey(what);
+    }
+    onOpens: (what) => MenuRequests.shortcut(what)
     onForgotten: (index) => { if (root.apps) Apps.forget(items[index].id); }
     onPicked: (code, index, text) => {
       if (!root.apps) {
@@ -66,10 +73,12 @@ Scope {
     turn: 1
     opened: root.opened
     onKeyboardChanged: pickerModel.keyboard = keyboard
+    onEscaped: pickerModel.act("cancel")
 
     content: PickerView {
       model: pickerModel
       shown: root.opened
+      heldCounts: Config.held === "super"
       iconSource: Apps.iconSource
     }
   }

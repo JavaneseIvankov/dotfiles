@@ -19,29 +19,6 @@ Singleton {
   // are listed below the text.
   readonly property string style: ["inline", "chips"].find((name) => name === choice.text().trim()) ?? "off"
   readonly property var all: style === "off" ? [] : [list, everything, agents, windows, tabs, clipboard, commands, system, folders, focus, processes, calculator]
-  readonly property string menus: Quickshell.env("SHELL_MENUS") || `${Quickshell.env("HOME")}/scripts/menus.sh`
-
-  // One thing to search. `rows` is only asked while the mode is in use, and again when
-  // what it reads changes. A row: { id, label } and maybe icon, mark, note, others
-  // (also searched), count (more is higher), preview, danger (needs Enter twice), typed
-  // (it is the text itself, so nothing in it was found).
-  // An action: { key, label, run(row) } and maybe `stay` (the list remains) or
-  // `type(row)`, new text instead of something to do; `off` when it cannot be done now.
-  component Mode: QtObject {
-    property string key
-    property string name
-    property string about // for the list of modes
-    property string hint // what to type, once in it
-    property string empty: "Nothing here"
-    property var filters: ({}) // one more character after the prefix: { "!": "waiting" }
-    property bool keepOrder: false
-    property bool asks: false // its rows depend on what is typed
-    property int most: 0 // of each group, where rows have one
-    property string borrows: "" // this menu of fuzzel-utils
-    function rows(filter, query) { return []; }
-    function search(query) { return query; }
-    function actions(row, query) { return []; }
-  }
 
   // The mode with this key is in use, or none is. Lists from elsewhere are fetched now.
   function enter(key) {
@@ -49,7 +26,7 @@ Singleton {
     const mode = Utils.Modes.find(all, key);
     if (mode?.borrows) MenuRequests.borrow(mode.borrows);
     if (mode === folders) visited.running = true;
-    if (mode === focus) Focus.refresh();
+    mode?.opened();
   }
 
   function copy(text) {
@@ -77,7 +54,7 @@ Singleton {
     function rows(filter) { return Utils.Modes.agentRows(AiSessions.sessions, filter, (session) => Utils.Sessions.when(session, Time.date.getTime(), false)); }
     function actions() {
       return [{ key: "enter", label: "go there", run: (row) => AiSessions.jump(row.id) },
-        { key: "alt+1", label: "copy name", run: (row) => root.copy(row.label) }];
+        { key: Config.keys.copy, label: "copy name", run: (row) => root.copy(row.label) }];
     }
   }
 
@@ -91,8 +68,8 @@ Singleton {
     }
     function actions() {
       return [{ key: "enter", label: "go there", run: (row) => Niri.focusWindow(row.window) },
-        { key: "alt+1", label: "bring here", run: (row) => Niri.bringWindow(row.window) },
-        { key: "alt+2", label: "close it", stay: true, run: (row) => Niri.closeWindow(row.window) }];
+        { key: Config.keys.move, label: "move here", run: (row) => Niri.bringWindow(row.window) },
+        { key: Config.keys.remove, label: "close it", stay: true, once: true, run: (row) => Niri.closeWindow(row.window) }];
     }
   }
 
@@ -121,7 +98,7 @@ Singleton {
     keepOrder: true
     borrows: "cliphist"
     verb: "copy again"
-    more: [{ key: "alt+1", label: "delete", code: 10 }]
+    more: [{ key: Config.keys.remove, label: "delete", code: 10 }]
   }
 
   readonly property Mode tabs: Borrowed {
@@ -131,7 +108,7 @@ Singleton {
     hint: "title or site"
     borrows: "switch"
     verb: "go there"
-    more: [{ key: "alt+2", label: "rename", code: 11 }]
+    more: [{ key: Config.keys.edit, label: "rename", code: 11 }]
     // The switcher marks them; its windows have a mode of their own.
     function rows() {
       return (MenuRequests.borrowed?.items ?? []).map((item, i) => ({ id: `.b:${i}`, index: i, label: item[0].replace(/^\[\.t\]\s*/, ""), icon: item[1] || "", tab: item[0].startsWith("[.t]") }))
@@ -139,30 +116,7 @@ Singleton {
     }
   }
 
-  // What you do now, and what you could do. Also a panel of its own (Super+T).
-  readonly property Mode focus: Mode {
-    key: ".t"
-    name: "Now"
-    about: "The one thing you do, and your tasks"
-    hint: "a task, or anything else"
-    empty: Focus.status === "ok" ? "No tasks. Type what you want to do" : Focus.status === "starting" ? "Looking for tasks…" : "The tasks cannot be read. Type what you want to do"
-    keepOrder: true
-    asks: true
-    function rows(filter, query) { return Utils.Focus.rows(Focus.now, Focus.tasks, query, Focus.at); }
-    function search(query) { return Utils.Focus.parse(query).name; }
-    function actions(row, query) {
-      const note = { key: "alt+2", label: "open note", run: (chosen) => Focus.open(chosen.task.path) };
-      if (row?.kind === "now") {
-        // "25m" and Enter is about the time: it must not finish anything.
-        return [row.minutes ? { key: "enter", label: "set limit", run: (chosen) => Focus.limit(chosen.minutes) }
-          : { key: "enter", label: "done", run: (chosen) => Focus.finish(chosen.label, chosen.task.id) }]
-          .concat(row.task.path ? [note] : [], [{ key: "alt+3", label: "stop, not done", run: () => Focus.stop() }]);
-      }
-      return [{ key: "enter", label: "start", run: (chosen) => Focus.start(chosen.label, chosen.task, chosen.minutes) }]
-        .concat(row?.kind === "task" ? [{ key: "alt+1", label: "done", stay: true, run: (chosen) => Focus.finish(chosen.label, chosen.task.id) }, note] : [],
-          [{ key: "ctrl+s", label: "add to vault", always: query.trim() !== "", off: query.trim() === "", run: () => Focus.add(query.trim()) }]);
-    }
-  }
+  readonly property Mode focus: FocusMode {}
 
   readonly property Mode processes: Borrowed {
     key: ".x"
@@ -217,8 +171,8 @@ Singleton {
     function actions() {
       const terminal = Config.command("$TERMINAL").split(" ");
       return [{ key: "enter", label: "terminal", run: (row) => Commands.launch(terminal, row.path, false) },
-        { key: "alt+1", label: "files", run: (row) => Commands.launch(["yazi"], row.path, true) },
-        { key: "alt+2", label: "copy path", run: (row) => root.copy(row.path) }];
+        { key: Config.keys.go, label: "go to files", run: (row) => Commands.launch(["yazi"], row.path, true) },
+        { key: Config.keys.copy, label: "copy path", run: (row) => root.copy(row.path) }];
     }
   }
 
@@ -257,16 +211,9 @@ Singleton {
     function actions() { return [{ key: "enter", label: "open", run: (row) => Apps.launch(row.id) }]; }
   }
 
-  FileView {
-    id: choice
-    path: `${Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state"}/dotfiles-shell/picker-modes`
-    blockLoading: true
-    watchChanges: true
-    printErrors: false
-    onFileChanged: reload()
-  }
+  StateFile { id: choice; name: "picker-modes" }
 
-  // Names given with Super+W, Alt+2. fuzzel-utils writes them, this only reads.
+  // Names given in the list of Super+W. fuzzel-utils writes them, this only reads.
   FileView {
     id: aliasFile
     path: root.style === "off" ? "" : `${Quickshell.env("HOME")}/.cache/window-aliases`

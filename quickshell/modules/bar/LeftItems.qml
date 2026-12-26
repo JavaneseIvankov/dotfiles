@@ -15,8 +15,6 @@ Row {
   required property var picker
   // Width available before the middle of the bar.
   required property real room
-  // Width everything would like to have, whatever `room` is.
-  readonly property real needed: Math.min(fixed + windows.contentWidth, Tokens.barSideWidth)
   readonly property real fixed: menu.width + apps.width + spaces.width + terminal.width
   signal tipChanged(var button)
 
@@ -50,7 +48,7 @@ Row {
 
       TipButton {
         required property var modelData
-        text: Utils.Format.workspaceLabel(modelData) + (alert ? "!" : "")
+        text: Utils.Niri.workspaceLabel(modelData) + (alert ? "!" : "")
         tip: alert ? "A window here wants attention" : ""
         active: modelData.is_active
         alert: !!modelData.is_urgent

@@ -13,6 +13,7 @@ const modules = new Map([
   ['modules', 'qs.modules'],
   ['modules/bar', 'qs.modules.bar'],
   ['modules/calendar', 'qs.modules.calendar'],
+  ['modules/focus', 'qs.modules.focus'],
   ['modules/leader', 'qs.modules.leader'],
   ['modules/sidebar', 'qs.modules.sidebar'],
   ['modules/notifications', 'qs.modules.notifications'],
@@ -50,8 +51,12 @@ test('public module declarations resolve to real QML or JavaScript files', () =>
 });
 
 test('services that own external state are singletons and surfaces do not own sources', () => {
-  const singletonNames = ['Apps', 'AiSessions', 'Audio', 'Authorization', 'BarState', 'Battery', 'Brightness', 'Commands', 'Config', 'Dictation', 'Focus', 'Idle', 'Media', 'MenuRequests', 'Modes', 'Network', 'Niri', 'Notifications', 'Power', 'Stats', 'SystemControls', 'Themes', 'Time', 'Tray'];
   const services = readModuleFile('services');
+  const singletonNames = [...services.matchAll(/^singleton (\w+) /gm)].map(([, name]) => name);
+  for (const file of readdirSync(resolve(root, 'services')).filter((name) => name.endsWith('.qml'))) {
+    const kind = readFileSync(resolve(root, 'services', file), 'utf8').startsWith('pragma Singleton\n') ? 'singleton ' : '';
+    assert.match(services, new RegExp(`^${kind}\\w+ 1\\.0 ${file}$`, 'm'), `services/qmldir must export ${kind}${file}`);
+  }
   for (const name of singletonNames) {
     assert.ok(services.split(/\r?\n/).includes(`singleton ${name} 1.0 ${name}.qml`), `services/qmldir must export ${name} as singleton`);
     const source = readFileSync(resolve(root, 'services', `${name}.qml`), 'utf8');
@@ -74,6 +79,25 @@ test('services that own external state are singletons and surfaces do not own so
   }
 });
 
+test('services only use each other in one direction, and nothing of what is on screen', () => {
+  const source = (dir, file) => readFileSync(resolve(root, dir, file), 'utf8').replace(/^\s*\/\/.*$|\s\/\/ .*$/gm, '').replace(/\bUtils\.\w+/g, '');
+  const filesOf = (dir) => readdirSync(resolve(root, dir)).filter((name) => name.endsWith('.qml'));
+  for (const dir of ['services', 'daemons']) {
+    for (const file of filesOf(dir)) assert.doesNotMatch(source(dir, file), /^import qs\.modules/m, `${dir}/${file}`);
+  }
+  const names = filesOf('services').map((file) => file.replace('.qml', ''));
+  const uses = new Map(names.map((name) => [name, names.filter((other) => other !== name && new RegExp(`(?<![\\w.$"])${other}(?:\\.|\\s*\\{)`).test(source('services', `${name}.qml`)))]));
+  const done = new Set();
+  function follow(name, path) {
+    assert.ok(!path.includes(name), `services go round in a circle: ${[...path, name].join(' -> ')}`);
+    if (done.has(name)) return;
+    for (const other of uses.get(name)) follow(other, [...path, name]);
+    done.add(name);
+  }
+  names.forEach((name) => follow(name, []));
+  assert.ok(uses.get('FocusMode').includes('Focus'), 'the check no longer sees who uses whom');
+});
+
 test('runner rejects a Qt 5 qmltestrunner override before running suites', () => {
   const runnerPath = resolve(root, '..', 'tests', 'run-tests.sh');
   const result = spawnSync('bash', [runnerPath, '--check-runner-tool'], {
@@ -94,22 +118,12 @@ test('Qt 6 lint gate rejects a Qt 5 binary before running suites', () => {
   assert.match(result.stderr + result.stdout, /Qt 6 qmllint required/);
 });
 
-test('runner rejects a Qt 5 qmllint override before lint execution', () => {
-  const runnerPath = resolve(root, '..', 'tests', 'run-tests.sh');
-  const result = spawnSync('bash', [runnerPath, '--check-lint-tool'], {
-    encoding: 'utf8',
-    env: { ...process.env, QMLLINT: '/usr/bin/qmllint' },
-  });
-  assert.notEqual(result.status, 0);
-  assert.match(result.stderr + result.stdout, /Qt 6 qmllint required/);
-});
-
 test('smoke exercises status, explicit leader open-close, and fails on QML runtime errors', () => {
   const smoke = readFileSync(resolve(root, '..', 'tests', 'smoke-nested.sh'), 'utf8');
   assert.match(smoke, /call shell status/);
   assert.match(smoke, /call leader open/);
   assert.match(smoke, /call leader close/);
-  assert.match(smoke, /ERROR:.*QML|ReferenceError|TypeError/);
+  assert.match(smoke, /^no_qml_errors$/m);
 });
 
 test('qmllint policy uses default system Qt imports and resolves local qs modules', () => {

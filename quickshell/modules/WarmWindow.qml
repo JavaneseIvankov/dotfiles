@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.components
+import qs.modules
 import qs.services
 
 pragma ComponentBehavior: Bound
@@ -24,6 +25,7 @@ Scope {
   required property int turn
   property bool seen: false // its first picture is on the screen
   required property Component content
+  signal escaped() // with Super still held
 
   // Only on the screen that has the focus: a window cannot go to another one, so there
   // is a new one when the focus does.
@@ -86,6 +88,12 @@ Scope {
 
       Region { id: nothing }
 
+      HoldsSuper {
+        window: window
+        wanted: root.opened && root.keyboardFocus !== WlrKeyboardFocus.None
+        onEscaped: root.escaped()
+      }
+
       // At the size it will have, so that growing changes nothing in it.
       Loader {
         id: inside
@@ -98,6 +106,8 @@ Scope {
 
         property bool held: Window.active
         onHeldChanged: root.keyboard = held
+        readonly property var place: Window.window // not there yet when it is made
+        onPlaceChanged: if (place && root.opened) forceActiveFocus()
         Component.onDestruction: root.keyboard = false
       }
 

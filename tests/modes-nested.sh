@@ -11,6 +11,7 @@ source "$REPO_ROOT/tests/lib/modes.sh"
 sessions "$(session api-refactor needs 6 "Split the API client" "Keep the old endpoints for one more release, or remove them now?")" \
   "$(session docs-cleanup working 11 "Tidy the docs")" "$(session fix-login done 24 "Login fails on Safari")"
 window planner "Shopping list"; window browser "Release notes"; window terminal "Build log"
+echo '{ "remove": "Ctrl+X", "copy": "q" }' > "$SHELL_KEYS" # what a machine can change; "q" cannot be used
 start_shell
 
 # Off until chosen: a prefix is only text.
@@ -35,7 +36,7 @@ open; type .calen; expect "a dot before a word is a mode" has '"mode":""'
 input tap:esc; expect "Esc did not close it" closed
 input tap:super+a; expect "a shortcut does not open a mode" has '"count":3,"selected":0,"label":"api-refactor","mode":".a"'
 # The list changes while it is open: Enter still means the same session.
-expect "no keyboard" has '"keyboard":true'
+expect "no keyboard" menu_takes_keys
 input tap:down; expect "Down did not move" has '"label":"docs-cleanup"'
 sessions "$(session new-one needs 1 "Just asked" "Yes?")" "$(session api-refactor needs 6 "Split" "Keep?")" "$(session docs-cleanup working 11 "Tidy the docs")"
 expect "the selection moved to another session" has '"selected":2,"label":"docs-cleanup"'
@@ -46,11 +47,13 @@ echo "modes: AI sessions, those waiting, and a shortcut to them"
 open; type .w; expect ".w does not list the windows" has '"count":3,"selected":0,"label":"Release notes (browser)","mode":".w"'
 shot inline-w; input tap:enter; expect "Enter did not go to the window before" focused browser
 expect "the launcher stayed" closed
-open; type ".w build"; input tap:alt+2; expect "Alt+2 did not close the window" has '"count":0'
+open; type ".w build"; input tap:super+x; has '"count":1' || fail "the key that was changed still works"
+input tap:ctrl+x; expect "the key of this machine did not close the window" has '"count":0'
+echo "{}" > "$SHELL_KEYS"
 input tap:esc; expect "Esc did not close it" closed
 input tap:super+pagedown; expect "no empty workspace" bash -c "[[ \"\$('$NIRI_BIN' msg -j focused-window)\" == null ]]"
 open; type ".w shopping"; expect "the other workspace is not said" has '"note":"workspace 1"'
-input tap:alt+1; expect "Alt+1 did not bring it" bash -c "'$NIRI_BIN' msg -j focused-window | python3 -c 'import json,sys; w=json.load(sys.stdin); sys.exit(w[\"app_id\"] != \"planner\")'"
+input tap:super+m; expect "Super+M did not bring it" bash -c "'$NIRI_BIN' msg -j focused-window | python3 -c 'import json,sys; w=json.load(sys.stdin); sys.exit(w[\"app_id\"] != \"planner\")'"
 "$NIRI_BIN" msg -j workspaces | python3 -c 'import json,sys; sys.exit(next(w["idx"] for w in json.load(sys.stdin) if w["is_focused"]) != 2)' || fail "it went to the window instead of bringing it"
 expect "the launcher stayed" closed
 echo "modes: windows can be reached, closed and brought here"
@@ -87,14 +90,14 @@ input tap:enter; expect "an app did not start from there" last_command "calendar
 open; type ".v"; expect "the clipboard did not come" has '"count":3,"selected":0,"label":"npm run build","mode":".v"'; shot inline-v
 type " old"; input tap:enter; expect "Enter did not copy" last_command $'copied decoded 1\toldest text'
 expect "the launcher stayed" closed
-open; type ".v old"; expect "the clipboard did not come" has '"label":"oldest text"'; input tap:alt+1
-expect "Alt+1 did not delete" last_command $'cliphist delete 1\toldest text'
+open; type ".v old"; expect "the clipboard did not come" has '"label":"oldest text"'; input tap:super+x
+expect "Super+X did not delete, so the keys are not read again" last_command $'cliphist delete 1\toldest text'
 open; type ".t"; expect "no tasks" has '"count":2,"selected":0,"label":"buy milk","mode":".t"'; shot inline-t
 type " call home"; input tap:ctrl+s; expect "Ctrl+S did not add" grep -q '"call home"' "$TASKS_FILE"
 open; type ".t water"; input tap:enter; expect "Enter did not start it" bash -c "ipc focus state | grep -qF '\"name\":\"water the plants\"'"
 # What is asked after the choice is a menu of its own.
 open; type ".x sleep"; expect "processes did not come" has '"count":1,"selected":0,"label":"99999002 sleep","mode":".x"'
-input tap:enter; expect "it did not ask first" has '"name":"pkill","keyboard":true'
+input tap:enter; expect "it did not ask first" menu_takes_keys pkill
 has '"count":2,"selected":0,"label":"Yes"' || fail "not the question"
 input tap:enter; expect "Yes did not kill it" last_command "kill -9 99999002"
 open; type ".b"; expect "no browser tabs" has '"count":3,"selected":0,"label":"Quickshell documentation (quickshell.example)","mode":".b"'
@@ -123,10 +126,10 @@ type ".v "; expect "not from one to the other" has '"locked":".v"'; input tap:es
 echo "modes: the same with labels"
 
 # Everything else is as before, and off is off.
-input tap:super+w; expect "Super+W does not work any more" has '"name":"switch","keyboard":true'
+input tap:super+w; expect "Super+W does not work any more" menu_takes_keys switch
 input tap:esc; expect "Esc did not close it" closed
 menus modes off > /dev/null; expect "it cannot be switched off" has '"style":"off"'
 open; type .a; expect "a prefix still works" has '"text":".a","count":0'; has '"mode":""' || fail "off is not off"
 input tap:esc
-if grep -nE '(^|[[:space:]])(ERROR|FATAL):|ReferenceError|TypeError|Unable to assign|Binding loop' "$TMP/qs.log"; then fail "QML errors in the log"; fi
+no_qml_errors
 echo "modes: PASS"

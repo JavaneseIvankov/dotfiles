@@ -20,6 +20,7 @@ TestCase {
     onPicked: (code, index, text) => test.did.push([code, index, text].join(" "))
     onCancelled: test.did.push("cancelled")
     onForgotten: (index) => test.did.push("forget " + index)
+    onOpens: (what) => test.did.push("open " + what)
   }
 
   PickerView {
@@ -48,6 +49,25 @@ TestCase {
 
   function init() {
     model.request = null;
+  }
+
+  function test_superPressedAgain() {
+    open(["alpha", "beta", "gamma"]);
+    keyPress(Qt.Key_Meta); // it was not held any more
+    keyClick(Qt.Key_J, Qt.MetaModifier);
+    keyClick(Qt.Key_J, Qt.MetaModifier);
+    keyClick(Qt.Key_K, Qt.MetaModifier);
+    compare(model.selected, 1);
+    for (const key of [Qt.Key_H, Qt.Key_2, Qt.Key_F, Qt.Key_Return, Qt.Key_Tab]) keyClick(key, Qt.MetaModifier);
+    compare(did, [], "nothing at all, also not to the window below");
+    compare(model.text, "");
+    compare(model.selected, 1);
+    keyClick(Qt.Key_T, Qt.MetaModifier);
+    keyClick(Qt.Key_A, Qt.MetaModifier | Qt.ShiftModifier);
+    compare(did, ["open focus", "open system"]);
+    keyRelease(Qt.Key_Meta);
+    keyClick(Qt.Key_B);
+    compare(model.text, "b", "typing goes on");
   }
 
   // The panel opens before its rows are known.
@@ -119,9 +139,12 @@ TestCase {
     compare(PickerKeys.action(Qt.Key_Return, Qt.ShiftModifier), "execute-input");
     compare(PickerKeys.action(Qt.Key_S, Qt.ControlModifier), "execute-input");
     compare(PickerKeys.action(Qt.Key_Backtab, Qt.ShiftModifier), "previous-wrap");
-    compare(PickerKeys.action(Qt.Key_2, Qt.AltModifier), "custom-2");
-    compare(PickerKeys.action(Qt.Key_0, Qt.AltModifier), "custom-10");
+    compare(["next", "delete-left", "execute-or-next"].map(PickerKeys.repeats), [true, true, true], "held");
+    compare(["press:alt+d", "execute", "custom-1", "cancel", "forget"].map(PickerKeys.repeats), [false, false, false, false, false], "the next row takes the place of this one");
     compare(PickerKeys.action(Qt.Key_A, 0), "");
+    compare(PickerKeys.action(Qt.Key_D, Qt.AltModifier), "delete-right-word");
+    compare(PickerKeys.action(Qt.Key_D, Qt.AltModifier, true, ["alt+d"]), "press:alt+d", "what a row can do comes before editing");
+    compare(PickerKeys.action(Qt.Key_Q, Qt.AltModifier), "nothing", "and is not typed");
     compare(PickerKeys.action(Qt.Key_K, Qt.ControlModifier, false), "delete-after", "as in fuzzel");
     compare(PickerKeys.edit("one two  ", 9, "delete-left-word"), { text: "one ", cursor: 4 });
     compare(PickerKeys.edit("one two", 0, "delete-right-word"), { text: " two", cursor: 0 });
@@ -156,10 +179,24 @@ TestCase {
     keyClick(Qt.Key_Backtab);
     keyClick(Qt.Key_Backtab);
     compare(model.selected, 2, "Tab goes round");
-    keyClick(Qt.Key_2, Qt.AltModifier);
-    compare(did[1], "11 2 ", "alt+2 leaves with 11");
     keyClick(Qt.Key_Escape);
-    compare(did[2], "cancelled");
+    compare(did[1], "cancelled");
+  }
+
+  function test_namedKeys() {
+    open(["alpha", "beta"], { name: "cliphist", index: true });
+    keyClick(Qt.Key_X, Qt.MetaModifier);
+    keyClick(Qt.Key_X, Qt.MetaModifier | Qt.ShiftModifier);
+    for (const key of [Qt.Key_F, Qt.Key_0, Qt.Key_Y]) keyClick(key, Qt.MetaModifier);
+    for (const key of [Qt.Key_W, Qt.Key_0]) keyClick(key, Qt.AltModifier);
+    compare([did, model.text], [["10 0 ", "19 0 "], ""], "delete, clear all, and nothing");
+    compare(["1", "10"].map((code) => findChild(view, "button-custom-" + code).again), [false, true], "Super is said once");
+    model.keys = Object.assign({}, model.keys, { remove: "ctrl+d" });
+    keyClick(Qt.Key_X, Qt.MetaModifier);
+    keyClick(Qt.Key_D, Qt.ControlModifier);
+    waitForRendering(view); // the buttons have moved
+    mouseClick(findChild(view, "button-custom-1"));
+    compare(did.slice(2), ["10 0 ", "10 0 "], "a key of one's own");
   }
 
   function test_ctrlJAndK() {

@@ -79,14 +79,6 @@ function emptyText(status) {
   return status === "failed" ? "AI sessions cannot be read. Trying again…" : status === "starting" ? "Looking for AI sessions…" : "No AI sessions";
 }
 
-// The bar's button: how many of what, with the marks of the list. Only what is new gets
-// a tick: finished ones stay in the list for days.
-function marks(list) {
-  var c = counts(list);
-  return [{ state: "needs", count: c.needs }, { state: "working", count: c.working }, { state: "done", count: c.fresh }]
-    .filter(function (mark) { return mark.count > 0; });
-}
-
 // Waybar's line. Always has text, so the button never disappears.
 function waybar(list) {
   var c = counts(list), parts = ["ai"];

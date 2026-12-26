@@ -13,6 +13,7 @@ QtObject {
   // Whether typing reaches the list; its window tells.
   property bool keyboard: false
 
+  property var keys: Utils.ShellConfig.KEYS // what each action is called and its key
   property var only: null // this mode without any prefix: the whole list is one
   // What a prefix can switch to (services/Modes.qml); without any this is a plain list.
   property var modes: []
@@ -23,9 +24,21 @@ QtObject {
   readonly property string filter: scope.filter
   readonly property string query: scope.query
   readonly property var mode: only ? only : key ? Utils.Modes.find(modes, key) : null
+  readonly property var reading: mode?.reads ? mode.reading(query) : []
+  // Which letters of the text were understood as something: [[from, to]].
+  readonly property var marks: mode?.reads ? mode.marks(query).map((mark) => mark.map((place) => place + text.length - query.length)) : []
+  // What was opened from a row and goes back to it: { label, question, from }.
+  readonly property var step: mode?.step ?? null
+  property var struck: null // { key, at, once } of what was done just now, until something is typed or chosen
   property string armed: "" // the dangerous row that Enter was pressed on once
 
-  readonly property int lines: request ? (request.lines ?? 15) : 0
+  readonly property bool blank: query.trim() === ""
+  readonly property string page: mode?.page?.(query) ?? ""
+  // Then Enter has nothing to do, and the keys are about what stands above the list.
+  readonly property bool loose: blank && !!mode?.unpicked
+  onLooseChanged: if (loose) selected = -1; else if (selected < 0 && matches.length) selected = 0
+
+  readonly property int lines: request ? blank && mode?.few || (request.lines ?? 15) : 0
   readonly property var matches: {
     if (!request) return [];
     if (!mode) return Utils.Match.filter(items, text, !!request.keepOrder);
@@ -34,14 +47,22 @@ QtObject {
   }
   readonly property var item: matches.length ? items[matches[selected]?.index] : undefined
   readonly property var actions: mode ? mode.actions(item, query) : []
-  readonly property var buttons: mode ? actions.map((one) => ({ key: one.key, label: one.label, action: `press:${one.key}`, always: !!one.always, off: !!one.off }))
-    : Utils.PickerKeys.buttons(request)
+  readonly property var day: blank ? mode?.day ?? null : null
+  readonly property var foot: blank ? mode?.foot ?? null : null
+  function said(found) { return found.filter((one) => !one.unsaid).map((one) => ({ key: one.key, label: one.label, action: `press:${one.key}`, always: !!one.always, off: !!one.off })); }
+  readonly property var above: day ? said(actions.filter((one) => one.above)) : []
+  readonly property var buttons: mode ? said(actions.filter((one) => !one.above || !day)) : Utils.PickerKeys.buttons(request, keys)
+  // While something is being edited its key does nothing, rather than open the leader menu.
+  readonly property bool editing: !!step || request?.name === "switch" && !request.index
+  readonly property var taken: (mode ? actions : buttons).map((one) => one.key).concat(editing ? [keys.edit] : [])
 
   // `index` is -1 when it is the typed text that counts.
   signal picked(int code, int index, string text)
   signal cancelled()
   signal forgotten(int index)
   signal textReplaced(string text)
+  signal asked(string what) // the click on `foot`
+  signal opens(string what) // another panel, with its shortcut
 
   // The panel can be there before its rows are ("due", services/MenuRequests.qml). What
   // is typed until then stays, and Enter after it waits for them.
@@ -64,7 +85,9 @@ QtObject {
 
   function reset() {
     early = "";
-    selected = 0;
+    held = { text: "", id: "" };
+    struck = null;
+    selected = loose ? -1 : 0;
     locked = "";
     text = request ? request.search || "" : "";
     began();
@@ -76,9 +99,10 @@ QtObject {
     if (action) act(action);
   }
 
-  onKeyChanged: selected = 0
+  onKeyChanged: selected = loose ? -1 : 0
   onTextChanged: {
     armed = "";
+    struck = null;
     if (chips && modes.length) lock(Utils.Modes.finished(text, modes));
   }
 
@@ -95,7 +119,7 @@ QtObject {
   property var held: ({ text: "", id: "" })
   onMatchesChanged: {
     const same = mode && held.id && held.text === text ? matches.findIndex((match) => items[match.index]?.id === held.id) : -1;
-    selected = same >= 0 ? same : Math.max(0, Math.min(selected, matches.length - 1));
+    selected = same >= 0 ? same : loose && !held.id ? -1 : Math.max(0, Math.min(selected, matches.length - 1));
     hold();
   }
   onSelectedChanged: hold()
@@ -114,26 +138,59 @@ QtObject {
       textReplaced(action.type(row));
       return;
     }
+    if (action.step) {
+      const from = { text: query, id: row?.id ?? "" }, next = action.step(row);
+      mode.step = Object.assign({ from: from }, next);
+      retype(next.text ?? "");
+      select(0, false);
+      return;
+    }
     if (row?.danger && armed !== row.id) {
       armed = row.id;
       return;
     }
+    // The next row takes the place of what is gone, so a key that was hit twice is not about
+    // that. And nothing begins `afresh` by a key that came right after another one.
+    if (struck && Date.now() - struck.at < 500 && (action.afresh || action.once && struck.once && struck.key === key)) return;
+    const says = action.says ? action.says(row) : null; // also when the row goes
     action.run(row);
-    if (!action.stay) cancelled();
+    if (says !== null && action.shows) show(says, action.shows(row));
+    else if (says !== null) retype(says);
+    if (step) back();
+    else if (!action.stay) cancelled();
+    struck = { key: key, at: Date.now(), once: !!action.once };
+  }
+
+  // The prefix stays.
+  function retype(words) {
+    textReplaced(text.slice(0, text.length - query.length) + words);
+  }
+
+  // To the row it was opened from.
+  function back() {
+    const from = step.from;
+    mode.step = null;
+    show(from.text, from.id);
+  }
+
+  // As if that was typed, and this row chosen.
+  function show(words, id) {
+    retype(words);
+    const at = matches.findIndex((match) => items[match.index]?.id === id);
+    if (at >= 0 || !loose) select(at, false);
+    else selected = -1;
   }
 
   // The same keys as elsewhere, for whatever the mode does with them.
   function actInMode(action) {
-    const custom = /^custom-(\d+)$/.exec(action);
-    if (custom) press(`alt+${Number(custom[1]) % 10}`);
-    else if (action.startsWith("press:")) press(action.slice(6));
+    if (action.startsWith("press:")) press(action.slice(6));
     else if (action === "execute") press("enter");
     else if (action === "execute-input") press("ctrl+s");
     else if (action === "execute-or-next") {
       if (key === "." ) press("enter");
       else if (chips && !locked) lock(key + filter);
       else select(selected + 1, true); // Tab never runs anything here
-    } else if (action !== "insert-selected" && action !== "forget") return false;
+    } else if (!/^(insert-selected|forget|custom-\d+)$/.test(action)) return false;
     return true;
   }
 
@@ -145,9 +202,10 @@ QtObject {
   }
 
   function select(row, wrap) {
+    struck = null;
     if (!matches.length) return;
     const last = matches.length - 1;
-    selected = wrap ? (row + matches.length) % matches.length : Math.max(0, Math.min(last, row));
+    selected = wrap && selected >= 0 ? (row + matches.length) % matches.length : Math.max(0, Math.min(last, row));
   }
 
   function pick(code, typed) {
@@ -157,11 +215,20 @@ QtObject {
   // True when the action was one for the list; the others edit the text.
   function act(action) {
     if (!request) return false;
+    if (step && action === "cancel") {
+      back();
+      return true;
+    }
+    if (page && action === "cancel") {
+      retype("");
+      return true;
+    }
     if (due && action !== "cancel") {
       if (action === "execute" && text !== "") early = action;
       return Utils.PickerKeys.edit("", 0, action) === null;
     }
     if (mode && actInMode(action)) return true;
+    if (action.startsWith("press:")) return act(buttons.find((one) => one.key === action.slice(6))?.action ?? "nothing");
     const custom = /^custom-(\d+)$/.exec(action);
     if (custom) {
       pick(9 + Number(custom[1]), false);
@@ -175,7 +242,11 @@ QtObject {
     case "insert-selected": if (item) textReplaced(item.label); break;
     case "forget": if (item) forgotten(matches[selected].index); break;
     case "next": select(selected + 1, false); break;
-    case "previous": select(selected - 1, false); break;
+    // Up from the first row lets go of it again, where the panel opens with none.
+    case "previous":
+      if (loose && selected <= 0) selected = -1;
+      else select(selected - 1, false);
+      break;
     case "previous-wrap": select(selected - 1, true); break;
     case "next-page": select(selected + Math.max(1, lines), false); break;
     case "previous-page": select(selected - Math.max(1, lines), false); break;

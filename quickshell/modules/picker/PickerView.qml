@@ -1,5 +1,6 @@
 import QtQuick
 import qs.components
+import qs.modules
 import qs.modules.picker
 import qs.utils as Utils
 
@@ -12,15 +13,19 @@ CenterPanel {
 
   required property var model
   property bool shown: true // it stays when its window is closed
-  onShownChanged: mouse.last = null
+  property bool heldCounts: false // Super that is still held from opening it, see utils/ShellConfig.js
+  onShownChanged: {
+    mouse.last = null;
+    root.beginKeys();
+  }
   // Icon name or file -> image source.
   property var iconSource: (icon) => ""
 
-  readonly property int rows: model.lines > 0 ? Math.max(1, Math.min(model.lines, model.due ? model.request.rows : model.items.length)) : 0
+  readonly property int rows: model.lines > 0 ? Math.max(1, Math.min(model.lines, model.due ? model.request.rows : model.item?.order ? model.matches.length : model.items.length)) : 0
   readonly property bool icons: model.items.some((item) => !!item.icon || !!item.mark) // then all texts line up
   readonly property bool pictured: !!model.item && (model.item.icon || "")[0] === "/" && model.request.name !== "apps"
   // "Delete history?" is a question, "Search clipboard..." a hint about typing.
-  readonly property bool question: !model.request?.prompt && /\?\s*$/.test(model.request?.placeholder ?? "")
+  readonly property bool question: model.step ? !!model.step.question : !model.request?.prompt && /\?\s*$/.test(model.request?.placeholder ?? "")
   readonly property string emptyText: {
     if (!model.request || model.matches.length) return "";
     if (model.due) return model.late ? "Looking…" : "";
@@ -47,11 +52,16 @@ CenterPanel {
   ]
 
   rightClickCloses: true
-  onDismissed: model.act("cancel")
+  onDismissed: model.cancelled()
 
   Connections {
     target: root.model
-    function onBegan() { root.reset(); }
+    function onBegan() {
+      root.beginKeys();
+      root.reset();
+    }
+    // The thumb is still on Super, and what comes next is typed.
+    function onStepChanged() { if (root.model.step) root.beginKeys(); }
     function onTextReplaced(text) { root.type({ text: text, cursor: text.length }); }
     function onSelectedChanged() { list.positionViewAtIndex(root.model.selected, ListView.Contain); }
   }
@@ -65,6 +75,20 @@ CenterPanel {
   function type(next) {
     input.text = next.text;
     input.cursorPosition = next.cursor;
+  }
+
+  // Where there is only something to write, a letter is always that until the thumb lets go.
+  function beginKeys() {
+    superKeys.begin(heldCounts && !model.step && model.request?.lines !== 0);
+  }
+
+  PanelKeys {
+    id: superKeys
+    taken: root.model.taken
+    onClosed: root.model.cancelled()
+    onMoved: (step) => root.model.act(step > 0 ? "next" : "previous")
+    onPressed: (key) => root.model.act("press:" + key)
+    onOpens: (what) => root.model.opens(what)
   }
 
   Item {
@@ -91,7 +115,7 @@ CenterPanel {
       width: Math.min(implicitWidth, count.x - x - Tokens.gap * 2 - Tokens.rowHeight)
       height: parent.height
       verticalAlignment: Text.AlignVCenter
-      text: root.model.mode ? [root.model.mode.name, root.model.mode.filters[root.model.filter]].filter(Boolean).join(" · ") : Utils.PickerKeys.title(root.model.request)
+      text: root.model.step ? root.model.step.label : root.model.mode ? root.model.page ? `${root.model.mode.name} \u203a ${root.model.page}` : [root.model.mode.name, root.model.mode.filters[root.model.filter]].filter(Boolean).join(" · ") : Utils.PickerKeys.title(root.model.request)
       small: !root.question
       color: root.question || root.model.mode ? Tokens.tx : Tokens.tx2
     }
@@ -117,14 +141,38 @@ CenterPanel {
       Accessible.name: prompt.text
       onTextChanged: root.model.text = text
 
+      // What was understood stands on a ground of its own, like a word that is marked.
+      Repeater {
+        objectName: "marks"
+        model: root.model.marks
+        Rectangle {
+          required property var modelData
+          readonly property rect from: place(modelData[0])
+          readonly property rect to: place(modelData[1])
+          function place(at) {
+            input.contentWidth; // a text that is longer than the field moves
+            return input.positionToRectangle(at);
+          }
+          z: -1
+          x: from.x - Tokens.border * 2
+          width: to.x - from.x + Tokens.border * 4
+          height: Tokens.buttonHeight
+          anchors.verticalCenter: parent?.verticalCenter
+          radius: Tokens.radiusSmall
+          color: Tokens.ui2
+        }
+      }
+
+      Keys.forwardTo: [superKeys]
       Keys.onPressed: (event) => {
         if (event.key === Qt.Key_Backspace && cursorPosition === 0 && root.model.leave()) {
           event.accepted = true;
           return;
         }
-        const action = Utils.PickerKeys.action(event.key, event.modifiers, cursorPosition === text.length);
+        const action = Utils.PickerKeys.action(event.key, event.modifiers, cursorPosition === text.length, root.model.taken);
         if (!action) return;
         event.accepted = true;
+        if (event.isAutoRepeat && !Utils.PickerKeys.repeats(action)) return;
         if (root.model.act(action)) return;
         const next = Utils.PickerKeys.edit(text, cursorPosition, action);
         if (next) root.type(next);
@@ -135,7 +183,7 @@ CenterPanel {
         anchors.fill: parent
         anchors.leftMargin: input.text ? input.contentWidth + Tokens.gap * 2 : 0
         verticalAlignment: Text.AlignVCenter
-        visible: root.model.mode ? root.model.query === "" : input.text === "" && !root.question
+        visible: root.question ? false : root.model.mode ? root.model.query === "" : input.text === ""
         text: root.model.mode?.hint ?? root.model.request?.placeholder ?? ""
         color: Tokens.tx2
       }
@@ -147,7 +195,7 @@ CenterPanel {
       anchors.rightMargin: Tokens.gap
       height: parent.height
       verticalAlignment: Text.AlignVCenter
-      visible: root.model.lines > 0 && !root.model.due
+      visible: root.model.lines > 0 && !root.model.due && !root.model.mode?.reads
       text: `${root.model.matches.length}/${root.model.items.length}`
       small: true
     }
@@ -159,7 +207,27 @@ CenterPanel {
       anchors.rightMargin: Tokens.margin - Tokens.gapSmall
       anchors.verticalCenter: parent.verticalCenter
       key: "esc"
+      label: root.model.step || root.model.page ? "back" : ""
       onClicked: root.model.act("cancel")
+    }
+  }
+
+  // How the line is understood, or what can be typed. Its place is always kept. Without a
+  // line there may be something to know as well: since when it would count.
+  Item {
+    id: told
+    readonly property bool helps: root.model.query.trim() === "" && !root.model.reading.length
+    visible: !!root.model.mode?.reads
+    width: parent.width
+    height: visible ? Tokens.controlHeight : 0
+
+    ShellText {
+      objectName: "reading"
+      x: input.x
+      width: parent.width - x - Tokens.margin
+      text: told.helps ? root.model.mode?.help ?? "" : root.model.reading.join("   ")
+      small: true
+      color: told.helps ? Tokens.tx3 : Tokens.tx
     }
   }
 
@@ -185,12 +253,44 @@ CenterPanel {
     }
   }
 
+  readonly property var day: model.day
+  readonly property int sections: model.matches.filter((match) => model.items[match.index]?.section).length
+
+  // What runs or was done last, and the day so far.
+  Item {
+    objectName: "day"
+    visible: root.day !== null
+    width: parent.width
+    height: visible ? strip.implicitHeight : 0
+
+    DayStrip {
+      id: strip
+      x: Tokens.margin
+      width: parent.width - x * 2
+      height: implicitHeight
+      log: root.day?.log ?? []
+      gaps: root.day?.gaps ?? []
+      at: root.day?.at ?? 0
+      length: root.day?.length ?? Utils.Focus.length
+      now: root.day?.now ?? null
+      buttons: root.model.above
+      onPressed: (action) => root.model.act(action)
+      onOpened: (entry) => root.model.show("log", `${entry.gap ? "gap" : "stretch"}:${entry.since}`)
+    }
+  }
+
+  Heading {
+    id: heading
+    visible: false // only to know how high one is
+    text: "a"
+  }
+
   // One area for the whole list: rows moving under a resting pointer must not
   // change the selection, only the pointer itself may.
   MouseArea {
     id: mouse
     width: parent.width
-    height: root.rows * Tokens.rowHeight
+    height: root.rows * Tokens.rowHeight + root.sections * heading.implicitHeight
     hoverEnabled: true
     cursorShape: root.emptyText ? Qt.ArrowCursor : Qt.PointingHandCursor
     acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -212,7 +312,7 @@ CenterPanel {
     }
     onClicked: (event) => {
       const row = rowAt(event.y);
-      if (event.button === Qt.RightButton) root.model.act("cancel");
+      if (event.button === Qt.RightButton) root.model.cancelled();
       else if (row >= 0) { root.model.select(row, false); root.model.act("execute"); }
     }
     onWheel: (event) => {
@@ -231,19 +331,30 @@ CenterPanel {
       reuseItems: true
       model: root.model.matches
 
-      delegate: PickerRow {
+      delegate: Column {
+        id: place
         required property var modelData
         required property int index
+        readonly property var entry: root.model.items[modelData.index] || ({ label: "", icon: "" })
         width: list.width
-        entry: root.model.items[modelData.index] || ({ label: "", icon: "" })
-        spans: entry.typed ? [] : modelData.spans // all of it matches itself
-        current: index === root.model.selected
-        withIcon: root.icons
-        // A window's app name is a note; in copied text brackets are just text.
-        withNote: root.model.request?.name === "switch" || root.model.key === ".w"
-        heading: modelData.heading ?? ""
-        armed: root.model.armed !== "" && entry.id === root.model.armed
-        iconSource: root.iconSource
+
+        Heading {
+          width: parent.width
+          text: place.entry.section ?? ""
+        }
+
+        PickerRow {
+          width: parent.width
+          entry: place.entry
+          spans: entry.typed ? [] : place.modelData.spans // all of it matches itself
+          current: place.index === root.model.selected
+          withIcon: root.icons
+          // A window's app name is a note; in copied text brackets are just text.
+          withNote: root.model.request?.name === "switch" || root.model.key === ".w"
+          heading: place.modelData.heading ?? ""
+          armed: root.model.armed !== "" && entry.id === root.model.armed
+          iconSource: root.iconSource
+        }
       }
     }
 
@@ -286,13 +397,41 @@ CenterPanel {
 
         KeyButton {
           required property var modelData
+          required property int index
           objectName: "button-" + modelData.action
+          again: index > 0 && [modelData.key, root.model.buttons[index - 1]?.key ?? ""].every((key) => key.startsWith("super+"))
           // Running the text needs text, everything else a row or the text field itself.
           enabled: !modelData.off && (modelData.always || (modelData.action === "execute-input" ? root.model.text !== "" : modelData.action === "execute" || !!root.model.item))
           key: modelData.key
           label: modelData.label
           onClicked: root.model.act(modelData.action)
         }
+      }
+    }
+  }
+
+  // Something that is found elsewhere.
+  Item {
+    visible: root.model.foot !== null
+    width: parent.width
+    height: visible ? Tokens.footHeight : 0
+
+    Row {
+      x: Tokens.margin
+      height: Tokens.buttonHeight
+      spacing: Tokens.gapTiny
+
+      ShellText {
+        objectName: "foot"
+        anchors.verticalCenter: parent.verticalCenter
+        text: root.model.foot?.text ?? ""
+        small: true
+      }
+
+      KeyButton {
+        objectName: "foot-button"
+        key: root.model.foot?.key ?? ""
+        onClicked: root.model.asked(root.model.foot.asks)
       }
     }
   }

@@ -52,7 +52,7 @@ Ground {
       objectName: "letter"
       anchors.centerIn: parent
       visible: !!root.entry.icon && (image.status === Image.Null || image.status === Image.Error)
-      text: (root.entry.label[0] || "").toUpperCase()
+      text: (root.entry.letter || root.entry.label[0] || "").toUpperCase()
       color: root.current ? Tokens.tx : Tokens.tx2
     }
   }
@@ -66,7 +66,7 @@ Ground {
     width: Math.min(implicitWidth, parent.width * 0.6)
     text: root.armed ? "enter again to do it" : root.heading || (root.entry.group ? "" : root.entry.note ?? "")
     small: true
-    color: root.armed || (root.entry.alert || root.entry.mark === "needs") && !root.entry.group ? Tokens.attention : Tokens.tx2
+    color: root.armed || (root.entry.alert || root.entry.mark === "needs") && !root.entry.group ? Tokens.attention : root.entry.faint && !root.current ? Tokens.tx3 : Tokens.tx2
   }
 
   ShellText {
@@ -77,8 +77,8 @@ Ground {
     anchors.rightMargin: note.text ? Tokens.gap * 2 : 0
     anchors.verticalCenter: parent.verticalCenter
     text: Utils.Match.markup(root.entry.label, root.spans, Tokens.tx.toString(),
-      (root.withNote ? Tokens.tx2 : root.current ? Tokens.tx : Tokens.body).toString())
-    color: root.current ? Tokens.tx : Tokens.body
+      (root.entry.faint && !root.current ? Tokens.tx3 : root.withNote ? Tokens.tx2 : root.current ? Tokens.tx : Tokens.body).toString())
+    color: root.current ? Tokens.tx : root.entry.faint ? Tokens.tx3 : Tokens.body
     textFormat: Text.StyledText
     maximumLineCount: 1
   }

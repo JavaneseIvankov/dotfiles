@@ -3,6 +3,7 @@ import Quickshell
 import qs.components
 import qs.modules
 import qs.modules.calendar
+import qs.modules.focus
 import qs.modules.leader
 import qs.modules.notifications
 import qs.modules.password
@@ -35,6 +36,7 @@ ShellRoot {
   Picker {
     id: pickMenu
     leader: leaderMenu
+    sidebar: sidePanel.model
   }
 
   Calendar {
@@ -54,6 +56,8 @@ ShellRoot {
     centerBusy: leaderMenu.opened || MenuRequests.current !== null
   }
 
+  FocusNotice {}
+
   // After the tools its buttons open.
   Variants {
     model: BarState.shown ? Quickshell.screens : []
@@ -66,6 +70,7 @@ ShellRoot {
   }
 
   KeepAwake {}
+  BatteryWarning {}
 
   ShellIpc {}
   ThemeIpc {}

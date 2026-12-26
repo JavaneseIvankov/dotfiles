@@ -1,3 +1,5 @@
 module qs.modules
 ScreenState 1.0 ScreenState.qml
 WarmWindow 1.0 WarmWindow.qml
+PanelKeys 1.0 PanelKeys.qml
+HoldsSuper 1.0 HoldsSuper.qml

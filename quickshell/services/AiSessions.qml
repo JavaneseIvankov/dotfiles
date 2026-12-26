@@ -19,7 +19,8 @@ Singleton {
   property string status: "starting"
   readonly property var counts: Utils.Sessions.counts(sessions)
 
-  // The session the message is about; null when there is no message.
+  // The session the message is about; null when there is no message. None comes while
+  // something is being done: then the count in the bar is enough.
   property var notice: null
 
   function apply(line) {
@@ -29,7 +30,7 @@ Singleton {
     sessions = next;
     loaded = true;
     status = "ok";
-    if (fresh) {
+    if (fresh && !Focus.now) {
       notice = fresh;
       noticeTimer.restart();
     } else if (notice) {

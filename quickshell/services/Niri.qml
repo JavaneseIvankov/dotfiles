@@ -11,7 +11,7 @@ import qs.utils as Utils
 Singleton {
   id: root
 
-  property var state: Utils.Format.niriInitialState()
+  property var state: Utils.Niri.niriInitialState()
 
   // Where a shortcut opens something.
   readonly property var focusedScreen: {
@@ -21,15 +21,20 @@ Singleton {
   }
 
   function workspacesOnOutput(output) {
-    return Utils.Format.workspacesForOutput(root.state, output);
+    return Utils.Niri.workspacesForOutput(root.state, output);
   }
 
   function windowsOnOutput(output) {
-    return Utils.Format.windowsForOutput(root.state, output);
+    return Utils.Niri.windowsForOutput(root.state, output);
   }
 
   function focusWindow(id) {
     Quickshell.execDetached(["niri", "msg", "action", "focus-window", "--id", String(id)]);
+  }
+
+  // One without arguments of its own, or with a number: "focus-workspace 2".
+  function act(action) {
+    Quickshell.execDetached(["niri", "msg", "action"].concat(action.split(" ")));
   }
 
   function closeWindow(id) {
@@ -52,12 +57,12 @@ Singleton {
   }
 
   function focusedWindow() {
-    return Utils.Format.focusedWindow(root.state);
+    return Utils.Niri.focusedWindow(root.state);
   }
 
   function applyEvent(event) {
     if (!event) return;
-    root.state = Utils.Format.applyNiriEvent(root.state, event);
+    root.state = Utils.Niri.applyNiriEvent(root.state, event);
   }
 
   property Process stream: Process {
@@ -66,7 +71,7 @@ Singleton {
     running: !restartTimer.running
     stdout: SplitParser {
       onRead: (line) => {
-        var event = Utils.Format.parseNiriLine(line);
+        var event = Utils.Niri.parseNiriLine(line);
         if (event) root.applyEvent(event);
       }
     }

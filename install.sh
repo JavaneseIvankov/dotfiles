@@ -57,6 +57,8 @@ link "$HOME/dotfiles/walker" "$HOME/.config/walker"
 link "$HOME/dotfiles/wl-kbptr" "$HOME/.config/wl-kbptr"
 link "$HOME/dotfiles/code/argv.json" "$HOME/.config/Code/argv.json"
 link "$HOME/dotfiles/lektra" "$HOME/.config/lektra"
+link "$HOME/dotfiles/activitywatch/aw-server-rust.toml" "$HOME/.config/activitywatch/aw-server-rust/config.toml"
+link "$HOME/dotfiles/activitywatch/awatcher.toml" "$HOME/.config/awatcher/config.toml"
 mkdir -p "$HOME/.config/kitty"
 link "$HOME/dotfiles/kitty/quick-access-terminal.conf" "$HOME/.config/kitty/quick-access-terminal.conf"
 
@@ -118,6 +120,15 @@ for unit in "$HOME/dotfiles/systemd/user"/*.service; do
   [ -e "$unit" ] || continue
   link "$unit" "$HOME/.config/systemd/user/$(basename "$unit")"
 done
+
+# ActivityWatch: the server and the Wayland watcher, without aw-qt, which would start a
+# second server on the same port. Only where the bundle is installed.
+aw="$HOME/.local/share/activitywatch"
+if [ -x "$aw/aw-server-rust/aw-server-rust" ] && [ -x "$aw/aw-awatcher" ] && command -v systemctl >/dev/null 2>&1; then
+  echo "Enabling ActivityWatch..."
+  { systemctl --user daemon-reload && systemctl --user enable --now aw-server-rust.service aw-awatcher.service; } ||
+    echo "ActivityWatch not enabled; run 'systemctl --user enable --now aw-server-rust aw-awatcher' after login"
+fi
 
 for entry in "$HOME/dotfiles/desktop-entry"/*.desktop; do
   [ -e "$entry" ] || continue
