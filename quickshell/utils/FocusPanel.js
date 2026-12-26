@@ -62,18 +62,26 @@ function recordRows(it, state, at) {
   return out;
 }
 
-// What was tracked today, the newest first, and last night.
-function stretchRows(state, at) {
-  function rows(list, section) {
-    return list.slice().reverse().map(function (one, i) {
-      return { id: "stretch:" + one.since, kind: "stretch", label: one.name, entry: one, section: i ? "" : section, mark: one.done && !one.void ? "done" : "",
-        note: one.void ? "removed \u00b7 " + between(one) : (Focus.isTimeOnly(one) ? "time only \u00b7 " : "") + between(one) + " \u00b7 " + Focus.length(Focus.minutesOf(one), state.settings.time) };
-    });
+// What was tracked today, the newest first, and last night; and between that what was not
+// (`gaps`: spans, utils/Focus.js), without a name.
+function stretchRows(state, at, gaps) {
+  function row(one) {
+    var long = between(one) + " \u00b7 " + Focus.length(Focus.minutesOf(one), state.settings.time);
+    if (one.gap) return { id: "gap:" + one.since, kind: "gap", label: "not tracked", faint: true, entry: one, mark: "", note: long };
+    return { id: "stretch:" + one.since, kind: "stretch", label: one.name, entry: one, mark: one.done && !one.void ? "done" : "",
+      note: one.void ? "removed \u00b7 " + between(one) : (Focus.isTimeOnly(one) ? "time only \u00b7 " : "") + long };
   }
-  return rows(state.log || [], "Today").concat(rows((state.before || []).filter(function (one) { return at - one.until < Focus.DAY / 2; }), "Yesterday"));
+  var holes = (gaps || []).map(function (one) { return { gap: true, name: "", id: "", since: one.since, until: one.until }; }), today = Focus.dayOf(at);
+  function rows(list, isToday, section) {
+    return list.concat(holes.filter(function (one) { return (Focus.dayOf(one.until) === today) === isToday; })).map(function (one, i) { return { one: one, i: i }; })
+      .sort(function (a, b) { return b.one.since - a.one.since || b.i - a.i; }).map(function (entry, i) { return Object.assign(row(entry.one), { section: i ? "" : section }); });
+  }
+  return rows(state.log || [], true, "Today").concat(rows((state.before || []).filter(function (one) { return at - one.until < Focus.DAY / 2; }), false, "Yesterday"));
 }
 
+// A time without a name gets it at the end, where it is typed.
 function stretchLine(one) {
+  if (one.gap) return Focus.clock(one.since) + "-" + Focus.clock(one.until) + " ";
   return one.name + " " + Focus.clock(one.since) + "-" + Focus.clock(one.until) + " ";
 }
 
@@ -85,15 +93,17 @@ function stretchMarks(entry, typed, at) {
 // What a changed line makes of an entry: itself, or the time of something else.
 function mendRows(entry, typed, state, at) {
   var it = Compose.stretch(typed, at, entry);
-  if (!it || !it.title) return [{ id: "mend", kind: "mend", label: it ? "What is it called?" : "From when to when?", note: "13:00-14:00", mark: "", next: null }];
+  var asks = { id: "mend", kind: "mend", label: !it ? "From when to when?" : entry.gap ? "What was it?" : "What is it called?", note: it && entry.gap ? "type it, or choose" : "13:00-14:00", mark: "", next: null };
+  if (!it || !it.title && !entry.gap) return [asks];
   var parts = Focus.free(it.span, state, at, entry), part = parts.slice().sort(function (a, b) { return Focus.minutesOf(b) - Focus.minutesOf(a); })[0];
-  var name = it.title.toLowerCase(), kept = it.title === entry.name, all = kept ? [] : things(state);
+  var name = it.title.toLowerCase(), kept = !entry.gap && it.title === entry.name, all = kept ? [] : things(state);
   var exact = kept ? { name: entry.name, id: entry.id } : all.filter(function (one) { return one.name.toLowerCase() === name; })[0] || { name: it.title, id: "" };
   function row(one) {
     var next = part ? Object.assign({ name: one.name, id: one.id }, part) : null, nothing = next && one.name === entry.name && next.since === entry.since && next.until === entry.until;
     return { id: "mend:" + (one.id || one.name), kind: "mend", label: one.name, mark: "", next: nothing ? null : next,
       note: nothing ? "nothing changed" : (one.id === "" && part ? "time only \u00b7 " : "") + freeText(it.span, part ? [part] : [], state.settings.time) };
   }
+  if (!it.title) return [asks].concat(all.slice(0, 6).map(row));
   return [row(exact)].concat(all.filter(function (one) { return one !== exact && one.name.toLowerCase().indexOf(name) >= 0; }).map(row));
 }
 
@@ -313,11 +323,14 @@ function choices(it, typed) {
 var SETTINGS = {
   every: { label: "Remind past the limit, every", type: "remind every " },
   ask: { label: "Ask what you do, after", type: "ask after " },
+  away: { label: "Ask when you were away for", type: "away after " },
   limit: { label: "The limit when none is said", type: "usually " },
-  time: { label: "How a time is written", type: "time format " }
+  time: { label: "How a time is written", type: "time format " },
+  watch: { label: "ActivityWatch", type: "activitywatch " }
 };
 
 function setText(name, value) {
+  if (name === "watch") return value ? "on" : "off";
   return name === "time" ? Focus.length(80, value) : value ? Focus.told(value) : "never";
 }
 
@@ -325,6 +338,8 @@ function setText(name, value) {
 var SETTING = {
   every: function (value) { return value ? "Remind me every " + Focus.told(value) + " past the limit" : "Never remind me past the limit"; },
   ask: function (value) { return value ? "Ask what I do after " + Focus.told(value) : "Never ask what I do"; },
+  away: function (value) { return value ? "Ask what to do with the time when I was away for " + Focus.told(value) : "Never ask about the time I was away"; },
+  watch: function (value) { return value ? "Use ActivityWatch: when you were here, and it gets the times" : "Do not use ActivityWatch"; },
   limit: function (value) { return value ? "Use " + Focus.told(value) + " as the limit when none is said" : "Use no limit when none is said"; },
   time: function (value) { return "Write times as " + Focus.length(80, value); }
 };
@@ -341,8 +356,8 @@ function page(typed, state, at) {
 // What the panel lists. Either things that can be done, where Enter always starts the chosen
 // one now, or orders (`order`): sentences that say what will happen, where Enter does it.
 // `kind` says how (services/FocusMode.qml), `it` is what was read from the line, and
-// `searched` the part of a sentence that is searched.
-function rows(state, typed, at) {
+// `searched` the part of a sentence that is searched. `gaps` is for the log.
+function rows(state, typed, at, gaps) {
   var it = meaning(typed, state, at), now = state.now, time = state.settings.time, ended = now && it.ended ? Math.max(now.began, at - it.ended * Focus.MINUTE) : 0, empty = !String(typed).trim(), out = [];
   function row(kind, label, note, more) {
     out.push(Object.assign({ id: kind, kind: kind, label: label, note: note || "", mark: "", it: it }, more || {}));
@@ -396,11 +411,11 @@ function rows(state, typed, at) {
     return out;
   case "settings":
     Object.keys(SETTINGS).forEach(function (name) {
-      row("setting", SETTINGS[name].label, setText(name, state.settings[name]), { id: "setting:" + name, type: SETTINGS[name].type + (name === "time" ? (state.settings.time === "clock" ? "42m" : "1:20") : state.settings[name] ? Focus.length(state.settings[name]) : "off") });
+      row("setting", SETTINGS[name].label, setText(name, state.settings[name]), { id: "setting:" + name, type: SETTINGS[name].type + (name === "watch" ? (state.settings.watch ? "off" : "on") : name === "time" ? (state.settings.time === "clock" ? "42m" : "1:20") : state.settings[name] ? Focus.length(state.settings[name]) : "off") });
     });
     return out;
   case "log":
-    return stretchRows(state, at);
+    return stretchRows(state, at, gaps);
   case "resets":
     [now].concat(state.paused, state.tasks.filter(function (one) { return one.status === "in_progress" && !isListed(one); }), closed()).filter(Boolean).forEach(reset);
     return out;

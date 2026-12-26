@@ -38,6 +38,7 @@ Singleton {
   // was reset) }. Every day has a file of its own.
   property var log: []
   property string day: ""
+  readonly property string yesterday: day ? Utils.Focus.dayBefore(day) : ""
   property var before: [] // the same of yesterday: a night does not end at midnight
   property var last: null // of those, also when that was before midnight
   property var owed: [] // time that the notes of the tasks do not have yet: utils/Focus.js
@@ -49,10 +50,15 @@ Singleton {
     return Utils.Focus.length(minutes, settings.time);
   }
 
+  // The last time you were gone for a while and came back, { since, until }, until you say what
+  // that time was. What runs may have run on: `left` is when, as long as that is worth asking.
+  property var away: null
+  readonly property var left: Utils.Focus.left(state, at)
+
   property string front: "" // the title of the window in use, looked at now and then
   // For the rules.
   readonly property var state: ({ now: now, paused: paused, closed: closed, log: log, rest: rest, quiet: quiet, settings: settings, tasks: tasks, projects: projects,
-    before: before, last: last, present: Presence.away ? 0 : Presence.since, front: front })
+    before: before, last: last, present: Presence.away ? 0 : Presence.since, away: away, front: front })
 
   // Until when the time is known to be right: the laptop may have slept since.
   property real seen: Date.now()
@@ -94,7 +100,7 @@ Singleton {
 
   // Time that has been, for something that was never started. `parts`: utils/Focus.js.
   function record(name, task, it, parts) {
-    const was = snapshot("add", name, true), vault = !task && Utils.Focus.isForVault(it), id = task?.id ?? "";
+    const was = snapshot("add", name, true), vault = !task && !!it && Utils.Focus.isForVault(it), id = task?.id ?? "";
     keepDays(Utils.Focus.mended(state, null, parts.map((one) => Object.assign({ name: name, id: id, since: one.since, until: one.until, done: false }, vault ? { vault: true } : {}))));
     count({ name: name, id: id }, Utils.Focus.sum(parts), 0, parts.map((one) => one.since));
     if (id) owe(id, parts.map((one) => [one.since, one.until]), []);
@@ -167,6 +173,19 @@ Singleton {
     stop(line, t);
     rest = minutes ? { since: t, minutes: minutes } : null;
     keepRest();
+  }
+
+  // It ended when you went away. Or it went on without you, and that is all right.
+  function pauseThen() {
+    const then = left;
+    away = null;
+    if (then) pause("", 0, then.since);
+  }
+
+  function goneOn() {
+    away = null;
+    const next = Utils.Focus.reminder(state, Date.now());
+    if (next) told = { moment: `${next.kind} ${next.moment}`, at: 0 }; // enough was asked for now
   }
 
   // The laptop slept or was off since then.
@@ -411,6 +430,8 @@ Singleton {
     card = null;
     if (name === "more") extend(10);
     else if (name === "break") pause("", 10);
+    else if (name === "left") pauseThen();
+    else if (name === "keep") goneOn();
     else if (name === "resume") resume(paused[0], null);
     else if (name === "rest") {
       rest = { since: rest.since, minutes: Utils.Focus.elapsed(rest, Date.now()) + 5 };
@@ -444,11 +465,17 @@ Singleton {
       rest = null;
       quiet = 0;
       past = null;
+      away = null;
       Presence.reset();
     }
     turn(t);
     if (now) pulse.setText(`${t}\n`);
     consider();
+  }
+
+  Connections {
+    target: Presence
+    function onReturned(left) { root.away = Utils.Focus.back(root.away, left, root.settings, Date.now()); }
   }
 
   onAtChanged: tick()
@@ -579,7 +606,7 @@ Singleton {
   Kept { id: file; path: `${root.folder}/now.json` }
   Kept { id: aside; path: `${root.folder}/focus.json` }
   Kept { id: book; path: root.day ? `${root.folder}/days/${root.day}.json` : "" }
-  Kept { id: shelf; path: root.day ? `${root.folder}/days/${Utils.Focus.dayBefore(root.day)}.json` : "" }
+  Kept { id: shelf; path: root.day ? `${root.folder}/days/${root.yesterday}.json` : "" }
   Kept { id: pulse; path: `${root.folder}/now.seen` } // until when it surely went on
 
   Component.onCompleted: {

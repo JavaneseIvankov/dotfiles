@@ -87,11 +87,14 @@ function span(from, to, at, near) {
 }
 
 // A stretch of the day as a line that can be changed: "thesis 13:00-14:00". All before the
-// times is its name. What still says the same keeps its seconds.
+// times is its name, or without that all after them. What still says the same keeps its seconds.
 function stretch(line, at, near) {
-  var found = new RegExp("^(.*?)\\s+" + SPAN + "\\s*$", "i").exec(line), it = found && span(found[2] || found[4], found[3] || found[5], at, near);
+  var found = new RegExp("^(.*?)\\s+" + SPAN + "\\s*$", "i").exec(line), first = found ? null : new RegExp("^(\\s*)" + SPAN + "(?=\\s|$)(.*)$", "i").exec(line);
+  if (first) found = first;
+  var it = found && span(found[2] || found[4], found[3] || found[5], at, near);
   if (!it) return null;
   ["since", "until"].forEach(function (name) { if (Math.floor(near[name] / 60000) === Math.floor(it[name] / 60000)) it[name] = near[name]; });
+  if (first) return { title: first[6].replace(/\s+/g, " ").trim(), span: it, marks: [[first[1].length, line.length - first[6].length]] };
   var start = line.length - line.replace(new RegExp("\\s+" + SPAN + "\\s*$", "i"), "").length;
   return { title: found[1].replace(/\s+/g, " ").trim(), span: it, marks: [[line.length - start + 1, line.replace(/\s+$/, "").length]] };
 }
@@ -166,6 +169,8 @@ function commandOf(line, known) {
   if (is("remind(?: me)?(?: every)? " + SOME)) return { kind: "set", name: "every", value: amount(found[1]) };
   if (is("ask(?: me)?(?: after| every)? " + SOME)) return { kind: "set", name: "ask", value: amount(found[1]) };
   if (is("(?:default|usually) " + SOME)) return { kind: "set", name: "limit", value: amount(found[1]) };
+  if (is("away after " + SOME)) return { kind: "set", name: "away", value: amount(found[1]) };
+  if (is("activitywatch (on|off)")) return { kind: "set", name: "watch", value: found[1].toLowerCase() === "on" };
   // Shown by an example: "time format 1:20", "time format 42m".
   if (is("time format(?: as)? (?:(\\d{1,2}:\\d\\d|h{1,2}:mm)|" + LONG + "|h{1,2} ?mm?)")) return { kind: "set", name: "time", value: found[1] ? "clock" : "words" };
   if (is("settings")) return { kind: "settings" };

@@ -4,13 +4,17 @@
 // The one thing you do now, what waits for you to go on with it, and the time of the day.
 // What the panel makes of that is in FocusPanel.js. Pure: the time is always given. `state`
 // in here is what services/Focus.qml knows: { now, paused, closed, rest, quiet, settings,
-// tasks, projects, log, before, last, present, front }.
+// tasks, projects, log, before, last, present, away, front }.
 var MINUTE = 60000;
 var DAY = 1440 * MINUTE;
 var PRIORITIES = ["highest", "high", "medium", "none", "low", "lowest"];
 // In minutes: a reminder past the limit, the question what you do, and the limit when none
-// was said. 0 is never. `time` is how a time is written: "words" (1h 20m) or "clock" (1:20).
-var DEFAULTS = { every: 10, ask: 20, limit: 50, time: "words" };
+// was said, and how long you have to be gone to be asked about it. 0 is never. `time` is how a
+// time is written: "words" (1h 20m) or "clock" (1:20). `watch`: ActivityWatch is used.
+var DEFAULTS = { every: 10, ask: 20, away: 15, limit: 50, time: "words", watch: true };
+// What was not tracked is worth a line from so many minutes on. Where nobody knows whether you
+// were there, more than `LONGEST` is a night or a day off.
+var GAP = 15, LONGEST = 180;
 
 function two(number) {
   return (number < 10 ? "0" : "") + number;
@@ -110,6 +114,7 @@ function readRest(text, at) {
   for (var name in DEFAULTS) {
     var given = (kept.settings || {})[name];
     if (name === "time") settings.time = given === "clock" ? "clock" : DEFAULTS.time;
+    else if (name === "watch") settings.watch = given !== false;
     else settings[name] = typeof given === "number" && given >= 0 && given <= 1440 ? Math.round(given) : DEFAULTS[name];
   }
   return {
@@ -262,6 +267,33 @@ function free(span, state, at, except) {
   }, [span]).filter(function (part) { return part.until - part.since >= MINUTE; });
 }
 
+// Time nothing was chosen for, since the first thing of the day: spans, the oldest first.
+// `known` is what ActivityWatch says, [{ since, until, here }], or null. Then only the time you
+// were here counts, also from before that first thing; going to the door is no end of it.
+function gaps(state, at, known) {
+  var entries = (state.before || []).filter(function (one) { return at - one.until < DAY / 2; }).concat(state.log || []);
+  // What was taken back has a line of its own.
+  var taken = entries.map(function (one) { return { name: one.name, since: one.since, until: one.until }; });
+  var first = taken.concat(state.now ? [{ since: state.now.began }] : []).reduce(function (least, one) { return Math.min(least, one.since); }, at);
+  return free({ since: known ? Math.min(first, at - DAY / 2) : first, until: at }, { log: taken, now: state.now }, at).reduce(function (out, part) {
+    function within(one) { return { since: Math.max(one.since, part.since), until: Math.min(one.until, part.until), here: one.here }; }
+    function isAny(one) { return one.until > one.since; }
+    function long(parts) { return parts.reduce(function (all, one) { return all + one.until - one.since; }, 0); }
+    var said = (known || []).map(within).filter(isAny);
+    if (long(said) * 2 >= part.until - part.since)
+      return out.concat(said.concat(state.present ? [within({ since: state.present, until: at, here: true })].filter(isAny) : [])
+        .filter(function (one) { return one.here; }).sort(function (a, b) { return a.since - b.since; }).reduce(function (parts, one) {
+          var last = parts[parts.length - 1];
+          if (last && one.since - last.until < 10 * MINUTE) last.until = Math.max(last.until, one.until);
+          else parts.push({ since: one.since, until: one.until });
+          return parts;
+        }, []));
+    if (part.since < first) return out;
+    if (minutesOf(part) <= LONGEST) return out.concat([part]);
+    return part.until === at && state.present > part.since ? out.concat([{ since: state.present, until: at }]) : out;
+  }, []).filter(function (one) { return minutesOf(one) >= GAP; });
+}
+
 function sum(parts) {
   return parts.reduce(function (minutes, one) { return minutes + minutesOf(one); }, 0);
 }
@@ -349,11 +381,27 @@ function resetting(one, state, at) {
 
 // ------------------------------------------------------------------ reminders
 
+// When you went away from what still runs, { since, until }, as long as that is worth asking:
+// it is about the last time, for an hour after it, and no answer changes nothing.
+function left(state, at) {
+  var away = state.away;
+  return state.now && away && state.settings.away > 0 && away.since - state.now.began >= MINUTE && at - away.until < 60 * MINUTE ? away : null;
+}
+
+// You are back, and were gone since then. Being here for a moment meanwhile was no coming back,
+// unless it was answered: then there is no `away` any more.
+function back(away, since, settings, at) {
+  if (!settings.away || elapsed({ since: since }, at) < settings.away) return away;
+  return { since: away && since - away.until < settings.away * MINUTE ? away.since : since, until: at };
+}
+
 // What there is to say now, and which minute it is about: { kind, moment }, or null. The
 // same minute is only said once, so nothing has to be counted.
 function reminder(state, at) {
   var minute = Math.floor(at / MINUTE), settings = state.settings;
   function every(kind, passed, step) { return passed < 0 ? null : { kind: kind, moment: minute - (step ? passed % step : passed) }; }
+  var gone = left(state, at), since = gone ? elapsed({ since: gone.until }, at) : 0;
+  if (gone && since < 5) return every("away", since, 0);
   if (state.now) return settings.every && state.now.minutes ? every("over", elapsed(state.now, at) - state.now.minutes, settings.every) : null;
   if (!state.present || state.quiet > at) return null;
   if (state.rest && settings.every) {
@@ -377,6 +425,7 @@ function guess(state) {
 // The small card below the bar: { kind, text, actions: [{ label, act }] }. The time is in the
 // bar already. All of it can be clicked; the keyboard answers in the panel.
 function card(kind, state, at) {
+  if (kind === "away") return { kind: kind, text: "Away since " + clock(state.away.since), actions: [{ label: "pause then", act: "left" }, { label: "keep it", act: "keep" }] };
   if (kind === "over") {
     var over = elapsed(state.now, at) - state.now.minutes;
     return { kind: kind, text: over ? told(over) + " over" : "Time is up", actions: [{ label: "+10 min", act: "more" }, { label: "break 10m", act: "break" }] };

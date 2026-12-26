@@ -244,12 +244,13 @@ CenterPanel {
       width: parent.width - x * 2
       height: implicitHeight
       log: root.day?.log ?? []
+      gaps: root.day?.gaps ?? []
       at: root.day?.at ?? 0
       length: root.day?.length ?? Utils.Focus.length
       now: root.day?.now ?? null
       buttons: root.model.above
       onPressed: (action) => root.model.act(action)
-      onOpened: (entry) => root.model.show("log", `stretch:${entry.since}`)
+      onOpened: (entry) => root.model.show("log", `${entry.gap ? "gap" : "stretch"}:${entry.since}`)
     }
   }
 

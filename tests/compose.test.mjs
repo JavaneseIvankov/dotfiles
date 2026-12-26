@@ -191,13 +191,19 @@ test('times that have been, for what was forgotten', () => {
   assert.equal(stretch('report monday 01:00-02:00 ', at, entry).title, 'report monday', 'nothing else is read');
   assert.deepEqual(stretch('x 01:00-01:30', at, entry).span, span(entry.since, time(25, 1, 30)));
   assert.deepEqual(stretch('x 00:30-02:00', at, entry).span, span(time(25, 0, 30), entry.until));
-  assert.deepEqual(['x', 'x 13:00', '13:00-14:00', ''].map((line) => stretch(line, at, entry)), Array(4).fill(null));
+  assert.deepEqual(['x', 'x 13:00', ''].map((line) => stretch(line, at, entry)), Array(3).fill(null));
+  // Without a name before them the times come first, which is how a gap is filled.
+  assert.deepEqual(['01:00-02:00 ', '01:00-02:00  thesis  chapter 2 ', ' 01:00-02:00 x'].map((line) => { const it = stretch(line, at, entry); return [it.title, it.span.since === entry.since, line.slice(...it.marks[0]).trim()]; }),
+    [['', true, '01:00-02:00'], ['thesis chapter 2', true, '01:00-02:00'], ['x', true, '01:00-02:00']]);
+  assert.deepEqual([stretch('01:00-02:00 x 01:10-01:20', at, entry).title, stretch('01:00-02:0', at, entry)], ['01:00-02:00 x', null], 'the times at the end count');
 });
 
 test('what is over since a while', () => {
   each({
     'done -20m': { kind: 'done', ended: 20 }, 'finished -14:20': { kind: 'done', ended: 30 }, 'drop -5m': { kind: 'drop', ended: 5 }, 'pause -20m': { kind: 'break', minutes: 0, line: '', ended: 20 },
     'break 15m -20m': { kind: 'break', minutes: 15, ended: 20 }, 'pause -2pm: figure 3': { kind: 'break', line: 'figure 3', ended: 50 },
+    'away after 30m': { kind: 'set', name: 'away', value: 30 }, 'away after off': { kind: 'set', name: 'away', value: 0 }, 'ActivityWatch off': { kind: 'set', name: 'watch', value: false }, 'activitywatch on': { kind: 'set', name: 'watch', value: true },
+    'away after lunch': { kind: 'task', title: 'away after lunch' }, 'activitywatch': { kind: 'task', title: 'activitywatch' },
     // The same said in full. The clock is at 14:50.
     'done 20m ago': { kind: 'done', ended: 20 }, 'pause since 14:20': { kind: 'break', minutes: 0, ended: 30 }, 'pause from 14:20': { kind: 'break', ended: 30 }, 'stop at 15:10': { kind: 'task', title: 'stop' }, 'break 15:30': { kind: 'task' }, 'break 1:20': { kind: 'task' }, 'break until 15:30 figure 3': { kind: 'task' }, 'break 15 -20m': { kind: 'break', minutes: 15, ended: 20 },
     'break 15': { kind: 'break', minutes: 15 }, 'break for 15m': { kind: 'break', minutes: 15 }, 'pause for 1 hour: figure 3': { kind: 'break', minutes: 60, line: 'figure 3' }, 'rest for 20': { kind: 'break', minutes: 20 },

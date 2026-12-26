@@ -22,8 +22,10 @@ Mode {
   help: step ? "" : "50m   due fri 14:00   +project   / to filter   log   settings"
   unpicked: Focus.now !== null && !step
   readonly property var log: Focus.log.filter((one) => !one.void)
-  day: step || !Focus.now && (Focus.between < 0 || !log.length) ? null : { log: log, at: Focus.at, length: Focus.length,
+  day: step || !Focus.now && (Focus.between < 0 || !log.length) ? null : { log: log, gaps: gaps, at: Focus.at, length: Focus.length,
     now: Focus.now ? { name: Focus.now.name, since: Focus.now.began, text: Focus.spent + (Focus.now.minutes && !Focus.over ? ` of ${Focus.length(Focus.now.minutes)}` : ""), over: Focus.over, alone: Utils.Focus.isTimeOnly(Focus.now) } : null }
+  // What was not tracked, the same way.
+  readonly property var gaps: Utils.Focus.gaps(Focus.state, Focus.at, Activity.known)
   // Between two things: how many have waited meanwhile. They are in the sidebar.
   readonly property int waited: AiSessions.sessions.filter((one) => one.state === "needs" || Utils.Sessions.isNew(one)).length + Notifications.latest.length
   foot: Focus.now || step || !waited ? null : { text: `${waited} waiting for you`, key: "super+a", asks: "waiting" }
@@ -31,6 +33,7 @@ Mode {
   function opened() {
     step = null;
     Focus.refresh();
+    Activity.refresh();
   }
 
   function page(query) {
@@ -40,7 +43,7 @@ Mode {
   function rows(filter, query) {
     if (step?.stretch) return Utils.FocusPanel.mendRows(step.stretch, query, Focus.state, Focus.at);
     if (step) return step.found ? Utils.FocusPanel.resetRows(step.found, Focus.settings.time) : Utils.FocusPanel.editRows(step.task, step.text, query, Focus.state, Focus.at);
-    return Utils.FocusPanel.rows(Focus.state, query, Focus.at).map((row, i) => !i && !query.trim() ? Object.assign({ section: "Next" }, row) : row);
+    return Utils.FocusPanel.rows(Focus.state, query, Focus.at, gaps).map((row, i) => !i && !query.trim() ? Object.assign({ section: "Next" }, row) : row);
   }
 
   function search(query) { return step ? step.found ? query : "" : Utils.FocusPanel.wanted(query, Focus.state, Focus.at); }
@@ -55,7 +58,7 @@ Mode {
 
   // A stretch of the day, the same way.
   function mending(entry) {
-    return { label: "Edit", stretch: entry, text: Utils.FocusPanel.stretchLine(entry) };
+    return { label: entry.gap ? "Not tracked" : "Edit", stretch: entry, text: Utils.FocusPanel.stretchLine(entry) };
   }
 
   function doubting(found) {
@@ -95,9 +98,10 @@ Mode {
     case "park": return order((one) => Focus.park(one.it.title));
     case "stretch": return row.entry.void ? act("put it back", (one) => putBack(one.entry), { stay: true, says: () => "log", off: !isFree(row.entry) })
       : act("edit", null, { step: (one) => mending(one.entry) });
+    case "gap": return act("say what it was", null, { step: (one) => mending(one.entry) });
     case "setting": return act("edit", () => {}, { stay: true, says: (one) => one.type });
     case "reset": return act("reset\u2026", null, { step: (one) => doubting(one.found) });
-    case "mend": return act("save", (one) => Focus.mend(step.stretch, one.next), { off: !row.next });
+    case "mend": return act("save", (one) => step.stretch.gap ? Focus.record(one.next.name, one.next.id ? { id: one.next.id } : null, null, [one.next]) : Focus.mend(step.stretch, one.next), { off: !row.next });
     case "save": return act("save", (one) => Focus.edit(step.task, one.found), { off: !row.found.it.title });
     case "yes": return act("reset", (one) => Focus.reset(one.found));
     case "no": return act("keep it", () => {});
@@ -134,6 +138,7 @@ Mode {
   function above(row) {
     const out = [], now = Focus.now, past = Focus.undoable;
     if (now) out.push({ key: Config.keys.pause, label: "pause", above: true, always: true, run: () => Focus.pause("", 0) });
+    if (Focus.left) out.push({ key: Config.keys.since, label: `pause at ${Utils.Focus.clock(Focus.left.since)}, when you left`, above: true, always: true, run: () => Focus.pauseThen() });
     if (now && !row) out.push(...forThing(now.name, now, () => "", { above: true, always: true, unsaid: true }), { key: "+", label: "more time", above: true, always: true, type: () => "+" });
     // Its name too, when it is not the one that is there.
     const named = past?.name && past.name !== (now?.name ?? log[log.length - 1]?.name) ? ` \u201c${past.name.length > 24 ? past.name.slice(0, 23) + "…" : past.name}\u201d` : "";

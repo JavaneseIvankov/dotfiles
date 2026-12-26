@@ -151,7 +151,8 @@ TestCase {
     const nothing = { paused: [], closed: [], rest: null, quiet: 0, settings: Focus.DEFAULTS, owed: [] };
     compare(["", "{", "null", "[]", '{"paused":5,"rest":{},"quiet":"x","settings":{"every":-1,"ask":"x","time":5}}'].map((text) => Focus.readRest(text, at)), Array(5).fill(nothing));
     const kept = Focus.readRest(JSON.stringify({ paused: [aside("a", 5, "go on"), Object.assign(aside("old", 5), { at: at - 9 * 86400000 })], rest: { since: at, minutes: 5 }, quiet: after(5), settings: { every: 0, time: "clock" } }), at);
-    compare([kept.paused.map((one) => one.name + one.spent + one.line).join(), kept.rest.minutes, kept.quiet, kept.settings], ["a5go on", 5, after(5), { every: 0, ask: 20, limit: 50, time: "clock" }]);
+    compare([kept.paused.map((one) => one.name + one.spent + one.line).join(), kept.rest.minutes, kept.quiet, kept.settings], ["a5go on", 5, after(5), { every: 0, ask: 20, away: 15, limit: 50, time: "clock", watch: true }]);
+    compare([false, true, "no", 0].map((given) => Focus.readRest(JSON.stringify({ settings: { watch: given } }), at).settings.watch), [false, true, true, true]);
     compare(Focus.readRest(JSON.stringify({ quiet: after(-1) }), at).quiet, 0);
   }
 
@@ -258,6 +259,65 @@ TestCase {
     compare(["done -20m", "drop", "pause -18:00", "break 15m -10m: fig 3", "done -60m"].map((typed) => said(typed, busy)[0]),
       ["done,Finish x at 18:00, with 22m,", "drop,Cancel x,", "break,Pause x at 18:00, with 22m,", "break,Take a break for 15 min since 18:10, and pause x at 32m,next: fig 3", "done,Finish x at 17:38, with 0m,"]);
     compare(Focus.dayBefore("2027-01-01"), "2026-12-31");
+  }
+
+  // What was not tracked, in minutes ago. "a" was 60 to 30 ago, and "relax" 30 to 20.
+  function test_whatWasNotTracked() {
+    const ago = (then) => Math.round((Math.floor(at / 60000) * 60000 - Math.floor(then / 60000) * 60000) / 60000), entry = (name, from, to, more) => Object.assign({ name: name, id: "", since: after(-from), until: after(-to) }, more);
+    const gaps = (more, known) => Focus.gaps(dayWith(more), at, known === undefined ? null : known.map((one) => ({ since: after(-one[0]), until: after(-one[1]), here: one[2] }))).map((one) => `${ago(one.since)}-${ago(one.until)}`).join();
+    compare([gaps(), gaps({ log: [] }), gaps({ log: [], now: thing("x", 30) })], ["20-0", "", ""], "nothing is missing before the first thing");
+    compare(gaps({ log: [entry("a", 200, 100), entry("b", 90, 60)], now: thing("x", 20) }), "60-20", "ten minutes are no gap");
+    compare(gaps({ log: [entry("a", 100, 60), entry("b", 50, 40, { void: true })] }), "40-0", "what was removed has a line of its own");
+    compare(gaps({ log: [entry("a", 700, 600)], present: after(-30) }), "30-0", "after a night only since you are here");
+    compare(gaps({ log: [entry("a", 700, 600), entry("b", 10, 0)], present: after(-30) }), "", "nobody knows about ten hours");
+    compare(gaps({ log: [entry("b", 20, 0)], before: [entry("y", 800, 740), entry("z", 700, 650), entry("w", 610, 600)] }), "650-610", "last night, and not the evening before");
+    // Who asks ActivityWatch knows when you were here.
+    const day = { log: [entry("a", 700, 600), entry("b", 200, 180)] };
+    compare(gaps(day, [[720, 590, true], [590, 240, false], [240, 100, true], [100, 40, false], [40, 32, true], [32, 27, false], [27, 0, true]]), "720-700,240-200,180-100,40-0", "also before the first thing, and going to the door is no end");
+    compare(gaps(day, []), "180-0", "it was not running");
+    compare(gaps(Object.assign({ present: after(-20) }, day), [[600, 200, false], [180, 50, false], [50, 3, true]]), "50-0", "it hears of the last minutes later");
+    // As a line of the log, and what it can be.
+    const it = dayWith(), rows = Panel.rows(it, "log", at, Focus.gaps(it, at, null)), hole = rows[0].entry;
+    compare(rows.map((row) => [row.section, row.kind, row.label, row.note, !!row.faint].join()), ["Today,gap,not tracked,18:00 to 18:20 \u00b7 20m,true", ",stretch,relax,time only \u00b7 17:50 to 18:00 \u00b7 10m,false", ",stretch,a,17:20 to 17:50 \u00b7 30m,false"]);
+    const line = Panel.stretchLine(hole), fill = (typed) => Panel.mendRows(hole, typed, it, at).map((row) => [row.label, row.note, row.next ? row.next.id + ago(row.next.since) + "-" + ago(row.next.until) : "-"].join("; "));
+    compare(line, "18:00-18:20 ");
+    compare(fill(line), ["What was it?; type it, or choose; -", "a; 18:00 to 18:20 \u00b7 20m; a20-0", "chapter 2; 18:00 to 18:20 \u00b7 20m; chapter 220-0", "gone; 18:00 to 18:20 \u00b7 20m; gone20-0"]);
+    compare(fill(line + "chap"), ["chap; time only \u00b7 18:00 to 18:20 \u00b7 20m; 20-0", "chapter 2; 18:00 to 18:20 \u00b7 20m; chapter 220-0"]);
+    compare(fill("18:05-18:15 a")[0], "a; 18:05 to 18:15 \u00b7 10m; a15-5");
+  }
+
+  // You left what runs alone. `away` is from so long ago to so long ago.
+  function test_backAgain() {
+    const away = (from, to) => ({ since: after(-from), until: after(-to) }), busy = (more) => state(Object.assign({ now: thing("x", 100, 50) }, more));
+    const left = (it, more) => { const found = Focus.left(busy(Object.assign({ away: it }, more)), at); return found ? Math.round((at - found.since) / 60000) : 0; };
+    compare([left(away(60, 2)), left(away(60, 59)), left(away(90, 60)), left(null), left(away(60, 2), { now: null })], [60, 60, 0, 0, 0], "for an hour");
+    compare([left(away(100, 2)), left(away(120, 2)), left(away(99, 2))], [0, 0, 99], "it had begun by then");
+    compare(left(away(60, 2), { settings: Object.assign({}, Focus.DEFAULTS, { away: 0 }) }), 0, "never");
+    const back = (was, from, wait) => { const it = Focus.back(was, after(-from), Object.assign({}, Focus.DEFAULTS, wait === undefined ? {} : { away: wait }), at); return it ? [Math.round((at - it.since) / 60000), Math.round((at - it.until) / 60000)].join() : ""; };
+    compare([back(null, 14), back(null, 15), back(null, 600, 0), back(away(60, 30), 5)], ["", "15,0", "", "60,30"]);
+    compare([back(away(600, 20), 18), back(away(600, 60), 18)], ["600,0", "18,0"], "two minutes at the door were no coming back");
+    // It is said first, and after that what else there is.
+    const kind = (it) => { const found = Focus.reminder(busy({ away: it }), at); return found ? [found.kind, Math.floor(at / 60000) - found.moment].join() : ""; };
+    compare([kind(away(60, 0)), kind(away(60, 4)), kind(away(60, 5)), kind(null)], ["away,0", "away,4", "over,0", "over,0"]);
+    const said = Focus.card("away", busy({ away: away(60, 0) }), at);
+    compare([said.text, said.actions.map((one) => one.label + "=" + one.act).join()], ["Away since 17:20", "pause then=left,keep it=keep"]);
+  }
+
+  function test_aGapInTheLine() {
+    strip.log = [dayWith().log[0]];
+    strip.at = at;
+    strip.now = null;
+    strip.gaps = [{ since: after(-30), until: at }];
+    waitForRendering(strip);
+    const name = () => [findChild(strip, "name").text, findChild(strip, "kind").text, findChild(strip, "time").text].join();
+    compare(name(), "a,,30m", "nothing is said about it");
+    const gap = findChild(strip, "gap0"), place = gap.mapToItem(strip, gap.width / 2, gap.height - strip.band / 2);
+    mouseMove(strip, place.x, place.y);
+    compare(name(), "not tracked,,30m", "only when it is pointed at");
+    mouseClick(strip, place.x, place.y);
+    compare(did, ["chose not tracked"]);
+    mouseMove(strip, 1, 1);
+    strip.gaps = [];
   }
 
   function test_theDayAsALine() {
@@ -482,9 +542,10 @@ TestCase {
     compare(first("go on", { paused: [aside("api", 5, "the tests")] }), "paused,Go on with api from now,the tests");
     compare(first("not working 2 hours"), "quiet,Ask nothing until 20:20,");
     compare([first("remind me every 5m"), first("ask after off"), first("usually 45m"), first("time format 1:20")], ["set,Remind me every 5 min past the limit,now 10 min", "set,Never ask what I do,now 20 min", "set,Use 45 min as the limit when none is said,now 50 min", "set,Write times as 1:20,now 1h 20m"]);
-    for (const settings of [Focus.DEFAULTS, { every: 0, ask: 0, limit: 0, time: "clock" }])
-      compare(Panel.rows(state({ settings: settings }), "settings", at).map((row) => Panel.rows(state(), row.type, at)[0].kind), Array(4).fill("set"), "what Enter types is understood");
-    compare(Panel.rows(state(), "settings", at).map((row) => row.note), ["10 min", "20 min", "50 min", "1h 20m"]);
+    for (const settings of [Focus.DEFAULTS, { every: 0, ask: 0, away: 0, limit: 0, time: "clock", watch: false }])
+      compare(Panel.rows(state({ settings: settings }), "settings", at).map((row) => Panel.rows(state(), row.type, at)[0].kind), Array(6).fill("set"), "what Enter types is understood");
+    compare(Panel.rows(state(), "settings", at).map((row) => row.note), ["10 min", "20 min", "15 min", "50 min", "1h 20m", "on"]);
+    compare([first("away after 30m"), first("away after off"), first("activitywatch off")], ["set,Ask what to do with the time when I was away for 30 min,now 15 min", "set,Never ask about the time I was away,now 15 min", "set,Do not use ActivityWatch,now on"]);
     compare(["log", "settings", "reset", "late", "log in"].map((typed) => Panel.page(typed, state(), at)), ["Log", "Settings", "Reset", "", ""]);
     compare(first("> kitty font"), "park,Keep \u201ckitty font\u201d in the inbox,");
     compare(first("buy cable tomorrow at 2pm"), "add,Add \u201cbuy cable\u201d as a new task, due tomorrow 14:00,");

@@ -425,15 +425,16 @@ Berlaku saat permukaan itu memegang keyboard. Tombol panah, `Tab`, `Home`/`End`,
 | Apps, Windows, Clipboard, Now | `Ctrl + j` / `Ctrl + k` | Baris berikutnya / sebelumnya. Huruf biasa tetap untuk mencari. `Ctrl + k` tetap menghapus sisa teks jika kursor tidak di akhir (bawaan fuzzel) |
 | Now, daftarnya | `Enter` | Mulai yang dipilih **sekarang**: tugas, yang dijeda, sesuatu yang baru, atau yang sudah selesai atau batal (ketik namanya; ia di bawah yang baru). Waktu yang sudah ada tetap. Yang sedang berjalan otomatis dijeda. Selama ada yang berjalan, belum ada baris yang terpilih |
 | Now, kalimat perintah (§5.4) | `Enter` | Lakukan persis yang tertulis |
-| Now, daftar `log`, `settings`, `reset` | `Enter` / `Esc` | Ubah baris itu / kembali ke daftar tugas |
+| Now, daftar `log`, `settings`, `reset` | `Enter` / `Esc` | Ubah baris itu / kembali ke daftar tugas. Di `not tracked`: isi itu tadi apa |
 | Now, yang sedang berjalan | `Alt + p` | Jeda. Selalu tentang yang berjalan. `+` lalu `Enter`: tambah 10 menit |
 | Now, baris yang dipilih; tanpa itu yang sedang berjalan | `Alt + d` / `Alt + g` / `Alt + w` | Selesai / buka catatannya / batal (`cancelled` di vault, catatannya tetap ada). Tombolnya tertulis di dekat yang kena |
 | Now, sama | `Alt + e` | Ubah: barisnya terisi dengan tugas itu, seperti yang bisa diketik di §5.4. `Enter` menyimpan, `Esc` kembali ke daftar |
 | Now | `Alt + z` | Batalkan yang terakhir dilakukan, satu langkah: mulai, jeda, selesai, batal, reset, atau koreksi di `log`. Tombolnya menyebut yang mana. Yang tadi berjalan jalan lagi dengan waktunya saat itu; waktu sejak itu tidak dihitung. Mulai hanya bisa dibatalkan selama sepuluh menit, karena waktunya ikut hilang |
 | Now, yang punya waktu atau sudah selesai | `Alt + r` | Reset, bertanya dulu: waktunya kembali nol dan statusnya kembali `open`. `Enter` = ya, `Esc` = tidak jadi |
 | Now, setelah ditanya "Doing what?" | `Alt + s` / `Alt + n` | Mulai yang dipilih sejak jam yang tertulis (sejak kamu duduk, atau sejak yang terakhir selesai) / tidak sedang kerja, jangan tanya selama satu jam |
+| Now, kembali setelah lama pergi dari yang berjalan | `Alt + s` | Jeda sejak jam kamu pergi, yang tertulis di tombolnya. Ditawarkan selama satu jam; tanpa jawaban tidak ada yang berubah |
 | Now | `Ctrl + s` | Tambahkan yang diketik sebagai tugas di vault, tanpa memulainya. Hanya jika ada yang diketik, dan tombolnya tertulis saat namanya baru |
-| Kartu di bawah bar (lewat batas, istirahat habis, "Doing what?") | - | Tidak menangkap tombol apa pun, mengetik jalan terus. Jawab lewat `$MOD + t`, atau klik |
+| Kartu di bawah bar (kembali setelah pergi, lewat batas, istirahat habis, "Doing what?") | - | Tidak menangkap tombol apa pun, mengetik jalan terus. Jawab lewat `$MOD + t`, atau klik |
 
 Menahan tombol hanya mengulang gerak dan ketikan. `Enter`, `Esc`, dan aksi (§5.2.1) jalan sekali per tekanan, dan yang menyingkirkan baris (`Alt + d`, `Alt + w`) dua kali dalam setengah detik, tanpa mengetik atau pindah baris di antaranya, dihitung sekali: baris berikutnya langsung menempati tempat yang hilang.
 
@@ -454,7 +455,7 @@ Selain `Enter`, tiap aksi punya nama dan satu tombol yang artinya sama di semua 
 | `copy` | `Alt + C` | *Copy*: salin nama atau path |
 | `bring` | `Alt + B` | *Bring*: bawa window ke sini |
 | `pause` | `Alt + P` | *Pause*: jeda yang sedang berjalan |
-| `since` | `Alt + S` | *Since*: mulai sejak jam yang tertulis |
+| `since` | `Alt + S` | *Since*: pakai jam yang tertulis: mulai sejak itu, atau jeda sejak kamu pergi |
 | `undo` | `Alt + Z` | *Undo*: batalkan yang terakhir dilakukan |
 | `files` | `Alt + F` | *Files*: buka folder di yazi |
 
@@ -508,10 +509,10 @@ Satu baris, dalam bahasa Inggris; nama tugasnya boleh bahasa apa saja. Tandanya 
 | `go on` / `done` / `drop` | Lanjut dari sekarang / selesai / batal |
 | `done -20m`, `pause -14:20`, `break 15m -20m` | Lupa berhenti: sudah selesai atau jeda sejak 20 menit yang lalu, atau sejak jam itu. Juga `done 20m ago` dan `pause since 14:20` |
 | `thesis 13:00-14:00`, `relax 1pm-2pm` | Lupa mencatat: waktu yang sudah lewat, tanpa menjalankan apa pun. Yang terakhir lewat, paling jauh 12 jam. Bagian yang sudah tercatat untuk hal lain tidak ditimpa. Dengan hari (`tomorrow 13:00-14:00`) jamnya adalah nama |
-| `log` | Waktu yang tercatat hari ini, dan tadi malam. `Enter` atau `Alt + E` mengubah nama atau jamnya, `Alt + W` membuangnya, dan `Enter` di yang dibuang mengembalikannya. Klik baloknya di garis hari ini membuka hal yang sama |
+| `log` | Waktu yang tercatat hari ini, dan tadi malam. `Enter` atau `Alt + E` mengubah nama atau jamnya, `Alt + W` membuangnya, dan `Enter` di yang dibuang mengembalikannya. Klik baloknya di garis hari ini membuka hal yang sama. `not tracked` adalah waktu di antaranya yang tidak tercatat, dari 15 menit: `Enter`, lalu ketik apa itu tadi atau pilih tugasnya |
 | `go on -14:20`, `go on -20m`, `go on 25m` | Lanjut sejak jam itu / dengan batas baru |
 | `not working`, `not working 2 hours`, `not working until 20:00` | Tidak ditanya dulu selama itu (bawaannya satu jam) |
-| `remind every 5m`, `ask after 30m`, `usually 45m`, `time format 1:20`, `settings` | Pengaturan: jarak pengingat, kapan ditanya, batas bawaan (`off` mematikannya), cara waktu ditulis (`1h 20m` atau `1:20`), dan daftar semuanya |
+| `remind every 5m`, `ask after 30m`, `away after 15m`, `usually 45m`, `time format 1:20`, `activitywatch off`, `settings` | Pengaturan: jarak pengingat, kapan ditanya, setelah pergi berapa lama ditanya, batas bawaan (`off` mematikannya), cara waktu ditulis (`1h 20m` atau `1:20`), memakai ActivityWatch atau tidak, dan daftar semuanya |
 | `reset` | Daftar yang bisa direset: yang berjalan, yang dijeda, dan yang selesai atau batal seminggu ini |
 | `> teks` | Parkir ke `20-Inbox`, sama dengan `$MOD + Shift + t` |
 

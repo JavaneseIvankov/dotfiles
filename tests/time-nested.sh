@@ -69,6 +69,24 @@ at() { echo "$((end - $1 * 60000))"; }
 printf '[{"name":"Tidy the lecture notes","id":"notes","since":%s,"until":%s,"done":true},{"name":"tidy the cables","id":"","since":%s,"until":%s},{"name":"Answer the client","id":"mail","since":%s,"until":%s},{"name":"relax","id":"","since":%s,"until":%s}]' \
   "$(at 400)" "$(at 310)" "$(at 300)" "$(at 270)" "$(at 220)" "$(at 100)" "$(at 60)" "$(at 5)" > "$state_dir/days/$(date +%F).json"
 restart; open; shot 1-day
+# What was not tracked is a line of the log, and not of the strip. Without ActivityWatch nobody
+# knows whether that was work; with it lunch is not in the way.
+type log; expect "the gaps are not listed" has '"count":6,"selected":0,"label":"relax"'; shot 1-gaps; input tap:down
+expect "a gap does not say so" has '"selected":1,"label":"not tracked"'; input tap:esc tap:esc; expect "the panel stayed" closed
+here() { printf '[{"since":%s,"until":%s,"here":true},{"since":%s,"until":%s,"here":false},{"since":%s,"until":%s,"here":true}]' "$(at 700)" "$(at 252)" "$(at 252)" "$(at 80)" "$(at 80)" "$(at 1)" > "$ACTIVITY_FILE"; }
+here; restart; open; type log; expect "lunch is still a gap" has '"count":7'; shot 1-gaps-known; input tap:down
+expect "it is not the time somebody was here" has "\"note\":\"$(date -d "@$(($(at 80) / 1000))" +%H:%M) to $(date -d "@$(($(at 60) / 1000))" +%H:%M) · 20m\""
+input tap:enter; expect "it does not ask what it was" has '"count":6,"selected":0,"label":"What was it?"'; shot 1-gap
+type "proposal"; expect "the task is not among what it can be" has '"count":2,"selected":0,"label":"proposal"'; input tap:down tap:enter
+expect "the gap is not filled" today 'map(select(.id == "proposal")) | length == 1 and .[0].until - .[0].since == 1200000'
+expect "its note does not have it" tracked "Send the revised proposal" 2 # one is from before
+input tap:alt+z; expect "nothing says undo in the log" has '"text":"log"'; input tap:esc; expect "the list is not back" has '"text":""'; input tap:alt+z
+expect "it cannot be undone" tracked "Send the revised proposal" 1
+# All of that is told to ActivityWatch.
+expect "the day is not told" grep -qx "$(date -d yesterday +%F) $(date +%F)" "$ACTIVITY_FILE.told"
+rm "$ACTIVITY_FILE"; input tap:esc; expect "the panel stayed" closed; open; type "activitywatch off"; input tap:enter; expect "the panel stayed" closed
+sleep 3.2; : > "$ACTIVITY_FILE.told"; restart; sleep 3.5; [[ ! -s "$ACTIVITY_FILE.told" ]] || fail "it is told although it is off"
+open
 type "tidy cables"; expect "it is not said before Enter" has '"note":"time only"'; shot 2-typed
 input tap:esc tap:esc; expect "the panel stayed" closed
 

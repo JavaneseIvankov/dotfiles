@@ -96,12 +96,28 @@ input move:300,400; sleep 0.5; card "" || fail "it asks at once who comes back"
 unset SHELL_PRESENT_MINUTES SHELL_AWAY_SECONDS
 echo "focus: it asks what you do, and lets you be"
 
+# Left alone while something runs, also when the shell started again meanwhile. Then somebody
+# is back, and is asked about it.
+gone() { started 60 0 "shell move"; echo "$((($(date +%s) - $1 * 60) * 1000))" > "$state_dir/away.since"; restart; sleep 1.5; card "" || fail "it asks nobody"; input move:300,400 move:310,410; }
+hm() { date -d "@$(($(date +%s) - $1 * 60))" +%H:%M; } # hm <minutes ago>
+gone 40; expect "nobody asks who comes back" card "Away since $(hm 40)"; expect "the question is not drawn" shows "$((middle - 100))" 38 100f0f; shot 19-away
+bar_like '"name":"shell move","spent":"(60|61)m|1h' || fail "the time was cut without asking: $(ipc focus state)"
+[[ ! -s "$state_dir/away.since" ]] || fail "it is still kept that nobody is here"
+open; shot 20-away-panel; input tap:alt+s; expect "it did not pause back then" bar_like '"paused":\["shell move, (19|20|21)m"\]'; expect "the panel stayed" closed
+open; input tap:alt+z; expect "it cannot be undone" bar_like '"name":"shell move","spent":"1h'; input tap:esc; expect "the panel stayed" closed
+gone 40; expect "nobody asks who comes back" card "Away since $(hm 40)"; input click:"$((middle + 5)),48"; expect "a click on pause then did nothing" bar_like '"paused":\["shell move, (19|20|21)m"\]'
+gone 40; expect "nobody asks who comes back" card "Away since $(hm 40)"; input click:"$((middle + 80)),48"; expect "the card stayed" no_layer shell-focus
+bar_like '"name":"shell move","spent":"1h' || fail "keep it did not keep it: $(ipc focus state)"
+open; input tap:alt+s; sleep 0.3; bar_like '"name":"shell move"' || fail "it is still offered"; input tap:esc; expect "the panel stayed" closed
+gone 10; sleep 0.5; card "" || fail "ten minutes are nothing"
+echo "focus: who comes back says what the time was"
+
 # A long name gives way.
 started 700 25 "Compare every kind of bread in the whole town and write down the best one"; restart
 expect "it is not over" bar '"spent":"11h 40m of 25m","over":true'; shot 14-long
 # How a time is written is a choice, and it is kept.
-open; type settings; expect "the settings are not listed" has '"count":4,"selected":0,"label":"Remind past the limit, every"'
-input tap:down tap:down tap:down; expect "it is not among them" has '"label":"How a time is written"'; shot 16-settings
+open; type settings; expect "the settings are not listed" has '"count":6,"selected":0,"label":"Remind past the limit, every"'
+input tap:down tap:down tap:down tap:down; expect "it is not among them" has '"label":"How a time is written"'; shot 16-settings
 input tap:enter; expect "it does not say what will be" has '"text":"time format 1:20","count":1,"selected":0,"label":"Write times as 1:20"'
 input tap:enter; expect "the time is written as before" bar_like '"spent":"11:4[0-9] of 0:25"'
 expect "the panel stayed" closed; shot 17-clock

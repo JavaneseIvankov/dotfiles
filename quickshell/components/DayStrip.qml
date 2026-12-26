@@ -4,13 +4,14 @@ import qs.utils as Utils
 
 pragma ComponentBehavior: Bound
 
-// The day so far: what was chosen as blocks, the time between as dots, one for five minutes.
-// A task fills its block; what is no task, and only has its time, is a low one. Above it is
+// The day so far as a line, with what was chosen as blocks on it. What was not tracked is only
+// the line, and says so when it is pointed at. A task fills its block; what is no task, and only has its time, is a low one. Above it is
 // what runs, or else the last one, and what can be done with that.
 Item {
   id: root
 
   property var log: [] // [{ name, id, since, until, done }]
+  property var gaps: [] // [{ since, until }], what was not tracked and can be filled in
   property real at: 0
   property var length: Utils.Focus.length // how a time is written
   property var now: null // what runs: { name, since, text, over, alone (no task) }
@@ -32,14 +33,6 @@ Item {
   readonly property var running: now && !pointed ? now : null
   readonly property var told: pointed ?? last
   readonly property int blockHead: head.height + (keys.visible ? keys.height : 0)
-  readonly property var dots: {
-    const out = [];
-    log.forEach((one, i) => {
-      const end = log[i + 1]?.since ?? now?.since ?? at;
-      for (let t = one.until + 150000; t < end - 100000; t += 300000) out.push(t);
-    });
-    return out;
-  }
   implicitHeight: told || now ? blockHead + root.band + Tokens.gapSmall + Tokens.fontSizeSmall + Tokens.gap * 2 : 0
 
   Item {
@@ -55,12 +48,14 @@ Item {
     }
     ShellText {
       id: name
+      objectName: "name"
       width: Math.min(implicitWidth, head.width - x - kind.width - time.width - Tokens.gap * 4)
       anchors.left: sign.right
       anchors.leftMargin: Tokens.gap * 2
       anchors.verticalCenter: parent.verticalCenter
       text: root.running?.name ?? root.told?.name ?? ""
       title: true
+      color: root.pointed?.gap ? Tokens.tx3 : Tokens.tx
     }
     ShellText {
       id: kind
@@ -68,7 +63,7 @@ Item {
       anchors.left: name.right
       anchors.leftMargin: Tokens.gap * 2
       anchors.baseline: name.baseline
-      text: root.running ? root.running.alone ? "time only" : "" : root.told && Utils.Focus.isTimeOnly(root.told) ? "time only" : ""
+      text: root.running ? root.running.alone ? "time only" : "" : root.told && !root.told.gap && Utils.Focus.isTimeOnly(root.told) ? "time only" : ""
       small: true
       color: Tokens.tx3
     }
@@ -110,16 +105,40 @@ Item {
     width: parent.width
     height: root.band
 
+    Rectangle {
+      readonly property real first: Math.min(root.log[0]?.since ?? root.at, root.now?.since ?? root.at)
+      objectName: "line"
+      x: (first - root.from) * root.step
+      width: Math.max(0, (root.at - first) * root.step)
+      height: Tokens.border
+      anchors.bottom: parent.bottom
+      color: Tokens.ui2
+    }
+
     Repeater {
-      model: root.dots
+      model: root.gaps
       Rectangle {
-        required property real modelData
-        x: (modelData - root.from) * root.step
+        id: gap
+        required property var modelData
+        required property int index
+        objectName: "gap" + index
+        x: (modelData.since - root.from) * root.step
+        width: (modelData.until - modelData.since) * root.step
+        height: Tokens.border
         anchors.bottom: parent?.bottom
-        anchors.bottomMargin: Tokens.trackHeight
-        width: Tokens.trackHeight
-        height: Tokens.trackHeight
-        color: Tokens.tx3
+        color: over.containsMouse ? Tokens.tx2 : "transparent"
+
+        MouseArea {
+          id: over
+          readonly property var entry: Object.assign({ gap: true, name: "not tracked" }, gap.modelData)
+          anchors.bottom: parent.bottom
+          width: parent.width
+          height: root.band
+          hoverEnabled: true
+          cursorShape: Qt.PointingHandCursor
+          onContainsMouseChanged: root.pointed = containsMouse ? entry : null
+          onClicked: root.opened(entry)
+        }
       }
     }
 
