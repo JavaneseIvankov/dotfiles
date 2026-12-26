@@ -106,6 +106,7 @@ echo "focus: done, cancel, change, add and open"
 # The vault cannot be written: the task comes back, and it is said.
 nothing; restart; touch "$TASKS_FILE.fail"
 open; expect "the tasks are not there" has '"count":3,'
+input tap:super+f; expect "it is not asked for once more" has '"armed":true'; sleep 0.6
 input tap:super+f; expect "nobody says that it failed" grep -q "^notify-send --urgency=critical.*Tidy the lecture notes" "$COMMAND_LOG"
 expect "the task did not come back" has '"count":3,'
 input tap:esc; expect "Esc did not close it" closed; rm "$TASKS_FILE.fail"

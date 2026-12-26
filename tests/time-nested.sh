@@ -95,8 +95,8 @@ input tap:enter; expect "it does not ask what it was" has '"count":6,"selected":
 type "proposal"; expect "the task is not among what it can be" has '"count":2,"selected":0,"label":"proposal"'; input tap:down tap:enter
 expect "the gap is not filled" today 'map(select(.id == "proposal")) | length == 1 and .[0].until - .[0].since == 1200000'
 expect "its note does not have it" tracked "Send the revised proposal" 2 # one is from before
-input tap:super+z; expect "nothing says undo in the log" has '"text":"log"'; input tap:esc; expect "the list is not back" has '"text":""'; input tap:super+z
-expect "it cannot be undone" tracked "Send the revised proposal" 1
+shot 1-filled; input tap:super+z; expect "it cannot be undone in the log" tracked "Send the revised proposal" 1
+has '"text":"log","count":7' || fail "it is not the same list: $(ipc menus state)"; input tap:esc; expect "the list is not back" has '"text":""'
 # All of that is told to ActivityWatch.
 expect "it does not hear of the days it was off" grep -qsx "$(for i in 6 5 4 3 2 1 0; do date -d "$i days ago" +%F; done | xargs)" "$ACTIVITY_FILE.told"
 type log; expect "the log is not there" has '"text":"log","count":7'; input tap:super+x; expect "the change is not told" grep -qsx "$(date +%F)" "$ACTIVITY_FILE.told"
@@ -146,6 +146,21 @@ input tap:ctrl+u; type "lecture $(hm 15)-$(hm 10)"; expect "the task is not amon
 input tap:down tap:enter; expect "it is not for the task now" both 'map(select(.id == "notes")) | length == 2 and .[1].until - .[1].since < 330000'
 expect "its note does not have both" tracked "Tidy the lecture notes" 2
 expect "it did not go back to the list" has '"text":"log","count":3,"selected":0,"label":"Tidy the lecture notes"'
+# A time that has not been, and one that ends before it begins, are said and not saved.
+kept_days() { cat "$state_dir"/days/*.json; }; days_before="$(kept_days)"
+input tap:enter tap:ctrl+u; type "lecture $(hm 15)-$(hm -90)"; expect "it does not say that it is still to come" has "\"note\":\"$(hm -90) is still to come\""; shot 6-to-come
+input tap:enter; sleep 0.3; has '"text":"lecture' || fail "Enter saved it: $(ipc menus state)"
+input tap:ctrl+u; type "lecture $(hm 15)-$(hm 20)"; expect "it does not say that it ends too soon" has "\"note\":\"$(hm 20) is not after $(hm 15)\""
+input tap:enter; sleep 0.3; [[ "$(kept_days)" == "$days_before" ]] || fail "the days have changed: $(kept_days)"
+input tap:esc; expect "it did not go back to the list" has '"text":"log","count":3,"selected":0'
+# What is corrected can move in the list, and the next key is still about it. And back again, one by one.
+input tap:enter tap:ctrl+u; type "tidy the lecture notes $(hm 118)-$(hm 100)"; expect "the change is not understood" has "$(hm 118) to $(hm 100)"; input tap:enter
+expect "it is not the chosen one any more" has '"text":"log","count":4,"selected":3,"label":"Tidy the lecture notes"'; shot 6-moved
+input tap:super+x; expect "another one was removed" both 'map(select(.void)) | length == 1 and .[0].id == "notes"'
+input tap:super+z; expect "the removal is not undone" both 'map(select(.void)) == []'; has '"selected":3,"label":"Tidy the lecture notes"' || fail "what came back is not chosen: $(ipc menus state)"
+input tap:super+z; expect "the change is not undone" bash -c '[[ "$(cat "$1"/days/*.json | jq -sc "add | map([.name, .since, .until])")" == "$(jq -sc "add | map([.name, .since, .until])" <<< "$2")" ]]' _ "$state_dir" "$days_before"
+has '"text":"log","count":3,"selected":0,"label":"Tidy the lecture notes"' || fail "what came back is not chosen: $(ipc menus state)"
+expect "its note does not have both" tracked "Tidy the lecture notes" 2
 # Taken away, and back again.
 input tap:super+x; expect "it is not said that it is gone" has '"note":"removed'; expect "its note still has it" tracked "Tidy the lecture notes" 1; shot 7-removed
 input tap:enter; expect "it did not come back" tracked "Tidy the lecture notes" 2; has '"note":"removed' && fail "it is still said to be gone"

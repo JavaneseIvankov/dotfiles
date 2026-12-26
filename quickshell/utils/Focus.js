@@ -328,6 +328,29 @@ function turned(from, to) {
     .concat(left(to, from).map(function (one) { return { id: one.id, add: [[one.since, one.until]], drop: [one.since] }; }));
 }
 
+// ------------------------------------------------------------------ taking back
+
+// How it was at `was`, when what ran then stopped at `from` and goes on at `to`: with the time
+// it had, because what passed between was no work.
+function interrupted(was, from, to) {
+  var now = was.now, since = Math.max(now.began, noted({ log: was.days })), ran = from > since;
+  return Object.assign({}, was, { away: null,
+    now: Object.assign({}, now, { since: to - elapsed(now, from) * MINUTE, began: to, parts: (now.parts || []).concat(ran ? since : []).slice(-50) }),
+    days: was.days.concat(ran ? [Object.assign({ name: now.name, id: now.id, since: since, until: from, done: false }, now.vault ? { vault: true } : {})] : []) });
+}
+
+// `steps` is how it was before each of the last things that were done, the newest last:
+// { label, name, at, goesOn (what ran was not stopped by it), now, days, … }, see snapshot() in
+// services/Focus.qml. Without the newest: `was`, how it is then, and `left`, what can still be
+// taken back after it.
+function takenBack(steps, at) {
+  var was = steps[steps.length - 1], left = steps.slice(0, -1);
+  if (!was.now || was.goesOn || at - was.at < MINUTE) return { was: was, left: left };
+  // The earlier ones that stopped nothing know the same thing running, and it has that gap too.
+  for (var i = left.length - 1; i >= 0 && left[i].goesOn && left[i].now; i--) left[i] = interrupted(left[i], was.at, at);
+  return { was: interrupted(was, was.at, at), left: left };
+}
+
 // ------------------------------------------------------------------ the time in the vault
 
 // The note of a task has the time as well (`timeEntries`). What it does not know yet is
@@ -474,6 +497,28 @@ function details(it, at) {
 // More than a name and a time was said, so it is worth keeping.
 function isForVault(it) {
   return !!it.due || !!it.scheduled || !!it.every || !!it.priority || it.projects.length + it.tags.length + it.contexts.length > 0;
+}
+
+// The options that take back what `flags` did to `task`, which is as it was before.
+function reverting(task, flags) {
+  var out = [];
+  // A day alone would keep the time it has now.
+  function day(was, set, clear, to) {
+    if (was) out.push(set, was + (was.length === 10 && to.length > 10 ? "T" : ""));
+    else out.push(clear);
+  }
+  for (var i = 0; i < flags.length; i++) {
+    var flag = flags[i], value = /=|^--clear-/.test(flag) ? "" : flags[++i], list = /^--(add|remove)-(.+)$/.exec(flag);
+    if (/^--set-title=/.test(flag)) out.push("--set-title=" + task.title);
+    else if (/^--(clear-)?due$/.test(flag)) day(task.due, "--due", "--clear-due", value);
+    else if (/^--(set|clear)-scheduled$/.test(flag)) day(task.scheduled, "--set-scheduled", "--clear-scheduled", value);
+    else if (/recurrence$/.test(flag)) out = out.concat(task.every ? ["--recurrence", task.every] : "--clear-recurrence");
+    else if (/duration$/.test(flag)) out = out.concat(task.minutes ? ["--duration", String(task.minutes)] : "--clear-duration");
+    else if (flag === "--set-priority") out.push(flag, task.priority || "none");
+    // It may have had that already.
+    else if (list && (list[1] === "remove" || (task[list[2] + "s"] || []).indexOf(value) < 0)) out.push("--" + (list[1] === "add" ? "remove" : "add") + "-" + list[2], value);
+  }
+  return out;
 }
 
 // For a task that gets another day: that, and what else was said.

@@ -700,6 +700,43 @@ TestCase {
     compare(Focus.turned(day, [day[0], entry("b", 200000, 300000), day[2]]).map((one) => [one.id, one.add.length, one.drop.length].join()), ["b,0,1", "b,1,1"], "with another end");
   }
 
+  // What ran when a step was taken back goes on without the time that passed since, also for the
+  // steps before it.
+  function test_stepsBack() {
+    const x = thing("x", 60), step = (label, ago, more) => Object.assign({ label: label, name: "x", at: after(-ago), goesOn: false, now: x, days: [], paused: [], away: { since: 1, until: 2 } }, more);
+    const told = (one) => [one.now ? `${Focus.elapsed(one.now, at)}m since ${Focus.elapsed({ since: one.now.began }, at)}` : "nothing", one.days.map((entry) => Focus.minutesOf(entry)).join("+")].join(", ");
+    let out = Focus.takenBack([step("finish", 20)], at);
+    compare([told(out.was), out.left.length, out.was.away, out.was.now.parts], ["40m since 0, 40", 0, null, [x.began]]);
+    compare(out.was.now.minutes, x.minutes);
+    compare(told(Focus.takenBack([step("limit", 20, { goesOn: true })], at).was), "60m since 60, ", "it never stopped");
+    compare(told(Focus.takenBack([step("finish", 0.5)], at).was), "60m since 60, ", "at once");
+    compare(told(Focus.takenBack([step("start", 20, { now: null })], at).was), "nothing, ");
+    // A change, an earlier start, and then finished 20 minutes ago by mistake.
+    const late = Object.assign({}, x, { since: after(-50), began: after(-50) });
+    out = Focus.takenBack([step("change", 40, { goesOn: true, now: late }), step("change", 30, { goesOn: true, now: late }), step("finish", 20)], at);
+    compare([told(out.was), out.left.map(told)], ["40m since 0, 40", ["30m since 0, 30", "30m since 0, 30"]]);
+    out = Focus.takenBack(out.left, at);
+    compare([told(out.was), out.left.map(told)], ["30m since 0, 30", ["30m since 0, 30"]], "the gap is there once");
+    // Before a break it is about another stretch.
+    out = Focus.takenBack([step("change", 55, { goesOn: true }), step("break", 50), step("finish", 20)], at);
+    compare(out.left.map(told), ["60m since 60, ", "60m since 60, "]);
+    const day = [{ name: "y", id: "", since: after(-90), until: after(-45), done: false }];
+    compare(told(Focus.takenBack([step("finish", 20, { days: day })], at).was), "40m since 0, 45+25", "never twice at the same time");
+  }
+
+  function test_takingBackAChange() {
+    const was = { id: "a", title: "Send it", due: "2026-12-24", scheduled: "2026-12-23T09:00", minutes: 30, every: "", priority: "high", projects: ["Thesis"], tags: ["read"], contexts: [], day: "2026-12-23" };
+    const back = (typed, task) => { const one = task || was, line = Panel.lineOf(one, state(), at); return Focus.reverting(one, Panel.changes(one, line, typed, state(), at).flags).join(" "); };
+    compare(back("Send all +thesis #read ! 30m scheduled 2026-12-23 09:00 due today"), "--set-title=Send it");
+    compare(back("Send it #new 45m due tomorrow 14:00"), "--set-scheduled 2026-12-23T09:00 --due 2026-12-24T --duration 30 --set-priority high --add-project Thesis --add-tag read --remove-tag new");
+    const bare = Object.assign({}, was, { due: "", scheduled: "", minutes: 0, priority: "none", projects: [], tags: [] });
+    compare(back("Send it every monday 20m due friday ! @home", bare), "--clear-scheduled --clear-due --clear-recurrence --clear-duration --set-priority none --remove-context home");
+    compare(back("Send it", Object.assign({}, bare, { every: "every day" })), "--clear-scheduled --recurrence every day");
+    // Another day from the list: what it had already is not taken away.
+    const moved = (typed) => Focus.reverting(was, Focus.moving(was, Panel.meaning(typed, state(), at), at)).join(" ");
+    compare(moved("send tomorrow +thesis #new"), "--due 2026-12-24 --remove-tag new");
+  }
+
   // Into something that belongs to a row, and back to that row.
   QtObject {
     id: stepping

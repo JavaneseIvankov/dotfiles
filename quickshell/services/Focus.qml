@@ -23,11 +23,16 @@ Singleton {
   property var closed: [] // { name, id, how: "done" or "cancelled", at } and its time as in `paused`, for when that was a mistake
   property var rest: null // a break of so long: { since, minutes }
   property real quiet: 0 // no questions until then
-  // How it was before what was done last, for undo(): { label, name, at, goesOn (what ran was
-  // not stopped by it), back (what the vault is told then) } and all of that.
-  property var past: null
-  // What started a while ago is not thrown away with its time.
-  readonly property var undoable: past && (past.label !== "start" || Utils.Focus.elapsed({ since: past.at }, at) < 10) ? past : null
+  // How it was before each of the last things that were done, the newest last, for undo():
+  // { label, name, at, goesOn (what ran was not stopped by it), back (what the vault is told
+  // then), task (as it was), made (one that was added) } and all of that.
+  property var steps: []
+  readonly property int mostSteps: 5
+  // What started a while ago is not thrown away with its time, nor what came before it.
+  readonly property var undoable: {
+    const past = steps[steps.length - 1];
+    return past && (past.label !== "start" || Utils.Focus.elapsed({ since: past.at }, at) < 10) ? past : null;
+  }
   property var settings: Utils.Focus.DEFAULTS
   readonly property real at: Time.date.getTime()
   readonly property int elapsed: now ? Utils.Focus.elapsed(now, at) : 0
@@ -106,13 +111,13 @@ Singleton {
     count({ name: name, id: id }, Utils.Focus.sum(parts), 0, parts.map((one) => one.since));
     if (id) owe(id, parts.map((one) => [one.since, one.until]), []);
     if (vault) add(name, it);
-    past = was;
+    remember(was);
   }
 
   // An entry of the day becomes `next`, or is taken away without one. A removed one comes back
   // when `next` is the same.
   function mend(entry, next) {
-    past = snapshot(!next ? "remove" : entry.void ? "put back" : "change", entry.name, true);
+    remember(snapshot(!next ? "remove" : entry.void ? "put back" : "change", entry.name, true));
     const minutes = Utils.Focus.minutesOf(entry), after = next ? Object.assign({ done: entry.done }, next) : null;
     keepDays(Utils.Focus.mended(state, entry, after));
     if (!entry.void) {
@@ -128,7 +133,7 @@ Singleton {
   function turn(t) {
     const today = Utils.Focus.dayOf(t);
     if (day === today) return;
-    past = null;
+    steps = [];
     day = today;
     log = Utils.Focus.readLog(book.text());
     before = Utils.Focus.readLog(shelf.text());
@@ -165,12 +170,12 @@ Singleton {
     quiet = 0;
     keep(next);
     keepRest();
-    past = was;
+    remember(was);
   }
 
   // Its time stays, and so does a line about how to go on. `minutes`: how long the break is.
   function pause(line, minutes, at) {
-    if (now) past = snapshot("break", now.name);
+    if (now) remember(snapshot("break", now.name));
     const t = at || Date.now();
     stop(line, t);
     rest = minutes ? { since: t, minutes: minutes } : null;
@@ -196,7 +201,7 @@ Singleton {
     slept = Math.max(then, now?.began ?? 0);
     stop("", slept);
     rest = null;
-    past = null;
+    steps = [];
     keepRest();
   }
 
@@ -217,14 +222,14 @@ Singleton {
     quiet = 0;
     keep(next);
     keepRest();
-    past = was;
+    remember(was);
   }
 
   // Out of the way, whether it is what runs, paused or only a task.
   function leave(name, id, done, ended) {
     const one = { name: name, id: id || "" }, t = ended || Date.now(), task = listed.find((other) => other.id === id);
     // Only the vault knows which day of it is done.
-    past = snapshot(done ? task?.every ? "finish, not in the vault" : "finish" : "cancel", name, false, !id || done && task?.every ? [] : [["reset", id, name]]);
+    remember(snapshot(done ? task?.every ? "finish, not in the vault" : "finish" : "cancel", name, !!now && !Utils.Focus.same(now, one), !id || done && task?.every ? [] : [["reset", id, name]]));
     let was = paused.find((other) => Utils.Focus.same(other, one));
     if (now && Utils.Focus.same(now, one)) {
       const from = note(done, t);
@@ -257,19 +262,25 @@ Singleton {
     const waits = paused.find((other) => Utils.Focus.same(other, one));
     if (waits) resume(waits, it);
     else start(one.name, tasks.find((task) => task.id === one.id) ?? null, it);
-    past = was;
+    remember(was);
   }
 
   // Before something is done, for undo().
   function snapshot(label, name, goesOn, back) {
-    return { label: label, name: name, at: Date.now(), goesOn: !!goesOn, back: back || [], now: now, paused: paused, closed: closed, rest: rest, quiet: quiet, away: away, days: before.concat(log) };
+    return { label: label, name: name, at: Date.now(), goesOn: !!goesOn, back: back || [], now: now, paused: paused, closed: closed, rest: rest, quiet: quiet, away: away, days: before.concat(log), under: steps };
+  }
+
+  // It is done. What it did on the way is a part of it, and not to be taken back on its own.
+  function remember(was) {
+    steps = was.under.concat([Object.assign({}, was, { under: null })]).slice(-mostSteps);
   }
 
   // As if the last thing had not been done. What ran goes on with the time it had then: what
-  // passed since was no work.
+  // passed since was no work. Answers when the stretch of the day began that came back, or 0.
   function undo() {
-    const was = undoable, all = before.concat(log), over = closed;
-    if (!was) return;
+    if (!undoable) return 0;
+    const all = before.concat(log), over = closed, { was, left } = Utils.Focus.takenBack(steps, Date.now());
+    steps = left;
     paused = was.paused;
     closed = was.closed;
     rest = was.rest;
@@ -277,22 +288,30 @@ Singleton {
     away = was.away;
     keepDays(was.days);
     keep(was.now);
-    if (was.now && !was.goesOn && Date.now() - was.at >= 60000) {
-      stop("", was.at);
-      resume(paused[0], null);
-      keep(Object.assign({}, now, { minutes: was.now.minutes }));
-    }
-    past = null;
     Utils.Focus.turned(all, before.concat(log)).forEach((one) => owe(one.id, one.add, one.drop));
     was.back.forEach((words) => {
       if (words[0] === "reset") {
         const task = over.find((one) => one.id === words[1])?.task;
         gone = gone.filter((id) => id !== words[1]);
         if (task && !listed.includes(task)) listed = listed.filter((one) => one.id !== task.id).concat([task]); // until the vault answers
-      } else gone = gone.concat([words[1]]);
+      } else if (words[0] !== "edit") gone = gone.concat([words[1]]);
       ask(words);
     });
+    if (was.task) edited = Object.assign({}, edited, { [was.task.id]: was.task }); // until the vault answers
+    if (was.made) unmake(was.made);
     keepRest();
+    return was.days.find((one) => !one.void && !all.some((other) => !other.void && other.since === one.since && other.until === one.until && other.name === one.name))?.since ?? 0;
+  }
+
+  // The task that was added is cancelled: its note stays, and may have been written in since.
+  // `known` are those with the same name that were there before.
+  function unmake(made) {
+    const one = listed.find((task) => task.title === made.title && !made.known.includes(task.id));
+    if (one) {
+      gone = gone.concat([one.id]);
+      ask(["drop", one.id, one.title]);
+    } else if (waiting.some((words) => words[0] === "add" && words[1] === made.title)) waiting = waiting.filter((words) => words[0] !== "add" || words[1] !== made.title);
+    else if (doing[0] === "add" && doing[1] === made.title) unmade = unmade.concat([made]); // it gets its id now
   }
 
   function putBack(one) {
@@ -309,7 +328,7 @@ Singleton {
   function reset(found) {
     const back = !found.id ? [] : found.status === "done" ? [["done", found.id, found.name]] : found.status === "cancelled" ? [["drop", found.id, found.name]]
       : found.status ? [["edit", found.id, found.name, "--set-status", "in_progress"]] : [];
-    past = snapshot("reset", found.name, false, back);
+    remember(snapshot("reset", found.name, !found.running, back));
     const one = { name: found.name, id: found.id };
     if (found.running) note(false, Date.now()); // the time has passed, but not for this
     const parts = Utils.Focus.stretches(one, state);
@@ -334,7 +353,8 @@ Singleton {
 
   // `found` is what utils/FocusPanel.js made of the changed line.
   function edit(task, found) {
-    past = null;
+    if (!found.said.length) return;
+    const was = snapshot("change", found.task.title, true, task.id && found.flags.length ? [["edit", task.id, found.task.title].concat(Utils.Focus.reverting(task, found.flags))] : []);
     const old = { id: task.id, name: task.title }, name = found.task.title, vault = !task.id && Utils.Focus.isForVault(found.it);
     const more = Object.assign({ name: name }, found.task.minutes !== task.minutes ? { minutes: found.task.minutes } : {}, vault ? { vault: true } : {});
     const renew = (one) => Utils.Focus.same(one, old) ? Object.assign({}, one, more) : one;
@@ -347,28 +367,29 @@ Singleton {
       edited = Object.assign({}, edited, { [task.id]: found.task });
       ask(["edit", task.id, old.name].concat(found.flags));
     }
+    remember(Object.assign(was, { task: task.id ? task : null, made: vault ? steps[steps.length - 1].made : null }));
   }
 
   function extend(minutes) {
     if (!now) return;
-    past = snapshot("more time", now.name, true);
+    remember(snapshot("more time", now.name, true));
     keep(Utils.Focus.extended(now, minutes, Date.now()));
   }
 
   function sooner(it) {
     if (!now) return;
-    past = snapshot("change", now.name, true);
+    remember(snapshot("change", now.name, true));
     keep(Utils.Focus.sooner(now, it, state, Date.now()));
   }
 
   // This long from now on.
   function limit(minutes) {
-    past = snapshot("limit", now.name, true);
+    remember(snapshot("limit", now.name, true));
     keep(Object.assign({}, now, { minutes: Utils.Focus.elapsed(now, Date.now()) + minutes }));
   }
 
   function hush(minutes) {
-    past = snapshot("not working", "", true);
+    remember(snapshot("not working", "", true));
     quiet = Date.now() + minutes * 60000;
     rest = null;
     keepRest();
@@ -392,14 +413,16 @@ Singleton {
   }
 
   function add(title, it) {
-    past = null;
+    const was = snapshot("add", title, true);
     promise(title, true);
     ask(["add", title].concat(it ? Utils.Focus.details(it, Date.now()) : []));
+    remember(Object.assign(was, { made: { title: title, known: listed.filter((task) => task.title === title).map((task) => task.id) } }));
   }
 
   function move(task, it) {
-    past = null;
-    ask(["edit", task.id, task.title].concat(Utils.Focus.moving(task, it, Date.now())));
+    const flags = Utils.Focus.moving(task, it, Date.now()), back = Utils.Focus.reverting(task, flags);
+    remember(Object.assign(snapshot("move", task.title, true, back.length ? [["edit", task.id, task.title].concat(back)] : []), { task: task }));
+    ask(["edit", task.id, task.title].concat(flags));
   }
 
   function park(text) {
@@ -470,7 +493,7 @@ Singleton {
       if (last) last = back(last);
       rest = null;
       quiet = 0;
-      past = null;
+      steps = [];
       away = null;
       Presence.reset();
     }
@@ -509,6 +532,7 @@ Singleton {
   property var listed: [] // as the vault says
   property var gone: [] // done or dropped here, and the vault does not know yet
   property var edited: ({}) // by id, the same
+  property var unmade: [] // added and taken back before it was there
   readonly property var tasks: listed.filter((task) => !gone.includes(task.id)).map((task) => edited[task.id] ?? task)
   property var projects: []
   property string status: "starting" // "ok", "failed"
@@ -595,6 +619,9 @@ Singleton {
         root.listed = found.tasks;
         root.projects = found.projects;
         root.follow(found.tasks);
+        const over = root.unmade;
+        root.unmade = [];
+        over.forEach((made) => root.unmake(made));
       }
       root.status = found ? "ok" : "failed";
     }

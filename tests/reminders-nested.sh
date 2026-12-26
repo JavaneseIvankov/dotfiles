@@ -54,7 +54,7 @@ expect "the panel stayed" closed
 open; input tap:super+b; expect "Super+B did not pause it" bar '"name":""'; expect "the panel stayed" closed
 # The last thing can be undone, whatever it was.
 open; has '"selected":0,"label":"shell move"' || fail "what waits is not first"; bar '"undo":"break"' || fail "it cannot be undone"; shot 9-undo
-input tap:super+z; expect "Super+Z did not go on with it" bar_like '"name":"shell move","spent":"2.*"paused":\[\]'; bar '"undo":""' || fail "undone twice"
+input tap:super+z; expect "Super+Z did not go on with it" bar_like '"name":"shell move","spent":"2.*"paused":\[\]'; bar '"undo":"start"' || fail "undone twice: $(ipc focus state)"
 input tap:esc; expect "the panel stayed" closed
 # Switched off half an hour ago: that was no work.
 started 60 90 "shell move"; echo "$((($(date +%s) - 1800) * 1000))" > "$state_dir/now.seen"; restart

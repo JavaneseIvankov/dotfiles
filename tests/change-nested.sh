@@ -20,6 +20,23 @@ expect "the change is not understood" has '"note":"scheduled today, due tomorrow
 input tap:enter; expect "Enter did not go back to the list" has '"open":true,"name":"focus","keyboard":true,"due":false,"text":"proposal"'
 expect "the vault was not changed" vault "Send the revised proposal" ".due == \"$(day 1)\" and .scheduled == \"$(day 0)\" and .duration_minutes == 45"
 input tap:super+e tap:home; type "re "; input tap:enter; expect "the name was not changed" listed "re Send the revised proposal"
+# Both changes can be taken back, also beside what is typed, and so can another day and something new.
+input tap:super+z; expect "the new name cannot be undone" vault "Send the revised proposal" ".due == \"$(day 1)\" and .duration_minutes == 45"
+has '"text":"proposal"' || fail "what was typed is gone: $(ipc menus state)"
+input tap:super+z; expect "the change before that cannot be undone" vault "Send the revised proposal" ".due == \"$(day -2)\" and .scheduled == null and .duration_minutes == null"
+expect "it is not what it was" has '"label":"Send the revised proposal","mode":"","filter":"","locked":"","armed":false,"note":"2 days late"'
+input tap:ctrl+u; type "proposal tomorrow"; expect "it is not offered for tomorrow" has '"label":"Move “Send the revised proposal” to tomorrow"'; input tap:enter
+expect "it was not moved" vault "Send the revised proposal" ".due == \"$(day 1)\""; expect "the panel stayed" closed
+open; bar '"undo":"move"' || fail "a move cannot be undone: $(ipc focus state)"; shot 1-undo; input tap:super+z; expect "it is not back on its day" vault "Send the revised proposal" ".due == \"$(day -2)\""
+type "buy cable !"; input tap:ctrl+s; expect "it was not added" listed "buy cable"; expect "the panel stayed" closed
+open; input tap:super+z; expect "what was added is still a task" vault "buy cable" '.status == "cancelled"'; expect "it is still in the list" has '"count":2,'
+expect "there is more to undo" bar '"undo":""'
+input tap:esc; expect "Esc did not close the list" closed
+# "Super+E" where there is nothing to change does not open the leader menu, where the next word would be Power Off.
+ran="$(grep -vc '^taskforge\|tasks' "$COMMAND_LOG" || true)"
+open; type "xyz "; input tap:super+e; type proposal; sleep 0.3; has '"text":"xyz proposal"' || fail "it went somewhere else: $(ipc menus state), $(ipc leader state)"
+[[ "$(grep -vc '^taskforge\|tasks' "$COMMAND_LOG" || true)" == "$ran" ]] || fail "a word chose $(tail -n 1 "$COMMAND_LOG")"
+input tap:ctrl+u; type settings; expect "the settings are not there" has '"count":6,'; input tap:super+e; expect "Super+E does not change a setting" has '"text":"remind every 10m"'
 input tap:esc; expect "Esc did not close the list" closed
 # Also what runs, whether the vault has it or not.
 started 5 50 "shell move"; restart
@@ -70,7 +87,9 @@ tasks "$(task a "first one")" "$(task b "second one")" "$(task c "third one")"; 
 # Only here a held key goes on as on the real desktop: repeats <delay> <rate>.
 repeats() { sed -E "s/repeat-delay [0-9]+; repeat-rate [0-9]+/repeat-delay $1; repeat-rate $2/" "$REPO_ROOT/tests/fixtures/focus.kdl" > "$TMP/repeat.kdl"; "$NIRI_BIN" msg action load-config-file --path "$TMP/repeat.kdl"; sleep 0.3; }
 left() { [[ "$(jq '[.[] | select(.status != "done" and .status != "cancelled")] | length' "$TASKS_FILE")" == "$1" ]]; }
-open; expect "the tasks are not there" has '"count":3,'; repeats 300 20; input down:super down:f wait:1500 up:f up:super; repeats 10000 1; expect "Super+F did nothing" left 2; sleep 0.5; left 2 || fail "holding Super+F finished the next one"
+# The first one is selected by itself: nobody chose it, so it is asked once more.
+open; expect "the tasks are not there" has '"count":3,'; input tap:super+f; expect "it does not ask for the key once more" has '"armed":true'; shot 5-again; left 3 || fail "Super+F finished what nobody chose"
+input tap:down tap:up; expect "moving does not let go of it" has '"armed":false'; repeats 300 20; input down:super down:f wait:1500 up:f up:super; repeats 10000 1; expect "Super+F did nothing" left 2; sleep 0.5; left 2 || fail "holding Super+F finished the next one"
 sleep 0.5; input tap:super+x tap:super+x; expect "Super+X did nothing" left 1; sleep 0.5; left 1 || fail "Super+X twice took the next one"
 sleep 0.6; input tap:super+f; expect "a second one on purpose was ignored" left 0
 input tap:esc; expect "Esc did not close the list" closed

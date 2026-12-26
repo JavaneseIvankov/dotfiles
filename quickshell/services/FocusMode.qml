@@ -138,17 +138,29 @@ Mode {
 
   // `above`: it is about what stands there, and not about the chosen row.
   function above(row) {
-    const out = [], now = Focus.now, past = Focus.undoable;
+    const out = [], now = Focus.now;
     if (now) out.push({ key: Config.keys.break, label: "break", above: true, always: true, run: () => Focus.pause("", 0) });
     if (Focus.left) out.push({ key: Config.keys.since, label: `${now ? "pause" : "end"} at ${Utils.Focus.clock(Focus.left.since)}, when you left`, above: true, always: true, run: () => Focus.pauseThen() });
     if (now && !row) out.push(...forThing(now.name, now, () => "", { above: true, always: true, unsaid: true }), { key: "+", label: "more time", above: true, always: true, type: () => "+" });
-    // Its name too, when it is not the one that is there.
-    const named = past?.name && past.name !== (now?.name ?? log[log.length - 1]?.name) ? ` \u201c${past.name.length > 24 ? past.name.slice(0, 23) + "…" : past.name}\u201d` : "";
-    if (past) out.push({ key: Config.keys.undo, label: `undo ${past.label}${named}`, above: true, always: true, stay: true, run: () => Focus.undo() });
     return out;
   }
 
+  // The last thing can be taken back from everywhere, and the ones before it after that. It
+  // says which, with its name when that is not the one that is there.
+  property real returned: 0 // when the stretch of the day began that came back
+  function undoing(query) {
+    const past = Focus.undoable, typed = query.trim() !== "", listed = page(query) !== "";
+    if (!past) return [];
+    const name = past.name.length > 24 ? past.name.slice(0, 23) + "…" : past.name, named = name && (listed || past.name !== (Focus.now?.name ?? log[log.length - 1]?.name));
+    return [Object.assign({ key: Config.keys.undo, label: `undo ${past.label}${named ? ` \u201c${name}\u201d` : ""}`, above: !typed, unsaid: typed && !listed, always: true, stay: true,
+      run: () => root.returned = Focus.undo() }, listed ? { says: () => query, shows: (row) => root.returned ? `stretch:${root.returned}` : row?.id ?? "" } : {})];
+  }
+
   function actions(row, query) {
+    return step ? doing(row, query) : doing(row, query).concat(undoing(query));
+  }
+
+  function doing(row, query) {
     const first = enter(row), out = first ? [first] : [], typed = query.trim() !== "";
     if (step) return out;
     // There Enter edits already, and the key for that does the same.
