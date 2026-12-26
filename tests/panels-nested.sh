@@ -50,6 +50,7 @@ expect "the panel stayed below the leader menu" has '"open":false'
 input tap:esc; expect "the leader menu keeps the keyboard" leader_let_go
 echo "panels: typing with the thumb still down, and one panel after the other"
 
+tasks_now() { jq -c 'map([.title, .status])' "$TASKS_FILE"; }
 # The other choice: Super counts while it is still held, except where there is only writing.
 echo '{ "held": "super" }' > "$SHELL_KEYS"; sleep 0.5
 for one in t:focus d:apps w:switch; do
@@ -57,12 +58,19 @@ for one in t:focus d:apps w:switch; do
   input "tap:${one%:*}" up:super; expect "the same key with Super held did not close ${one#*:}" closed
 done
 input down:super tap:t; expect "no panel" menu_takes_keys focus
-input tap:x; expect "Super+X with Super held did nothing" vault "Send the revised proposal" '.status == "cancelled"'
+input tap:x; expect "a task nobody chose was not asked about" has '"armed":true'
+sleep 0.6; input tap:x; expect "Super+X with Super held did nothing" vault "Send the revised proposal" '.status == "cancelled"'
+input tap:z; sleep 0.3; vault "Send the revised proposal" '.status == "cancelled"' || fail "one hold did a second thing"
+input up:super down:super
 text_is "" || fail "it was typed as well"
 input tap:z; expect "Super+Z with Super held did nothing" vault "Send the revised proposal" '.status != "cancelled"'
 input tap:e; expect "Super+E with Super held did not edit" has '"text":"Tidy the lecture notes due'
 input tap:t tap:d; expect "what is written after Super+E is not text" has ' td","count"'
 input tap:esc up:super; expect "Esc did not go back" has '"text":"","count"'
+input tap:super+q; expect "Super+Q did not close it" closed
+input down:super tap:t; expect "no panel" menu_takes_keys focus
+before="$(tasks_now)"; input tap:f tap:i tap:x up:super; sleep 0.4
+[[ "$(tasks_now)" == "$before" ]] || fail "a word did more than one thing: $(tasks_now)"
 input tap:super+q; expect "Super+Q did not close it" closed
 input down:super tap:shift+t; expect "no question" menu_takes_keys park
 input tap:q tap:t up:super; expect "a thought is not text" text_is qt
