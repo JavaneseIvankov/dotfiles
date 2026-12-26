@@ -139,10 +139,13 @@ TestCase {
 
   function test_keys() {
     compare(PickerKeys.action(Qt.Key_Return, Qt.ShiftModifier), "execute-input");
-    compare(PickerKeys.action(Qt.Key_S, Qt.ControlModifier), "execute-input");
+    compare([PickerKeys.action(Qt.Key_S, Qt.ControlModifier), PickerKeys.action(Qt.Key_Tab, 0)], ["save", "next-wrap"], "neither runs anything");
+    const deeper = (key, modifiers, atEnd) => PickerKeys.action(key, modifiers, atEnd, ["right", "left", "+"]);
+    compare([deeper(Qt.Key_Right, 0, true), deeper(Qt.Key_Left, 0, true), deeper(Qt.Key_Right, 0, false), deeper(Qt.Key_Right, Qt.ControlModifier, true)], ["press:right", "press:left", "", "right-word"], "inside the text an arrow moves in it");
+    compare([deeper(Qt.Key_Plus, Qt.ShiftModifier, true), PickerKeys.action(Qt.Key_Plus, Qt.ShiftModifier, true, [])], ["press:+", ""]);
     compare(PickerKeys.action(Qt.Key_Backtab, Qt.ShiftModifier), "previous-wrap");
-    compare(["next", "delete-left", "execute-or-next"].map(PickerKeys.repeats), [true, true, true], "held");
-    compare(["press:alt+d", "execute", "custom-1", "cancel", "forget"].map(PickerKeys.repeats), [false, false, false, false, false], "the next row takes the place of this one");
+    compare(["next", "delete-left", "next-wrap"].map(PickerKeys.repeats), [true, true, true], "held");
+    compare(["press:alt+d", "execute", "custom-1", "cancel", "forget", "save"].map(PickerKeys.repeats), [false, false, false, false, false, false], "the next row takes the place of this one");
     compare(PickerKeys.action(Qt.Key_A, 0), "");
     compare(PickerKeys.action(Qt.Key_D, Qt.AltModifier), "delete-right-word");
     compare(PickerKeys.action(Qt.Key_D, Qt.AltModifier, true, ["alt+d"]), "press:alt+d", "what a row can do comes before editing");
@@ -231,6 +234,24 @@ TestCase {
     compare(findChild(view, "input").text, "old name");
     mouseClick(findChild(view, "button-execute"));
     compare(did, ["0 -1 old name"]);
+  }
+
+  // Moving on and saving run nothing: not the only row that is left, and not what was typed.
+  function test_tabAndSaveRunNothing() {
+    open(["alpha", "beta"], { name: "apps" });
+    keyClick(Qt.Key_B);
+    keyClick(Qt.Key_Tab);
+    keyClick(Qt.Key_S, Qt.ControlModifier);
+    compare([did, model.selected, model.text], [[], 0, "b"]);
+    keyClick(Qt.Key_X);
+    keyClick(Qt.Key_Tab);
+    keyClick(Qt.Key_S, Qt.ControlModifier);
+    compare([did, model.text], [[], "bx"]);
+    keyClick(Qt.Key_Return, Qt.ShiftModifier);
+    compare(did, ["0 -1 bx"], "its own key still does");
+    open([], { lines: 0, search: "new name" });
+    keyClick(Qt.Key_S, Qt.ControlModifier);
+    compare(did, ["0 -1 new name"], "what is only written is saved");
   }
 
   function test_nothingFound() {

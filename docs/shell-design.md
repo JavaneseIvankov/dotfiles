@@ -72,7 +72,7 @@ CPU dan RAM memakai kata, karena ikonnya terlalu mirip. Angka tanpa tanda `%`, d
 - **Tombol Vim** (`keymaps.md` §5.2) selalu tambahan: panah dan tombol lama tetap jalan. Di daftar yang memakai huruf untuk mencari, geraknya `Ctrl+j`/`Ctrl+k`.
 - **Shortcut baru** (masuk ke `keymaps.md` saat fiturnya dibuat): `Super+A` sidebar (tab Waiting), `Super+Shift+A` atau kedua jempol + `A` tab System, `Super+V` clipboard.
 
-**App launcher mengikuti fuzzel:** Enter selalu membuka baru, Shift+Enter menjalankan teks sebagai perintah, pencarian fuzzy. Hasil pencarian hanya berisi app, tanpa baris window, supaya tidak ambigu. Ide tambahan dibahas lagi menjelang implementasi.
+**App launcher mengikuti fuzzel:** Enter selalu membuka baru, Shift+Enter menjalankan teks sebagai perintah, pencarian fuzzy. Dua tombolnya sengaja tidak ikut: `Tab` hanya berpindah (di fuzzel ia membuka yang tersisa satu), dan `Ctrl+S` tidak menjalankan teks. Di tempat lain artinya pindah dan simpan, jadi di sini tidak boleh menjalankan sesuatu. Hasil pencarian hanya berisi app, tanpa baris window, supaya tidak ambigu. Ide tambahan dibahas lagi menjelang implementasi.
 
 **Windows** harus mendukung alias dan tab browser seperti `fuzzel-utils switch`.
 
@@ -128,7 +128,7 @@ Diukur di laptop pengguna (tema `halftone`), dari tombol sampai gambar pertama: 
 ## Apps, Windows, Clipboard, dan menu lain
 
 - Semua menu `fuzzel-utils` memanggil program bernama `fuzzel`. `scripts/menus.sh` menaruh `scripts/menu-bin/fuzzel` di depan `PATH`, dan pengganti ini meminta shell menampilkan daftarnya lewat socket (`services/MenuRequests.qml`). Logika alias, tab browser, dan clipboard tetap satu tempat di `fuzzel-utils`. Daftar todo lamanya hanya muncul jika shell mati.
-- Hasil cari dan urutannya sama dengan fuzzel 1.14 (`utils/Match.js`), tombolnya juga (`utils/PickerKeys.js`). Jumlah pemakaian aplikasi dipakai bersama lewat `~/.cache/fuzzel`.
+- Hasil cari dan urutannya sama dengan fuzzel 1.14 (`utils/Match.js`), tombolnya juga (`utils/PickerKeys.js`), kecuali `Tab` dan `Ctrl+S`. Jumlah pemakaian aplikasi dipakai bersama lewat `~/.cache/fuzzel`.
 - Jika shell mati, macet, atau tidak kenal opsinya, fuzzel asli yang muncul. Kembali sepenuhnya: `scripts/menus.sh use fuzzel`.
 - Tambahan di luar fuzzel: tombol klik untuk aksi yang punya shortcut, dan gambar clipboard tampil besar di sebelah kanan.
 

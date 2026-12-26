@@ -204,11 +204,11 @@ QtObject {
   function actInMode(action) {
     if (action.startsWith("press:")) press(action.slice(6));
     else if (action === "execute") press("enter");
-    else if (action === "execute-input") press("ctrl+s");
-    else if (action === "execute-or-next") {
+    else if (action === "execute-input" || action === "save") press("ctrl+s");
+    else if (action === "next-wrap") {
       if (key === "." ) press("enter");
       else if (chips && !locked) lock(key + filter);
-      else select(selected + 1, true); // Tab never runs anything here
+      else select(selected + 1, true);
     } else if (!/^(insert-selected|forget|custom-\d+)$/.test(action)) return false;
     return true;
   }
@@ -273,7 +273,7 @@ QtObject {
     switch (action) {
     case "cancel": cancelled(); break;
     case "execute": if (text !== "" || matches.length) pick(0, false); break;
-    case "execute-or-next": if (matches.length === 1) pick(0, false); else select(selected + 1, true); break;
+    case "next-wrap": select(selected + 1, true); break;
     case "execute-input": pick(0, true); break;
     case "insert-selected": if (item) textReplaced(item.label); break;
     case "forget": if (item) forgotten(matches[selected].index); break;
@@ -293,3 +293,4 @@ QtObject {
     return true;
   }
 }
+    case "save": if (request.lines === 0) pick(0, true); break; // elsewhere there is nothing to save

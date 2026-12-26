@@ -1,7 +1,7 @@
 .pragma library
 
-// fuzzel's keys, with "ctrl+s" for running what was typed as in fuzzel/fuzzel.ini,
-// and ctrl+j / ctrl+k to move.
+// fuzzel's keys, and ctrl+j / ctrl+k to move. Unlike there Tab only moves, also when one row is
+// left, and ctrl+s saves where something is written: neither runs anything.
 // Whatever is not here is ordinary typing and goes to the text field.
 var SHIFT = 0x02000000;
 var CTRL = 0x04000000;
@@ -17,8 +17,8 @@ var NAMES = {
 var ACTIONS = {
   "esc": "cancel", "ctrl+g": "cancel", "ctrl+c": "cancel", "ctrl+[": "cancel",
   "enter": "execute", "ctrl+y": "execute",
-  "tab": "execute-or-next",
-  "shift+enter": "execute-input", "ctrl+s": "execute-input",
+  "tab": "next-wrap",
+  "shift+enter": "execute-input", "ctrl+s": "save",
   "ctrl+tab": "insert-selected", "shift+delete": "forget",
   "up": "previous", "ctrl+p": "previous", "down": "next", "ctrl+n": "next", "ctrl+j": "next",
   "pageup": "previous-page", "pagedown": "next-page", "ctrl+home": "first", "ctrl+end": "last",
@@ -31,13 +31,14 @@ var ACTIONS = {
 
 // `atEnd`: nothing after the cursor. There fuzzel's ctrl+k has nothing to delete, so it
 // can be the partner of ctrl+j. `taken`: the keys of what can be done with the row; they come
-// before editing. Those with Super are for PanelKeys.js.
+// before editing, but an arrow only at the end of the text. Those with Super are for PanelKeys.js.
 function action(key, modifiers, atEnd, taken) {
   var name = NAMES[key] || (key > 0x20 && key < 0x7f ? String.fromCharCode(key).toLowerCase() : "");
   if (!name) return "";
   if (key === BACKTAB) return "previous-wrap";
   var held = (modifiers & CTRL ? "ctrl+" : "") + (modifiers & ALT ? "alt+" : "") + (modifiers & SHIFT ? "shift+" : "");
-  if (taken && taken.indexOf(held + name) >= 0) return "press:" + held + name;
+  if (taken && taken.indexOf(held + name) >= 0 && (atEnd || held || name !== "left" && name !== "right")) return "press:" + held + name;
+  if (taken && name === "+" && held === "shift+" && taken.indexOf(name) >= 0) return "press:" + name; // where that is a key of its own
   if (atEnd && held + name === "ctrl+k") return "previous";
   return ACTIONS[held + name] || (modifiers & ALT ? "nothing" : ""); // alt+q is not a q
 }
@@ -74,7 +75,7 @@ function edit(text, cursor, name) {
 // Whether holding the key does it again and again: moving and typing, but nothing that is
 // done to a row, because the next one takes its place.
 function repeats(action) {
-  return !/^(press:|custom-|cancel$|execute$|execute-input$|insert-selected$|forget$)/.test(action);
+  return !/^(press:|custom-|cancel$|execute$|execute-input$|save$|insert-selected$|forget$)/.test(action);
 }
 
 // What the list is about, from the prompt it was made with: "SWITCH:" or only ">".
