@@ -131,6 +131,8 @@ TestCase {
     verify(!Focus.isOver(open, after(9999)));
     const limited = { name: "x", since: at, minutes: 90 };
     compare([Focus.until(limited), Focus.until(open)], ["until 19:50", ""]);
+    const pause = (minutes, ago) => Focus.breakText(minutes === null ? null : { since: after(-ago), minutes: minutes }, ago, at, "words");
+    compare([pause(10, 0), pause(10, 9), pause(10, 12), pause(null, 3)], ["break until 18:30", "break until 18:21", "break 12m", "break 3m"], "until when, as long as that is to come");
     compare([89, 90, 112].map((m) => Focus.spent(limited, after(m)) + Focus.isOver(limited, after(m))), ["1h 29mfalse", "1h 30m of 1h 30mtrue", "1h 52m of 1h 30mtrue"]);
     compare(Focus.spent(limited, after(112), "clock"), "1:52 of 1:30");
     compare([0, 120, 121].map((m) => Focus.pausedFor(at, after(m))), [0, 120, -1], "after a night it is no pause any more");

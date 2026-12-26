@@ -89,6 +89,11 @@ function until(now) {
   return now.minutes ? "until " + clock(now.since + now.minutes * MINUTE) : "";
 }
 
+// "break until 14:20" as long as it lasts, or how long nothing has been done.
+function breakText(rest, minutes, at, time) {
+  return "break " + (rest && rest.minutes && !isOver(rest, at) ? until(rest) : length(minutes, time));
+}
+
 function numbers(list) {
   return (Array.isArray(list) ? list : []).filter(function (one) { return typeof one === "number" && one > 0; });
 }
