@@ -32,6 +32,11 @@ Singleton {
     Quickshell.execDetached(["niri", "msg", "action", "focus-window", "--id", String(id)]);
   }
 
+  // One without arguments of its own, or with a number: "focus-workspace 2".
+  function act(action) {
+    Quickshell.execDetached(["niri", "msg", "action"].concat(action.split(" ")));
+  }
+
   function closeWindow(id) {
     Quickshell.execDetached(["niri", "msg", "action", "close-window", "--id", String(id)]);
   }

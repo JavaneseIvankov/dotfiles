@@ -20,6 +20,7 @@ TestCase {
     onPicked: (code, index, text) => test.did.push([code, index, text].join(" "))
     onCancelled: test.did.push("cancelled")
     onForgotten: (index) => test.did.push("forget " + index)
+    onOpens: (what) => test.did.push("open " + what)
   }
 
   PickerView {
@@ -48,6 +49,25 @@ TestCase {
 
   function init() {
     model.request = null;
+  }
+
+  function test_superPressedAgain() {
+    open(["alpha", "beta", "gamma"]);
+    keyPress(Qt.Key_Meta); // it was not held any more
+    keyClick(Qt.Key_J, Qt.MetaModifier);
+    keyClick(Qt.Key_J, Qt.MetaModifier);
+    keyClick(Qt.Key_K, Qt.MetaModifier);
+    compare(model.selected, 1);
+    for (const key of [Qt.Key_H, Qt.Key_2, Qt.Key_F, Qt.Key_Return, Qt.Key_Tab]) keyClick(key, Qt.MetaModifier);
+    compare(did, [], "nothing at all, also not to the window below");
+    compare(model.text, "");
+    compare(model.selected, 1);
+    keyClick(Qt.Key_T, Qt.MetaModifier);
+    keyClick(Qt.Key_A, Qt.MetaModifier | Qt.ShiftModifier);
+    compare(did, ["open focus", "open system"]);
+    keyRelease(Qt.Key_Meta);
+    keyClick(Qt.Key_B);
+    compare(model.text, "b", "typing goes on");
   }
 
   // The panel opens before its rows are known.

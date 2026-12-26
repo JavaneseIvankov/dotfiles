@@ -40,6 +40,7 @@ Scope {
       MenuRequests.cancel();
       root.sidebar.toggleByKey(what);
     }
+    onOpens: (what) => MenuRequests.shortcut(what)
     onForgotten: (index) => { if (root.apps) Apps.forget(items[index].id); }
     onPicked: (code, index, text) => {
       if (!root.apps) {

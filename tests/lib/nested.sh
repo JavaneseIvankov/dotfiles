@@ -92,6 +92,7 @@ start_nested_pair() {
 
 # The wrappers in scripts/ then talk to this checkout instead of the daily version.
 use_checkout_as_daily() {
+  export SHELL_KEY="$REPO_ROOT/scripts/shell-key"
   export SHELL_RELEASE_DIR="$TMP/release"
   SHELL_PATH="$SHELL_RELEASE_DIR/current"
   mkdir "$SHELL_RELEASE_DIR"

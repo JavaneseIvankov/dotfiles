@@ -56,6 +56,10 @@ want "Another one"
 type "right"; input tap:esc
 until_ok "Escape did not close it" closed
 until_ok "Escape did not refuse" logged "request 2 refused"
+want "Not this one either"
+type "right"; input tap:super+t tap:super+q
+until_ok "Super+Q did not close it" closed
+until_ok "Super+Q did not refuse" logged "request 3 refused"
 want "Taken back"
 ask Withdraw
 until_ok "it stayed when the program gave up" closed
@@ -71,16 +75,16 @@ until_ok "Escape did not close it" closed
 
 # Two programs at once: neither may be left without an answer.
 want "First of two"
-ask Ask "Second of two"; until_ok "the second did not come" grep -qxF "helper $USER cookie-6" "$COMMAND_LOG"
+ask Ask "Second of two"; until_ok "the second did not come" grep -qxF "helper $USER cookie-7" "$COMMAND_LOG"
 until_ok "no window for the second" opened
 input tap:enter; type "right horse"; input tap:enter
-until_ok "the second of two got no answer" logged "request 6 answered"
+until_ok "the second of two got no answer" logged "request 7 answered"
 until_ok "the first of two did not come back" opened
 input tap:enter; type "right horse"; input tap:enter
 until_ok "one of two stayed" closed
-until_ok "the first of two got no answer" logged "request 5 answered"
+until_ok "the first of two got no answer" logged "request 6 answered"
 want "After that"; type "right horse"; input tap:enter
-until_ok "the next request got no answer" logged "request 7 answered"
+until_ok "the next request got no answer" logged "request 8 answered"
 until_ok "it stayed" closed
 echo "password: two requests are both answered"
 
@@ -89,11 +93,11 @@ echo "password: two requests are both answered"
 want "Being checked"
 type "right horse"; input tap:enter
 ask Ask "Meanwhile"
-until_ok "the one being checked got no answer" logged "request 8 answered"
-until_ok "the program that came meanwhile waits for ever" logged "request 9 refused"
+until_ok "the one being checked got no answer" logged "request 9 answered"
+until_ok "the program that came meanwhile waits for ever" logged "request 10 refused"
 until_ok "a window stayed" closed
 want "Later"; type "right horse"; input tap:enter
-until_ok "a later request got no answer" logged "request 10 answered"
+until_ok "a later request got no answer" logged "request 11 answered"
 until_ok "a dead window stayed" closed
 echo "password: one that comes during the check is refused, not forgotten"
 
@@ -105,12 +109,12 @@ input tap:super+e; sleep 0.4
 ipc leader state | grep -qF '"open":false' || fail "the leader menu covers it"
 until_ok "it lost the keyboard" opened
 # A second request in the middle of a word gets none of it.
-type "right"; ask Ask "Taking over"; until_ok "the second did not come" grep -qxF "helper $USER cookie-12" "$COMMAND_LOG"; sleep 0.3
+type "right"; ask Ask "Taking over"; until_ok "the second did not come" grep -qxF "helper $USER cookie-13" "$COMMAND_LOG"; sleep 0.3
 type " horse"; type "right horse"; input tap:enter; sleep 0.8
-logged "request 12 answered" && fail "typing approved a request nobody has read"
-input tap:esc; until_ok "Escape did not refuse the second" logged "request 12 refused"
+logged "request 13 answered" && fail "typing approved a request nobody has read"
+input tap:esc; until_ok "Escape did not refuse the second" logged "request 13 refused"
 until_ok "the first did not come back" opened
-input tap:esc; until_ok "Escape did not refuse the first" logged "request 11 refused"
+input tap:esc; until_ok "Escape did not refuse the first" logged "request 12 refused"
 until_ok "it stayed" closed
 echo "password: nothing covers it, and typing does not reach a request that was not read"
 

@@ -16,7 +16,7 @@ tasks "$(task backup "Back up the old laptop")" "$(task mail "Answer the client"
   "$(task proposal "Send the revised proposal" "\"$(day -2)\"")"
 
 use_checkout_as_daily
-start_nested_pair "$REPO_ROOT/tests/fixtures/focus.kdl"
+start_nested_pair "${FIXTURE:-$REPO_ROOT/tests/fixtures/focus.kdl}"
 width=${SCREEN_SIZE%x*} middle=$((${SCREEN_SIZE%x*} / 2))
 mkdir -p "$XDG_STATE_HOME/dotfiles-shell"; echo quickshell | tee "$XDG_STATE_HOME/dotfiles-shell/menus" > "$XDG_STATE_HOME/dotfiles-shell/notifications"
 kept="$XDG_STATE_HOME/dotfiles-shell/now.json"

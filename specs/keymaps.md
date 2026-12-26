@@ -267,7 +267,7 @@ Hanya aksi level sistem fundamental yang dipertahankan di level flat:
 | Shortcut | Semantic Intent | Target / Payload | Deskripsi |
 | :--- | :--- | :--- | :--- |
 | `Print` | `screenshot:screen_file` | `file` | Tombol hardware fallback: tangkap layar penuh ke file |
-| `$MOD + Escape` | `system:input` | `toggle_key_inhibit` | Toggle keyboard shortcuts inhibitor |
+| `$MOD + Escape` | `system:input` | `toggle_key_inhibit` | Toggle keyboard shortcuts inhibitor. Juga jalan keluar dari panel shell yang macet (§5.2.2) |
 | `Ctrl + $MOD + Delete`| `session:quit` | `confirm_exit` | Tampilkan konfirmasi keluar sesi |
 
 > **Catatan Mnemonic Chord:**
@@ -460,6 +460,30 @@ Selain `Enter`, tiap aksi punya nama dan satu tombol yang artinya sama di semua 
 | `files` | `Alt + F` | *Files*: buka folder di yazi |
 
 Mengubahnya untuk satu mesin: `~/.config/dotfiles-shell/keys.json`, isinya hanya yang diganti, misalnya `{ "done": "ctrl+d", "note": "alt+o" }`. Perlu `ctrl` atau `alt`, dan dua aksi tidak boleh sama; yang tidak bisa dipakai diabaikan dan alasannya ada di log shell. Perubahan langsung dibaca, kecuali jika foldernya baru dibuat (restart shell sekali). Tanpa file ini tidak ada yang berubah.
+
+#### 5.2.2. `$MOD` Selama Shell Memegang Keyboard
+
+Selama panel terbuka, `$MOD` milik panel itu, bukan milik jendela di bawahnya. Panel: Now, parkir, Apps, Windows, Clipboard dan daftar lain, kalender, jendela password. Menu leader tidak punya fase kedua: di sana `$MOD` yang masih tertahan diabaikan. Aturannya di `quickshell/utils/PanelKeys.js`; `tests/modes.test.mjs` gagal jika isinya berbeda dari `niri/config.kdl`.
+
+**`$MOD` masih tertahan sejak panel dibuka:** huruf dan angka adalah ketikan biasa, sampai `$MOD` dilepas. Jadi `$MOD + t` lalu cepat-cepat `quiz` menghasilkan `quiz`.
+
+**`$MOD` ditekan lagi:**
+
+| Tombol | Panel | Sidebar yang memegang keyboard |
+| :--- | :--- | :--- |
+| `$MOD + q` | Menutup panel, dari tingkat mana pun (`Esc` mundur satu tingkat). Password: batal | Menutup sidebar, juga pinnya |
+| `$MOD + j` / `k` (juga panah) | Baris berikutnya / sebelumnya; kalender: bulan | Baris berikutnya / sebelumnya |
+| `$MOD + t` / `Shift + t` / `d` / `w` / `v` / `e` | Yang sama menutup, yang lain mengganti | Terbuka; sidebar menutup, atau tetap tampil tanpa keyboard jika di-pin |
+| `$MOD + a` / `Shift + a` | Panel menutup, sidebar terbuka | Tab yang sama menutup, tab lain berpindah |
+| `$MOD + Return` / `s` / `Shift + s` | Tidak melakukan apa-apa | Terbuka, seperti baris `$MOD + t` |
+| `$MOD + h` / `l`, `u` / `i`, `1`–`9`, `Tab` / `n`, `Home` / `End` | Tidak melakukan apa-apa | Pindah seperti biasa; sidebar menutup, atau tetap tampil tanpa keyboard jika di-pin |
+| `$MOD` + lainnya | Tidak melakukan apa-apa | Tidak melakukan apa-apa |
+
+- Di jendela password hanya `$MOD + q` yang melakukan sesuatu: panel lain tidak boleh terbuka di atasnya.
+- Sidebar tidak punya fase pertama, karena hurufnya bukan ketikan. Selama keyboard di jendela, juga di sebelah sidebar yang di-pin, shell tidak mengambil satu tombol pun.
+- `$MOD + Tab` dari sidebar pindah ke jendela sebelumnya, sama dengan sekali ketuk; daftar jendelanya hanya bisa dibuka niri sendiri.
+- **Selalu milik niri** (`allow-inhibiting=false`): volume, mikrofon, media, kecerahan, `Print`, dikte, dan `$MOD + Escape`.
+- **Jalan keluar jika shell macet:** `$MOD + Escape` mengembalikan semua `$MOD` ke niri, untuk panel yang sedang terbuka itu saja.
 
 ### 5.3. Awalan di App Launcher (eksperimen, bawaannya mati)
 

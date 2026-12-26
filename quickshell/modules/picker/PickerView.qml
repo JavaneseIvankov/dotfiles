@@ -1,5 +1,6 @@
 import QtQuick
 import qs.components
+import qs.modules
 import qs.modules.picker
 import qs.utils as Utils
 
@@ -12,7 +13,10 @@ CenterPanel {
 
   required property var model
   property bool shown: true // it stays when its window is closed
-  onShownChanged: mouse.last = null
+  onShownChanged: {
+    mouse.last = null;
+    superKeys.begin();
+  }
   // Icon name or file -> image source.
   property var iconSource: (icon) => ""
 
@@ -51,7 +55,10 @@ CenterPanel {
 
   Connections {
     target: root.model
-    function onBegan() { root.reset(); }
+    function onBegan() {
+      superKeys.begin();
+      root.reset();
+    }
     function onTextReplaced(text) { root.type({ text: text, cursor: text.length }); }
     function onSelectedChanged() { list.positionViewAtIndex(root.model.selected, ListView.Contain); }
   }
@@ -65,6 +72,13 @@ CenterPanel {
   function type(next) {
     input.text = next.text;
     input.cursorPosition = next.cursor;
+  }
+
+  PanelKeys {
+    id: superKeys
+    onClosed: root.model.cancelled()
+    onMoved: (step) => root.model.act(step > 0 ? "next" : "previous")
+    onOpens: (what) => root.model.opens(what)
   }
 
   Item {
@@ -139,6 +153,7 @@ CenterPanel {
         }
       }
 
+      Keys.forwardTo: [superKeys]
       Keys.onPressed: (event) => {
         if (event.key === Qt.Key_Backspace && cursorPosition === 0 && root.model.leave()) {
           event.accepted = true;

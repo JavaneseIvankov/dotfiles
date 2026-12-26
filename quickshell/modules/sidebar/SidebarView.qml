@@ -75,7 +75,7 @@ Item {
 
       KeyButton {
         objectName: "close"
-        key: "esc"
+        key: root.model.pinned ? "super+q" : "esc" // there Esc only gives the keyboard back
         onClicked: root.model.close()
       }
     }

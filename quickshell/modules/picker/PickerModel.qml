@@ -60,6 +60,7 @@ QtObject {
   signal forgotten(int index)
   signal textReplaced(string text)
   signal asked(string what) // the click on `foot`
+  signal opens(string what) // another panel, with its shortcut
 
   // The panel can be there before its rows are ("due", services/MenuRequests.qml). What
   // is typed until then stays, and Enter after it waits for them.

@@ -86,6 +86,16 @@ Scope {
 
       Region { id: nothing }
 
+      // While it has the keyboard, Super is its own as well (specs/keymaps.md 5.2.2).
+      // Super+Escape gives that back to niri, also when the shell hangs. Quickshell then
+      // sets `enabled` to false for good, so it is not a binding but set each time.
+      ShortcutInhibitor {
+        readonly property bool wanted: root.opened && root.keyboardFocus !== WlrKeyboardFocus.None
+        window: window
+        onWantedChanged: enabled = wanted
+        Component.onCompleted: enabled = wanted
+      }
+
       // At the size it will have, so that growing changes nothing in it.
       Loader {
         id: inside
@@ -98,6 +108,8 @@ Scope {
 
         property bool held: Window.active
         onHeldChanged: root.keyboard = held
+        readonly property var place: Window.window // not there yet when it is made
+        onPlaceChanged: if (place && root.opened) forceActiveFocus()
         Component.onDestruction: root.keyboard = false
       }
 

@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# What Super does while a panel has the keyboard, inside a nested niri, next to real windows.
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+export REPO_ROOT QS_BIN="${QS_BIN:-qs}"
+NIRI_BIN="${NIRI_BIN:-niri}"
+source "$REPO_ROOT/tests/lib/nested.sh"
+source "$REPO_ROOT/tests/lib/panels.sh"
+
+# Every panel: Super+Q closes it and not the window below.
+for one in t:focus d:apps w:switch v:cliphist shift+t:park; do
+  panel "${one%:*}" "${one#*:}"
+  input tap:super+h tap:super+2 tap:super+f
+  sleep 0.2
+  workspace_is 1 || fail "Super+2 went to another workspace below ${one#*:}"
+  text_is "" || fail "Super typed into ${one#*:}"
+  input tap:super+q
+  expect "Super+Q did not close ${one#*:}" closed
+  stay 3 "Super+Q in ${one#*:} closed a window"
+  focused right || fail "Super+H below ${one#*:} moved the focus"
+done
+ipc menus calendar; expect "no calendar" calendar_has_keyboard
+input tap:super+q
+expect "Super+Q did not close the calendar" closed
+stay 3 "Super+Q in the calendar closed a window"
+echo "panels: Super+Q closes the panel, and nothing reaches the window below"
+
+# The thumb that opened it is still on Super.
+input down:super tap:t wait:150 tap:q tap:u tap:i tap:z up:super
+expect "typing with Super held" text_is quiz
+stay 3 "typing with Super held closed a window"
+input tap:super+q; expect "it stayed" closed
+input down:super tap:t wait:150 tap:t tap:e tap:s tap:t up:super
+expect "the letter that opened it is a letter as well" text_is test
+input tap:super+d
+expect "Super+D did not take its place" menu_takes_keys apps
+input tap:super+d
+expect "the same key did not close it" closed
+panel t focus
+input tap:super+e
+expect "Super+E did not open the leader menu" leader_has_keyboard
+expect "the panel stayed below the leader menu" has '"open":false'
+input tap:esc; expect "the leader menu keeps the keyboard" leader_let_go
+echo "panels: typing with the thumb still down, and one panel after the other"
+
+# Always niri's.
+panel t focus
+: > "$COMMAND_LOG"
+input tap:volumeup tap:super+alt+d
+expect "the volume key did nothing" logged "wpctl set-volume"
+expect "dictation did nothing" logged "hyprwhspr record toggle"
+input tap:esc wait:20 tap:super+h
+expect "Super+H just after Esc was lost" focused left
+input tap:super+l; expect "Super+L" focused right
+echo "panels: sound and dictation go on, and Super is niri's again after Esc"
+
+# A shell that hangs must not keep the keyboard.
+extra spare
+panel t focus
+kill -STOP "$SHELL_PID"
+input tap:super+q; stay 4 "a window closed although the panel has the keyboard"
+input tap:super+esc tap:super+q
+expect "Super+Escape did not give the keys back while the shell hangs" count_is 3
+kill -CONT "$SHELL_PID"
+expect "the first Super+Q was for the panel, and it did not get it later" closed
+panel t focus
+input tap:super+q; expect "Super+Q after the way out was used" closed
+stay 3 "Super+Escape lasts longer than the panel it was for"
+echo "panels: Super+Escape is the way out of a shell that hangs"
+
+no_qml_errors
+echo "panels: PASS"

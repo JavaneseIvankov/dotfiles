@@ -1,5 +1,6 @@
 import QtQuick
 import qs.components
+import qs.modules
 
 pragma ComponentBehavior: Bound
 
@@ -57,6 +58,12 @@ CenterPanel {
     function onResponseVisibleChanged() { input.clear(); }
     function onAuthenticationFailed() { root.refused = root.tried; }
     function onSupplementaryMessageChanged() { root.said = root.flow.supplementaryMessage; }
+  }
+
+  // Nothing may open over it, so that is all.
+  PanelKeys {
+    id: superKeys
+    onClosed: root.cancel()
   }
 
   Item {
@@ -129,6 +136,7 @@ CenterPanel {
       Accessible.role: Accessible.EditableText
       Accessible.name: hint.text
       Accessible.passwordEdit: true
+      Keys.forwardTo: [superKeys]
       Keys.onReturnPressed: root.submit()
       Keys.onEnterPressed: root.submit()
       Keys.onEscapePressed: root.cancel()

@@ -451,7 +451,7 @@
       ],
       "intent": "system:input",
       "target": "toggle_key_inhibit",
-      "description": "Toggle keyboard shortcuts inhibitor"
+      "description": "Toggle keyboard shortcuts inhibitor. Juga jalan keluar dari panel shell yang macet (§5.2.2)"
     },
     {
       "shortcuts": [

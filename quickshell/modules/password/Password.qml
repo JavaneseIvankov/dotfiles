@@ -48,6 +48,7 @@ Scope {
     active: root.opened && !again.running
 
     PanelWindow {
+      id: window
       anchors.top: true
       anchors.bottom: true
       anchors.left: true
@@ -58,6 +59,11 @@ Scope {
       WlrLayershell.namespace: "shell-password"
       WlrLayershell.layer: WlrLayer.Overlay
       WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+
+      ShortcutInhibitor {
+        window: window
+        enabled: true
+      }
 
       PasswordView {
         anchors.fill: parent

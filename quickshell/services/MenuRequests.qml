@@ -155,6 +155,17 @@ Singleton {
     else current = { name: name, lines: ({ apps: 15, focus: 8 })[name] ?? 0, search: search || "" };
   }
 
+  // A shortcut that opens something, pressed where niri does not get it: as if it had. The
+  // sidebar does not take the place of a panel, so that one closes first.
+  readonly property string shellKey: Quickshell.env("SHELL_KEY") || `${Quickshell.env("HOME")}/scripts/shell-key`
+
+  function shortcut(name) {
+    if (name === "sidebar" || name === "system") {
+      cancel();
+      sidebarAsked(name === "system" ? name : "waiting");
+    } else Quickshell.execDetached([shellKey, name]);
+  }
+
   function send(socket, reply, last) {
     socket.write(JSON.stringify(reply) + "\n");
     socket.flush();

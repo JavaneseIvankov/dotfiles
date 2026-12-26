@@ -32,6 +32,7 @@ TestCase {
     onQuietToggled: test.did.push("quiet")
     onPressed: (id, index) => test.did.push("button " + id + " " + index)
     onDismissed: (id) => test.did.push("close " + id)
+    onLeft: (does, what) => test.did.push(does + " " + what)
   }
 
   SidebarView {
@@ -183,6 +184,40 @@ TestCase {
     verify(model.opened && model.focused, "the shortcut then moves the keyboard there");
     model.toggleByKey();
     verify(!model.opened);
+  }
+
+  function test_super() {
+    const press = (key, modifiers) => keyClick(key, Qt.MetaModifier | (modifiers || 0));
+    model.toggleByKey();
+    press(Qt.Key_J);
+    compare(model.selectedIndex, 1);
+    press(Qt.Key_K);
+    for (const key of [Qt.Key_R, Qt.Key_P, Qt.Key_X]) press(key);
+    compare([model.selectedIndex, model.focused, model.pinned].join(" "), "0 true false", "nothing");
+    press(Qt.Key_A, Qt.ShiftModifier);
+    compare(model.tab, "system");
+    press(Qt.Key_A);
+    compare(model.tab, "waiting");
+    press(Qt.Key_A);
+    verify(!model.opened);
+    compare(did, []);
+
+    // Away: it goes, or pinned only gives the keyboard back.
+    model.toggleByKey();
+    press(Qt.Key_H);
+    verify(!model.opened);
+    model.toggleByKey();
+    model.togglePin();
+    press(Qt.Key_T);
+    verify(model.opened && model.pinned && !model.focused);
+    compare(did, ["go focus-column-left", "open focus"]);
+
+    model.toggleByKey();
+    verify(model.focused, "back to the pinned one");
+    compare(item("close").key, "super+q");
+    press(Qt.Key_Q);
+    verify(!model.opened && !model.pinned);
+    compare(item("close").key, "esc");
   }
 
   function test_keyboardOnly() {

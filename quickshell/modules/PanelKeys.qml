@@ -1,0 +1,40 @@
+import QtQuick
+import qs.utils as Utils
+
+pragma ComponentBehavior: Bound
+
+// Super in a panel, for `Keys.forwardTo` of what has the keyboard. The thumb is often still
+// on it from opening the panel; until it lets go, letters are typed as usual.
+Item {
+  id: root
+
+  property bool held: true
+  signal closed()
+  signal moved(int step)
+  signal opens(string what)
+
+  // The panel opens (again).
+  function begin() {
+    held = true;
+  }
+
+  // Whether it was one of these, and not for the panel itself.
+  function press(key, modifiers, again) {
+    if (Utils.PanelKeys.isSuper(key)) held = false; // pressed here, so not before
+    const meaning = held ? null : Utils.PanelKeys.meaning(key, modifiers, false);
+    if (!meaning) return false;
+    if (again && !Utils.PanelKeys.repeats(meaning.does)) return true;
+    if (meaning.does === "close") closed();
+    else if (meaning.does === "next") moved(1);
+    else if (meaning.does === "previous") moved(-1);
+    else if (meaning.does === "open") opens(meaning.what);
+    return true;
+  }
+
+  function release(key) {
+    if (Utils.PanelKeys.isSuper(key)) held = false;
+  }
+
+  Keys.onPressed: (event) => event.accepted = press(event.key, event.modifiers, event.isAutoRepeat)
+  Keys.onReleased: (event) => release(event.key)
+}

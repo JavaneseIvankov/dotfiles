@@ -28,6 +28,11 @@ Scope {
       // Not in the way of what comes forward.
       if (kindOf(id) === "system" ? SystemControls.activate(id) : Notifications.activate(id)) leave();
     }
+    onLeft: (does, what) => {
+      if (does === "open") MenuRequests.shortcut(what);
+      else if (does === "start") Commands.run(Config.command(what));
+      else Niri.act(what);
+    }
     onDismissed: (id) => Notifications.dismiss(id)
     onPressed: (id, index) => { if (Notifications.press(id, index)) leave(); }
     onCleared: Notifications.clear()
@@ -184,6 +189,7 @@ Scope {
     active: sidebarModel.focused && view.seen
 
     PanelWindow {
+      id: catcher
       anchors.top: true
       anchors.right: true
       implicitWidth: 1
@@ -195,10 +201,18 @@ Scope {
       WlrLayershell.layer: WlrLayer.Overlay
       WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
 
+      ShortcutInhibitor {
+        window: catcher
+        enabled: true
+      }
+
       SidebarKeys {
         model: sidebarModel
         property bool held: Window.active
         onHeldChanged: root.keysHeld = held
+        // The first key can arrive before Qt calls this window active: see WarmWindow.
+        readonly property var place: Window.window
+        onPlaceChanged: if (place) forceActiveFocus()
         Component.onDestruction: root.keysHeld = false
       }
     }

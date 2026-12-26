@@ -177,6 +177,8 @@ for how in key click; do
     [[ $how == click ]] || until_ok "it has no keyboard" sidebar_has_keyboard
     input tap:$away
     until_ok "opened by $how it stayed open after $away" is_closed
+    # With the keyboard the shell gets the shortcut, and starts what the role stands for.
+    [[ $how$away != keysuper+s ]] || { until_ok "no drop-down terminal" last_command "kitten quick-access-terminal"; continue; }
     [[ $away != super+s ]] || { until_ok "no drop-down" layer drop-down; input tap:esc; until_ok "the drop-down stayed" no_layer drop-down; }
     input tap:super+l wait:100
   done

@@ -41,6 +41,7 @@ QtObject {
   signal moved() // to another row, by the user
   signal gathered(string from, string to) // rows that were opened, to be seen together
   signal chosen(string id) // a session
+  signal left(string does, string what) // for something else: "open", "start" or "go" (utils/PanelKeys.js)
   signal activated(string id) // anything else
   // For a notification:
   signal dismissed(string id)
@@ -177,6 +178,19 @@ QtObject {
     if (kind === "session") choose(id);
     else if (kind === "more") toggleMore(id);
     else if (kind !== "note") activated(id);
+  }
+
+  // Super and a key, which niri does not get while the keyboard is here.
+  function handleSuper(meaning) {
+    if (meaning.does === "close") close();
+    else if (meaning.does === "next") handleKey("Down");
+    else if (meaning.does === "previous") handleKey("Up");
+    else if (meaning.what === "sidebar") toggleByKey("waiting");
+    else if (meaning.what === "system") toggleByKey("system");
+    else if (meaning.what) {
+      leave();
+      left(meaning.does, meaning.what);
+    }
   }
 
   function handleKey(key) {
