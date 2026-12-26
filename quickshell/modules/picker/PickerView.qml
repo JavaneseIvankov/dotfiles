@@ -228,7 +228,8 @@ CenterPanel {
   // line there may be something to know as well: since when it would count.
   Item {
     id: told
-    readonly property bool helps: root.model.query.trim() === "" && !root.model.reading.length
+    readonly property bool helps: !root.model.reading.length && (root.model.query.trim() === "" || warns)
+    readonly property bool warns: !!root.model.mode?.warns
     visible: !!root.model.mode?.reads
     width: parent.width
     height: visible ? Tokens.controlHeight : 0
@@ -239,7 +240,7 @@ CenterPanel {
       width: parent.width - x - Tokens.margin
       text: told.helps ? root.model.mode?.help ?? "" : root.model.reading.join("   ")
       small: true
-      color: told.helps ? Tokens.tx3 : Tokens.tx
+      color: !told.helps ? Tokens.tx : told.warns ? Tokens.attention : Tokens.tx3
     }
   }
 

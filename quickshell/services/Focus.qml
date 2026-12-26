@@ -536,6 +536,7 @@ Singleton {
   readonly property var tasks: listed.filter((task) => !gone.includes(task.id)).map((task) => edited[task.id] ?? task)
   property var projects: []
   property string status: "starting" // "ok", "failed"
+  property real readAt: 0 // when `listed` was right
   property var waiting: [] // for the one at work
   property var doing: [] // what that is
   property var sent: null // the time that is being written
@@ -617,6 +618,7 @@ Singleton {
       const found = code === 0 ? Utils.Focus.parseVault(answer.text) : null;
       if (found) {
         root.listed = found.tasks;
+        root.readAt = Date.now();
         root.projects = found.projects;
         root.follow(found.tasks);
         const over = root.unmade;

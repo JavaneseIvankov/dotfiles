@@ -26,6 +26,7 @@ QtObject {
   property bool reads: false // it understands words in the text: `marks` which, `reading` how
   property string help: "" // what those can be, while there is no text
   property var day: null // what stands above the list while nothing is typed: { log, at, length, now }
+  property bool warns: false // that is something you should know instead
   property var foot: null // and below it: { text, key, asks }
   property bool unpicked: false // no row is chosen until you move to one, or type
   property int few: 0 // so many rows at once while nothing is typed; the others by going down

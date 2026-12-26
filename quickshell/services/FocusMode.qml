@@ -19,7 +19,8 @@ Mode {
   asks: true
   reads: true
   few: 6
-  help: step ? "" : "50m   due fri 14:00   +project   / to filter   log   settings"
+  help: step ? "" : warns ? `Your tasks as of ${Utils.Focus.clock(Focus.readAt)}. They cannot be read now` : "50m   due fri 14:00   +project   / to filter   log   settings"
+  warns: !step && Focus.status === "failed" && Focus.tasks.length > 0
   unpicked: Focus.now !== null && !step
   readonly property var log: Focus.log.filter((one) => !one.void)
   day: step || !Focus.now && (Focus.between < 0 || !log.length) ? null : { log: log, gaps: gaps, at: Focus.at, length: Focus.length,
