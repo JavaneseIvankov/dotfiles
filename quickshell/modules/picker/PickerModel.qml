@@ -239,7 +239,11 @@ QtObject {
     case "insert-selected": if (item) textReplaced(item.label); break;
     case "forget": if (item) forgotten(matches[selected].index); break;
     case "next": select(selected + 1, false); break;
-    case "previous": select(selected - 1, false); break;
+    // Up from the first row lets go of it again, where the panel opens with none.
+    case "previous":
+      if (loose && selected <= 0) selected = -1;
+      else select(selected - 1, false);
+      break;
     case "previous-wrap": select(selected - 1, true); break;
     case "next-page": select(selected + Math.max(1, lines), false); break;
     case "previous-page": select(selected - Math.max(1, lines), false); break;

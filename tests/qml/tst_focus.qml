@@ -467,8 +467,11 @@ TestCase {
   }
 
   // Enter must not begin anything before a row is chosen.
+  function chosen() {
+    return [model.selected, model.item?.label ?? ""].join();
+  }
+
   function test_nothingIsChosenAtFirst() {
-    const chosen = () => [model.selected, model.item?.label ?? ""].join();
     now = thing("x", 5);
     open();
     compare(chosen(), "-1,");
@@ -478,7 +481,14 @@ TestCase {
     compare(chosen(), "0,late");
     keyClick(Qt.Key_Down);
     keyClick(Qt.Key_Up);
+    compare(chosen(), "0,late");
     keyClick(Qt.Key_Up);
+    compare(chosen(), "-1,", "up from the first row lets go of it");
+    keyClick(Qt.Key_Up);
+    compare(chosen(), "-1,", "and stays there");
+    keyClick(Qt.Key_Return);
+    compare(did, []);
+    keyClick(Qt.Key_Down);
     compare(chosen(), "0,late");
     keyClick(Qt.Key_L);
     compare(chosen(), "0,late", "what is typed is about a row");
@@ -491,6 +501,30 @@ TestCase {
     compare(chosen(), "0,late", "nothing runs any more");
     now = thing("x", 5);
     compare(chosen(), "-1,");
+    keyClick(Qt.Key_Down);
+    keyClick(Qt.Key_P, Qt.ControlModifier);
+    compare(chosen(), "-1,", "the other keys for up");
+    keyClick(Qt.Key_Down);
+    keyClick(Qt.Key_K, Qt.ControlModifier);
+    compare(chosen(), "-1,");
+    tasks = tasks.concat([task("sooner", "2026-12-20")]);
+    compare(chosen(), "-1,", "the list changed meanwhile");
+    keyClick(Qt.Key_Down);
+    compare(chosen(), "0,sooner");
+  }
+
+  // Elsewhere up goes no further than the first row, and Enter is about that one.
+  function test_upStaysOnTheFirstRow() {
+    open();
+    keyClick(Qt.Key_Up);
+    compare(chosen(), "0,late", "nothing runs");
+    keyClick(Qt.Key_Return);
+    compare(did, ["task late 0", "closed"]);
+    now = thing("x", 5);
+    open();
+    type("late");
+    keyClick(Qt.Key_Up);
+    compare(chosen(), "0,late", "something is typed");
   }
 
   function test_typing() {

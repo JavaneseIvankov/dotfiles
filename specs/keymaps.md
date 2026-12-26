@@ -423,7 +423,7 @@ Berlaku saat permukaan itu memegang keyboard. Tombol panah, `Tab`, `Home`/`End`,
 | Sidebar, tab System | `m` | Mixer (volume dan mikrofon) |
 | Kalender | `h` / `l` atau `k` / `j` | Bulan sebelumnya / berikutnya; `gg` atau `t` = bulan ini |
 | Apps, Windows, Clipboard, Now | `Ctrl + j` / `Ctrl + k` | Baris berikutnya / sebelumnya. Huruf biasa tetap untuk mencari. `Ctrl + k` tetap menghapus sisa teks jika kursor tidak di akhir (bawaan fuzzel) |
-| Now, daftarnya | `Enter` | Mulai yang dipilih **sekarang**: tugas, yang dijeda, sesuatu yang baru, atau yang sudah selesai atau batal (ketik namanya; ia di bawah yang baru). Waktu yang sudah ada tetap. Yang sedang berjalan otomatis dijeda. Selama ada yang berjalan, belum ada baris yang terpilih |
+| Now, daftarnya | `Enter` | Mulai yang dipilih **sekarang**: tugas, yang dijeda, sesuatu yang baru, atau yang sudah selesai atau batal (ketik namanya; ia di bawah yang baru). Waktu yang sudah ada tetap. Yang sedang berjalan otomatis dijeda. Selama ada yang berjalan, belum ada baris yang terpilih; `↑` di baris pertama kembali ke keadaan itu |
 | Now, kalimat perintah (§5.4) | `Enter` | Lakukan persis yang tertulis |
 | Now, daftar `log`, `settings`, `reset` | `Enter` / `Esc` | Ubah baris itu / kembali ke daftar tugas. Di `not tracked`: isi itu tadi apa |
 | Now, yang sedang berjalan | `Alt + p` | Jeda. Selalu tentang yang berjalan. `+` lalu `Enter`: tambah 10 menit |
