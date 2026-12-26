@@ -73,6 +73,7 @@ Scope {
     turn: 1
     opened: root.opened
     onKeyboardChanged: pickerModel.keyboard = keyboard
+    onEscaped: pickerModel.act("cancel")
 
     content: PickerView {
       model: pickerModel

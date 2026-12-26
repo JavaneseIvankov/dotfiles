@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.components
+import qs.modules
 import qs.services
 
 pragma ComponentBehavior: Bound
@@ -24,6 +25,7 @@ Scope {
   required property int turn
   property bool seen: false // its first picture is on the screen
   required property Component content
+  signal escaped() // with Super still held
 
   // Only on the screen that has the focus: a window cannot go to another one, so there
   // is a new one when the focus does.
@@ -86,14 +88,10 @@ Scope {
 
       Region { id: nothing }
 
-      // While it has the keyboard, Super is its own as well (specs/keymaps.md 5.2.2).
-      // Super+Escape gives that back to niri, also when the shell hangs. Quickshell then
-      // sets `enabled` to false for good, so it is not a binding but set each time.
-      ShortcutInhibitor {
-        readonly property bool wanted: root.opened && root.keyboardFocus !== WlrKeyboardFocus.None
+      HoldsSuper {
         window: window
-        onWantedChanged: enabled = wanted
-        Component.onCompleted: enabled = wanted
+        wanted: root.opened && root.keyboardFocus !== WlrKeyboardFocus.None
+        onEscaped: root.escaped()
       }
 
       // At the size it will have, so that growing changes nothing in it.

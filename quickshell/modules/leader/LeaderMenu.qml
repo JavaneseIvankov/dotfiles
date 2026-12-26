@@ -52,9 +52,9 @@ Scope {
 
       // Super may still be held after Super+E. Without this niri would take the
       // next letter as one of its own shortcuts.
-      ShortcutInhibitor {
+      HoldsSuper {
         window: catcher
-        enabled: true
+        onEscaped: root.pressKey("Escape")
       }
 
       LeaderKeys {

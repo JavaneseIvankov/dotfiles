@@ -54,6 +54,10 @@ input tap:super+a
 expect "Super+A did not give the pinned sidebar the keyboard" sidebar_has_keyboard
 expect "the panel stayed open" closed
 shot pinned
+input tap:super+esc
+expect "Esc with Super held did not give the keyboard back" side '"focused":false,"pinned":true'
+input tap:super+a until:sidebar_has_keyboard tap:super+f
+sleep 0.2; sidebar_has_keyboard || fail "Super was not the sidebar's again"
 input tap:super+t; expect "Super+T from the pinned sidebar" menu_takes_keys focus
 side '"open":true,"tab":"waiting","focused":false,"pinned":true' || fail "the pinned sidebar did not stay"
 input tap:esc; expect "Esc" closed

@@ -55,6 +55,22 @@ expect "Super+H just after Esc was lost" focused left
 input tap:super+l; expect "Super+L" focused right
 echo "panels: sound and dictation go on, and Super is niri's again after Esc"
 
+# Esc with the thumb still on Super is Super+Escape: niri takes it and ends the inhibitor.
+# For the shell that is Esc, and the next time Super is its own again.
+for one in e:leader t:focus d:apps; do
+  is_there() { if [[ "$one" == e:* ]]; then leader_has_keyboard; else menu_takes_keys "${one#*:}"; fi; }
+  is_gone() { if [[ "$one" == e:* ]]; then ipc leader state | grep -qF '"open":false' && leader_let_go; else closed; fi; }
+  for again in 1 2; do
+    input down:super "tap:${one%:*}"; expect "${one#*:} did not open" is_there
+    input tap:esc up:super; expect "Esc with Super held did not close ${one#*:}" is_gone
+  done
+  input down:super "tap:${one%:*}"; expect "${one#*:} did not open again" is_there
+  input tap:q up:super
+  stay 3 "after Esc with Super held, q in ${one#*:} closed a window"
+  is_gone || { input tap:esc; expect "${one#*:} stayed" is_gone; }
+done
+echo "panels: Esc with the thumb still down is Esc, also in the leader menu"
+
 # A shell that hangs must not keep the keyboard.
 extra spare
 panel t focus

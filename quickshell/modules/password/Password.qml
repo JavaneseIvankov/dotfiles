@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.components
+import qs.modules
 import qs.modules.password
 import qs.services
 
@@ -60,12 +61,13 @@ Scope {
       WlrLayershell.layer: WlrLayer.Overlay
       WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
-      ShortcutInhibitor {
+      HoldsSuper {
         window: window
-        enabled: true
+        onEscaped: view.cancel()
       }
 
       PasswordView {
+        id: view
         anchors.fill: parent
         flow: Authorization.flow
         property bool held: Window.active

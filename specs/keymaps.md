@@ -483,7 +483,7 @@ Selama panel terbuka, `$MOD` milik panel itu, bukan milik jendela di bawahnya. P
 - Sidebar tidak punya fase pertama, karena hurufnya bukan ketikan. Selama keyboard di jendela, juga di sebelah sidebar yang di-pin, shell tidak mengambil satu tombol pun.
 - `$MOD + Tab` dari sidebar pindah ke jendela sebelumnya, sama dengan sekali ketuk; daftar jendelanya hanya bisa dibuka niri sendiri.
 - **Selalu milik niri** (`allow-inhibiting=false`): volume, mikrofon, media, kecerahan, `Print`, dikte, dan `$MOD + Escape`.
-- **Jalan keluar jika shell macet:** `$MOD + Escape` mengembalikan semua `$MOD` ke niri, untuk panel yang sedang terbuka itu saja.
+- **`$MOD + Escape` di sini sama dengan `Esc`**, juga di menu leader: itulah yang sampai jika jempol masih menahan `$MOD` saat `Esc` ditekan. Jika shell macet, ia jalan keluarnya: niri langsung mengambil semua `$MOD` kembali.
 
 ### 5.3. Awalan di App Launcher (eksperimen, bawaannya mati)
 

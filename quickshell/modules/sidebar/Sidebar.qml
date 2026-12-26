@@ -154,6 +154,7 @@ Scope {
     // Clicking here takes no keyboard, but does not take it away either.
     keyboardFocus: sidebarModel.focused ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     onKeyboardChanged: root.viewHeld = keyboard
+    onEscaped: sidebarModel.handleKey("Escape")
     keepsContent: false
 
     content: FocusScope {
@@ -201,9 +202,9 @@ Scope {
       WlrLayershell.layer: WlrLayer.Overlay
       WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
 
-      ShortcutInhibitor {
+      HoldsSuper {
         window: catcher
-        enabled: true
+        onEscaped: sidebarModel.handleKey("Escape")
       }
 
       SidebarKeys {

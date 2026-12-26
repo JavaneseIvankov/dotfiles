@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import qs.modules
 import qs.modules.calendar
 import qs.services
 
@@ -27,9 +28,9 @@ Scope {
       WlrLayershell.layer: WlrLayer.Overlay
       WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
-      ShortcutInhibitor {
+      HoldsSuper {
         window: window
-        enabled: true
+        onEscaped: MenuRequests.cancel()
       }
 
       CalendarView {
