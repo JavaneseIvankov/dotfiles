@@ -16,6 +16,7 @@ CenterPanel {
   property bool heldCounts: false // Super that is still held from opening it, see utils/ShellConfig.js
   onShownChanged: {
     mouse.last = null;
+    mouse.moved = false;
     root.beginKeys();
   }
   // Icon name or file -> image source.
@@ -77,6 +78,16 @@ CenterPanel {
     input.cursorPosition = next.cursor;
   }
 
+  // The wheel only looks around, so the chosen row can be out of sight. What would be done to
+  // it then shows it first, and is done when asked again.
+  function act(action) {
+    if (model.touches(action) && !list.inSight(model.selected)) {
+      list.positionViewAtIndex(model.selected, ListView.Contain);
+      return true;
+    }
+    return model.act(action);
+  }
+
   // Where there is only something to write, a letter is always that until the thumb lets go.
   function beginKeys() {
     superKeys.begin(heldCounts && !model.step && model.request?.lines !== 0);
@@ -87,7 +98,7 @@ CenterPanel {
     taken: root.model.taken
     onClosed: root.model.cancelled()
     onMoved: (step) => root.model.act(step > 0 ? "next" : "previous")
-    onPressed: (key) => root.model.act("press:" + key)
+    onPressed: (key) => root.act("press:" + key)
     onOpens: (what) => root.model.opens(what)
   }
 
@@ -173,7 +184,7 @@ CenterPanel {
         if (!action) return;
         event.accepted = true;
         if (event.isAutoRepeat && !Utils.PickerKeys.repeats(action)) return;
-        if (root.model.act(action)) return;
+        if (root.act(action)) return;
         const next = Utils.PickerKeys.edit(text, cursorPosition, action);
         if (next) root.type(next);
       }
@@ -285,8 +296,8 @@ CenterPanel {
     text: "a"
   }
 
-  // One area for the whole list: rows moving under a resting pointer must not
-  // change the selection, only the pointer itself may.
+  // One area for the whole list. The pointer on its way somewhere chooses nothing: keys stay
+  // about what they were about. It only shows which row a click is for.
   MouseArea {
     id: mouse
     width: parent.width
@@ -302,24 +313,24 @@ CenterPanel {
     // Where it was in the window: a list that opens under a resting pointer reports it
     // as well, and so does one that gets its size.
     property var last: null
+    property bool moved: false
+    readonly property int pointed: moved && containsMouse && list.count ? rowAt(mouseY) : -1
 
     onPositionChanged: (event) => {
       const at = mapToItem(null, event.x, event.y);
-      const moved = last !== null && Math.abs(last.x - at.x) + Math.abs(last.y - at.y) >= 1;
-      if (moved || last === null) last = at;
-      const row = rowAt(event.y);
-      if (moved && row >= 0) root.model.select(row, false);
+      if (last !== null && Math.abs(last.x - at.x) + Math.abs(last.y - at.y) >= 1) moved = true;
+      last = at;
     }
     onClicked: (event) => {
       const row = rowAt(event.y);
-      if (event.button === Qt.RightButton) root.model.cancelled();
-      else if (row >= 0) { root.model.select(row, false); root.model.act("execute"); }
+      if (row < 0) {
+        if (event.button === Qt.RightButton) root.model.cancelled();
+      } else if (event.button === Qt.RightButton) root.model.choose(row);
+      else { root.model.select(row, false); root.model.act("execute"); }
     }
     onWheel: (event) => {
       const end = Math.max(0, list.contentHeight - list.height);
       list.contentY = Math.max(0, Math.min(end, list.contentY - event.angleDelta.y / 120 * 3 * Tokens.rowHeight));
-      const row = rowAt(event.y);
-      if (row >= 0) root.model.select(row, false);
     }
 
     ListView {
@@ -330,6 +341,11 @@ CenterPanel {
       clip: true
       reuseItems: true
       model: root.model.matches
+
+      function inSight(row) {
+        const place = itemAtIndex(row), middle = place ? place.y + place.height / 2 : -1;
+        return middle > contentY && middle < contentY + height;
+      }
 
       delegate: Column {
         id: place
@@ -348,6 +364,7 @@ CenterPanel {
           entry: place.entry
           spans: entry.typed ? [] : place.modelData.spans // all of it matches itself
           current: place.index === root.model.selected
+          hovered: place.index === mouse.pointed
           withIcon: root.icons
           // A window's app name is a note; in copied text brackets are just text.
           withNote: root.model.request?.name === "switch" || root.model.key === ".w"
@@ -404,7 +421,7 @@ CenterPanel {
           enabled: !modelData.off && (modelData.always || (modelData.action === "execute-input" ? root.model.text !== "" : modelData.action === "execute" || !!root.model.item))
           key: modelData.key
           label: modelData.label
-          onClicked: root.model.act(modelData.action)
+          onClicked: root.act(modelData.action)
         }
       }
     }

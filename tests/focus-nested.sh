@@ -116,6 +116,14 @@ sleep 0.3; input click:"$((middle - 200)),195"; expect "a click did not start th
 expect "the panel stayed" closed
 input click:"$((middle - 60)),15"; expect "a click on the name did not open the panel" menu_takes_keys focus
 input click:"$((middle - 60)),15"; expect "a click on the bar did not close it" closed
+# The pointer goes over the other tasks to the bottom of the panel, and Super+F is still about what runs.
+open; sleep 0.3; input move:"$((middle - 200)),150" move:"$((middle - 200)),320" move:"$((middle - 200)),362"; sleep 0.2; shot 12-pointer
+has '"selected":-1' || fail "a pointer on its way chose a task: $(ipc menus state)"
+input rclick:"$((middle - 200)),362"; expect "the right button does not choose" has '"selected":1,"label":"Back up the old laptop"'; shot 13-chosen
+input rclick:"$((middle - 200)),362"; expect "once more does not let go" has '"selected":-1'
+input tap:super+f; expect "Super+F did not finish what runs" bar '"name":""'
+expect "the vault does not know" not_listed "Tidy the lecture notes"; listed "Back up the old laptop" || fail "the task under the pointer was finished"
+input tap:esc; expect "Esc did not close it" closed
 echo "focus: the mouse is enough"
 
 # Without the shell the old list is still there.

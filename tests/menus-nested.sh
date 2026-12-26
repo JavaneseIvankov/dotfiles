@@ -89,7 +89,9 @@ expect "a click did not start the first app" last_command calculator
 input move:"$(row 3)"; open d apps; drawn; sleep 0.2; has '"selected":0' || fail_menu "a resting pointer chose a row"
 input tap:esc; expect "Esc did not close it" closed
 input move:"$(row 2)"; open d apps; drawn; sleep 0.2; has '"selected":0' || fail_menu "a pointer that moved in between chose a row"
-input move:"$((left + 30)),$((57 + 40 * 3 - 22))"; expect "moving the pointer does not choose" has '"selected":2'
+# Nor on its way over the rows: what the keys are about stays. The right button chooses.
+input move:"$((left + 30)),$((57 + 40 * 3 - 22))"; sleep 0.2; has '"selected":0' || fail_menu "a pointer on its way chose a row"; shot apps-pointer
+input rclick:"$(row 3)"; expect "the right button does not choose" has '"open":true,"name":"apps","keyboard":true,"due":false,"text":"","count":4,"selected":2'
 input tap:esc; expect "Esc did not close it" closed
 open d apps; drawn; input click:"$left,$((height - 30))"
 expect "a click outside did not close it" closed

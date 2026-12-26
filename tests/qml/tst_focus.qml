@@ -714,6 +714,25 @@ TestCase {
     }
   }
 
+  // What runs stands above the list, and the keys are about it until a task is chosen.
+  function test_thePointerLeavesWhatRunsAlone() {
+    tasks = [task("a"), task("b"), task("c")];
+    now = thing("x", 5);
+    open();
+    const list = findChild(view, "list"), row = (i) => (i + 0.5) * Tokens.rowHeight;
+    compare([model.selected, model.matches.length], [-1, 3]);
+    [0, 1, 2].forEach((i) => mouseMove(list, 50, row(i)));
+    compare(model.selected, -1);
+    mouseClick(list, 50, row(1), Qt.RightButton);
+    compare([model.selected, model.item.label, did.length], [1, "b", 0]);
+    mouseClick(list, 50, row(1), Qt.RightButton);
+    compare(model.selected, -1, "once more lets go of it");
+    mouseWheel(list, 50, row(1), 0, -120);
+    compare(model.selected, -1);
+    mouseClick(list, 50, row(2));
+    compare(did.slice(0, 1), ["task c 0"], "a click still begins it");
+  }
+
   function test_aStepAndBack() {
     model.only = stepping;
     model.items = Qt.binding(() => stepping.rows());

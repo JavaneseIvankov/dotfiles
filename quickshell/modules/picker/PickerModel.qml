@@ -208,6 +208,22 @@ QtObject {
     selected = wrap && selected >= 0 ? (row + matches.length) % matches.length : Math.max(0, Math.min(last, row));
   }
 
+  // With the right button of the mouse: chosen, and nothing done yet. Where the panel opens
+  // with none, once more lets go of it.
+  function choose(row) {
+    if (loose && row === selected) selected = -1;
+    else select(row, false);
+  }
+
+  // Whether `action` does something to the chosen row, so that you have to see which it is.
+  function touches(action) {
+    if (selected < 0 || !item || due) return false;
+    const key = action === "execute" ? "enter" : action.startsWith("press:") ? action.slice(6) : "";
+    if (mode && key) return actions.some((one) => one.key === key && !one.always && !one.off);
+    const plain = !mode && action.startsWith("press:") ? buttons.find((one) => one.key === key)?.action ?? "" : action;
+    return !mode && /^(execute|insert-selected|forget|custom-[1-9])$/.test(plain); // custom-10 is about all of them
+  }
+
   function pick(code, typed) {
     picked(code, typed || !matches.length ? -1 : matches[selected].index, text);
   }
