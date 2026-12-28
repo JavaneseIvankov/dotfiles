@@ -513,6 +513,7 @@ Diketik di awal kotak pencarian `$APP_LAUNCHER`. Hidupkan dengan `~/scripts/menu
 | `.s` | System: suara, layar, daya. `volume 40` mengatur nilainya | Fungsi baris itu | - |
 | `.f` | Folders: dari zoxide | Terminal di situ | `Super+G` yazi, `Super+C` salin path |
 | `.t` | Now: sama dengan `$MOD + t` | Mulai | `Super+B` jeda, `Super+S` mulai sejak, `Super+Z` batalkan yang terakhir, `Super+F` selesai, `Super+L` lainnya, `Super+G` buka catatan, `Super+E` ubah, `Super+R` reset, `Super+X` batal, `Ctrl+S` tambah ke vault |
+| `.p` | Park: tulis satu pikiran, sama dengan `$MOD + Shift + t` | Simpan ke `20-Inbox` | - |
 | `.x` | Kill: proses, bertanya dulu | Hentikan | - |
 | `=` | Calculate: `=80+10%` | Salin hasilnya | - |
 

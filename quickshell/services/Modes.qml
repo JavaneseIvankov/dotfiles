@@ -18,7 +18,7 @@ Singleton {
   // "inline": the prefix stays in the text. "chips": it becomes a label, and all modes
   // are listed below the text.
   readonly property string style: ["inline", "chips"].find((name) => name === choice.text().trim()) ?? "off"
-  readonly property var all: style === "off" ? [] : [list, everything, agents, windows, tabs, clipboard, commands, system, folders, focus, processes, calculator]
+  readonly property var all: style === "off" ? [] : [list, everything, agents, windows, tabs, clipboard, commands, system, folders, focus, park, processes, calculator]
 
   // The mode with this key is in use, or none is. Lists from elsewhere are fetched now.
   function enter(key) {
@@ -117,6 +117,22 @@ Singleton {
   }
 
   readonly property Mode focus: FocusMode {}
+
+  // The same note as Super+Shift+T, without leaving the launcher.
+  readonly property Mode park: Mode {
+    key: ".p"
+    name: "Park"
+    about: "A thought, for later. Goes to the inbox"
+    hint: "what is on your mind"
+    empty: "Write the thought"
+    asks: true
+    function rows(filter, query) {
+      const thought = query.trim();
+      return thought ? [{ id: "park", label: `Keep “${thought}” in the inbox`, thought: thought }] : [];
+    }
+    function search() { return ""; }
+    function actions() { return [{ key: "enter", label: "keep for later", run: (row) => Focus.park(row.thought) }]; }
+  }
 
   readonly property Mode processes: Borrowed {
     key: ".x"

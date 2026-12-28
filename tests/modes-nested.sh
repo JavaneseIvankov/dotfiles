@@ -95,6 +95,10 @@ expect "Super+X did not delete, so the keys are not read again" last_command $'c
 open; type ".t"; expect "no tasks" has '"count":2,"selected":0,"label":"buy milk","mode":".t"'; shot inline-t
 type " call home"; input tap:ctrl+s; expect "Ctrl+S did not add" grep -q '"call home"' "$TASKS_FILE"
 open; type ".t water"; input tap:enter; expect "Enter did not start it" bash -c "ipc focus state | grep -qF '\"name\":\"water the plants\"'"
+open; type ".p"; expect "no way to park" has '"count":0,"selected":0'; input tap:enter; has '"open":true' || fail "nothing was parked, and it closed"
+type " fix the door"; expect "the thought is not offered" has '"label":"Keep “fix the door” in the inbox","mode":".p"'; shot inline-p
+mkdir -p "$TASKFORGE_VAULT/20-Inbox"; input tap:enter; expect "Enter did not park it" grep -rqx 'fix the door' "$TASKFORGE_VAULT/20-Inbox"
+expect "the launcher stayed" closed
 # What is asked after the choice is a menu of its own.
 open; type ".x sleep"; expect "processes did not come" has '"count":1,"selected":0,"label":"99999002 sleep","mode":".x"'
 input tap:enter; expect "it did not ask first" menu_takes_keys pkill
