@@ -90,7 +90,7 @@ CenterPanel {
 
   // Where there is only something to write, a letter is always that until the thumb lets go.
   function beginKeys() {
-    superKeys.begin(heldCounts && !model.step && model.request?.lines !== 0);
+    superKeys.begin(heldCounts && !model.step && model.request?.lines !== 0 && model.request?.name !== "park");
   }
 
   PanelKeys {

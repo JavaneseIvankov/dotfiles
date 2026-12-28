@@ -118,20 +118,30 @@ Singleton {
 
   readonly property Mode focus: FocusMode {}
 
-  // The same note as Super+Shift+T, without leaving the launcher.
+  // Also the panel of Super+Shift+T. Enter after typing parks, whatever else is listed,
+  // and without typing nothing is chosen, so Enter alone opens no note.
   readonly property Mode park: Mode {
     key: ".p"
     name: "Park"
-    about: "A thought, for later. Goes to the inbox"
+    about: "A thought for later, and those kept"
     hint: "what is on your mind"
-    empty: "Write the thought"
+    empty: thoughts.running ? "Looking…" : "Nothing parked. Write the thought"
     asks: true
+    keepOrder: true
+    unpicked: true
+    selectFirstOnEdit: true
+    function opened() { thoughts.running = true; }
     function rows(filter, query) {
       const thought = query.trim();
-      return thought ? [{ id: "park", label: `Keep “${thought}” in the inbox`, thought: thought }] : [];
+      const kept = Utils.Modes.parkedRows(listed.text, thought, Qt.formatDate(Time.date, "yyyy-MM-dd"));
+      return thought ? [{ id: "park", label: `Keep “${thought}” in the inbox`, thought: thought }].concat(kept) : kept;
     }
     function search() { return ""; }
-    function actions() { return [{ key: "enter", label: "keep for later", run: (row) => Focus.park(row.thought) }]; }
+    function actions(row) {
+      if (!row) return [];
+      return [row.thought ? { key: "enter", label: "keep for later", run: (chosen) => Focus.park(chosen.thought) }
+        : { key: "enter", label: "open note", run: (chosen) => Focus.open(chosen.path) }];
+    }
   }
 
   readonly property Mode processes: Borrowed {
@@ -243,6 +253,12 @@ Singleton {
     id: visited
     command: ["zoxide", "query", "-ls"]
     stdout: StdioCollector { id: found }
+  }
+
+  Process {
+    id: thoughts
+    command: [Focus.control, "parked"]
+    stdout: StdioCollector { id: listed }
   }
 
   function reload() {

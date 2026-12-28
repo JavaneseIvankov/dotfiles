@@ -116,6 +116,14 @@ TestCase {
     compare([".a", ".a ", ".a! x", ".", ". ", "=", ".ap "].map((text) => Modes.finished(text, test.all)), ["", ".a", ".a!", "", "", "=", ""]);
   }
 
+  function test_whatIsParked() {
+    const text = JSON.stringify([["try another font", "a", "2026-12-28"], ["call home", "b", "2026-12-27"], ["buy a lamp", "c", "2026-12-20"], ["old one", "d", ""]]
+      .map(([title, path, day]) => ({ title: title, path: path, day: day })));
+    compare(Modes.parkedRows(text, "", "2026-12-28").map((row) => row.note), ["today", "yesterday", "8 days", ""]);
+    compare(Modes.parkedRows(text, "font", "2026-12-28").map((row) => row.path), ["a"]);
+    compare(Modes.parkedRows("", "", "2026-12-28"), []);
+  }
+
   function test_calculator() {
     const sum = Modes.calculate;
     compare(["12*(3+4)", "0.1+0.2", "80+10%", "50%", "2^3^2", "-3+5", "10/4", "200*15%", "-2^2"].map(sum), ["84", "0.3", "88", "0.5", "512", "2", "2.5", "30", "-4"]);

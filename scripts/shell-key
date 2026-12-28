@@ -4,7 +4,8 @@
 #
 #   shell-key apps|focus|leader     open or close the launcher, "Now", the leader menu
 #   shell-key sidebar|system        the sidebar, or its System tab
-#   shell-key switch|cliphist|todo|pkill|park
+#   shell-key park                  a thought for later, and those kept
+#   shell-key switch|cliphist|todo|pkill
 #                                   a menu of fuzzel-utils: it opens at once, and the
 #                                   rows follow when fuzzel-utils has found them
 #   shell-key NAME                  any other one, which may first look at the window that
@@ -41,7 +42,8 @@ else
   case $name in
     apps) ask apps; good='"ok":true' ;;
     focus) ask focus; good='"focus":true' ;;
-    switch|cliphist|todo|pkill|park) ask expect $name; good='"closed":true' ;;
+    park) ask park; good='"park":true' ;;
+    switch|cliphist|todo|pkill) ask expect $name; good='"closed":true' ;;
     *) SHELL_KEY_TRIED=old exec $slow ;;
   esac
 fi
@@ -51,10 +53,8 @@ fi
 # what comes next, so when that ends without any, it closes.
 if [[ $answer =~ '"name":"([a-z-]+@[0-9]+)"' ]]; then
   export MENU_NAME=$match[1]
-  if [[ $name != park ]]; then
-    path=($here/menu-bin $path)
-    exec fuzzel-utils "$@"
-  fi
+  path=($here/menu-bin $path)
+  exec fuzzel-utils "$@"
 fi
 
 # No use in asking the same shell again, and one that was only slow would close it.

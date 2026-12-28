@@ -124,6 +124,10 @@ QtObject {
     armed = "";
     struck = null;
     if (chips && modes.length) lock(Utils.Modes.finished(text, modes));
+    if (mode?.selectFirstOnEdit) {
+      meant = false;
+      selected = loose ? -1 : 0;
+    }
   }
 
   // Out of the text and into the label.
@@ -139,7 +143,8 @@ QtObject {
   property var held: ({ text: "", id: "" })
   onMatchesChanged: {
     const same = mode && held.id && held.text === text ? matches.findIndex((match) => items[match.index]?.id === held.id) : -1;
-    selected = same >= 0 ? same : loose && !held.id ? -1 : Math.max(0, Math.min(selected, matches.length - 1));
+    if (mode?.selectFirstOnEdit && !meant) selected = loose ? -1 : 0;
+    else selected = same >= 0 ? same : loose && !held.id ? -1 : Math.max(0, Math.min(selected, matches.length - 1));
     hold();
   }
   onSelectedChanged: {

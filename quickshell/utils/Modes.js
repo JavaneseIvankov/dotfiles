@@ -1,4 +1,5 @@
 .pragma library
+.import "Match.js" as Match
 
 // The rules of the picker's modes: what a prefix means, and rows made from data the
 // shell already has. Nothing here runs anything. The modes are in services/Modes.qml.
@@ -100,6 +101,17 @@ function folderRows(text, home) {
     var path = found[2];
     return { id: "folder:" + path, path: path, count: Number(found[1]), label: path === home ? "~" : path.indexOf(home + "/") === 0 ? "~" + path.slice(home.length) : path };
   });
+}
+
+// The parked thoughts as `tasks.sh parked` writes them, those that have what was typed.
+function parkedRows(text, typed, today) {
+  var list = [];
+  try { list = JSON.parse(text || "[]"); } catch (error) {}
+  var rows = list.map(function (one) {
+    var days = Math.round((Date.parse(today) - Date.parse(one.day)) / 86400000);
+    return { id: "parked:" + one.path, label: one.title, path: one.path, note: isNaN(days) ? "" : days < 1 ? "today" : days === 1 ? "yesterday" : days + " days" };
+  });
+  return typed ? Match.filter(rows, typed, true).map(function (found) { return rows[found.index]; }) : rows;
 }
 
 // "volume 40" -> { words: "volume", number: 40 }

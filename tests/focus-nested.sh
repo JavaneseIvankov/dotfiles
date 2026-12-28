@@ -50,7 +50,8 @@ expect "the window has no focus again" focused editor
 input tap:o tap:k tap:enter; expect "typing does not go on in the window" grep -qx ok "$TMP/typed"
 bar '"name":"shell move"' || fail "parking changed what runs"
 input tap:super+shift+t; expect "Super+Shift+T does not ask" menu_takes_keys park
-input tap:space tap:enter; expect "the question stayed" closed
+input tap:space tap:enter; sleep 0.2; menu_takes_keys park || fail "Enter with nothing typed chose a parked thought"
+input tap:esc; expect "the question stayed" closed
 input tap:super+shift+t; expect "Super+Shift+T does not ask" menu_takes_keys park
 input tap:super+shift+t; expect "the same key did not close it" closed
 sleep 0.3; [[ "$(ls "$TASKFORGE_VAULT/20-Inbox" | wc -l)" == 1 ]] || fail "nothing was written down as a thought"

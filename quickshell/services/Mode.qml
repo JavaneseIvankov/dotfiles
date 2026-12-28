@@ -30,6 +30,7 @@ QtObject {
   property bool warns: false // that is something you should know instead
   property var day: null // what stands above the list while nothing is typed: { log, at, length, now }
   property var foot: null // and below it: { text, key, asks }
+  property bool selectFirstOnEdit: false // typing takes you back to the first row
   property bool unpicked: false // no row is chosen until you move to one, or type
   property int few: 0 // so many rows at once while nothing is typed; the others by going down
   property var step: null // the step that is open; Esc and every action in it go back to the list

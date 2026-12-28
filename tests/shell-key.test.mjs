@@ -61,11 +61,11 @@ test('a shell that does it gets one line, and nothing else is started', { skip: 
 
 test('a list that is waited for comes from fuzzel-utils, under the name the shell gave', { skip: missing }, async (t) => {
   assert.equal((await press(t, 'cliphist', { answer: { ok: true, name: 'cliphist@7' } })).said, 'fuzzel-utils cliphist tried= name=cliphist@7 first=menu-bin');
-  assert.match((await press(t, 'park', { answer: { ok: true, name: 'park@8' } })).said, /^menus\.sh park tried=old name=park@8 /);
 });
 
 test('a shell from before this is asked in the old way', { skip: missing }, async (t) => {
   const answer = { ok: true, closed: false };
+  assert.match((await press(t, 'park', { answer })).said, /^menus\.sh park tried=old name= /);
   assert.match((await press(t, 'switch', { answer })).said, /^menus\.sh switch tried=old name= /);
   assert.match((await press(t, 'sidebar', { answer })).said, /^shell-ipc\.sh sidebar key tried=old /);
   assert.match((await press(t, 'system', { answer })).said, /^shell-ipc\.sh sidebar systemKey tried=old /);

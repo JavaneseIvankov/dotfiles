@@ -95,10 +95,25 @@ expect "Super+X did not delete, so the keys are not read again" last_command $'c
 open; type ".t"; expect "no tasks" has '"count":2,"selected":0,"label":"buy milk","mode":".t"'; shot inline-t
 type " call home"; input tap:ctrl+s; expect "Ctrl+S did not add" grep -q '"call home"' "$TASKS_FILE"
 open; type ".t water"; input tap:enter; expect "Enter did not start it" bash -c "ipc focus state | grep -qF '\"name\":\"water the plants\"'"
-open; type ".p"; expect "no way to park" has '"count":0,"selected":0'; input tap:enter; has '"open":true' || fail "nothing was parked, and it closed"
+mkdir -p "$TASKFORGE_VAULT/20-Inbox"
+open; type ".p"; expect "no way to park" has '"mode":".p"'; input tap:enter; has '"open":true' || fail "nothing was parked, and it closed"
 type " fix the door"; expect "the thought is not offered" has '"label":"Keep “fix the door” in the inbox","mode":".p"'; shot inline-p
-mkdir -p "$TASKFORGE_VAULT/20-Inbox"; input tap:enter; expect "Enter did not park it" grep -rqx 'fix the door' "$TASKFORGE_VAULT/20-Inbox"
+input tap:enter; expect "Enter did not park it" grep -rqx 'fix the door' "$TASKFORGE_VAULT/20-Inbox"
 expect "the launcher stayed" closed
+# What is parked is listed, here and on Super+Shift+T. Enter alone chooses none of it.
+open; type ".p"; expect "it is not listed" has '"count":1,"selected":-1'; input tap:esc; expect "Esc did not close it" closed
+input tap:super+shift+t; expect "no panel of its own" menu_takes_keys park
+expect "the panel does not list it" has '"count":1,"selected":-1'
+input tap:enter; has '"open":true' || fail "Enter alone did something"
+input tap:down; expect "Down chose nothing" has '"selected":0,"label":"fix the door"'; shot park-list
+input tap:enter; expect "the parked note did not open" last_command "$SHELL_TASKS open $TASKFORGE_VAULT/20-Inbox/fix the door.md"
+expect "the panel stayed" closed
+input tap:super+shift+t; expect "no panel" menu_takes_keys park
+expect "nothing to choose before typing" has '"count":1,"selected":-1'
+input tap:down; expect "Down chose nothing" has '"selected":0,"label":"fix the door"'
+type "the door"; expect "what was kept is not found" has '"count":2,"selected":0,"label":"Keep “the door” in the inbox"'; shot park-typed
+input tap:enter; expect "Enter did not park it" grep -rqx 'the door' "$TASKFORGE_VAULT/20-Inbox"
+expect "the panel stayed" closed
 # What is asked after the choice is a menu of its own.
 open; type ".x sleep"; expect "processes did not come" has '"count":1,"selected":0,"label":"99999002 sleep","mode":".x"'
 input tap:enter; expect "it did not ask first" menu_takes_keys pkill

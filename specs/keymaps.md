@@ -137,7 +137,7 @@ Daftar peran abstrak sistem dan implementasi default pada sistem saat ini (Linux
 | `$CLIPBOARD` | Pengelola riwayat clipboard (teks & gambar) | `~/scripts/menus.sh cliphist` | `cliphist` + `wl-copy` |
 | `$PROCESS_KILLER` | Pencari & penghenti proses interaktif | `~/scripts/menus.sh pkill` | `ps` + `kill` |
 | `$TODO_MANAGER` | Satu hal yang sedang dikerjakan (nama dan waktunya di bar), dipilih dari tugas di vault atau diketik | `~/scripts/menus.sh focus` | Tanpa shell: daftar lama `menus.sh todo` (`~/.cache/todo.cache`) |
-| `$QUICK_CAPTURE` | Parkir pikiran yang lewat: satu catatan di `20-Inbox` vault | `~/scripts/menus.sh park` | fuzzel jika shell mati |
+| `$QUICK_CAPTURE` | Parkir pikiran yang lewat (satu catatan di `20-Inbox` vault) dan lihat yang sudah diparkir | `~/scripts/menus.sh park` | fuzzel jika shell mati |
 | `$TASK_STORE` | Tugas di vault Obsidian: baca, tambah, selesaikan | `~/scripts/tasks.sh` (memakai `taskforge`; vault dari `$TASKFORGE_VAULT`) | - |
 | `$CALENDAR` | Kalender bulan di bawah jam (klik jam juga membukanya) | `~/scripts/menus.sh calendar` | `cal` di terminal jika shell mati |
 
@@ -158,7 +158,7 @@ Hanya aksi peluncur berfrekuensi tinggi (reflex) yang dipertahankan di level fla
 | `$MOD + w` | `launch` | `$WINDOW_SWITCHER` | Buka switcher window aktif |
 | `$MOD + v` | `launch` | `$CLIPBOARD` | Buka riwayat clipboard (juga di `$LEADER ➜ c`) |
 | `$MOD + t` | `launch` | `$TODO_MANAGER` | Panel Now: pilih tugas dari vault, atau ketik apa saja (`proposal 25m`), lalu `Enter` untuk mulai sekarang. Yang sedang berjalan ada di atas daftar, dengan tombolnya sendiri. Tombolnya di §5.2, yang bisa diketik di §5.4 |
-| `$MOD + Shift + t` | `launch` | `$QUICK_CAPTURE` | Parkir: ketik yang kepikiran, `Enter`, kembali ke window tadi |
+| `$MOD + Shift + t` | `launch` | `$QUICK_CAPTURE` | Parkir: ketik yang kepikiran, `Enter`, kembali ke window tadi. Di bawahnya yang sudah diparkir; `Enter` di salah satunya membuka catatannya |
 | `$MOD + e` | `helper` | `$CHORD_HELPER` | Buka leader key menu (`$LEADER`, lihat Section 5) |
 | `$MOD + a` | `toggle` | `$AI_SIDEBAR` `key` | Buka/tutup sidebar di tab Waiting: semua yang menunggu kamu, yaitu sesi AI dan notifikasi dalam satu daftar. Panah memilih, `Enter` lompat ke sesi (yang paling lama menunggu sudah terpilih), `p` pin, `Esc` mengembalikan fokus. Mouse: klik tombol "waiting" di kanan bar, klik kanan = `jumpToWaiting` |
 | `$MOD + Shift + a` / `Ctrl + Alt + $MOD + a` | `toggle` | `$AI_SIDEBAR` `systemKey` | Buka/tutup sidebar di tab System. Yang kedua dikirim kanata untuk kedua jempol + `a` (§0.3) |
@@ -513,7 +513,7 @@ Diketik di awal kotak pencarian `$APP_LAUNCHER`. Hidupkan dengan `~/scripts/menu
 | `.s` | System: suara, layar, daya. `volume 40` mengatur nilainya | Fungsi baris itu | - |
 | `.f` | Folders: dari zoxide | Terminal di situ | `Super+G` yazi, `Super+C` salin path |
 | `.t` | Now: sama dengan `$MOD + t` | Mulai | `Super+B` jeda, `Super+S` mulai sejak, `Super+Z` batalkan yang terakhir, `Super+F` selesai, `Super+L` lainnya, `Super+G` buka catatan, `Super+E` ubah, `Super+R` reset, `Super+X` batal, `Ctrl+S` tambah ke vault |
-| `.p` | Park: tulis satu pikiran, sama dengan `$MOD + Shift + t` | Simpan ke `20-Inbox` | - |
+| `.p` | Park: yang diparkir dan belum diproses; yang diketik jadi baris pertama. Sama dengan `$MOD + Shift + t` | Simpan yang diketik; di catatan lama: buka | - |
 | `.x` | Kill: proses, bertanya dulu | Hentikan | - |
 | `=` | Calculate: `=80+10%` | Salin hasilnya | - |
 

@@ -238,7 +238,7 @@
     },
     "$QUICK_CAPTURE": {
       "token": "$QUICK_CAPTURE",
-      "description": "Parkir pikiran yang lewat: satu catatan di `20-Inbox` vault",
+      "description": "Parkir pikiran yang lewat (satu catatan di `20-Inbox` vault) dan lihat yang sudah diparkir",
       "provider": "~/scripts/menus.sh park",
       "notes": "fuzzel jika shell mati"
     },

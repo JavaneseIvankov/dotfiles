@@ -9,6 +9,7 @@ import Quickshell.Io
 //   {"op":"list","name":"switch","items":[["label","icon"]],"prompt":"SWITCH:",...}
 //   {"op":"apps"}                     open the app launcher, or close it
 //   {"op":"focus"}                    the same for the "Now" panel; the answer has "focus"
+//   {"op":"park"}                     the same for what is parked; the answer has "park"
 //   {"op":"leader"}                   Super+E was pressed; the answer is {"leader":true}
 //   {"op":"sidebar"}, {"op":"system"}  the same for Super+A and Super+Shift+A
 //   {"op":"press","name":"switch"}    close that menu if it is the one that is open
@@ -48,7 +49,7 @@ Singleton {
     waiter = socket;
     due = `${name}@${turn}`;
     late = false;
-    current = Object.assign({ lines: name === "park" ? 0 : 15, rows: 1 }, shapes[name], { name: name, items: [], due: true });
+    current = Object.assign({ lines: 15, rows: 1 }, shapes[name], { name: name, items: [], due: true });
     send(socket, { ok: true, name: due }, false);
   }
 
@@ -152,7 +153,7 @@ Singleton {
     cancel();
     if (open) return;
     if (name === "apps" && !search) current = launcher;
-    else current = { name: name, lines: ({ apps: 15, focus: 8 })[name] ?? 0, search: search || "" };
+    else current = { name: name, lines: ({ apps: 15, focus: 8, park: 15 })[name] ?? 0, search: search || "" };
   }
 
   // A shortcut that opens something, pressed where niri does not get it: as if it had. The
@@ -220,6 +221,9 @@ Singleton {
     } else if (request.op === "focus") {
       toggle("focus");
       send(socket, { ok: true, focus: true }, true);
+    } else if (request.op === "park") {
+      toggle("park");
+      send(socket, { ok: true, park: true }, true);
     } else {
       const open = current !== null && current.name === request.name;
       if (open) cancel();

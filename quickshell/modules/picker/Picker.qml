@@ -25,13 +25,17 @@ Scope {
   readonly property bool focus: request.name === "focus"
   onFocusChanged: if (focus) Modes.focus.opened()
 
+  // Super+Shift+T: the ".p" of the launcher, on its own.
+  readonly property bool park: request.name === "park"
+  onParkChanged: if (park) Modes.park.opened()
+
   PickerModel {
     id: pickerModel
     request: root.request
     late: MenuRequests.late
     keys: Config.keys
     modes: root.apps ? Modes.all : []
-    only: root.focus ? Modes.focus : null
+    only: root.focus ? Modes.focus : root.park ? Modes.park : null
     chips: root.apps && Modes.style === "chips"
     items: mode ? mode.rows(filter, mode.asks ? query : "") : root.apps ? Apps.rows
       : (request?.items || []).map((item) => ({ label: item[0], icon: item[1] || "" }))

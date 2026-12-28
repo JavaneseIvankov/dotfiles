@@ -127,6 +127,24 @@ test('a parked thought is an unprocessed note in the inbox', (t) => {
   assert.match(note('try another font.md'), /^---\ntype: inbox\nitem_status: unprocessed\ndate_captured: \d{4}-\d\d-\d\d\nsource: ".+"\ntags:\n {2}- inbox\n {2}- parked\n---\n\ntry another font\n$/);
 });
 
+test('what is parked and not dealt with is listed, the newest first', (t) => {
+  const { run, dir } = world(t), inbox = join(dir, 'vault/20-Inbox');
+  const note = (name, head, body = name) => writeFileSync(join(inbox, name + '.md'), `---\n${head}\n---\n\n${body}\n`);
+  const parked = (day, more = 'item_status: unprocessed') => `${more}\ndate_captured: ${day}\ntags:\n  - inbox\n  - parked`;
+  note('older', parked('2026-12-20'), 'try another font\nand more');
+  note('newer', parked('2026-12-27'));
+  note('flow', 'date_captured: 2026-12-22\ntags: [inbox, parked]');
+  note('before the tag', 'item_status: unprocessed\ndate_captured: 2026-12-21\nsource: "Parked from the desktop"');
+  note('done with', parked('2026-12-28', 'item_status: processed'));
+  note('not parked', 'item_status: unprocessed\ntags:\n  - inbox\ncontexts:\n  - parked');
+  writeFileSync(join(inbox, 'no head.md'), 'parked');
+  const list = JSON.parse(run('parked').stdout);
+  assert.deepEqual(list.map((one) => one.title), ['newer', 'flow', 'before the tag', 'try another font']);
+  assert.deepEqual(list[3], { title: 'try another font', path: join(inbox, 'older.md'), day: '2026-12-20' });
+  rmSync(join(dir, 'vault'), { recursive: true });
+  assert.equal(run('parked').stdout.trim(), '[]');
+});
+
 test('parking never replaces a note and never leaves the inbox', (t) => {
   const { run, inbox, note, dir } = world(t);
   writeFileSync(join(dir, 'vault/20-Inbox/idea.md'), 'mine');

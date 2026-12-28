@@ -55,7 +55,7 @@
       ],
       "intent": "launch",
       "target": "$QUICK_CAPTURE",
-      "description": "Parkir: ketik yang kepikiran, Enter, kembali ke window tadi"
+      "description": "Parkir: ketik yang kepikiran, Enter, kembali ke window tadi. Di bawahnya yang sudah diparkir; Enter di salah satunya membuka catatannya"
     },
     {
       "shortcuts": [

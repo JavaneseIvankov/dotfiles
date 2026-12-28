@@ -16,6 +16,7 @@
 #                          has them. Nothing else in the note changes, and twice is once
 #   tasks.sh open PATH     show a note in Obsidian
 #   tasks.sh park TEXT     keep a thought as a note in 20-Inbox, tagged "parked"
+#   tasks.sh parked        those not dealt with yet, the newest first, one line of JSON
 #
 # What changes a task answers with the list again. Words after an ID are only for the
 # message when it fails. "track" answers nothing and shows no message. With --projects first the answer is { tasks, projects }; an older
@@ -139,10 +140,53 @@ track() {
   return 1
 }
 
+# A thought is the first line of its note. One whose item_status is no longer "unprocessed"
+# was dealt with; one from before the tag is known by its source.
+parked() {
+  python3 -I -c '
+import json, os, re, sys
+
+inbox, found = sys.argv[1], []
+for entry in os.scandir(inbox) if os.path.isdir(inbox) else []:
+    if not entry.name.endswith(".md") or not entry.is_file():
+        continue
+    try:
+        with open(entry.path, encoding="utf-8", errors="replace") as note:
+            parts = re.match(r"---\n(.*?)\n---(?:\n|$)(.*)", note.read(), re.S)
+            modified = os.fstat(note.fileno()).st_mtime
+    except (FileNotFoundError, PermissionError):
+        continue
+    if not parts:
+        continue
+    head, body = parts.groups()
+
+    def value(key):
+        line = re.search(r"^" + key + r":[ \t]*(.*)$", head, re.M)
+        return line[1].strip().strip("\x27\"") if line else ""
+
+    tags = value("tags").strip("[]").split(",")
+    block = re.search(r"^tags:[ \t]*\n((?:[ \t]*-[ \t]+[^\n]+(?:\n|$))*)", head, re.M)
+    if block:
+        tags = re.findall(r"^[ \t]*-[ \t]+(.+)$", block[1], re.M)
+    tagged = any(tag.strip().strip("\x27\"") == "parked" for tag in tags)
+    if not tagged and value("source") != "Parked from the desktop":
+        continue
+    if value("item_status") not in ("", "unprocessed"):
+        continue
+
+    title = next((line.strip() for line in body.splitlines() if line.strip()), entry.name[:-3])
+    day = value("date_captured")
+    found.append((day, modified, {"title": title[:200], "path": entry.path, "day": day}))
+found.sort(key=lambda one: one[:2], reverse=True)
+print(json.dumps([one[2] for one in found]))
+' "$vault/20-Inbox"
+}
+
 wide=0
 if [[ "${1:-}" == --projects ]]; then wide=1; shift; fi
 case "${1:-}" in
   list) list ;;
+  parked) parked ;;
   add) add "${@:2}" || trouble "Not added to the vault" "$2"; list ;;
   done) forge done "$2" > /dev/null || trouble "Not finished in the vault" "${3:-$2}"; list ;;
   drop) forge status "$2" --set cancelled > /dev/null || trouble "Not cancelled in the vault" "${3:-$2}"; list ;;
@@ -170,5 +214,5 @@ case "${1:-}" in
       file="$inbox/$name $n.md"
     done
     ;;
-  *) sed -n '2,25p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
+  *) sed -n '2,26p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
 esac

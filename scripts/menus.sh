@@ -75,8 +75,7 @@ case "${1:-status}" in
     ;;
   park)
     if [[ "$chosen" == quickshell ]]; then
-      # "park@4": it is open already, and only waits for the question.
-      if [[ "${MENU_NAME:-}" != park@* ]] && "$stand_in" --press park; then exit 0; fi
+      if "$stand_in" --press park; then exit 0; fi
       export MENU_NAME="${MENU_NAME:-park}" PATH="$here/menu-bin:$PATH"
     fi
     text="$(fuzzel --dmenu --lines 0 --prompt "PARK: " --placeholder "what came up, for later" < /dev/null)" || exit 0
