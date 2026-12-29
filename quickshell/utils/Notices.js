@@ -15,8 +15,8 @@ function popupTime(urgency, asked) {
   return asked > 0 ? asked : urgency === LOW ? 5000 : 10000;
 }
 
-function popsUp(urgency, doNotDisturb, listSeen, bypass) {
-  return !listSeen && (!doNotDisturb || urgency === CRITICAL || !!bypass);
+function popsUp(urgency, doNotDisturb, bypass) {
+  return !doNotDisturb || urgency === CRITICAL || !!bypass;
 }
 
 // A replacement for the one with the same hint, such as a volume message.
@@ -66,6 +66,14 @@ function surplus(items, most) {
 function follow(items, id) {
   var left = items.filter(function (item) { return id.indexOf("app:") === 0 ? id === "app:" + item.app : id === item.key; })[0];
   return !left ? "" : id === left.key ? "app:" + left.app : left.key;
+}
+
+// What closing a row is about. A message that came just now can have made one row of several
+// while the hand was on its way: it stays, and so does its app's row.
+var MOMENT = 1000;
+function closing(items, id, now) {
+  if (id.indexOf("app:") !== 0) return items.filter(function (item) { return item.key === id; });
+  return items.filter(function (item) { return id === "app:" + item.app && now - item.came >= MOMENT; });
 }
 
 // The keys that do something to a row: [[key, what it does]].

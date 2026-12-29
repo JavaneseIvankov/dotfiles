@@ -31,7 +31,7 @@ list() {
     if cmp -s "$f" "$live"; then marker='*'; fi
     printf '%s %-10s %s\n' "$marker" "$name" "$(preset_desc "$f")"
   done
-  printf '\n* = sedang aktif\n'
+  printf '\n* = in use\n'
 }
 
 current() {
@@ -74,14 +74,14 @@ apply() {
   printf 'applied preset: %s  (%s)\n' "$name" "$(preset_desc "$file")"
 
   if ! running; then
-    printf 'nirimap tidak berjalan. jalankan: setsid nirimap >/tmp/nirimap.log 2>&1 &\n'
+    printf 'nirimap is not running. start it with: setsid nirimap >/tmp/nirimap.log 2>&1 &\n'
     return 0
   fi
   if [ "$opt" = '--no-restart' ]; then
     if [ "$restart_needed" = 1 ]; then
-      printf 'catatan: anchor/margin berubah, perlu restart manual untuk melihat efeknya\n'
+      printf 'note: anchor/margin changed, restart it to see that\n'
     else
-      printf 'nirimap running: hot-reload, tanpa restart\n'
+      printf 'nirimap running: hot-reload, no restart\n'
     fi
     return 0
   fi

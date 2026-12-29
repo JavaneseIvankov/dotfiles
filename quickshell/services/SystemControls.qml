@@ -50,13 +50,10 @@ Singleton {
     .reduce((all, id) => all.concat([id], id === opened ? inside.map((row) => row.id) : []), [])
   readonly property var controls: ["volume", "microphone"].concat(Brightness.available ? ["brightness"] : [], Media.player ? ["media"] : [])
   readonly property var power: (Battery.present ? ["battery"] : []).concat(Power.available ? ["profile"] : [], Network.available ? ["network"] : [], ["awake"])
+  // In the sidebar these letters go to their row.
+  readonly property var letters: ({ v: "volume", b: "brightness", w: "network", t: trayIds[0] ?? "" })
   // Nothing to do there: the keys pass over them.
   readonly property var passive: ["load"].concat(inside.filter((row) => !row.entry.enabled).map((row) => row.id))
-  // Those for the Now tab: what is not as it should be, then what is changed often. In
-  // this order the last ones stay in their place.
-  readonly property var nowIds: (Network.available && !Network.online ? ["network"] : [])
-    .concat(Battery.low ? ["battery"] : [], Stats.cpuHigh ? ["cpu"] : [], Stats.memoryHigh ? ["memory"] : [], Stats.hot ? ["temperature"] : [])
-    .concat(["volume"], Brightness.available ? ["brightness"] : [], Media.player ? ["media"] : [])
   // NetworkManager's own icon has the networks in it: that is what the network row opens.
   readonly property var networkIcon: Network.available ? Tray.items.values.find((item) => item.id === "nm-applet") ?? null : null
   readonly property var trayItems: Tray.items.values.filter((item) => item !== networkIcon)
@@ -119,9 +116,6 @@ Singleton {
     case "battery": return info("Battery", batteryIcon(), `${Battery.percent}%`, { alert: Battery.low, note: Battery.status });
     case "profile": return info("Power profile", "\u{f04c5}", Power.profileName, { verb: "next one", steps: true });
     case "awake": return info("Keep screen on", "\u{f0208}", Idle.isActive ? "on" : "off", { verb: Idle.isActive ? "turn off" : "turn on" });
-    case "cpu": return info("CPU", "\u{f061a}", `${Stats.cpu}%`, { alert: Stats.cpuHigh });
-    case "memory": return info("Memory", "\uefc5", `${Stats.memory}%`, { alert: Stats.memoryHigh });
-    case "temperature": return info("Temperature", "\u{f050f}", `${Stats.temperature}°C`, { alert: Stats.hot });
     case "load": return { numbers: [["CPU", `${Stats.cpu}%`, Stats.cpuHigh, Stats.cpu], ["RAM", `${Stats.memory}%`, Stats.memoryHigh, Stats.memory],
       ["Temperature", `${Stats.temperature}°`, Stats.hot, Stats.temperature]] };
     }

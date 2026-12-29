@@ -34,4 +34,11 @@ TestCase {
     compare(F.memoryPercent(F.parseMeminfo("MemTotal: 1000 kB\nMemFree: 100 kB\nMemAvailable: 400 kB\n")), 60);
     compare(F.memoryPercent(F.parseMeminfo("")), 0);
   }
+
+  function test_theClockStrikesEarly() {
+    compare(F.struck(120000, 119857), 120000, "the minute has begun");
+    compare(F.struck(120000, 120030), 120030);
+    compare(F.struck(120000, 175000), 175000);
+    compare(F.struck(3720000, 119857), 119857, "the clock was set back");
+  }
 }

@@ -1,5 +1,6 @@
 import QtQuick
 import qs.components
+import qs.modules
 import qs.utils as Utils
 
 pragma ComponentBehavior: Bound
@@ -12,8 +13,11 @@ CenterPanel {
   property int offset: 0 // months from this one
   readonly property var month: Utils.Format.month(today.getFullYear(), today.getMonth() + offset)
 
+  signal opens(string what) // another one, with its shortcut
+
   panelWidth: Tokens.calendarWidth
   rightClickCloses: true
+  Keys.forwardTo: [superKeys]
   Keys.onPressed: (event) => {
     event.accepted = true;
     const key = Utils.KeyNames.vim(event.key, event.modifiers);
@@ -21,6 +25,13 @@ CenterPanel {
     else if (key === "Left" || key === "Up") offset--;
     else if (key === "Right" || key === "Down") offset++;
     else if (key === "Home" || key === "t") offset = 0;
+  }
+
+  PanelKeys {
+    id: superKeys
+    onClosed: root.dismissed()
+    onMoved: (step) => root.offset += step
+    onOpens: (what) => root.opens(what)
   }
 
   Item {

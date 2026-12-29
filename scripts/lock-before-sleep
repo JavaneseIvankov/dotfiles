@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Lock the screen and return once it is really covered. lock-before-sleep.service calls
+# this, and the machine sleeps when it returns, or after 5 s (logind's InhibitDelayMaxSec).
+#
+# niri tells logind when the lock screen covers every output (LockedHint). swaylock's own
+# word is not enough: swaylock-effects goes to the background before that.
+# No grace: its clock stands still during sleep, so the first key afterwards would unlock.
+set -uo pipefail
+
+locked() { [[ "$(loginctl show-session "${XDG_SESSION_ID:-}" -p LockedHint --value 2>/dev/null)" == yes ]]; }
+# covered <tenths of a second>
+covered() { local i; for ((i = 0; i < $1; i++)); do locked && return; sleep 0.1; done; locked; }
+
+locked && exit 0
+swaylock --daemonize --grace 0 --fade-in 0 &
+covered 22 && exit 0
+# Maybe the config or the effects: once more, as plain as it gets.
+echo "swaylock did not cover the screen, trying a plain one" >&2
+swaylock --config /dev/null --daemonize --color 000000 &
+covered 15 && exit 0
+echo "THE SCREEN IS NOT LOCKED" >&2
+notify-send --urgency=critical "The screen could not be locked" "The laptop went to sleep without a lock. See: journalctl --user -u lock-before-sleep" 2>/dev/null
+exit 1

@@ -475,16 +475,21 @@ binds {
     Super+Shift+Slash { show-hotkey-overlay; }
 
     // Suggested binds for running programs: terminal, app launcher, leader menu.
+    // shell-key: straight to the shell's socket, without a shell in between. It leaves the
+    // rest to menus.sh, leader-menu.sh and shell-ipc.sh when the shell does not answer.
     Super+Return repeat=false hotkey-overlay-title="Open a Terminal: kitty" { spawn "kitty"; }
     Super+Shift+S repeat=false hotkey-overlay-title="Open a Terminal: kitty" { spawn "kitty"; }
     Super+S repeat=false hotkey-overlay-title="Dropdown Terminal: kitten" { spawn "kitten" "quick-access-terminal"; }
-    Super+D repeat=false hotkey-overlay-title="Run an Application" { spawn-sh "~/scripts/menus.sh apps"; }
-    Super+W repeat=false hotkey-overlay-title="Go to a Window or Browser Tab" { spawn-sh "~/scripts/menus.sh switch"; }
-    Super+V repeat=false hotkey-overlay-title="Clipboard History" { spawn-sh "~/scripts/menus.sh cliphist"; }
-    Super+T repeat=false hotkey-overlay-title="Fast Todo" { spawn-sh "~/scripts/menus.sh todo"; }
-    Super+E repeat=false hotkey-overlay-title="Leader Menu" { spawn-sh "~/scripts/leader-menu.sh"; }
-    Super+A repeat=false hotkey-overlay-title="Sidebar: AI, Notifications, System" { spawn-sh "~/scripts/shell-ipc.sh sidebar key"; }
-    Super+Shift+A repeat=false hotkey-overlay-title="Jump to Waiting AI Session" { spawn-sh "~/scripts/shell-ipc.sh sidebar jumpToWaiting"; }
+    Super+D repeat=false hotkey-overlay-title="Run an Application" { spawn "~/scripts/shell-key" "apps"; }
+    Super+W repeat=false hotkey-overlay-title="Go to a Window or Browser Tab" { spawn "~/scripts/shell-key" "switch"; }
+    Super+V repeat=false hotkey-overlay-title="Clipboard History" { spawn "~/scripts/shell-key" "cliphist"; }
+    Super+T repeat=false hotkey-overlay-title="Now: the One Thing You Do" { spawn "~/scripts/shell-key" "focus"; }
+    Super+Shift+T repeat=false hotkey-overlay-title="Park a Thought in the Inbox" { spawn "~/scripts/shell-key" "park"; }
+    Super+E repeat=false hotkey-overlay-title="Leader Menu" { spawn "~/scripts/shell-key" "leader"; }
+    Super+A repeat=false hotkey-overlay-title="Sidebar: AI, Notifications, System" { spawn "~/scripts/shell-key" "sidebar"; }
+    Super+Shift+A repeat=false hotkey-overlay-title="Sidebar: System" { spawn "~/scripts/shell-key" "system"; }
+    // The same, which kanata sends for both thumbs + a.
+    Ctrl+Alt+Super+A repeat=false hotkey-overlay-title=null { spawn "~/scripts/shell-key" "system"; }
 
     // Minimap ($MINIMAP, nirimap fork). manual_only = true: niri events never
     // surface it, only the control socket does. Hold = $MOD+c, toggle = $MOD+Shift+c.
@@ -495,10 +500,10 @@ binds {
     // emits the same key) harmless.
     Super+Pause repeat=false hotkey-overlay-title=null { spawn-sh "~/scripts/nirimap-ctl.sh hold-end"; }
     Pause repeat=false hotkey-overlay-title=null { spawn-sh "~/scripts/nirimap-ctl.sh hold-end"; }
-    Super+Grave repeat=false hotkey-overlay-title="Dictation English (Parakeet: Fast)" { spawn "true"; }
-    Super+Space repeat=false hotkey-overlay-title="Dictation Universal (Groq Whisper Turbo)" { spawn "true"; }
-    Super+Alt+D repeat=false hotkey-overlay-title="Toggle Dictation English" { spawn "hyprwhspr" "record" "toggle"; }
-    Super+Alt+I repeat=false hotkey-overlay-title="Toggle Dictation Multilingual" { spawn "hyprwhspr-id" "record" "toggle"; }
+    Super+Grave repeat=false allow-inhibiting=false hotkey-overlay-title="Dictation English (Parakeet: Fast)" { spawn "true"; }
+    Super+Space repeat=false allow-inhibiting=false hotkey-overlay-title="Dictation Universal (Groq Whisper Turbo)" { spawn "true"; }
+    Super+Alt+D repeat=false allow-inhibiting=false hotkey-overlay-title="Toggle Dictation English" { spawn "hyprwhspr" "record" "toggle"; }
+    Super+Alt+I repeat=false allow-inhibiting=false hotkey-overlay-title="Toggle Dictation Multilingual" { spawn "hyprwhspr-id" "record" "toggle"; }
     // Pointer path for dictation. The work happens in dictation-mouse.service,
     // which reads press *and* release from evdev (tap toggle, hold push-to-talk);
     // niri has no release binds. These no-ops only keep the click away from
@@ -508,30 +513,29 @@ binds {
     Super+Alt+T repeat=false hotkey-overlay-title="Recalibrate Touchpad" { spawn "restart-touchpad" "--quiet"; }
     // Use spawn-sh to run a shell command. Do this if you need pipes, multiple commands, etc.
     // Note: the entire command goes as a single argument. It's passed verbatim to `sh -c`.
-    // For example, this is a standard bind to toggle the screen reader (orca).
-    Super+Alt+S allow-when-locked=true hotkey-overlay-title=null { spawn-sh "pkill orca || exec orca"; }
+    // Not "pkill orca", as niri has it for the screen reader: here that is the app with the AI sessions.
 
     // Example volume keys mappings for PipeWire & WirePlumber.
     // The allow-when-locked=true property makes them work even when the session is locked.
     // Using spawn-sh allows to pass multiple arguments together with the command.
     // "-l 1.0" limits the volume to 100%.
-    XF86AudioRaiseVolume allow-when-locked=true { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.1+ -l 1.0"; }
-    XF86AudioLowerVolume allow-when-locked=true { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.1-"; }
-    XF86AudioMute        allow-when-locked=true { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"; }
-    XF86AudioMicMute     allow-when-locked=true { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"; }
+    XF86AudioRaiseVolume allow-when-locked=true allow-inhibiting=false { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.1+ -l 1.0"; }
+    XF86AudioLowerVolume allow-when-locked=true allow-inhibiting=false { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.1-"; }
+    XF86AudioMute        allow-when-locked=true allow-inhibiting=false { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"; }
+    XF86AudioMicMute     allow-when-locked=true allow-inhibiting=false { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"; }
 
     // Example media keys mapping using playerctl.
     // This will work with any MPRIS-enabled media player.
-    XF86AudioPlay        allow-when-locked=true { spawn-sh "playerctl play-pause"; }
-    XF86AudioStop        allow-when-locked=true { spawn-sh "playerctl stop"; }
-    XF86AudioPrev        allow-when-locked=true { spawn-sh "playerctl previous"; }
-    XF86AudioNext        allow-when-locked=true { spawn-sh "playerctl next"; }
+    XF86AudioPlay        allow-when-locked=true allow-inhibiting=false { spawn-sh "playerctl play-pause"; }
+    XF86AudioStop        allow-when-locked=true allow-inhibiting=false { spawn-sh "playerctl stop"; }
+    XF86AudioPrev        allow-when-locked=true allow-inhibiting=false { spawn-sh "playerctl previous"; }
+    XF86AudioNext        allow-when-locked=true allow-inhibiting=false { spawn-sh "playerctl next"; }
 
     // Example brightness key mappings for brightnessctl.
     // You can use regular spawn with multiple arguments too (to avoid going through "sh"),
     // but you need to manually put each argument in separate "" quotes.
-    XF86MonBrightnessUp allow-when-locked=true { spawn "brightnessctl" "--class=backlight" "set" "+10%"; }
-    XF86MonBrightnessDown allow-when-locked=true { spawn "brightnessctl" "--class=backlight" "set" "10%-"; }
+    XF86MonBrightnessUp allow-when-locked=true allow-inhibiting=false { spawn "brightnessctl" "--class=backlight" "set" "+10%"; }
+    XF86MonBrightnessDown allow-when-locked=true allow-inhibiting=false { spawn "brightnessctl" "--class=backlight" "set" "10%-"; }
 
     // Open/close the Overview: a zoomed-out view of workspaces and windows.
     // You can also move the mouse into the top-left hot corner,
@@ -741,7 +745,7 @@ binds {
     // Alt+Shift+Space { switch-layout "prev"; }
 
     // Hardware fallback screenshot to file (interactive and window screenshots are in Leader menu: Super+E -> s)
-    Print { screenshot-screen; }
+    Print allow-inhibiting=false { screenshot-screen; }
 
     // Applications such as remote-desktop clients and software KVM switches may
     // request that niri stops processing the keyboard shortcuts defined here
@@ -751,6 +755,8 @@ binds {
     //
     // The allow-inhibiting=false property can be applied to other binds as well,
     // which ensures niri always processes them, even when an inhibitor is active.
+    // The panels of the shell are such applications too (specs/keymaps.md 5.2.2): sound,
+    // brightness, dictation and Print stay with niri, and Super+Escape is the way out.
     Super+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
 
     // The quit action will show a confirmation dialog to avoid accidental exits.

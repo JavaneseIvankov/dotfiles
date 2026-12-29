@@ -23,7 +23,7 @@ until_ok "the bar is not drawn" bar_is 100f0f
 [[ "$(theme use flexoki-light)" == "theme: flexoki-light" ]] || fail "it finds something wrong with a theme of its own"
 until_ok "the bar did not change" bar_is fffcf0
 ipc leader open; until_ok "no menu" leader_has_keyboard; sleep 0.2; shot theme-light-menu
-input tap:esc
+input tap:esc; until_ok "the menu stayed" leader_let_go
 input tap:super+a; until_ok "no sidebar" sidebar_has_keyboard; shot theme-light
 input tap:esc
 echo "theme: another one shows at once"
@@ -80,13 +80,19 @@ sleep 0.5; shot theme-dots-full
 if picture; then fail "the picture stays although the list needs the place"; fi
 echo "[]" >> "$SESSIONS_FILE"; until_ok "the picture did not come back" picture
 input tap:esc
+# Closed just when the picture is ready: what answers then is gone.
+save dotted "{\"texture\": \"dots\", \"picture\": \"$TMP/ball.png\", \"tx2\": \"#878581\"}"
+for i in $(seq 1 14); do
+  ipc sidebar key; sleep "0.$((280 + i * 25))"; ipc sidebar key; sleep 0.1
+  ! grep -q "has crashed" "$TMP/qs.log" || fail "closing the sidebar while its picture is painted crashes the shell"
+done
 echo "theme: dots, and a picture only where there is room"
 
 for name in flexoki-soft gruvbox-dark halftone; do
   theme use "$name" > /dev/null
-  ipc leader open; until_ok "no menu" leader_has_keyboard; sleep 0.3; shot "$name-menu"; input tap:esc
+  ipc leader open; until_ok "no menu" leader_has_keyboard; sleep 0.3; shot "$name-menu"; input tap:esc; until_ok "the menu stayed" leader_let_go
   input tap:super+a; until_ok "no sidebar" sidebar_has_keyboard; shot "$name"; input tap:esc
   ipc menus calendar; until_ok "no calendar" calendar_has_keyboard; sleep 0.2; shot "$name-calendar"; input tap:esc
 done
-if grep -nE '(^|[[:space:]])(ERROR|FATAL):|ReferenceError|TypeError|Unable to assign|Binding loop' "$TMP/qs.log"; then fail "QML errors in the log"; fi
+no_qml_errors
 echo "theme: PASS"

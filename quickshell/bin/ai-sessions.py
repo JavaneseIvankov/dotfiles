@@ -242,7 +242,7 @@ def jump(wanted):
         for session in orca_sessions(orca("worktree", "ps")):
             if session["id"] == wanted and session["worktree"]:
                 if not orca("worktree", "activate", "--worktree", f"id:{session['worktree']}"):
-                    subprocess.run(["notify-send", "-a", "AI sessions", f"Orca cannot open {session['name']} from here",
+                    subprocess.run(["notify-send", "--transient", "--hint=boolean:swaync-bypass-dnd:true", "-a", "AI sessions", f"Orca cannot open {session['name']} from here",
                                     "Pick it in Orca's own sidebar."])
         return
     for session in claude_sessions(claude_records()):

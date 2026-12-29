@@ -1,0 +1,21 @@
+;; Left + right click together = the forward side button, for a mouse that has none.
+;; A kanata of its own (mouse-chord.service), so the keyboard does not depend on it and
+;; other mice are not touched. See $DICTATION_MOUSE in specs/keymaps.md.
+(defcfg
+  concurrent-tap-hold yes
+  process-unmapped-keys no
+  linux-dev-names-include ("Telink Wireless Device Mouse")
+  ;; It may be plugged in later.
+  linux-continue-if-no-devs-found yes
+  ;; scripts/dictation-mouse skips "kanata", but listens to this one.
+  linux-output-device-name "mouse chord"
+)
+
+(defsrc mlft mrgt)
+(deflayer base mlft mrgt)
+
+;; Both within 25 ms. A held click starts that much later; a short one, and all movement,
+;; does not wait for it.
+(defchordsv2
+  (mlft mrgt) mfwd 25 all-released ()
+)

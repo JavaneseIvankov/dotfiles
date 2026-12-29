@@ -53,3 +53,11 @@ Rules:
 - `qmllint` gains a repo `.qmllint.ini` (Caelestia pattern) rather than ad-hoc flags.
 - Tests keep importing by path for pure modules; offscreen `qmltestrunner` remains the QML test seam.
 - Deploy wiring (ticket 04) waits until this refactor lands, so the symlinked config path and `qs` module resolution are settled before the live swap.
+
+## Amendment (2026-12-26)
+
+What was built since then differs from the text above in three points, and this is how it stays:
+
+- **A service may also hold state that surfaces share**, not only an external source: `MenuRequests` (which list is open), `BarState`, `Modes`, `Focus`. The names `ShellState`, `Mpd`, `Screens` and `BarModule` were never needed.
+- **Services use each other in one direction only**, and neither services nor daemons import `qs.modules`. `tests/quickshell-layout.test.mjs` fails when they go round in a circle.
+- **A service that grows a panel hands it over.** The rules of tracked time are in `utils/Focus.js`, what the panel lists in `utils/FocusPanel.js`, and what its keys do in `services/FocusMode.qml`.

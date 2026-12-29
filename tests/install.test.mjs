@@ -9,7 +9,7 @@ const script = new URL('../install.sh', import.meta.url).pathname;
 const menus = 'dotfiles/scripts/fuzzel-utils';
 
 /** Runs install.sh in an empty home, where git, go and make are only written down. */
-function install(t, { git = 0, make = 0, menusPresent = false } = {}) {
+function install(t, { git = 0, make = 0, menusPresent = false, activitywatch = false, systemctl = 0 } = {}) {
   const home = mkdtempSync(join(tmpdir(), 'install-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const bin = join(home, 'bin');
@@ -25,6 +25,12 @@ function install(t, { git = 0, make = 0, menusPresent = false } = {}) {
   };
   fake('git', git ? `exit ${git}` : `: > "${home}/${menus}/Makefile"`);
   fake('go', 'exit 0');
+  fake('systemctl', `exit ${systemctl}`);
+  if (activitywatch) {
+    const aw = join(home, '.local/share/activitywatch');
+    mkdirSync(join(aw, 'aw-server-rust'), { recursive: true });
+    for (const program of ['aw-server-rust/aw-server-rust', 'aw-awatcher']) writeFileSync(join(aw, program), '', { mode: 0o755 });
+  }
   fake('make', `exit ${make}`);
   const run = spawnSync(join(bin, 'bash'), [join(home, 'dotfiles/install.sh')], { env: { HOME: home, PATH: bin }, encoding: 'utf8' });
   const calls = existsSync(join(home, 'calls')) ? readFileSync(join(home, 'calls'), 'utf8') : '';
@@ -58,4 +64,18 @@ test('install.sh: menus that are already there are left on their branch', (t) =>
   assert.equal(run.status, 0, run.stderr);
   assert.doesNotMatch(run.calls, /git/);
   assert.match(run.calls, /make .*install/);
+});
+
+test('install.sh: ActivityWatch is enabled only where it is installed', (t) => {
+  assert.doesNotMatch(install(t).calls, /systemctl/);
+  const run = install(t, { activitywatch: true });
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(run.calls, /systemctl --user enable --now aw-server-rust\.service aw-awatcher\.service/);
+});
+
+test('install.sh: ActivityWatch that does not start does not stop the rest', (t) => {
+  const run = install(t, { activitywatch: true, systemctl: 1 });
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(run.stdout, /ActivityWatch not enabled/);
+  assert.ok(run.last);
 });

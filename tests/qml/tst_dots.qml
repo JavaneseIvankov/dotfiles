@@ -36,8 +36,16 @@ TestCase {
     const edge = D.edge(20, 60, 6);
     verify(edge.length > 10 && edge.every((dot) => dot.x <= 20), "it does not reach the marks");
     verify(edge.find((dot) => dot.x < 1).r > edge[edge.length - 1].r || edge[0].r > 2);
-    const shade = D.shade(300, 100, 8, 5);
-    verify(shade.length && shade.every((dot) => dot.x > 300 - 14 || dot.y > 100 - 14), "only what can be seen");
+    // The same dots as the whole screen of them, seen through the strip.
+    const all = [];
+    D.screen(300, 100, 5, (x, y) => { if (x >= 287 && x <= 300 && y <= 100) all.push([x, y].map((at) => at.toFixed(2)).join()); });
+    const strip = D.shade(287, 13, 100, 5);
+    const placed = strip.map((dot) => [dot.x + 287, dot.y].map((at) => at.toFixed(2)).join());
+    verify(all.length > 20);
+    compare(all.filter((at) => !placed.includes(at)), []);
+    verify(strip.every((dot) => dot.x > -8 && dot.x < 17 && dot.y < 104), "only what can be seen");
+    const moved = strip.filter((dot) => dot.y > 50).map((dot) => (dot.y - D.period(5)).toFixed(2));
+    verify(moved.every((y) => strip.some((dot) => dot.y.toFixed(2) === y)), "it repeats");
   }
 
   function test_pictureFollowsTheLight() {
@@ -49,6 +57,31 @@ TestCase {
     compare(D.kept("a").length, half.length);
     for (let i = 0; i < 5; i++) D.keep("b" + i, []);
     compare(D.kept("a"), null, "not forever");
+  }
+
+  Component {
+    id: pictures
+    DotPicture {
+      y: 100
+      width: 100
+      height: 100
+      source: Qt.resolvedUrl("../fixtures/white.png")
+    }
+  }
+
+  // Painting takes longer than the sidebar needs to slide in.
+  function test_aPictureIsPaintedOnce() {
+    const first = createTemporaryObject(pictures, test);
+    compare(first.finished, null, "not while it slides in");
+    tryVerify(() => first.finished !== null, 3000);
+    const again = createTemporaryObject(pictures, test, { x: 200 });
+    compare(again.finished, first.finished, "there at once");
+    tryVerify(() => grabImage(again).equals(grabImage(first)));
+    const empty = createTemporaryObject(pictures, test, { x: 200, y: 250, source: "" });
+    verify(!grabImage(empty).equals(grabImage(first)), "it is not empty");
+    again.width = 90;
+    compare(again.finished, null, "another size is another picture");
+    tryVerify(() => again.finished !== null, 3000);
   }
 
   Mark {

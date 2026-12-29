@@ -4,3 +4,4 @@ PickerModel 1.0 PickerModel.qml
 PickerView 1.0 PickerView.qml
 PickerRow 1.0 PickerRow.qml
 PicturePreview 1.0 PicturePreview.qml
+TextPreview 1.0 TextPreview.qml

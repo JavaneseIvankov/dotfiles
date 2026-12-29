@@ -12,11 +12,12 @@ Scope {
   IpcHandler {
     target: "sidebar"
 
-    // Shortcut: opens Now with the keyboard. Click on the AI count: its tab, without.
+    // A shortcut opens it with the keyboard, a click without.
     function key() { root.sidebar.model.toggleByKey(); }
-    function click() { root.sidebar.model.toggleByClick("ai"); }
+    function systemKey() { root.sidebar.model.toggleByKey("system"); }
+    function click() { root.sidebar.model.toggleByClick("waiting"); }
     function system() { root.sidebar.model.toggleByClick("system"); }
-    function notifications() { root.sidebar.model.toggleByKey("notif"); }
+    function notifications() { root.sidebar.model.toggleByKey(); } // from scripts/notifications.sh
     function close() { root.sidebar.model.close(); }
     function state(): string {
       const m = root.sidebar.model;

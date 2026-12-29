@@ -19,7 +19,6 @@ chmod +x "$TMP/bin/wlr-which-key"
 start_nested_pair "$FIXTURE"
 
 state_has() { ipc leader state | grep -qF -- "$1"; }
-last_command() { [[ "$(tail -n 1 "$COMMAND_LOG")" == "$1" ]]; }
 on_screen() { layer shell-leader; }
 off_screen() { ! on_screen; }
 open_menu() { input tap:super+e; until_ok "Super+E did not open the menu" state_has '"open":true'; until_ok "menu is open but not on screen" on_screen; until_ok "the menu does not get the keyboard" leader_has_keyboard; }
@@ -89,6 +88,12 @@ open_menu; input tap:z tap:9; sleep 0.2
 state_has '"path":[]' || fail "an unknown key moved the menu"
 [[ "$(wc -l < "$COMMAND_LOG")" == "$count" ]] || fail "an unknown key ran something"
 input tap:esc; until_ok "menu stayed on screen" off_screen
+# The rest of a word that was meant for something else: "proposal" has p, o, o in it.
+open_menu; input tap:p tap:r tap:o tap:p tap:o tap:s tap:a tap:l; sleep 0.2
+state_has '"path":["p"],"wrong":"r"' || fail "it goes on after a letter that is not there: $(ipc leader state)"; shot wrong-letter
+[[ "$(wc -l < "$COMMAND_LOG")" == "$count" ]] || fail "a word chose $(tail -n 1 "$COMMAND_LOG")"
+input tap:backspace tap:l; until_ok "Backspace does not go on" last_command 'swaylock --grace 1'
+until_ok "menu stayed on screen after choosing" off_screen; count="$(wc -l < "$COMMAND_LOG")"
 echo "leader: keys choose the right commands, unknown keys do nothing"
 
 # The first six rows, two per line: e s / f r / t d. Files & Search is the third.
@@ -134,11 +139,12 @@ SHELL_PID=$!
 until_ok "shell did not start with the harmless menu" ipc shell ping >/dev/null
 open_menu; input tap:x
 until_ok "a chosen command did not run through niri" last_command "it's yes"
+until_ok "the menu stayed after its command" off_screen # it has the keyboard until then
 kill -STOP "$SHELL_PID"
 input tap:super+e
 until_ok "Super+E did not fall back to the old menu when the shell is stuck" last_command old-menu
 kill -CONT "$SHELL_PID"
 echo "leader: niri runs the command, and the old menu opens when the shell cannot"
 
-if grep -nE '(^|[[:space:]])(ERROR|FATAL):|ReferenceError|TypeError|Unable to assign' "$TMP/qs.log"; then fail "QML errors in the log"; fi
+no_qml_errors
 echo "leader: PASS"

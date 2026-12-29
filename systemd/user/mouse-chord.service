@@ -1,0 +1,17 @@
+[Unit]
+Description=Left + right click = forward side button, for a mouse without one
+Documentation=file:%h/dotfiles/kanata/mouse-chord.kbd
+PartOf=graphical-session.target
+After=graphical-session.target
+# Turns the button into dictation.
+Wants=dictation-mouse.service
+
+[Service]
+Environment=PATH=%h/.local/bin:%h/.cargo/bin:/usr/local/bin:/usr/bin
+ExecStartPre=/usr/bin/env kanata --check -c %h/dotfiles/kanata/mouse-chord.kbd
+ExecStart=/usr/bin/env kanata -c %h/dotfiles/kanata/mouse-chord.kbd
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=graphical-session.target

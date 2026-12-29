@@ -87,6 +87,15 @@ export QML_IMPORT_PATH="$QS_IMPORT_ROOT${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
 echo "== AI session helper"
 python3 "$REPO_ROOT/tests/ai-sessions.test.py"
 
+echo "== dictation from the mouse"
+python3 "$REPO_ROOT/tests/dictation-mouse.test.py"
+
+echo "== thumbs of the keyboard"
+python3 "$REPO_ROOT/tests/kanata.test.py"
+
+echo "== focus guard of niri"
+bash "$REPO_ROOT/tests/niri-focus-guard.test.sh"
+
 echo "== QML logic tests"
 (cd "$REPO_ROOT/tests/qml" && "$QMLTESTRUNNER" -platform offscreen -input .)
 
@@ -99,10 +108,12 @@ echo "== qmllint"
 if [[ "${1:-}" == "--smoke" ]]; then
   echo "== nested-niri smoke"
   # Each has its own screen, so they can run side by side; more than three at a time
-  # only wait for each other's drawing.
+  # only wait for each other's drawing. The leader test types against the clock, so it
+  # runs alone, after the others.
   failed=0
-  printf '%s\n' menus notifications system bar leader sidebar theme smoke |
+  printf '%s\n' menus panels pinned modes focus change reminders time password notifications system bar sidebar theme smoke idle battery |
     xargs -P 3 -I{} sh -c '"$1/tests/$3-nested.sh" > "$2/$3.log" 2>&1' sh "$REPO_ROOT" "$QS_IMPORT_ROOT" {} || failed=1
+  "$REPO_ROOT/tests/leader-nested.sh" > "$QS_IMPORT_ROOT/leader.log" 2>&1 || failed=1
   cat "$QS_IMPORT_ROOT"/*.log
   [[ "$failed" == 0 ]] || { echo "== nested tests FAILED" >&2; grep -H "FAIL" "$QS_IMPORT_ROOT"/*.log >&2; exit 1; }
 fi

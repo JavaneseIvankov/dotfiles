@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Tries a kanata config for a short time. The old one comes back by itself, so a mistake
+# cannot take the keyboard away: only typing the word "keep" with it makes it stay.
+#
+#   kanata-try [FILE [SECONDS]]   kanata/kanata.kbd beside this, for 60 seconds
+#   kanata-try back               the old one now
+#
+# Nothing is written: "keep" lasts until logout or the next start of kanata.service, which
+# always reads ~/.config/kanata/kanata.kbd. Other ways back, without this program:
+# Left Ctrl + Space + Esc (where they are printed on the keyboard) stops kanata, and a
+# keyboard that is not named in kanata.kbd is never touched.
+set -euo pipefail
+kanata="${KANATA:-$HOME/.local/bin/kanata}" usual="${KANATA_SERVICE:-kanata.service}"
+trial=kanata-try.service timer=kanata-try-end
+
+back() {
+  systemctl --user stop "$timer.timer" 2>/dev/null || true
+  systemctl --user start "$usual" # which stops the trial
+}
+
+case "${1:-}" in
+  -*) sed -n '2,11p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
+  back) back; echo "kanata-try: the old config is back"; exit ;;
+esac
+
+file="$(realpath -- "${1:-$(dirname "$(realpath "${BASH_SOURCE[0]}")")/../kanata/kanata.kbd}")" seconds="${2:-60}"
+[[ "$seconds" =~ ^[0-9]+$ ]] && ((seconds >= 5 && seconds <= 600)) || { echo "kanata-try: 5 to 600 seconds" >&2; exit 2; }
+"$kanata" --check -c "$file" > /dev/null 2>&1 || { echo "kanata-try: not a valid config, nothing was changed. See: $kanata --check -c $file" >&2; exit 1; }
+
+# The way back first. It belongs to systemd, not to this terminal.
+systemctl --user stop "$timer.timer" 2>/dev/null || true
+systemctl --user reset-failed "$trial" "$timer.service" 2>/dev/null || true
+systemd-run --user --quiet --collect --unit="$timer" --on-active="$seconds" --timer-property=AccuracySec=100ms systemctl --user start "$usual"
+# If it stops for whatever reason, the old one starts too.
+systemd-run --user --quiet --collect --unit="$trial" -p Conflicts="$usual" -p After="$usual" -p TimeoutStopSec=2 \
+  -p ExecStopPost="systemctl --user --no-block start $usual" "$kanata" -c "$file" || { back; exit 1; }
+
+echo "kanata-try: the new config starts in 2 seconds. The old one is back in $seconds, whatever happens."
+if read -r -t "$seconds" -p 'Try all keys, then type "keep" and Enter: ' answer && [[ "$answer" == keep ]]; then
+  if systemctl --user --quiet is-active "$trial"; then
+    systemctl --user stop "$timer.timer"
+    echo "kanata-try: it stays until logout. Back to the old one: kanata-try back"
+    exit
+  fi
+  echo "kanata-try: it was not running any more"
+fi
+back
+echo
+echo "kanata-try: the old config is back"

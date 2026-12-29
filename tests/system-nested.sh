@@ -20,7 +20,7 @@ no_layer shell-bar || fail "the bar is there although Waybar is chosen"
 bar use quickshell
 until_ok "the bar is not on screen" layer shell-bar
 no_waybar || fail "two bars"
-until_ok "windows did not make room for the bar" shorter_by 32
+until_ok "windows did not make room for the bar" shorter_by 34
 echo "system: the bar replaces Waybar"
 
 # System tab by keyboard: volume, microphone, brightness, media, awake, two tray icons.
@@ -65,10 +65,18 @@ at entry:0:Auto-start || fail "a switch closed the menu before one could see it"
 shot tray-switch
 input tap:esc
 until_ok "Esc did not close it" has '"open":false'
+# Straight to it, and to its rows.
+input tap:ctrl+alt+super+a; until_ok "its own key did not open System" has '"tab":"system","focused":true'
+expect_row() { until_ok "$1 did not go to $2" at "$2"; }
+input until:sidebar_has_keyboard tap:t; expect_row t tray:fake-tray
+input tap:b; expect_row b brightness
+input tap:v; expect_row v volume
+input tap:ctrl+alt+super+a; until_ok "the same key did not close it" has '"open":false'
 echo "system: the System tab and tray menus work with the keyboard alone"
 
 # The mouse: one click opens it, another closes it, either button.
-ipc sidebar system; sleep 0.4
+ipc sidebar system
+until_ok "the sidebar is not drawn" shows "$((width - 370))" 511 100f0f
 for button in click rclick; do
   input $button:"$((width - 200)),511"
   until_ok "a $button did not open the icon's menu" at "entry:0:Sync now"
@@ -102,7 +110,7 @@ dimmed() { [[ "$(tail -n 1 "$COMMAND_LOG")" == "brightness 7"?% ]]; }
 until_ok "the slider did not follow the pointer" dimmed
 until_ok "dragging took the keyboard away" sidebar_has_keyboard
 input tap:tab
-until_ok "keys do nothing after a click in the sidebar" has '"tab":"now","focused":true'
+until_ok "keys do nothing after a click in the sidebar" has '"tab":"waiting","focused":true'
 input click:22,15
 until_ok "the first click on the bar is lost" layer shell-leader
 input tap:esc
@@ -110,10 +118,10 @@ ipc sidebar close
 
 # Look, hiding, and what happens without the shell.
 bar mode
-until_ok "floating did not take the extra 6 px" shorter_by 38
+until_ok "floating did not take the extra 6 px" shorter_by 40
 shot float
 bar mode
-until_ok "dock did not come back" shorter_by 32
+until_ok "dock did not come back" shorter_by 34
 bar toggle
 until_ok "toggle did not hide the bar" no_layer shell-bar
 until_ok "the window did not get the height back" shorter_by 0
@@ -141,5 +149,5 @@ until_ok "going back did not start Waybar" waybar_runs
 until_ok "going back left this bar on screen" no_layer shell-bar
 echo "system: one command back to Waybar, and Waybar steps in when the shell is gone"
 
-if grep -nE '(^|[[:space:]])(FATAL):|ReferenceError|TypeError|Unable to assign|Binding loop' "$TMP/qs.log"; then fail "QML errors in the log"; fi
+no_qml_errors
 echo "system: PASS"

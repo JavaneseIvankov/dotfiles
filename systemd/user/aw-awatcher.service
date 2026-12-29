@@ -1,0 +1,16 @@
+[Unit]
+Description=ActivityWatch window and idle watcher for Wayland
+Documentation=https://github.com/2e3s/awatcher
+PartOf=graphical-session.target
+Wants=aw-server-rust.service
+After=graphical-session.target aw-server-rust.service
+ConditionEnvironment=WAYLAND_DISPLAY
+ConditionFileIsExecutable=%h/.local/share/activitywatch/aw-awatcher
+
+[Service]
+ExecStart=%h/.local/share/activitywatch/aw-awatcher
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

@@ -10,6 +10,7 @@ set -euo pipefail
 
 # The short way, because the next letter may follow within 50 ms: starting `qs` to ask
 # the shell takes longer than that. A version from before this answers something else.
+if [[ "${SHELL_KEY_TRIED:-}" == silent ]]; then exec wlr-which-key; fi
 if [[ "${1:-open}" == open ]] && command -v socat >/dev/null; then
   answer="$(socat -t1 -T1 - "UNIX-CONNECT:${XDG_RUNTIME_DIR:-}/dotfiles-menus.sock" 2>/dev/null <<< '{"op":"leader"}' || true)"
   if [[ "$answer" == *'"leader":true'* ]]; then exit 0; fi

@@ -1,0 +1,12 @@
+# aw-server-rust, linked to ~/.config/activitywatch/aw-server-rust/config.toml.
+# The commented values are the defaults. This repo is public: no API key in here.
+#address = "127.0.0.1"
+#port = 5600
+#cors = []
+#cors_regex = []
+#query_cache = true
+#query_timeout_secs = 300
+
+#[auth]
+
+#[custom_static]

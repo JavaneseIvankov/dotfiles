@@ -1,0 +1,8 @@
+// The window of docs/explorations/picker-modes/try.sh.
+hotkey-overlay { skip-at-startup; }
+binds {
+    Alt+D { spawn-sh "$REPO_ROOT/scripts/menus.sh apps"; }
+    Alt+A { spawn-sh "$REPO_ROOT/scripts/shell-ipc.sh menus search '.a '"; }
+    Alt+W { spawn-sh "$REPO_ROOT/scripts/menus.sh switch"; }
+    Alt+M { spawn-sh "s=$XDG_STATE_HOME/dotfiles-shell/picker-modes; if grep -q chips $s; then $REPO_ROOT/scripts/menus.sh modes inline; else $REPO_ROOT/scripts/menus.sh modes chips; fi"; }
+}

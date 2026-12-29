@@ -1,0 +1,13 @@
+[Unit]
+Description=ActivityWatch server and dashboard (http://localhost:5600)
+Documentation=https://docs.activitywatch.net
+# Installed by hand from the ActivityWatch bundle; without it there is nothing to start.
+ConditionFileIsExecutable=%h/.local/share/activitywatch/aw-server-rust/aw-server-rust
+
+[Service]
+ExecStart=%h/.local/share/activitywatch/aw-server-rust/aw-server-rust
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

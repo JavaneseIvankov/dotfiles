@@ -82,15 +82,17 @@ function compare(a, b) {
   return a.index - b.index;
 }
 
-// items: [{ label, others?: [lower case text also searched], count? }]
+// items: [{ label, searched?: only this part of it is, others?: [lower case text also searched], count? }]
 // Returns [{ index, spans }] in the order to show.
 function filter(items, query, keepOrder) {
   var words = query.toLowerCase().split(" ").filter((word) => word !== "");
   var out = [];
   for (var i = 0; i < items.length; i++) {
     var item = items[i];
-    var hit = words.length ? find(item.label.toLowerCase(), words) : { found: true, exact: false, spans: [] };
+    var from = item.searched ? Math.max(0, item.label.indexOf(item.searched)) : 0;
+    var hit = words.length ? find((item.searched || item.label).toLowerCase(), words) : { found: true, exact: false, spans: [] };
     var exact = hit.exact;
+    hit.spans.forEach((span) => { span.start += from; });
     if (!hit.found) {
       var other = (item.others || []).map((text) => find(text, words)).find((result) => result.found);
       if (!other) continue;
@@ -99,7 +101,7 @@ function filter(items, query, keepOrder) {
     out.push({
       index: i, spans: hit.spans, exact: exact, count: item.count || 0, length: item.label.length,
       score: hit.spans.reduce((longest, span) => Math.max(longest, span.length), 0),
-      boundary: hit.spans.length > 0 && (hit.spans[0].start === 0 || /\s/.test(item.label[hit.spans[0].start - 1]))
+      boundary: hit.spans.length > 0 && (hit.spans[0].start === 0 || /[\s\u201c]/.test(item.label[hit.spans[0].start - 1]))
     });
   }
   return keepOrder ? out : out.sort(compare);

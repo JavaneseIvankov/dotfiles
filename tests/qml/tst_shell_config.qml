@@ -21,6 +21,29 @@ TestCase {
     verify(/SyntaxError/.test(why[0]) && /not a table/.test(why[1]), why.join());
   }
 
+  function test_held() {
+    const why = [], text = (held) => JSON.stringify({ held: held, finish: "ctrl+d" });
+    compare(["", "{", "{}", "null", text("super"), text("typing"), text("yes")].map(ShellConfig.parseHeld), ["typing", "typing", "typing", "typing", "super", "typing", "typing"]);
+    compare(ShellConfig.parseKeys(text("super"), (reason) => why.push(reason)).finish, "ctrl+d");
+    compare(why.length, 0, "it is no action");
+    ShellConfig.parseKeys(text("yes"), (reason) => why.push(reason));
+    compare(why, ["held is typing or super"]);
+  }
+
+  function test_keys() {
+    var why = [], read = (given) => ShellConfig.parseKeys(typeof given === "string" ? given : JSON.stringify(given), (reason) => why.push(reason));
+    compare(read(""), ShellConfig.KEYS, "without the file");
+    compare(read({ finish: "Shift + Alt + D", copy: "ctrl+/", undo: "shift+super+u" }), Object.assign({}, ShellConfig.KEYS, { finish: "alt+shift+d", copy: "ctrl+/", undo: "super+shift+u" }));
+    compare(why, []);
+    for (var wrong of ["{", "[]", { finsh: "alt+q" }, { finish: "d" }, { finish: "shift+d" }, { finish: "alt+enter" }, { finish: 1 }, { finish: "super+e" }]) {
+      why = [];
+      compare(read(wrong), ShellConfig.KEYS, JSON.stringify(wrong));
+      compare(why.length, 1, JSON.stringify(wrong));
+    }
+    compare(read({ finish: "d", copy: "alt+q" }).copy, "alt+q", "the others still count");
+    compare(read({ finish: "super+e", edit: "super+f" }).finish, "super+e", "two can change places");
+  }
+
   function test_wrong_shaped_leader_uses_empty_tree() {
     compare(ShellConfig.parseLeader("null").root.children.length, 0);
     compare(ShellConfig.parseLeader("[]").root.children.length, 0);

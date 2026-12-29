@@ -14,8 +14,13 @@ echo "[]" > "$SESSIONS_FILE"
 
 # Drawing happens on the CPU here, and the tests run side by side.
 export LP_NUM_THREADS=2
+export SHELL_KEYS="$TMP/keys.json" # and not those of this machine
+export SHELL_ACTIVITY="$REPO_ROOT/tests/lib/fake-activity.sh" ACTIVITY_FILE="$TMP/activity"
 export SHELL_DICTATION="$REPO_ROOT/tests/lib/fake-dictation.sh" DICTATION_FILE="$TMP/dictation"
 echo idle > "$DICTATION_FILE"
+# This machine gets hot from the tests, and then the bar has one more button.
+export SHELL_THERMAL="$TMP/temperature"
+echo 45000 > "$SHELL_THERMAL"
 # Nothing here may reach the real bar, screen, sound, players, tray or battery:
 # stand-ins for the programs, a private session bus and no system bus.
 export XDG_STATE_HOME="$TMP/state"
@@ -87,6 +92,7 @@ start_nested_pair() {
 
 # The wrappers in scripts/ then talk to this checkout instead of the daily version.
 use_checkout_as_daily() {
+  export SHELL_KEY="$REPO_ROOT/scripts/shell-key"
   export SHELL_RELEASE_DIR="$TMP/release"
   SHELL_PATH="$SHELL_RELEASE_DIR/current"
   mkdir "$SHELL_RELEASE_DIR"
@@ -98,18 +104,48 @@ start_shell() {
   "$QS_BIN" -p "$SHELL_PATH" >> "$TMP/qs.log" 2>&1 &
   SHELL_PID=$!
   until_ok "shell did not start" ipc shell ping >/dev/null
+  python3 -I "$REPO_ROOT/tests/lib/settled.py" "$XDG_RUNTIME_DIR/dotfiles-menus.sock" || fail "the shell stays busy after its start"
 }
 
 input() { INNER_XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" INNER_WAYLAND_DISPLAY="$WAYLAND_DISPLAY" XDG_RUNTIME_DIR="$OUTER_RUNTIME" WAYLAND_DISPLAY="$OUTER_DISPLAY" "$REPO_ROOT/tests/lib/input.py" "$@"; }
 fail() { echo "FAIL: $*" >&2; tail -n 20 "$TMP/qs.log" >&2; exit 1; }
-ipc() { "$QS_BIN" ipc -p "$SHELL_PATH" call "$@" 2>/dev/null; }
+ipc() { timeout 5 "$QS_BIN" ipc -p "$SHELL_PATH" call "$@" 2>/dev/null; }
 # Typing right after a panel appears would be faster than any hand.
 sidebar_has_keyboard() { ipc sidebar state | grep -qF '"keyboard":true'; }
 calendar_has_keyboard() { ipc menus state | grep -qF '"name":"calendar","keyboard":true'; }
 leader_has_keyboard() { ipc leader state | grep -qF '"keyboard":true'; }
+# While the leader menu is open no shortcut works, and for a moment after Esc neither.
+leader_let_go() { ! "$NIRI_BIN" msg -j layers | jq -e 'any(.[]; (.namespace | startswith("shell-leader")) and .keyboard_interactivity != "None")' > /dev/null; }
+last_command() { [[ "$(tail -n 1 "$COMMAND_LOG")" == "$1" ]]; }
+focused() { "$NIRI_BIN" msg -j focused-window | grep -qF "\"app_id\":\"$1\""; }
+# shot <name>: a picture to look at, only when SHOTS is a folder.
+shot() { [[ -z "${SHOTS:-}" ]] || { sleep 0.4; grim "$SHOTS/$1.png"; }; }
+# Nothing went wrong in the log of the shell.
+no_qml_errors() {
+  if grep -nE "(^|[[:space:]])(ERROR|FATAL):|ReferenceError|TypeError|Unable to assign|Binding loop" "$TMP/qs.log"; then fail "QML errors in the log"; fi
+}
+# menu_takes_keys [name]: it is open and what is typed goes there. When a window closes and
+# opens again at once Qt can miss that it is active. The keys come all the same, so a second
+# later being open is enough.
+menu_takes_keys() {
+  local wanted='"open":true,"name":"'"${1:+$1\"}" state
+  state="$(ipc menus state)"
+  [[ "$state" == *"$wanted"* ]] || return
+  [[ "$state" == *'"keyboard":true'* ]] || { sleep 1; [[ "$(ipc menus state)" == *"$wanted"* ]]; }
+}
 # The whole answer first: grep -q hangs up at the first match, and with pipefail that
 # makes "it is there" look like "it is not".
-layer() { local all; all="$("$NIRI_BIN" msg layers)" || fail "niri does not answer"; [[ "$all" == *"Namespace: \"$1\""* ]]; }
+# Some windows are always there, as one clear pixel (quickshell/modules/WarmWindow.qml).
+# Then it is the keyboard that tells, or for the leader menu and the sidebar, which can
+# leave that to another window, the colour of the panel.
+layer() {
+  local all name="Namespace: \"$1\""
+  if [[ "$1" == shell-leader ]]; then shows $((${SCREEN_SIZE%x*} / 2 + 150)) 50 100f0f; return; fi
+  if [[ "$1" == shell-sidebar ]]; then shows $((${SCREEN_SIZE%x*} - 4)) $((${SCREEN_SIZE#*x} - 4)) 100f0f; return; fi
+  all="$("$NIRI_BIN" msg layers)" || fail "niri does not answer"
+  [[ "$1" != shell-picker ]] || name+=$'\n      Keyboard interactivity: exclusive'
+  [[ "$all" == *"$name"* ]]
+}
 no_layer() { ! layer "$1"; }
 # shows <x> <y> <rrggbb>: the colour on screen, for clicking only what is drawn.
 shows() { [[ "$(grim -g "$1,$2 1x1" -t ppm - | tail -c 3 | od -An -tx1 | tr -d ' ')" == "$3" ]]; }

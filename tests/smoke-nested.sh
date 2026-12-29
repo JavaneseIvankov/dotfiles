@@ -98,10 +98,7 @@ if ! layer shell-bar; then
   exit 1
 fi
 echo "smoke: layer surface present"
-if grep -nE '(^|[[:space:]])(ERROR|FATAL):|ReferenceError|TypeError' "$TMP/qs.log"; then
-  echo "FAIL: Quickshell log contains QML/runtime errors" >&2
-  exit 1
-fi
+no_qml_errors
 
 # 4. Screenshot.
 SHOT="${SMOKE_SCREENSHOT:-$TMP/shot.png}"

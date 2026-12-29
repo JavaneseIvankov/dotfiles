@@ -11,6 +11,12 @@ Item {
 
   focus: true
   Keys.onPressed: (event) => {
+    const meaning = Utils.PanelKeys.meaning(event.key, event.modifiers, true);
+    if (meaning) {
+      event.accepted = true;
+      if (!event.isAutoRepeat || Utils.PanelKeys.repeats(meaning.does)) root.model.handleSuper(meaning);
+      return;
+    }
     const key = Utils.KeyNames.vim(event.key, event.modifiers);
     if (!key || (event.isAutoRepeat && ["Up", "Down", "Left", "Right", "PageUp", "PageDown", "NextGroup", "PreviousGroup"].indexOf(key) < 0)) return;
     event.accepted = true;

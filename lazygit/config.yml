@@ -18,8 +18,7 @@ os:
     - command: difftastic --color=always
       colorArg: --color=always
   editPreset: "nvim"
-
 git:
-  pagers:
+  diffRenderers:
     - colorArg: always
-      pager: delta --dark --paging=never --side-by-side
+      command: delta --dark --paging=never --side-by-side

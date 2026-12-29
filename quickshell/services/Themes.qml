@@ -24,14 +24,7 @@ Singleton {
     content.reload();
   }
 
-  FileView {
-    id: choice
-    path: `${Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state"}/dotfiles-shell/theme`
-    blockLoading: true
-    watchChanges: true
-    printErrors: false
-    onFileChanged: reload()
-  }
+  StateFile { id: choice; name: "theme" }
 
   FileView {
     id: content

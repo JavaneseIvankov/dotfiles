@@ -12,11 +12,11 @@ Ground {
   required property var row
   required property real now
   property bool expanded: false // all of a long text
-  property bool brief: false // only the start of a text, and no picture
+  property bool brief: false // until it is expanded only the start of a text, and no picture
   property bool popup: false // says who sent it instead of when
   readonly property var item: row.item
   readonly property bool pointed: hover.hovered
-  readonly property bool expandable: !brief && body.visible && (body.truncated || expanded)
+  readonly property bool expandable: expanded || body.visible && body.truncated || brief && !!item?.picture
   readonly property bool critical: item?.urgency === Utils.Notices.CRITICAL
   // At the right of the title. The name of the app only when nothing else tells it, and
   // the title leaves room.
@@ -110,7 +110,7 @@ Ground {
       ShellText {
         id: summary
         objectName: "summary"
-        width: parent.width - Math.max(about.width, close.width) - Tokens.gap
+        width: parent.width - Math.max(about.width, tools.width) - Tokens.gap
         text: root.item?.summary ?? ""
         title: true
       }
@@ -142,12 +142,12 @@ Ground {
       text: root.item?.body ?? ""
       textFormat: Text.StyledText
       wrapMode: Text.Wrap
-      maximumLineCount: root.brief ? 2 : root.expanded ? 1000 : 5
+      maximumLineCount: root.expanded ? 1000 : root.brief ? 2 : 5
     }
 
     KeyButton {
       objectName: "expand"
-      visible: root.expandable
+      visible: root.expandable && !root.brief
       x: -Tokens.gapSmall
       key: "space"
       label: root.expanded ? "less" : "more"
@@ -162,7 +162,7 @@ Ground {
       horizontalAlignment: Image.AlignLeft
       sourceSize: Qt.size(Tokens.pictureWidth * 2, Tokens.pictureHeight * 2)
       asynchronous: true
-      source: root.brief ? "" : root.item?.picture ?? ""
+      source: root.brief && !root.expanded ? "" : root.item?.picture ?? ""
     }
 
     Item {
@@ -219,16 +219,28 @@ Ground {
     }
   }
 
-  TextButton {
-    id: close
-    objectName: "close"
+  Row {
+    id: tools
     visible: root.pointed
     anchors.right: parent.right
     anchors.rightMargin: Tokens.margin - Tokens.gap
     y: root.item ? Tokens.cardPadding + (summary.height - height) / 2 : (parent.height - height) / 2
-    filled: false
-    strong: true
-    text: "×"
-    onClicked: root.dismissed()
+
+    // Without a line of its own, so that a short list stays short.
+    TextButton {
+      objectName: "more"
+      visible: root.expandable && root.brief
+      filled: false
+      text: root.expanded ? "less" : "more"
+      onClicked: root.expandToggled()
+    }
+
+    TextButton {
+      objectName: "close"
+      filled: false
+      strong: true
+      text: "×"
+      onClicked: root.dismissed()
+    }
   }
 }

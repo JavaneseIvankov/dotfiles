@@ -1,0 +1,18 @@
+[Unit]
+Description=Lock the screen before the machine sleeps, also when the lid closes
+Documentation=file:%h/dotfiles/scripts/lock-before-sleep
+PartOf=graphical-session.target
+After=graphical-session.target
+ConditionEnvironment=WAYLAND_DISPLAY
+
+[Service]
+# -w: sleep waits for the script. "lock" is loginctl lock-session.
+ExecStart=/usr/bin/swayidle -w before-sleep %h/dotfiles/scripts/lock-before-sleep lock %h/dotfiles/scripts/lock-before-sleep
+Restart=on-failure
+RestartSec=2
+# swaylock runs in here too. Stopping this must not take the lock screen away: the
+# session would stay locked, with nowhere to type the password.
+KillMode=process
+
+[Install]
+WantedBy=graphical-session.target

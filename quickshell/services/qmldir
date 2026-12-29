@@ -20,3 +20,11 @@ singleton Apps 1.0 Apps.qml
 singleton Notifications 1.0 Notifications.qml
 singleton MenuRequests 1.0 MenuRequests.qml
 singleton Themes 1.0 Themes.qml
+singleton Modes 1.0 Modes.qml
+singleton Presence 1.0 Presence.qml
+singleton Focus 1.0 Focus.qml
+singleton Activity 1.0 Activity.qml
+singleton Authorization 1.0 Authorization.qml
+StateFile 1.0 StateFile.qml
+Mode 1.0 Mode.qml
+FocusMode 1.0 FocusMode.qml

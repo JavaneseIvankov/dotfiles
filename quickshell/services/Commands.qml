@@ -15,10 +15,13 @@ Singleton {
     if (command) Quickshell.execDetached(root.start(command));
   }
 
+  signal hidden(string name)
+
   // First wait until niri has taken the shell's surface off the screen: closing it
   // here is not yet that. After a second it runs anyway.
   function runWithout(namespace, command) {
     if (!command) return;
+    hidden(namespace); // modules/WarmWindow.qml stays when it is closed
     Quickshell.execDetached(["sh", "-c",
       'n=0; while [ $n -lt 50 ] && niri msg layers | grep -qF "\\"$1\\""; do sleep 0.02; n=$((n + 1)); done; shift; exec "$@"',
       "sh", namespace].concat(root.start(command)));

@@ -1,0 +1,3 @@
+module qs.modules.focus
+FocusCard 1.0 FocusCard.qml
+FocusNotice 1.0 FocusNotice.qml

@@ -15,15 +15,19 @@ Rectangle {
   property string label: "" // small, before the value
   property string text: ""
   property bool title: false // the value matters most
+  property bool strong: false // it is a name
+  property string note: "" // small, after the value; an alert is about this one if there is
   property int reserve: 0 // characters to keep free, so that a longer value moves nothing
-  property var marks: [] // [{ state, count }], as in the list of sessions
+  property var marks: [] // [{ state, count, quiet: without colour }], as in the list of sessions
   property string tip: ""
   property bool active: false
   property bool alert: false
+  property bool marked: true // with a line above it
   property bool scrollable: false
   property real maximumTextWidth: Infinity // what does not fit is cut off
   readonly property real textWidth: value.implicitWidth // without that
-  property color tone: alert ? Tokens.attention : Tokens.tx
+  readonly property real noteWidth: about.visible ? about.implicitWidth + content.spacing : 0
+  property color tone: alert && note === "" ? Tokens.attention : Tokens.tx
   // Alone the sign carries the state; beside a value it only says of what.
   property color iconTone: alert || text === "" && !Qt.colorEqual(tone, Tokens.tx) ? tone : Tokens.tx2
   // True after the pointer has rested here for a moment.
@@ -100,13 +104,14 @@ Rectangle {
           anchors.verticalCenter: parent.verticalCenter
           size: Tokens.iconSize
           state: one.modelData.state
+          tone: one.modelData.quiet ? Tokens.tx3 : Tokens.attention
           fresh: true
         }
 
         ShellText {
           anchors.verticalCenter: parent.verticalCenter
           text: one.modelData.count
-          color: ({ needs: Tokens.attention, done: Tokens.success })[one.modelData.state] ?? Tokens.body
+          color: one.modelData.quiet ? Tokens.body : ({ needs: Tokens.attention, done: Tokens.success })[one.modelData.state] ?? Tokens.body
         }
       }
     }
@@ -118,8 +123,19 @@ Rectangle {
       width: Math.max(root.reserve ? room.advanceWidth : 0, Math.min(implicitWidth, root.maximumTextWidth))
       text: root.text
       title: root.title
-      font.weight: root.title || root.alert ? Tokens.bold : Font.Normal
+      font.weight: root.title || root.strong || root.alert ? Tokens.bold : Font.Normal
       color: root.tone
+    }
+
+    ShellText {
+      id: about
+      objectName: "note"
+      visible: root.note !== ""
+      anchors.baseline: value.baseline
+      leftPadding: Tokens.gapTiny
+      text: root.note
+      small: true
+      color: root.alert ? Tokens.attention : Tokens.tx2
     }
   }
 
@@ -135,7 +151,7 @@ Rectangle {
   // On the other side, so an urgent window says so whatever its picture looks like.
   Rectangle {
     objectName: "alert"
-    visible: root.alert
+    visible: root.alert && root.marked
     x: Tokens.gapSmall
     anchors.top: parent.top
     width: parent.width - x * 2

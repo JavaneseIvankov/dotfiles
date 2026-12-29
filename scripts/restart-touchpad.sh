@@ -33,9 +33,9 @@ notify() {
         if [ "$(id -u)" -eq 0 ] && [ -n "${SUDO_USER:-}" ]; then
             sudo -u "$target_user" \
                 DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$target_uid/bus" \
-                notify-send -u "$urgency" -a "Touchpad Recalibration" "$title" "$msg" 2>/dev/null || true
+                notify-send --transient --hint=boolean:swaync-bypass-dnd:true -u "$urgency" -a "Touchpad Recalibration" "$title" "$msg" 2>/dev/null || true
         else
-            notify-send -u "$urgency" -a "Touchpad Recalibration" "$title" "$msg" 2>/dev/null || true
+            notify-send --transient --hint=boolean:swaync-bypass-dnd:true -u "$urgency" -a "Touchpad Recalibration" "$title" "$msg" 2>/dev/null || true
         fi
     fi
 }
