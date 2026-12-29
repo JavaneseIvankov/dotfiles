@@ -10,10 +10,8 @@ pragma ComponentBehavior: Bound
 Scope {
   id: root
 
-  required property bool centerBusy
-
   LazyLoader {
-    active: AiSessions.notice !== null && !root.centerBusy && !BarState.shown
+    active: AiSessions.shown !== "" && !BarState.shown
 
     PanelWindow {
       anchors.top: true

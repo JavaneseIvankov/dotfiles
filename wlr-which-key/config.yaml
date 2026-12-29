@@ -58,7 +58,7 @@ menu:
         cmd: '~/scripts/area-screenshot.sh'
       - key: "s"
         desc: Screen (Full)
-        cmd: 'sh -c "grim - | wl-copy && notify-send \"Full screenshot copied to clipboard\""'
+        cmd: 'sh -c "grim - | wl-copy && notify-send --transient --hint=boolean:swaync-bypass-dnd:true -t 2500 \"Screenshot copied\""'
       - key: "w"
         desc: Active Window
         cmd: 'niri msg action screenshot-window'

@@ -85,7 +85,6 @@ PanelWindow {
       anchors.rightMargin: surface.edge
       height: parent.height
       sidebar: bar.sidebar
-      centerBusy: bar.leader.opened || MenuRequests.current !== null
       noticeRoom: surface.width / 2 - Tokens.noticeNameWidth * 1.5
       onTipChanged: (button) => bar.showTip(button)
     }

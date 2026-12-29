@@ -27,7 +27,6 @@ Singleton {
   readonly property var popups: items.filter((item) => item.popup)
   readonly property var rows: Utils.Notices.rows(items.filter((item) => !item.passing), openedApps)
   readonly property var ids: rows.map((row) => row.id)
-  readonly property var latest: Utils.Notices.rows(items.filter((item) => !item.passing), []) // each app one row, for the Super+T panel
 
   // Not at once: while the list moves its rows they are in the wrong places for a moment.
   onGlimpsedChanged: Qt.callLater(root.markRead)
@@ -78,6 +77,8 @@ Singleton {
     // The app does not want it kept. A critical one stays on screen until it is closed,
     // and is in the list so that the keyboard can do that too.
     readonly property bool passing: notification["transient"] && urgency !== Utils.Notices.CRITICAL
+    // niri answers its own screenshot keys, and cannot be told to ask for this.
+    readonly property bool answers: !!notification.hints["swaync-bypass-dnd"] || passing && notification.appName === "niri"
     readonly property int progress: notification.hints["value"] ?? -1
     readonly property string icon: root.iconOf(notification)
     readonly property var buttons: notification.actions.filter((action) => action.identifier !== "default")
@@ -98,7 +99,7 @@ Singleton {
 
     function show() {
       time = Date.now();
-      popup = Utils.Notices.popsUp(urgency, root.held, notification.hints["swaync-bypass-dnd"]);
+      popup = Utils.Notices.popsUp(urgency, root.held, answers);
       if (popup && !hovered) timer.restart();
       // Not from inside the server's own signal.
       if (!popup && passing) Qt.callLater(item.leave);

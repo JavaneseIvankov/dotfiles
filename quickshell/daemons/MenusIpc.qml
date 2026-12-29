@@ -23,7 +23,7 @@ Scope {
       const m = root.picker.model;
       return JSON.stringify({ open: root.picker.opened, name: MenuRequests.current?.name ?? "", keyboard: m.keyboard || root.calendar.keyboard,
         due: root.picker.opened && m.due, text: m.text, count: m.matches.length, selected: m.selected, label: m.item?.label ?? "", mode: m.key, filter: m.filter,
-        locked: m.locked, armed: m.armed !== "", note: m.item?.note ?? "", style: Modes.style });
+        locked: m.locked, armed: m.armed !== "", note: m.item?.note ?? "", foot: m.foot?.text ?? "", style: Modes.style });
     }
   }
 }

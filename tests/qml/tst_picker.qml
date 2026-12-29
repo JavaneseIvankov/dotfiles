@@ -51,6 +51,7 @@ TestCase {
   function init() {
     model.request = null;
     model.keys = ShellConfig.KEYS;
+    model.only = null;
   }
 
   function test_superPressedAgain() {
@@ -331,6 +332,54 @@ TestCase {
     away();
     keyClick(Qt.Key_R);
     compare(list.contentY, 0, "typing starts at the top");
+  }
+
+  function test_aThoughtIsNotLost() {
+    const field = findChild(view, "input"), park = () => open([], { name: "park", lines: 0 });
+    const write = (word) => Array.from(word).forEach((letter) => keyClick(letter));
+    park();
+    write("milk");
+    open(["alpha"], { name: "apps" });
+    compare([model.text, field.text], ["", ""], "it is not in the way of what took its place");
+    keyClick(Qt.Key_Return);
+    compare(did, ["0 0 "]);
+    model.request = null;
+    park();
+    compare([model.text, field.text, field.cursorPosition, field.selectedText], ["milk", "milk", 4, ""], "and typing goes on after it");
+    write("y");
+    mouseClick(view, 20, 650);
+    compare(did, ["cancelled"], "a click beside it");
+    model.request = null;
+    park();
+    compare(field.text, "milky");
+    keyClick(Qt.Key_Return);
+    compare(did, ["0 -1 milky"]);
+    model.request = null;
+    park();
+    compare(field.text, "", "Enter ends it");
+    write("no");
+    keyClick(Qt.Key_Escape);
+    model.request = null;
+    park();
+    compare(field.text, "", "and so does Esc");
+    write("a");
+    model.request = null;
+    open([], { name: "switch", lines: 0, search: "old name" });
+    compare(field.text, "old name", "only for a thought");
+    keyClick(Qt.Key_Escape);
+    model.request = null;
+    // In a mode Enter is an action of it (services/Modes.qml, `park`).
+    const kept = [];
+    model.only = { name: "Park", keepOrder: true, filters: {}, search: () => "",
+      actions: () => [{ key: "enter", label: "keep", run: () => kept.push(model.query) }] };
+    open([{ id: "park", label: "Keep it" }], { name: "park", lines: 15 });
+    compare(field.text, "a");
+    keyClick(Qt.Key_Return);
+    model.request = null;
+    park();
+    compare([kept.join(), field.text], ["a", ""], "what was kept does not come back");
+    model.only = null;
+    keyClick(Qt.Key_Escape);
   }
 
   function test_quickEnough() {

@@ -23,6 +23,7 @@ Rectangle {
     id: mouse
     anchors.fill: parent
     hoverEnabled: true
+    acceptedButtons: Qt.LeftButton | Qt.RightButton // it stands where the "waiting" button was
     onChosen: root.chosen()
   }
 

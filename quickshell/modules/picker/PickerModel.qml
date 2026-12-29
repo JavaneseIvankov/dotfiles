@@ -87,6 +87,11 @@ QtObject {
   property string early: ""
   signal began()
 
+  // A thought that is being parked. Another panel in its place, or a click beside it, must not
+  // lose it: only Enter and Esc end it.
+  property string draft: ""
+  function endDraft() { if (request?.name === "park") draft = ""; }
+
   onRequestChanged: {
     const came = due && request?.name === dueName && !request.due;
     dueName = request?.due ? request.name : "";
@@ -105,7 +110,7 @@ QtObject {
     selected = loose ? -1 : 0;
     meant = false;
     locked = "";
-    text = request ? request.search || "" : "";
+    text = request?.search || (request?.name === "park" ? draft : "");
     began();
   }
 
@@ -123,6 +128,7 @@ QtObject {
   onTextChanged: {
     armed = "";
     struck = null;
+    if (request?.name === "park") draft = text;
     if (chips && modes.length) lock(Utils.Modes.finished(text, modes));
     if (mode?.selectFirstOnEdit) {
       meant = false;
@@ -189,7 +195,10 @@ QtObject {
     if (inside && (step.list || !action.stay)) back(action.shows?.(row), says);
     else if (says !== null && action.shows) show(says, action.shows(row), selected);
     else if (says !== null) retype(says);
-    if (closes) cancelled();
+    if (closes) {
+      endDraft();
+      cancelled();
+    }
     if (row && action.sure && (says ?? words) === words) meant = true; // on with the next one
     struck = { key: key, at: Date.now(), once: !!action.once };
   }
@@ -269,6 +278,7 @@ QtObject {
   }
 
   function pick(code, typed) {
+    endDraft();
     picked(code, typed || !matches.length ? -1 : matches[selected].index, text);
   }
 
@@ -295,7 +305,10 @@ QtObject {
       return true;
     }
     switch (action) {
-    case "cancel": cancelled(); break;
+    case "cancel":
+      endDraft();
+      cancelled();
+      break;
     case "execute": if (text !== "" || matches.length) pick(0, false); break;
     case "next-wrap": select(selected + 1, true); break;
     case "execute-input": pick(0, true); break;

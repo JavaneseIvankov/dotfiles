@@ -55,6 +55,14 @@ input tap:esc; expect "the question stayed" closed
 input tap:super+shift+t; expect "Super+Shift+T does not ask" menu_takes_keys park
 input tap:super+shift+t; expect "the same key did not close it" closed
 sleep 0.3; [[ "$(ls "$TASKFORGE_VAULT/20-Inbox" | wc -l)" == 1 ]] || fail "nothing was written down as a thought"
+# Another panel in its place does not lose it, and neither does a click beside it.
+input tap:super+shift+t; expect "Super+Shift+T does not ask" menu_takes_keys park; type "kept "
+input tap:super+t; expect "no other panel" menu_takes_keys focus; has '"text":""' || fail "it is in the other panel"; input tap:esc; expect "the panel stayed" closed
+input tap:super+shift+t; expect "Super+Shift+T does not ask" menu_takes_keys park; expect "the thought is gone" has '"text":"kept "'
+type thought; input click:"200,700"; expect "a click beside it did not close it" closed
+input tap:super+shift+t; expect "Super+Shift+T does not ask" menu_takes_keys park; expect "the thought is gone" has '"text":"kept thought"'; shot 4-kept
+input tap:enter; expect "the thought was not kept" test -s "$TASKFORGE_VAULT/20-Inbox/kept thought.md"
+input tap:super+shift+t; expect "Super+Shift+T does not ask" menu_takes_keys park; expect "it is still there" has '"text":""'; input tap:esc; expect "the question stayed" closed
 open; type "> a second one"; input tap:enter; expect "> does not park" test -s "$TASKFORGE_VAULT/20-Inbox/a second one.md"
 expect "the panel stayed" closed
 echo "focus: a thought is parked without leaving the window"
@@ -65,6 +73,12 @@ started 5 0 "shell move"; restart
 expect "the notification did not arrive" news '"unread":1'
 expect "the session did not arrive" ai '"needs":1'
 news '"popups":[]' && ! layer shell-popups || fail "a notification came in between"
+# But not the answer to what you did yourself, as the scripts send it.
+mkdir "$TMP/real"; ln -s /usr/bin/notify-send "$TMP/real/"
+PATH="$TMP/real:$PATH" sh -c "$(jq -r '.. | objects | .command? | strings | select(contains("Screenshot copied"))' "$REPO_ROOT/quickshell/generated/leader.json")"
+expect "your own screenshot says nothing" news '"unread":1,"popups":["Screenshot copied"]'; shot 9-own
+/usr/bin/notify-send -e -t 1500 -a niri "Screenshot captured"; expect "a screenshot of niri says nothing" news '"Screenshot captured"'
+expect "the answer stayed" news '"unread":1,"popups":[],"ids":["n:'
 ai '"notice":null' || fail "a session came in between"
 shot 9-held
 /usr/bin/notify-send -a Power -u critical "Battery empty" "x"
@@ -73,13 +87,19 @@ session working; expect "the session did not go on" ai '"needs":0'
 open; type done; input tap:enter; expect "done did not finish it" bar '"name":""'
 has '"open":true,"name":"focus"' || fail "it does not show what is next"
 expect "the list is not what can be done" has '"count":4,"selected":0'; shot 10-next
+has '"foot":"2 waiting for you"' && news '"unread":2' || fail "the panel and the bar count differently: $(ipc menus state) $(ipc notifications state)"
 news '"popups":["Battery empty"]' || fail "what was held came all at once"
 input click:"$((middle - 180)),519"; expect "who waited is not one key away" ai '"open":true,"tab":"waiting"'
-input tap:super+a; expect "the sidebar stayed" ai '"open":false'; ! has '"open":true' || input tap:esc; expect "Esc did not close it" closed
+expect "they were not read" news '"unread":0'; input tap:super+a; expect "the sidebar stayed" ai '"open":false'
+open; expect "what was read still waits" has '"foot":""'; input tap:esc
+! has '"open":true' || input tap:esc; expect "Esc did not close it" closed
 /usr/bin/notify-send -a Chat "Budi" "done?"; session needs
 expect "nothing pops up afterwards" news '"popups":["Budi"]'
 expect "the session says nothing afterwards" ai '"notice":"a"'
-ipc notifications clear; session working
+ipc notifications clear; session working; expect "the message stayed" ai '"notice":null'
+# One that comes while the panel is open waits for it, and is dropped when something begins there.
+open; session needs; expect "the session says nothing" ai '"notice":"a"'; input tap:enter; expect "Enter began nothing" bar_like '"name":"[A-Z]'
+expect "it is still going to be said" ai '"notice":null'; session working
 echo "focus: others wait until it is done"
 
 # Done, cancelled, changed and added. Pausing and changing leave the vault alone.

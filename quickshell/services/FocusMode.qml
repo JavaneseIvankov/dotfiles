@@ -29,9 +29,9 @@ Mode {
     now: Focus.now ? { name: Focus.now.name, since: Focus.now.began, text: Focus.spent + (Focus.now.minutes && !Focus.over ? ` of ${Focus.length(Focus.now.minutes)}` : ""), over: Focus.over, alone: Utils.Focus.isTimeOnly(Focus.now) } : null }
   // What was not tracked, the same way.
   readonly property var gaps: Utils.Focus.gaps(Focus.state, Focus.at, Activity.known)
-  // Between two things: how many have waited meanwhile. They are in the sidebar.
-  readonly property int waited: AiSessions.sessions.filter((one) => one.state === "needs" || Utils.Sessions.isNew(one)).length + Notifications.latest.length
-  foot: Focus.now || step || !waited ? null : { text: `${waited} waiting for you`, key: "super+a", asks: "waiting" }
+  // Between two things: who has waited meanwhile. They are in the sidebar.
+  readonly property string waiting: Utils.Waiting.said(Utils.Waiting.count(AiSessions.counts, Notifications.unread))
+  foot: Focus.now || step || !waiting ? null : { text: waiting, key: "super+a", asks: "waiting" }
 
   function opened() {
     step = null;

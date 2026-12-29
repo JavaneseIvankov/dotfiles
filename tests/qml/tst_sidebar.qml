@@ -18,11 +18,13 @@ TestCase {
   property string status: "ok"
   property var chosen: []
   property var did: []
+  property string calls: ""
 
   SidebarModel {
     id: model
     waitingRows: Waiting.rows({ sessions: test.sessions, status: test.status, notices: test.notices, unfolded: unfolded })
     systemIds: ["volume", "cpu"]
+    caller: () => test.calls
     onChosen: (id) => test.chosen.push(id)
     onActivated: (id) => test.did.push("activate " + id)
     onAdjusted: (id, direction) => test.did.push(id + " " + direction)
@@ -67,6 +69,7 @@ TestCase {
   function init() {
     chosen = [];
     did = [];
+    calls = "";
     model.close();
     model.tab = "waiting";
     notices = [];
@@ -184,6 +187,44 @@ TestCase {
     verify(model.opened && model.focused, "the shortcut then moves the keyboard there");
     model.toggleByKey();
     verify(!model.opened);
+  }
+
+  function test_whoCalledIsWhereYouLand() {
+    calls = "n2";
+    model.toggleByKey();
+    compare(model.selectedId, "n2", "not the longest wait, which is n1");
+    compare(model.selectedIndex, 1, "and nobody changes places");
+    keyClick(Qt.Key_Return);
+    compare(chosen, ["n2"]);
+    calls = "";
+    model.toggleByKey();
+    compare(model.selectedId, "n1", "without a message it is the longest wait");
+    keyClick(Qt.Key_P);
+    keyClick(Qt.Key_Escape);
+    calls = "n2";
+    model.toggleByKey();
+    compare([model.focused, model.selectedId], [true, "n2"], "also when it is pinned");
+    model.toggleByKey();
+    verify(!model.opened, "the same key still closes it");
+    model.toggleByClick("waiting");
+    compare(model.selectedId, "n2");
+    model.close();
+    model.toggleByKey("system");
+    compare(model.selectedId, "volume", "System is about something else");
+    model.toggleByKey();
+    compare(model.selectedId, "n2");
+    calls = "gone";
+    model.close();
+    model.toggleByKey();
+    compare(model.selectedId, "n1", "it was answered meanwhile");
+  }
+
+  function test_oneNumberOfWhoWaits() {
+    const said = (needs, fresh, unread) => Waiting.said(Waiting.count({ needs: needs, working: 2, finished: 5, fresh: fresh }, unread));
+    compare(said(0, 0, 0), "", "who works or was seen does not wait");
+    compare(said(0, 1, 3), "4 waiting for you");
+    compare(said(1, 0, 0), "1 needs you");
+    compare(said(2, 1, 1), "2 need you, 2 waiting", "in the two parts of the bar");
   }
 
   function test_super() {

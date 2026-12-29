@@ -52,9 +52,13 @@ ShellRoot {
     sidebar: sidePanel.model
   }
 
-  Notice {
-    centerBusy: leaderMenu.opened || MenuRequests.current !== null
+  Binding {
+    target: AiSessions
+    property: "busy"
+    value: leaderMenu.opened || MenuRequests.current !== null
   }
+
+  Notice {}
 
   FocusNotice {}
 

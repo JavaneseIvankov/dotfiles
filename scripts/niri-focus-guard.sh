@@ -34,7 +34,7 @@ die() {
 
 notify() {
   command -v notify-send >/dev/null 2>&1 || return 0
-  notify-send -a niri-focus-guard -t 1500 \
+  notify-send --transient --hint=boolean:swaync-bypass-dnd:true -a niri-focus-guard -t 1500 \
     -h string:x-canonical-private-synchronous:niri-focus-guard "$1" "${2:-}" >/dev/null 2>&1 || true
 }
 

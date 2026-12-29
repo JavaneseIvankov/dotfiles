@@ -43,7 +43,7 @@ pick() {
   [[ -n "$name" ]] || exit 0
   use "$name"
   wrong="$(problems)"
-  [[ -z "$wrong" ]] || notify-send "Theme $name" "$wrong"
+  [[ -z "$wrong" ]] || notify-send --transient --hint=boolean:swaync-bypass-dnd:true "Theme $name" "$wrong"
 }
 
 case "${1:-status}" in

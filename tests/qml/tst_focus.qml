@@ -802,9 +802,9 @@ TestCase {
     compare([findChild(view, "prompt").text, model.text, model.item.id, findChild(view, "hint").visible, did.length], ["Reset b?", "", "yes", false, 0]);
     keyClick(Qt.Key_Escape);
     compare([model.text, model.item.id, did.length, findChild(view, "prompt").text], ["task", "b", 0, "Now"], "Esc goes back, and does not close");
-    waitForPolish(view); // the buttons are where they were
+    waitForPolish(Window.window); // the buttons are where they were
     mouseClick(findChild(view, "button-press:super+r"));
-    waitForPolish(view);
+    waitForPolish(Window.window);
     mouseClick(findChild(view, "button-press:enter"));
     compare([did.join(), model.item.id, model.text], ["yes", "b", "task"], "so does the answer, and the mouse is enough");
     keyClick(Qt.Key_E, Qt.MetaModifier);
@@ -871,7 +871,7 @@ TestCase {
     compare([day.visible, findChild(view, "running").visible], [true, true]);
     type("la");
     compare([day.visible, findChild(view, "running").visible, findChild(day, "name").text, day.height < full], [true, false, "thesis", true]);
-    waitForPolish(view);
+    waitForPolish(Window.window);
     mouseClick(findChild(view, "above-press:super+b"));
     compare(did, ["break", "closed"]);
     page = "Log";

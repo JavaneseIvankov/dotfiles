@@ -48,7 +48,34 @@ sessions "$(session w needs 0)"
 until_ok "no second message" layer shell-notice
 sessions "$(session w working 0)"
 until_ok "the message stayed after it was answered" no_layer shell-notice
+# While something else uses the centre it waits, and its ten seconds begin after that.
+start_apps() { ipc menus apps; until_ok "Apps did not open" menu_takes_keys apps; }
+start_apps; sessions "$(session w needs 0)"
+until_ok "session did not arrive" has '"notice":"w"'; no_layer shell-notice || fail "a message over an open panel"
+sleep 10.5; ipc menus close; until_ok "its time ran out unseen" layer shell-notice
+sessions "$(session w working 0)"; until_ok "the message stayed after it was answered" no_layer shell-notice
+# The keys go where it calls from, not to the longest wait.
+sessions "$(session w needs 0)" "$(session n1 needs 6)"; until_ok "no third message" layer shell-notice
+sleep 0.5; shot called; : > "$COMMAND_LOG"; input tap:super+a until:sidebar_has_keyboard; shot called-open; input tap:enter
+until_ok "Super+A, Enter did not go to the one that called" last_command "jump w"
+until_ok "the message stayed after the jump" no_layer shell-notice
+sessions "$(session w working 0)" "$(session n1 needs 6)"; sessions "$(session w needs 0)" "$(session n1 needs 6)"
+until_ok "no fourth message" layer shell-notice; sleep 0.5; : > "$COMMAND_LOG"; ipc sidebar jumpToWaiting
+until_ok "a right click in Waybar did not go to the one that called" last_command "jump w"
+ipc sidebar jumpToWaiting; until_ok "without a message it is not the longest wait" last_command "jump n1"
+sessions "$(session w working 0)"; until_ok "session did not update" has '"needs":0'
+sessions "$(session w needs 0)"; until_ok "no fifth message" layer shell-notice; : > "$COMMAND_LOG"
+until_ok "the message is not drawn" shows "$((width / 2 - 60))" 4 100f0f; input rclick:"$((width / 2 - 60)),15"
+until_ok "a right click on the message did not go there" last_command "jump w"
+sessions "$(session w working 0)"; until_ok "session did not update" has '"needs":0'
 ACTIVE=true
+# Somebody who goes there without the message needs it no more.
+kitty --config NONE --class other -o confirm_os_window_close=0 sleep 600 > /dev/null 2>&1 & other=$!
+until_ok "no other window" focused other
+sessions "$(session w needs 0)"; until_ok "no message about a session behind another window" layer shell-notice
+kill "$other"; until_ok "the window is not in front" focused orca-ide
+until_ok "the message stayed although you are there" no_layer shell-notice
+sessions "$(session w working 0)"; until_ok "session did not update" has '"needs":0'
 sessions "$(session w needs 0)"
 until_ok "session did not update" has '"needs":1'
 no_layer shell-notice || fail "a message about the session being looked at ($(ipc sidebar state); $("$NIRI_BIN" msg -j focused-window))"

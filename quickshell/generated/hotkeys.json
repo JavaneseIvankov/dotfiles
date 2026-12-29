@@ -55,7 +55,7 @@
       ],
       "intent": "launch",
       "target": "$QUICK_CAPTURE",
-      "description": "Parkir: ketik yang kepikiran, Enter, kembali ke window tadi. Di bawahnya yang sudah diparkir; Enter di salah satunya membuka catatannya"
+      "description": "Parkir: ketik yang kepikiran, Enter, kembali ke window tadi. Ketikan yang ditinggal (panel lain, klik di luar) masih ada saat dibuka lagi; Esc membuangnya. Di bawahnya yang sudah diparkir; Enter di salah satunya membuka catatannya"
     },
     {
       "shortcuts": [
@@ -71,7 +71,7 @@
       ],
       "intent": "toggle",
       "target": "$AI_SIDEBAR key",
-      "description": "Buka/tutup sidebar di tab Waiting: semua yang menunggu kamu, yaitu sesi AI dan notifikasi dalam satu daftar. Panah memilih, Enter lompat ke sesi (yang paling lama menunggu sudah terpilih), p pin, Esc mengembalikan fokus. Mouse: klik tombol \"waiting\" di kanan bar, klik kanan = jumpToWaiting"
+      "description": "Buka/tutup sidebar di tab Waiting: semua yang menunggu kamu, yaitu sesi AI dan notifikasi dalam satu daftar. Panah memilih, Enter lompat ke sesi (yang sudah terpilih: yang namanya sedang disebut \"… needs you\", kalau tidak ada yang paling lama menunggu), p pin, Esc mengembalikan fokus. Mouse: klik tombol \"waiting\" di kanan bar, klik kanan = jumpToWaiting"
     },
     {
       "shortcuts": [

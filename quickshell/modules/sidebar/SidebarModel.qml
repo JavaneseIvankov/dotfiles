@@ -24,6 +24,8 @@ QtObject {
   // Set from outside: the row an id is in now, when it has none of its own any more;
   // and scrolling inside a row taller than the list, true when it did.
   property var follow: (id) => ""
+  // Also from outside: the row somebody calls from just now, which is where the shortcut goes.
+  property var caller: () => ""
   property var scrollInside: (step) => false
   property var noticesInView: []
   property var expanded: [] // notifications of which all text is shown
@@ -67,8 +69,9 @@ QtObject {
 
   // Not by `itemIds`: right after another tab was chosen that is still about the last one.
   function first() {
+    const ids = idsOn(tab), calls = caller();
     place = 0;
-    selectedId = idsOn(tab)[0] ?? "";
+    selectedId = ids.includes(calls) ? calls : ids[0] ?? "";
     moved();
   }
 
@@ -90,7 +93,7 @@ QtObject {
   function toggleByKey(wanted = "waiting") {
     if (opened && focused && tab === wanted) return close();
     tab = wanted;
-    if (!opened) first();
+    if (!opened || itemIds.includes(caller())) first();
     opened = true;
     focused = true;
   }

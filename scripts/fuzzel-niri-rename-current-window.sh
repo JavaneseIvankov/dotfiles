@@ -62,7 +62,7 @@ mv "$ALIAS_FILE.tmp" "$ALIAS_FILE"
 echo "$id|$new_alias" >> "$ALIAS_FILE"
 
 if command -v notify-send >/dev/null 2>&1; then
-    notify-send "Window renamed" "$display → $new_alias" -i "${icon:-dialog-information}"
+    notify-send --transient --hint=boolean:swaync-bypass-dnd:true "Window renamed" "$display → $new_alias" -i "${icon:-dialog-information}"
 fi
 
 exit 0

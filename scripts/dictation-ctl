@@ -78,7 +78,7 @@ shown() {
   echo "$s"
 }
 
-notify() { notify-send -a dictation -t 2500 "Dictation" "$1" 2>/dev/null || true; }
+notify() { notify-send --transient --hint=boolean:swaync-bypass-dnd:true -a dictation -t 2500 "Dictation" "$1" 2>/dev/null || true; }
 
 cmd_toggle() {
   local want="${1:?usage: dictation-ctl toggle id|en}" other

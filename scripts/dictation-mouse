@@ -60,7 +60,7 @@ def log(msg):
 
 def notify(msg):
     try:
-        subprocess.Popen(["notify-send", "-a", "dictation", "-t", "2500", "Dictation", msg],
+        subprocess.Popen(["notify-send", "--transient", "--hint=boolean:swaync-bypass-dnd:true", "-a", "dictation", "-t", "2500", "Dictation", msg],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except OSError:
         pass

@@ -85,3 +85,9 @@ function memoryPercent(info) {
   if (!info || !info.total) return 0;
   return Math.round((info.total - info.available) / info.total * 100);
 }
+
+// The clock of Quickshell strikes the minute a little early, about a tenth of a second. Then
+// `now` is still in the one before. More than a second ahead is a clock that was set back.
+function struck(minute, now) {
+  return minute > now && minute - now < 1000 ? minute : now;
+}

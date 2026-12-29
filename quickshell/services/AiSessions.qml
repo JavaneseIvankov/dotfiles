@@ -22,6 +22,30 @@ Singleton {
   // The session the message is about; null when there is no message. None comes while
   // something is being done: then the count in the bar is enough.
   property var notice: null
+  // Something else uses the centre, set by shell.qml. The message waits for it, and its time
+  // begins when it can be read.
+  property bool busy: false
+  readonly property string shown: notice && !busy ? notice.id : ""
+  property real since: 0
+  onShownChanged: {
+    since = Date.now();
+    if (shown) noticeTimer.restart();
+    else noticeTimer.stop();
+  }
+
+  // Who called just now, "" for nobody. Not when it came while the hand was on its way.
+  function caller() {
+    return Date.now() - since >= 400 ? shown : "";
+  }
+
+  Connections {
+    target: Focus
+    function onNowChanged() { if (Focus.now) root.dismiss(); }
+  }
+
+  // You went there yourself, perhaps while it waited for a panel to close.
+  readonly property var front: Niri.focusedWindow()
+  onFrontChanged: if (notice && Utils.Sessions.isWatched(notice, front)) dismiss()
 
   function apply(line) {
     const next = Utils.Sessions.parse(line);
@@ -30,10 +54,8 @@ Singleton {
     sessions = next;
     loaded = true;
     status = "ok";
-    if (fresh && !Focus.now) {
-      notice = fresh;
-      noticeTimer.restart();
-    } else if (notice) {
+    if (fresh && !Focus.now) notice = fresh;
+    else if (notice) {
       // Gone as soon as it is answered.
       const current = Utils.Sessions.find(next, notice.id);
       notice = current && current.state === "needs" ? current : null;
@@ -59,9 +81,9 @@ Singleton {
     Quickshell.execDetached([root.helper, "jump", id]);
   }
 
-  // Sessions are ordered with the longest wait first.
+  // The one the message names, or else the longest wait: they are ordered like that.
   function jumpToWaiting() {
-    if (counts.needs > 0) jump(sessions[0].id);
+    if (counts.needs > 0) jump(caller() || sessions[0].id);
   }
 
   property Process stream: Process {

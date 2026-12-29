@@ -95,7 +95,7 @@
               "kind": "screenshot",
               "arg": "screen"
             },
-            "command": "sh -c \"grim - | wl-copy && notify-send \\\"Full screenshot copied to clipboard\\\"\""
+            "command": "sh -c \"grim - | wl-copy && notify-send --transient --hint=boolean:swaync-bypass-dnd:true -t 2500 \\\"Screenshot copied\\\"\""
           },
           {
             "kind": "action",

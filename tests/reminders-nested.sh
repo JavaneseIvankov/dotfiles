@@ -9,6 +9,15 @@ NIRI_BIN="${NIRI_BIN:-niri}"
 source "$REPO_ROOT/tests/lib/nested.sh"
 source "$REPO_ROOT/tests/lib/focus.sh"
 
+# The limit is reached while the shell runs: said in the minute in which the bar turns orange,
+# and not in the next one. The clock is not early each time: `struck` has its own test.
+begins=$((($(date +%s) + 80) / 60 * 60)) # the minute: there is time to start the shell before it
+sleep $((begins - $(date +%s) > 60 ? begins - $(date +%s) - 60 : 0))
+started 49 50 "shell move"; restart; bar '"over":false' || fail "it is over already: $(ipc focus state)"
+sleep $((begins - $(date +%s) > 1 ? begins - $(date +%s) - 1 : 0)); expect "the limit was not reached" bar '"over":true'
+expect "nobody says so in that minute" card "Time is up"
+echo "focus: the limit is said on time"
+
 # Past the limit, after a restart of the shell: a line below the bar that is left alone.
 started 112 90 "shell move"; restart
 # Another minute may begin meanwhile.

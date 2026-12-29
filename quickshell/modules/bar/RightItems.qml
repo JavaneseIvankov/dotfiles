@@ -12,11 +12,9 @@ Row {
   id: root
 
   required property var sidebar
-  property bool centerBusy: false
   property real noticeRoom: 0 // for the message, which comes in at the inner side
-  readonly property int waiting: AiSessions.counts.needs + AiSessions.counts.fresh + Notifications.unread
-  readonly property int others: waiting - AiSessions.counts.needs
-  readonly property bool noticed: AiSessions.notice !== null && !centerBusy
+  readonly property var waiting: Utils.Waiting.count(AiSessions.counts, Notifications.unread)
+  readonly property bool noticed: AiSessions.shown !== ""
   // Not to be missed, whatever is being done.
   readonly property bool urgent: Battery.critical || Stats.hot || Network.available && !Network.online || Dictation.recording
   readonly property bool systemOpen: sidebar.opened && sidebar.tab === "system"
@@ -45,13 +43,13 @@ Row {
 
   TipButton {
     objectName: "waiting"
-    readonly property bool calls: AiSessions.counts.needs > 0
-    readonly property bool idle: !root.waiting && AiSessions.counts.working > 0 && Focus.now === null
+    readonly property bool calls: root.waiting.needs > 0
+    readonly property bool idle: !calls && !root.waiting.others && AiSessions.counts.working > 0 && Focus.now === null
     visible: !root.noticed
-    marks: calls ? [{ state: "needs", count: AiSessions.counts.needs, quiet: Focus.now !== null }] : idle ? [{ state: "working", count: AiSessions.counts.working }] : []
-    icon: marks.length || root.waiting && !Notifications.doNotDisturb ? "" : Notifications.doNotDisturb ? "\u{f009b}" : "\u{f0687}"
-    label: root.others && !calls ? `${root.others} waiting` : ""
-    note: root.others && calls ? `${root.others} waiting` : ""
+    marks: calls ? [{ state: "needs", count: root.waiting.needs, quiet: Focus.now !== null }] : idle ? [{ state: "working", count: AiSessions.counts.working }] : []
+    icon: marks.length || root.waiting.others && !Notifications.doNotDisturb ? "" : Notifications.doNotDisturb ? "\u{f009b}" : "\u{f0687}"
+    label: root.waiting.others && !calls ? `${root.waiting.others} waiting` : ""
+    note: root.waiting.others && calls ? `${root.waiting.others} waiting` : ""
     tip: `${Utils.Sessions.summary(AiSessions.sessions)}\n${Notifications.unread} notifications`
     active: root.sidebar.opened && root.sidebar.tab === "waiting"
     onClicked: (button) => button === Qt.RightButton ? AiSessions.jumpToWaiting() : root.sidebar.toggleByClick("waiting")

@@ -442,7 +442,7 @@ Singleton {
   // The same moment is only said once. During a call, or while something else is open, it
   // waits until that is over.
   function consider() {
-    const t = Date.now(), found = Presence.away ? null : Utils.Focus.reminder(state, t), open = MenuRequests.current;
+    const t = Time.now(), found = Presence.away ? null : Utils.Focus.reminder(state, t), open = MenuRequests.current;
     const moment = found ? `${found.kind} ${found.moment}` : "";
     if (found && open?.name === "focus") told = { moment: moment, at: 0 }; // it is all in there
     else if (found && told.moment !== moment && !open && !Audio.micUsed) told = { moment: moment, at: t };
@@ -481,7 +481,7 @@ Singleton {
   // Each minute. When more than that has passed the laptop slept, or the clock was wrong:
   // that was no work.
   function tick() {
-    const t = Date.now(), passed = t - seen, before = seen;
+    const t = Time.now(), passed = t - seen, before = seen;
     seen = t;
     if (passed > 180000) {
       if (now) lapse(before);

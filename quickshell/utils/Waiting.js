@@ -6,6 +6,18 @@
 // out is one row that opens it right below itself.
 var MOST_APPS = 3;
 
+// Who waits and was not seen yet: the bar and the Super+T panel say the same. `needs` want an
+// answer.
+function count(sessions, unread) {
+  return { needs: sessions.needs, others: sessions.fresh + unread };
+}
+
+function said(count) {
+  var needs = count.needs ? count.needs + (count.needs === 1 ? " needs you" : " need you") : "";
+  var others = count.others ? count.others + " waiting" + (needs ? "" : " for you") : "";
+  return [needs, others].filter(Boolean).join(", ");
+}
+
 function row(kind, data) {
   return { id: data.id, kind: kind, data: data };
 }

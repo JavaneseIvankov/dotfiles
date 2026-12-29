@@ -30,7 +30,7 @@ readonly PAC_PORT="${UB_PAC_PORT:-8899}"
 readonly PAC_URL="http://127.0.0.1:$PAC_PORT/ub-proxy.pac"
 
 notify() {
-    command -v notify-send >/dev/null 2>&1 && notify-send -a "UB Tunnel" "$@" >/dev/null 2>&1
+    command -v notify-send >/dev/null 2>&1 && notify-send --transient --hint=boolean:swaync-bypass-dnd:true -a "UB Tunnel" "$@" >/dev/null 2>&1
     return 0
 }
 

@@ -24,6 +24,7 @@ Scope {
     waitingRows: Utils.Waiting.rows({ sessions: AiSessions.sessions, status: AiSessions.status, notices: Notifications.rows, unfolded: sidebarModel.unfolded })
     onChosen: (id) => AiSessions.jump(id)
     follow: (id) => Notifications.follow(id)
+    caller: () => AiSessions.caller()
     onActivated: (id) => {
       // Not in the way of what comes forward.
       if (kindOf(id) === "system" ? SystemControls.activate(id) : Notifications.activate(id)) leave();

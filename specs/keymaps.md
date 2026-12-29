@@ -158,9 +158,9 @@ Hanya aksi peluncur berfrekuensi tinggi (reflex) yang dipertahankan di level fla
 | `$MOD + w` | `launch` | `$WINDOW_SWITCHER` | Buka switcher window aktif |
 | `$MOD + v` | `launch` | `$CLIPBOARD` | Buka riwayat clipboard (juga di `$LEADER ➜ c`) |
 | `$MOD + t` | `launch` | `$TODO_MANAGER` | Panel Now: pilih tugas dari vault, atau ketik apa saja (`proposal 25m`), lalu `Enter` untuk mulai sekarang. Yang sedang berjalan ada di atas daftar, dengan tombolnya sendiri. Tombolnya di §5.2, yang bisa diketik di §5.4 |
-| `$MOD + Shift + t` | `launch` | `$QUICK_CAPTURE` | Parkir: ketik yang kepikiran, `Enter`, kembali ke window tadi. Di bawahnya yang sudah diparkir; `Enter` di salah satunya membuka catatannya |
+| `$MOD + Shift + t` | `launch` | `$QUICK_CAPTURE` | Parkir: ketik yang kepikiran, `Enter`, kembali ke window tadi. Ketikan yang ditinggal (panel lain, klik di luar) masih ada saat dibuka lagi; `Esc` membuangnya. Di bawahnya yang sudah diparkir; `Enter` di salah satunya membuka catatannya |
 | `$MOD + e` | `helper` | `$CHORD_HELPER` | Buka leader key menu (`$LEADER`, lihat Section 5) |
-| `$MOD + a` | `toggle` | `$AI_SIDEBAR` `key` | Buka/tutup sidebar di tab Waiting: semua yang menunggu kamu, yaitu sesi AI dan notifikasi dalam satu daftar. Panah memilih, `Enter` lompat ke sesi (yang paling lama menunggu sudah terpilih), `p` pin, `Esc` mengembalikan fokus. Mouse: klik tombol "waiting" di kanan bar, klik kanan = `jumpToWaiting` |
+| `$MOD + a` | `toggle` | `$AI_SIDEBAR` `key` | Buka/tutup sidebar di tab Waiting: semua yang menunggu kamu, yaitu sesi AI dan notifikasi dalam satu daftar. Panah memilih, `Enter` lompat ke sesi (yang sudah terpilih: yang namanya sedang disebut "… needs you", kalau tidak ada yang paling lama menunggu), `p` pin, `Esc` mengembalikan fokus. Mouse: klik tombol "waiting" di kanan bar, klik kanan = `jumpToWaiting` |
 | `$MOD + Shift + a` / `Ctrl + Alt + $MOD + a` | `toggle` | `$AI_SIDEBAR` `systemKey` | Buka/tutup sidebar di tab System. Yang kedua dikirim kanata untuk kedua jempol + `a` (§0.3) |
 | `$MOD + g` | `launch` | `$MOUSELESS_POINTER` | Aktifkan keyboard grid pointer navigation (`wl-kbptr`) |
 | `$MOD + Space` / `$MOD + Alt + i` | `voice:dictate` | `$DICTATION` | Dikte suara multi-bahasa (Groq Whisper Turbo, auto-detect Bahasa/English): Tap toggle, Hold push-to-talk |
@@ -373,7 +373,7 @@ Perintah persis yang dijalankan tiap aksi di tree atas. Kolom *Implementasi Defa
 | `launch_or_focus($NOTE_APP)` | `~/scripts/launch-or-focus.sh md.obsidian.Obsidian "$HOME/.local/bin/obsidian"` |
 | `launch_or_focus($DOC_VIEWER)` | `~/scripts/launch-or-focus.sh lektra "lektra"` |
 | `screenshot:area` | `~/scripts/area-screenshot.sh` |
-| `screenshot:screen` | `sh -c "grim - \| wl-copy && notify-send \"Full screenshot copied to clipboard\""` |
+| `screenshot:screen` | `sh -c "grim - \| wl-copy && notify-send --transient --hint=boolean:swaync-bypass-dnd:true -t 2500 \"Screenshot copied\""` |
 | `screenshot:window` | `niri msg action screenshot-window` |
 | `launch($FILE_MANAGER)` | `kitty -o confirm_os_window_close=0 --class yazi yazi` |
 | `launch(thunar)` | `thunar` |
