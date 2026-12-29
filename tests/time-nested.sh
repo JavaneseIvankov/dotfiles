@@ -89,7 +89,12 @@ restart; open; shot 1-day
 type log; expect "the gaps are not listed" has '"count":6,"selected":0,"label":"relax"'; shot 1-gaps; input tap:down
 expect "a gap does not say so" has '"selected":1,"label":"not tracked"'; input tap:esc tap:esc; expect "the panel stayed" closed
 here() { printf '[{"since":%s,"until":%s,"here":true},{"since":%s,"until":%s,"here":false},{"since":%s,"until":%s,"here":true}]' "$(at 700)" "$(at 252)" "$(at 252)" "$(at 80)" "$(at 80)" "$(at 1)" > "$ACTIVITY_FILE"; }
-here; restart; open; type log; expect "lunch is still a gap" has '"count":7'; shot 1-gaps-known; input tap:down
+# A fresh trace lets this check wait for this shell's startup publication.
+export ACTIVITY_FILE="$TMP/activity-with-presence"
+here; restart; open
+week="$(for i in 6 5 4 3 2 1 0; do date -d "$i days ago" +%F; done | xargs)"
+expect "it does not hear of the days it was off" grep -qsx "$week" "$ACTIVITY_FILE.told"
+type log; expect "lunch is still a gap" has '"count":7'; shot 1-gaps-known; input tap:down
 expect "it is not the time somebody was here" has "\"note\":\"$(date -d "@$(($(at 80) / 1000))" +%H:%M) to $(date -d "@$(($(at 60) / 1000))" +%H:%M) · 20m\""
 input tap:enter; expect "it does not ask what it was" has '"count":6,"selected":0,"label":"What was it?"'; shot 1-gap
 type "proposal"; expect "the task is not among what it can be" has '"count":2,"selected":0,"label":"proposal"'; input tap:down tap:enter
@@ -97,9 +102,13 @@ expect "the gap is not filled" today 'map(select(.id == "proposal")) | length ==
 expect "its note does not have it" tracked "Send the revised proposal" 2 # one is from before
 shot 1-filled; input tap:super+z; expect "it cannot be undone in the log" tracked "Send the revised proposal" 1
 has '"text":"log","count":7' || fail "it is not the same list: $(ipc menus state)"; input tap:esc; expect "the list is not back" has '"text":""'
-# All of that is told to ActivityWatch.
-expect "it does not hear of the days it was off" grep -qsx "$(for i in 6 5 4 3 2 1 0; do date -d "$i days ago" +%F; done | xargs)" "$ACTIVITY_FILE.told"
-type log; expect "the log is not there" has '"text":"log","count":7'; input tap:super+x; expect "the change is not told" grep -qsx "$(date +%F)" "$ACTIVITY_FILE.told"
+# With the startup batch out of the way, a correction republishes just today.
+type log; expect "the log is not there" has '"text":"log","count":7'
+published="$(wc -l < "$ACTIVITY_FILE.told")"
+input tap:super+x
+expect "the correction was not saved" today 'any(.[]; .name == "relax" and .void)'
+published_today() { tail -n "+$((published + 1))" "$ACTIVITY_FILE.told" | grep -Fxq "$(date +%F)"; }
+expect "the change is not told" published_today
 input tap:esc; expect "the list is not back" has '"text":""'
 rm "$ACTIVITY_FILE"; input tap:esc; expect "the panel stayed" closed; open; type "activitywatch off"; input tap:enter; expect "the panel stayed" closed
 sleep 3.2; : > "$ACTIVITY_FILE.told"; restart; sleep 3.5; [[ ! -s "$ACTIVITY_FILE.told" ]] || fail "it is told although it is off"
