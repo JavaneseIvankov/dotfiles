@@ -52,6 +52,22 @@ input tap:ctrl+backspace; type "20m due tomorrow"; expect "it does not say where
 input tap:enter; expect "it is not in the vault" vault "shell move" ".due == \"$(day 1)\" and .duration_minutes == 20"
 expect "what runs is not the task" grep -q '"id":"new.*"minutes":20' "$kept"
 input tap:esc; expect "Esc did not close the list" closed
+# Choosing between matching projects keeps the edit open until it is saved.
+mkdir -p "$TASKFORGE_VAULT/10-Projects"
+for project in 'Home Lab' 'Home Repairs'; do
+  printf -- '---\ntype: project\nitem_status: active\n---\n' > "$TASKFORGE_VAULT/10-Projects/$project.md"
+done
+started 5 50 "Tidy the lecture notes" notes; restart
+open; input tap:super+e; type "+home"
+expect "matching projects were not offered" has '"count":2,"selected":0,"label":"Home Lab"'
+input tap:down tap:enter
+expect "choosing a project left Edit" has '+home-repairs ","count":1,"selected":0,"label":"Tidy the lecture notes"'
+expect "the project was not ready to save" has '"note":"Home Repairs"'
+shot 1-project
+input tap:enter
+expect "the project was not saved to the task" vault "Tidy the lecture notes" '.projects == ["[[Home Repairs]]"]'
+expect "the timer did not stay on the task" bar '"name":"Tidy the lecture notes"'
+input tap:esc; expect "Esc did not close the list" closed
 echo "change: a task is changed as a line"
 
 # Back to the start, with Super+R. It asks first.

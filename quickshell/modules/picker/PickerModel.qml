@@ -186,7 +186,7 @@ QtObject {
     const says = action.says ? action.says(row) : null, words = query; // also when the row goes
     action.run(row);
     const inside = step !== null, closes = !action.stay && (!inside || !!step.list);
-    if (inside) back(action.shows?.(row), says);
+    if (inside && (step.list || !action.stay)) back(action.shows?.(row), says);
     else if (says !== null && action.shows) show(says, action.shows(row), selected);
     else if (says !== null) retype(says);
     if (closes) cancelled();
