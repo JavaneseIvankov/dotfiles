@@ -110,11 +110,22 @@ gone 40; expect "nobody asks who comes back" card "Away since $when"; input clic
 gone 40; expect "nobody asks who comes back" card "Away since $when"; input click:"$((middle + 80)),48"; expect "the card stayed" no_layer shell-focus
 bar_like '"name":"shell move","spent":"1h' || fail "keep it did not keep it: $(ipc focus state)"
 open; input tap:super+s; sleep 0.3; bar_like '"name":"shell move"' || fail "it is still offered"; input tap:esc; expect "the panel stayed" closed
+gone 40; expect "nobody asks who comes back" card "Away since $when"
+open; expect "a row is selected while the task is running" has '"selected":-1'
+input tap:down tap:super+f
+expect "Super+F did not finish the running task" bar '"name":"","spent":""'
+listed "Tidy the lecture notes" || fail "Super+F finished the highlighted task"
+input tap:esc; expect "the panel stayed" closed
 gone 10; sleep 0.5; card "" || fail "ten minutes are nothing"
 # On battery the laptop fell asleep after a while, which paused it. The time until then counts, unless you say so.
 asleep() { started 60 0 "shell move"; left_at 40; echo "$((($(date +%s) - 25 * 60) * 1000))" > "$state_dir/now.seen"; restart; sleep 1.5; input move:300,400 move:310,410; expect "it does not ask" card "Away since $when"; }
 asleep; bar_like '"paused":\["shell move, (34|35|36)m"\]' || fail "it is not paused since it slept: $(ipc focus state)"
-open; shot 21-slept; input tap:super+s; expect "it did not end back then" bar_like '"paused":\["shell move, (19|20|21)m"\]'; expect "the panel stayed" closed
+open; expect "a row is selected while the panel asks about the time away" has '"selected":-1'
+input tap:super+f tap:super+f
+has '"selected":-1' || fail "Super+F chose a row after sleep"
+bar_like '"paused":\["shell move, (34|35|36)m"\]' || fail "Super+F finished the paused task without a selection"
+listed "Tidy the lecture notes" || fail "Super+F finished a different task"
+shot 21-slept; input tap:super+s; expect "it did not end back then" bar_like '"paused":\["shell move, (19|20|21)m"\]'; expect "the panel stayed" closed
 open; input tap:super+z; expect "it cannot be undone" bar_like '"paused":\["shell move, (34|35|36)m"\]'; input tap:esc; expect "the panel stayed" closed
 echo "focus: who comes back says what the time was"
 

@@ -22,7 +22,8 @@ Mode {
   few: 6
   help: step ? "" : warns ? `Your tasks as of ${Utils.Focus.clock(Focus.readAt)}. They cannot be read now` : "50m   due fri 14:00   +project   / to filter   log   settings"
   warns: !step && Focus.status === "failed" && Focus.tasks.length > 0
-  unpicked: Focus.now !== null && !step
+  // The time-away prompt can survive a suspend that paused the running task.
+  unpicked: !step && (Focus.now !== null || Focus.left !== null)
   readonly property var log: Focus.log.filter((one) => !one.void)
   day: step || !Focus.now && (Focus.between < 0 || !log.length) ? null : { log: log, gaps: gaps, at: Focus.at, length: Focus.length,
     now: Focus.now ? { name: Focus.now.name, since: Focus.now.began, text: Focus.spent + (Focus.now.minutes && !Focus.over ? ` of ${Focus.length(Focus.now.minutes)}` : ""), over: Focus.over, alone: Utils.Focus.isTimeOnly(Focus.now) } : null }
