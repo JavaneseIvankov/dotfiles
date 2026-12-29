@@ -102,12 +102,13 @@ expect "the gap is not filled" today 'map(select(.id == "proposal")) | length ==
 expect "its note does not have it" tracked "Send the revised proposal" 2 # one is from before
 shot 1-filled; input tap:super+z; expect "it cannot be undone in the log" tracked "Send the revised proposal" 1
 has '"text":"log","count":7' || fail "it is not the same list: $(ipc menus state)"; input tap:esc; expect "the list is not back" has '"text":""'
-# With the startup batch out of the way, a correction republishes just today.
+# With the startup batch out of the way, a correction republishes just today, and
+# yesterday with it when what is there reaches back over midnight.
 type log; expect "the log is not there" has '"text":"log","count":7'
 published="$(wc -l < "$ACTIVITY_FILE.told")"
 input tap:super+x
 expect "the correction was not saved" today 'any(.[]; .name == "relax" and .void)'
-published_today() { tail -n "+$((published + 1))" "$ACTIVITY_FILE.told" | grep -Fxq "$(date +%F)"; }
+published_today() { tail -n "+$((published + 1))" "$ACTIVITY_FILE.told" | grep -Exq "($(date -d yesterday +%F) )?$(date +%F)"; }
 expect "the change is not told" published_today
 input tap:esc; expect "the list is not back" has '"text":""'
 rm "$ACTIVITY_FILE"; input tap:esc; expect "the panel stayed" closed; open; type "activitywatch off"; input tap:enter; expect "the panel stayed" closed
