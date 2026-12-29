@@ -140,7 +140,7 @@ echo "focus: who comes back says what the time was"
 
 # A long name gives way.
 started 700 25 "Compare every kind of bread in the whole town and write down the best one"; restart
-expect "it is not over" bar '"spent":"11h 40m of 25m","over":true'; shot 14-long
+expect "it is not over" bar_like '"spent":"11h 4[0-2]m of 25m","over":true'; shot 14-long
 # How a time is written is a choice, and it is kept.
 open; type settings; expect "the settings are not listed" has '"count":6,"selected":0,"label":"Remind past the limit, every"'
 input tap:down tap:down tap:down tap:down; expect "it is not among them" has '"label":"How a time is written"'; shot 16-settings

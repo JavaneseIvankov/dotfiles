@@ -64,6 +64,7 @@ until_ok "no fourth message" layer shell-notice; sleep 0.5; : > "$COMMAND_LOG"; 
 until_ok "a right click in Waybar did not go to the one that called" last_command "jump w"
 ipc sidebar jumpToWaiting; until_ok "without a message it is not the longest wait" last_command "jump n1"
 sessions "$(session w working 0)"; until_ok "session did not update" has '"needs":0'
+input move:300,400 # a message under the pointer has another colour
 sessions "$(session w needs 0)"; until_ok "no fifth message" layer shell-notice; : > "$COMMAND_LOG"
 until_ok "the message is not drawn" shows "$((width / 2 - 60))" 4 100f0f; input rclick:"$((width / 2 - 60)),15"
 until_ok "a right click on the message did not go there" last_command "jump w"
