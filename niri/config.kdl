@@ -349,6 +349,9 @@ layer-rule {
 // Empty file = normal focus; non-empty file contains the catch-all rule.
 include optional=true "focus-guard.kdl"
 
+// What Tethershell sets for niri (teth config), such as the hot corner.
+include optional=true "~/.config/tethershell/niri.kdl"
+
 // Window rules let you adjust behavior for individual windows.
 // Find more information on the wiki:
 // https://yalter.github.io/niri/Configuration:-Window-Rules
