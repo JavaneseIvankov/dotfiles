@@ -9,13 +9,14 @@ const script = new URL('../install.sh', import.meta.url).pathname;
 const menus = 'dotfiles/scripts/fuzzel-utils';
 
 /** Runs install.sh in an empty home, where git, go and make are only written down. */
-function install(t, { git = 0, make = 0, menusPresent = false, activitywatch = false, systemctl = 0 } = {}) {
+function install(t, { git = 0, make = 0, menusPresent = false, activitywatch = false, systemctl = 0, kitty } = {}) {
   const home = mkdtempSync(join(tmpdir(), 'install-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const bin = join(home, 'bin');
   mkdirSync(bin);
   mkdirSync(join(home, menus), { recursive: true });
   copyFileSync(script, join(home, 'dotfiles/install.sh'));
+  if (kitty !== undefined) { mkdirSync(join(home, '.config/kitty'), { recursive: true }); writeFileSync(join(home, '.config/kitty/kitty.conf'), kitty); }
   if (menusPresent) writeFileSync(join(home, menus, 'Makefile'), 'install:\n');
   for (const tool of ['bash', 'mkdir', 'ln', 'rm', 'mv', 'basename', 'dirname'])
     symlinkSync(execFileSync('bash', ['-c', `type -P ${tool}`], { encoding: 'utf8' }).trim(), join(bin, tool));
@@ -34,7 +35,7 @@ function install(t, { git = 0, make = 0, menusPresent = false, activitywatch = f
   fake('make', `exit ${make}`);
   const run = spawnSync(join(bin, 'bash'), [join(home, 'dotfiles/install.sh')], { env: { HOME: home, PATH: bin }, encoding: 'utf8' });
   const calls = existsSync(join(home, 'calls')) ? readFileSync(join(home, 'calls'), 'utf8') : '';
-  return { ...run, calls, last: lstatSync(join(home, '.gitconfig'), { throwIfNoEntry: false })?.isSymbolicLink() ?? false };
+  return { ...run, calls, kittyConf: join(home, '.config/kitty/kitty.conf'), last: lstatSync(join(home, '.gitconfig'), { throwIfNoEntry: false })?.isSymbolicLink() ?? false };
 }
 
 test('install.sh: an empty home gets the menus and every link', (t) => {
@@ -78,4 +79,12 @@ test('install.sh: ActivityWatch that does not start does not stop the rest', (t)
   assert.equal(run.status, 0, run.stderr);
   assert.match(run.stdout, /ActivityWatch not enabled/);
   assert.ok(run.last);
+});
+
+test('install.sh: a kitty.conf of this machine stays, a missing one is linked', (t) => {
+  const own = install(t, { kitty: 'font_size 13\n' });
+  assert.equal(own.status, 0, own.stderr);
+  assert.equal(readFileSync(own.kittyConf, 'utf8'), 'font_size 13\n');
+  assert.match(own.stdout, /globinclude/);
+  assert.ok(lstatSync(install(t).kittyConf).isSymbolicLink());
 });

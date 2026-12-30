@@ -61,6 +61,12 @@ link "$HOME/dotfiles/activitywatch/aw-server-rust.toml" "$HOME/.config/activityw
 link "$HOME/dotfiles/activitywatch/awatcher.toml" "$HOME/.config/awatcher/config.toml"
 mkdir -p "$HOME/.config/kitty"
 link "$HOME/dotfiles/kitty/quick-access-terminal.conf" "$HOME/.config/kitty/quick-access-terminal.conf"
+# A kitty.conf of this machine stays in use: it only needs the one line that is in ours.
+if [ -e "$HOME/.config/kitty/kitty.conf" ] && [ ! -L "$HOME/.config/kitty/kitty.conf" ]; then
+  echo "Keeping your kitty.conf. For the colours of the shell's theme, add at its end: globinclude ../tethershell/kitty.conf"
+else
+  link "$HOME/dotfiles/kitty/kitty.conf" "$HOME/.config/kitty/kitty.conf"
+fi
 
 # Pi agent dir + profiles. Definition only: models.json and auth.json hold
 # credentials (inline apiKeys, OAuth tokens) and stay machine-local.
