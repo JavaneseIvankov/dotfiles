@@ -487,6 +487,7 @@ binds {
     Super+W repeat=false hotkey-overlay-title="Go to a Window or Browser Tab" { spawn "~/scripts/shell-key" "switch"; }
     Super+V repeat=false hotkey-overlay-title="Clipboard History" { spawn "~/scripts/shell-key" "cliphist"; }
     Super+T repeat=false hotkey-overlay-title="Now: the One Thing You Do" { spawn "~/scripts/shell-key" "focus"; }
+    Super+M repeat=false hotkey-overlay-title="Now: the Next of Those You Hold" { spawn "~/.local/bin/teth" "now" "switch"; }
     Super+Shift+T repeat=false hotkey-overlay-title="Park a Thought in the Inbox" { spawn "~/scripts/shell-key" "park"; }
     Super+E repeat=false hotkey-overlay-title="Leader Menu" { spawn "~/scripts/shell-key" "leader"; }
     Super+A repeat=false hotkey-overlay-title="Sidebar: AI, Notifications, System" { spawn "~/scripts/shell-key" "sidebar"; }

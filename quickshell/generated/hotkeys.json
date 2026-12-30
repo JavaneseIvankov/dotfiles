@@ -51,6 +51,14 @@
     },
     {
       "shortcuts": [
+        "$MOD + m"
+      ],
+      "intent": "switch",
+      "target": "$TODO_MANAGER switch",
+      "description": "Ganti giliran: yang berikutnya dari yang dipegang di Now jalan, yang tadi jalan menunggu di sampingnya. Tidak membuka apa pun, dan tanpa yang lain di samping tidak melakukan apa-apa. Memegang lebih dari satu dimulai dengan Shift + Enter di Now. Rinciannya di specs/keymaps.md Tethershell"
+    },
+    {
+      "shortcuts": [
         "$MOD + Shift + t"
       ],
       "intent": "launch",
